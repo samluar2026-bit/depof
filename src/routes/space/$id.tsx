@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
+import { Button } from "@/components/ui/button";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -38,6 +40,7 @@ function SpacePage() {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
+  const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
 
@@ -78,82 +81,82 @@ function SpacePage() {
   const decide = async (m: Member, ok: boolean) => { if (ok) await supabase.from("members").update({ status: "approved" }).eq("id", m.id); else await supabase.from("members").delete().eq("id", m.id); await load(); };
 
   return (
-    <div className="flex h-screen flex-col bg-background text-foreground">
-      <header className="flex items-center gap-3 border-b px-4 py-2">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
+      <header className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
-        <span className="truncate font-mono text-sm text-muted-foreground">/ {space.name} · de {space.owner_name}</span>
-        <div className="ml-auto flex gap-2">
-          <button onClick={() => setShowPreview((v) => !v)} title="Vista previa" className="rounded-md border px-3 py-1 text-sm">👁 Vista previa</button>
-          <button onClick={() => setFull(true)} className="rounded-md bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">⛶ Vista previa completa</button>
+        <span className="min-w-0 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
+        <div className="ml-auto flex shrink-0 gap-1">
+          <Button variant="outline" size="icon" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
+          <Button size="icon" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
         </div>
       </header>
 
       {isOwner && pending.map((m) => (
-        <div key={m.id} className="flex items-center gap-3 border-b bg-accent px-4 py-2 text-sm text-accent-foreground">
+        <div key={m.id} className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-accent px-3 py-1 text-sm text-accent-foreground">
           <span><b>{m.user_name}</b> quiere entrar a tu espacio. ¿Quieres autorizar a {m.user_name}?</span>
-          <button onClick={() => decide(m, true)} className="rounded bg-primary px-3 py-1 text-primary-foreground">Autorizar</button>
-          <button onClick={() => decide(m, false)} className="rounded border px-3 py-1">Rechazar</button>
+          <Button size="sm" onClick={() => decide(m, true)}>Autorizar</Button>
+          <Button variant="outline" size="sm" onClick={() => decide(m, false)}>Rechazar</Button>
         </div>
       ))}
       {!canEdit && (
-        <div className="flex items-center gap-3 border-b bg-muted px-4 py-2 text-sm">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted px-3 py-1 text-sm">
           {me ? <span>Tu solicitud está esperando que {space.owner_name} te autorice.</span>
             : <><span>Estás viendo este espacio. Para editar, pide unirte.</span>
-              <button onClick={join} className="rounded bg-primary px-3 py-1 text-primary-foreground">Unir</button></>}
+              <Button size="sm" onClick={join}>Unir</Button></>}
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="flex w-60 shrink-0 flex-col border-r bg-sidebar">
-          <div className="flex-1 overflow-auto p-2 font-mono text-sm">
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <aside className="flex w-36 min-h-0 shrink-0 flex-col border-r bg-sidebar sm:w-44 lg:w-60">
+          <div className="min-h-0 flex-1 overflow-auto p-1 font-mono text-sm sm:p-2">
             {files.map((f) => {
               const depth = f.path.split("/").length - 1;
               const label = f.path.split("/").pop();
               return (
                 <div key={f.id} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`} style={{ paddingLeft: 8 + depth * 14 }}>
-                  <button className="min-w-0 flex-1 truncate text-left" onClick={() => !f.is_folder && setCurrentId(f.id)}>{f.is_folder ? "📁" : "📄"} {label}</button>
-                  {canEdit && <button onClick={() => del(f)} className="text-muted-foreground" aria-label={`Borrar ${f.path}`}>×</button>}
+                  <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={f.path} onClick={() => !f.is_folder && setCurrentId(f.id)}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
+                  {canEdit && <Button variant="ghost" size="icon" onClick={() => del(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Borrar ${f.path}`} aria-label={`Borrar ${f.path}`}><Trash2 className="size-3" /></Button>}
                 </div>
               );
             })}
           </div>
           {canEdit && (
-            <div className="grid gap-1 border-t p-2">
-              <button onClick={() => add(false)} className="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground">+ Nuevo archivo</button>
-              <button onClick={() => add(true)} className="rounded-md border px-3 py-1.5 text-sm">+ Nueva carpeta</button>
+            <div className="grid shrink-0 gap-1 border-t p-1.5">
+              <Button size="sm" className="justify-start px-2" onClick={() => add(false)}><FilePlus />Nuevo archivo</Button>
+              <Button variant="outline" size="sm" className="justify-start px-2" onClick={() => add(true)}><FolderPlus />Nueva carpeta</Button>
             </div>
           )}
-          <button onClick={() => setDbOpen((v) => !v)} className="border-t px-3 py-2 text-left text-sm">🛢 Conecta base de datos</button>
-          {dbOpen && <p className="px-3 pb-3 text-xs text-muted-foreground">✅ Conectado. Tus archivos y espacios se guardan automáticamente en la base de datos.</p>}
+          <Button variant="ghost" onClick={() => setDbOpen((v) => !v)} className="h-auto shrink-0 justify-start whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs"><Database className="shrink-0" />Conecta base de datos</Button>
+          {dbOpen && <p className="shrink-0 px-2 pb-2 text-xs text-muted-foreground">✅ Conectado</p>}
         </aside>
 
-        <section className="flex min-w-0 flex-1 flex-col">
+        <section className={`${mobilePreview ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>
           {current ? (
             <>
-              <div className="flex items-center justify-between border-b px-3 py-1.5 font-mono text-sm">
-                <span>{current.path}</span>
-                {canEdit && <button onClick={saveFile} className="rounded bg-primary px-3 py-1 text-primary-foreground">Guardar</button>}
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1 font-mono text-sm">
+                <span className="min-w-0 truncate" title={current.path}>{current.path}</span>
+                {canEdit && <Button size="icon" className="h-8 w-8 shrink-0" onClick={saveFile} title="Guardar" aria-label="Guardar"><Save /></Button>}
               </div>
               <textarea aria-label="Editor" value={draft} readOnly={!canEdit} onChange={(e) => setDraft(e.target.value)} spellCheck={false}
-                className="flex-1 resize-none bg-card p-4 font-mono text-sm outline-hidden" />
+                className="min-h-0 min-w-0 flex-1 resize-none bg-card p-2 font-mono text-sm outline-hidden sm:p-4" />
             </>
-          ) : <div className="flex flex-1 items-center justify-center text-muted-foreground">Elige o crea un archivo, por ejemplo hola.tsx</div>}
+          ) : <div className="flex min-h-0 flex-1 items-center justify-center p-3 text-center text-sm text-muted-foreground">Elige o crea un archivo</div>}
         </section>
 
-        {showPreview && (
-          <section className="hidden w-[40%] border-l bg-white md:block">
-            <iframe title="Vista previa" sandbox="allow-scripts" srcDoc={preview} className="h-full w-full" />
+        {(showPreview || mobilePreview) && (
+          <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
+            <iframe title="Vista previa" sandbox="allow-scripts" srcDoc={preview} className="block h-full w-full border-0" />
           </section>
         )}
       </div>
 
       {full && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-background">
-          <div className="flex items-center justify-between border-b px-4 py-2">
-            <span className="font-mono text-sm">{space.name}</span>
-            <button onClick={() => setFull(false)} className="rounded border px-3 py-1 text-sm">Cerrar</button>
+        <div className="fixed inset-0 z-50 flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5">
+            <span className="min-w-0 truncate font-mono text-sm">{space.name}</span>
+            <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>
-          <iframe title="Vista previa completa" sandbox="allow-scripts" srcDoc={preview} className="flex-1 bg-white" />
+          <iframe title="Vista previa completa" sandbox="allow-scripts" srcDoc={preview} className="min-h-0 w-full flex-1 border-0 bg-preview" />
         </div>
       )}
     </div>
