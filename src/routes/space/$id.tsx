@@ -58,7 +58,7 @@ function buildPreview(files: FileRow[], current: FileRow | undefined) {
   const html = get("index.html") ?? (current?.path.endsWith(".html") ? current.content : undefined);
   const css = files.filter((f) => f.path.endsWith(".css")).map((f) => f.content).join("\n");
   const js = files.filter((f) => f.path.endsWith(".js")).map((f) => f.content).join("\n");
-if (html !== undefined) return `${PREVIEW_STORAGE_SHIM}<style>${css}</style>${html}<script>${js.replace(/<\\/script/gi, "<\\\\/script")}</script>`;
+  if (html !== undefined) return `${PREVIEW_STORAGE_SHIM}<style>${css}</style>${html}<script>${js.replace(/<\/script/gi, "<\\/script")}</script>`;
   const esc = (current?.content ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
   return `<pre style="font-family:monospace;padding:16px">${esc || "Crea un index.html para ver tu web."}</pre>`;
 }
