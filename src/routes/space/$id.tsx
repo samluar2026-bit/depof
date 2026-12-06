@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Plus, KeyRound } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -75,8 +75,6 @@ function SpacePage() {
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
-  const [secretsMenuOpen, setSecretsMenuOpen] = useState(false);
-  const [secretsOpen, setSecretsOpen] = useState(false);
 
   const load = async () => {
     const [s, f, m] = await Promise.all([
@@ -142,19 +140,6 @@ function SpacePage() {
 
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <aside className="flex w-36 min-h-0 shrink-0 flex-col border-r bg-sidebar sm:w-44 lg:w-60">
-          {canEdit && (
-            <div className="shrink-0 border-b p-2">
-              <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => setSecretsMenuOpen((v) => !v)}>
-                <Plus className="size-4" />
-                <span>+</span>
-              </Button>
-              {secretsMenuOpen && (
-                <Button variant="ghost" size="sm" className="mt-1 w-full justify-start" onClick={() => { setSecretsOpen((v) => !v); setSecretsMenuOpen(false); }}>
-                  <KeyRound className="size-4" />Secrets
-                </Button>
-              )}
-            </div>
-          )}
           <div className="min-h-0 flex-1 overflow-auto p-1 font-mono text-sm sm:p-2">
             {files.map((f) => {
               const depth = f.path.split("/").length - 1;
@@ -172,11 +157,6 @@ function SpacePage() {
               <Button size="sm" className="justify-start px-2" onClick={() => add(false)}><FilePlus />Nuevo archivo</Button>
               <Button variant="outline" size="sm" className="justify-start px-2" onClick={() => add(true)}><FolderPlus />Nueva carpeta</Button>
             </div>
-          )}
-          {canEdit && secretsOpen && (
-            <section className="shrink-0 border-t p-2" aria-label="Secrets">
-              <h2 className="flex items-center gap-2 px-1 py-1 font-mono text-sm font-semibold"><KeyRound className="size-4" />Secrets</h2>
-            </section>
           )}
           <Button variant="ghost" onClick={() => setDbOpen((v) => !v)} className="h-auto shrink-0 justify-start whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs"><Database className="shrink-0" />Conecta base de datos</Button>
           {dbOpen && <p className="shrink-0 px-2 pb-2 text-xs text-muted-foreground">✅ Conectado</p>}
