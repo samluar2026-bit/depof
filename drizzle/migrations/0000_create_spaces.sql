@@ -1,0 +1,11 @@
+CREATE TABLE public.spaces (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL, owner_name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE public.files (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), space_id uuid NOT NULL REFERENCES public.spaces(id) ON DELETE CASCADE, path text NOT NULL, is_folder boolean NOT NULL DEFAULT false, content text NOT NULL DEFAULT '', updated_at timestamptz NOT NULL DEFAULT now(), UNIQUE(space_id, path));
+CREATE TABLE public.members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), space_id uuid NOT NULL REFERENCES public.spaces(id) ON DELETE CASCADE, user_name text NOT NULL, status text NOT NULL DEFAULT 'pending', created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(space_id, user_name));
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.spaces, public.files, public.members TO anon, authenticated;
+GRANT ALL ON public.spaces, public.files, public.members TO service_role;
+ALTER TABLE public.spaces ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.files ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.members ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "open" ON public.spaces FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "open" ON public.files FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "open" ON public.members FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
