@@ -21,12 +21,44 @@ type FileRow = { id: string; path: string; is_folder: boolean; content: string }
 type Member = { id: string; user_name: string; status: string };
 type Space = { id: string; name: string; owner_name: string };
 
+const PREVIEW_STORAGE_SHIM = `<script>
+(() => {
+  const createMemoryStorage = () => {
+    const values = new Map();
+    return {
+      get length() { return values.size; },
+      key(index) { return Array.from(values.keys())[index] ?? null; },
+      getItem(key) {
+        const normalizedKey = String(key);
+        return values.has(normalizedKey) ? values.get(normalizedKey) : null;
+      },
+      setItem(key, value) { values.set(String(key), String(value)); },
+      removeItem(key) { values.delete(String(key)); },
+      clear() { values.clear(); },
+    };
+  };
+
+  try {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: createMemoryStorage(),
+    });
+    Object.defineProperty(window, "sessionStorage", {
+      configurable: true,
+      value: createMemoryStorage(),
+    });
+  } catch (error) {
+    console.error("Depof preview storage could not be initialized", error);
+  }
+})();
+</script>`;
+
 function buildPreview(files: FileRow[], current: FileRow | undefined) {
   const get = (p: string) => files.find((f) => f.path === p)?.content;
   const html = get("index.html") ?? (current?.path.endsWith(".html") ? current.content : undefined);
   const css = files.filter((f) => f.path.endsWith(".css")).map((f) => f.content).join("\n");
   const js = files.filter((f) => f.path.endsWith(".js")).map((f) => f.content).join("\n");
-  if (html !== undefined) return `<style>${css}</style>${html}<script>${js.replace(/<\/script/gi, "<\\/script")}</script>`;
+if (html !== undefined) return `${PREVIEW_STORAGE_SHIM}<style>${css}</style>${html}<script>${js.replace(/<\\/script/gi, "<\\\\/script")}</script>`;
   const esc = (current?.content ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
   return `<pre style="font-family:monospace;padding:16px">${esc || "Crea un index.html para ver tu web."}</pre>`;
 }
@@ -145,7 +177,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <iframe title="Vista previa" sandbox="allow-scripts" srcDoc={preview} className="block h-full w-full border-0" />
+            <iframe title="Vista previa" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} className="block h-full w-full border-0" />
           </section>
         )}
       </div>
@@ -156,7 +188,7 @@ function SpacePage() {
             <span className="min-w-0 truncate font-mono text-sm">{space.name}</span>
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>
-          <iframe title="Vista previa completa" sandbox="allow-scripts" srcDoc={preview} className="min-h-0 w-full flex-1 border-0 bg-preview" />
+          <iframe title="Vista previa completa" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} className="min-h-0 w-full flex-1 border-0 bg-preview" />
         </div>
       )}
     </div>
