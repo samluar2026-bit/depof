@@ -86,6 +86,7 @@ export type Database = {
       spaces: {
         Row: {
           created_at: string
+          domain: string | null
           id: string
           name: string
           owner_name: string
@@ -93,12 +94,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          domain?: string | null
           id?: string
           name: string
           owner_name: string
         }
         Update: {
           created_at?: string
+          domain?: string | null
           id?: string
           name?: string
           owner_name?: string

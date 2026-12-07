@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SpaceIdRoute = SpaceIdRouteImport.update({
@@ -25,27 +31,31 @@ const SpaceIdRoute = SpaceIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/space/$id'
+  fullPaths: '/' | '/p/$domain' | '/space/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/space/$id'
-  id: '__root__' | '/' | '/space/$id'
+  to: '/' | '/p/$domain' | '/space/$id'
+  id: '__root__' | '/' | '/p/$domain' | '/space/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PDomainRoute: typeof PDomainRoute
   SpaceIdRoute: typeof SpaceIdRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/space/$id': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PDomainRoute: PDomainRoute,
   SpaceIdRoute: SpaceIdRoute,
 }
 export const routeTree = rootRouteImport

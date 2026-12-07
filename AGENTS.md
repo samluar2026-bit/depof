@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Identity is a name stored in localStorage (src/lib/user.ts); tables are open to anon by user request — why: user wants name-only entry.
+- Published spaces are served at /p/<domain> (spaces.domain, unique slug); preview HTML is built by src/lib/preview.ts — why: real working link without buying external domains.
