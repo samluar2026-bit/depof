@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2 } from "lucide-react";
+import { PublishDialog } from "@/components/PublishDialog";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe } from "lucide-react";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -75,6 +76,7 @@ function SpacePage() {
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
 
   const load = async () => {
     const [s, f, m] = await Promise.all([
@@ -118,10 +120,12 @@ function SpacePage() {
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
         <span className="min-w-0 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
         <div className="ml-auto flex shrink-0 gap-1">
+          {canEdit && <Button variant="secondary" size="sm" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
           <Button variant="outline" size="icon" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
           <Button size="icon" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
         </div>
       </header>
+      {publishOpen && <PublishDialog spaceId={id} onClose={() => setPublishOpen(false)} />}
 
       {isOwner && pending.map((m) => (
         <div key={m.id} className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-accent px-3 py-1 text-sm text-accent-foreground">
