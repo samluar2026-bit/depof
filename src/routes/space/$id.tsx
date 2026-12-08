@@ -163,7 +163,7 @@ function SpacePage() {
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Información del {infoFile?.is_folder ? "carpeta" : "archivo"}</DialogTitle>
+            <DialogTitle>Información {infoFile?.is_folder ? "de la carpeta" : "del archivo"}</DialogTitle>
             <DialogDescription className="break-all">{infoFile?.path}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm">
