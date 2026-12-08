@@ -83,6 +83,34 @@ export type Database = {
           },
         ]
       }
+      space_secrets: {
+        Row: {
+          created_at: string | null
+          id: string
+          name: string
+          space_id: string
+          token: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          id?: string
+          name: string
+          space_id: string
+          token: string
+          value: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          name?: string
+          space_id?: string
+          token?: string
+          value?: string
+        }
+        Relationships: []
+      }
       spaces: {
         Row: {
           created_at: string
