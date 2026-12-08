@@ -10,7 +10,7 @@ import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 
 export const Route = createFileRoute("/space/$id")({
@@ -57,9 +57,27 @@ function SpacePage() {
   const [dbOpen, setDbOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [secretsOpen, setSecretsOpen] = useState(false);
-  const [secretSaved, setSecretSaved] = useState(true);
+  const [secretSaved, setSecretSaved] = useState(true);\n  const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const checkSecret = useServerFn(hasSecret);
   useEffect(() => { void checkSecret({ data: { spaceId: id } }).then((r) => setSecretSaved(r.saved)).catch(() => {}); }, [id]);
+  useEffect(() => {
+    let active = true;
+    const refreshCredits = async () => {
+      try {
+        const response = await fetch("https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-credits", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh" },
+          body: JSON.stringify({ spaceId: id }),
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (active && Number.isInteger(data?.credits) && data.credits >= 0) setCreditBalance(data.credits);
+      } catch { /* Keep the last known balance if the network is unavailable. */ }
+    };
+    void refreshCredits();
+    const timer = setInterval(() => { void refreshCredits(); }, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, [id]);
 
   const load = async () => {
     const [s, f, m] = await Promise.all([
@@ -196,7 +214,7 @@ function SpacePage() {
       <header className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
-        <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>\n        <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
         <div className="ml-auto flex shrink-0 items-center gap-1"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <Button variant="secondary" size="sm" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
