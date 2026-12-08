@@ -11,6 +11,7 @@ import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info } from "lucide-react";
+import { DepofAiPanel } from "@/components/DepofAiPanel";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -47,6 +48,7 @@ function SpacePage() {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [currentFolderPath, setCurrentFolderPath] = useState("");
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
+  const [agentOpen, setAgentOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -135,11 +137,13 @@ function SpacePage() {
         <div className="ml-auto flex shrink-0 items-center gap-1"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <Button variant="secondary" size="sm" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
+          <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>
           <Button variant="outline" size="icon" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
           <Button size="icon" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
         </div>
       </header>
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
+      <DepofAiPanel open={agentOpen} onClose={() => setAgentOpen(false)} />
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => setPublishOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
         <DialogContent>
