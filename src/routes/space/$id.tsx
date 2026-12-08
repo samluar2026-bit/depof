@@ -141,7 +141,6 @@ function SpacePage() {
         <aside className="flex w-36 min-h-0 shrink-0 flex-col border-r bg-sidebar sm:w-44 lg:w-60">
           <div className="min-h-0 flex-1 overflow-auto p-1 font-mono text-sm sm:p-2">
             <div className="mb-2 flex flex-wrap items-center gap-1 border-b pb-2 text-xs">
-              <Button variant="ghost" size="sm" className="h-7 px-1 font-mono" onClick={() => { setCurrentFolderPath(""); setCurrentId(null); }}>Raíz</Button>
               {currentFolderPath.split("/").filter(Boolean).map((part, index, parts) => {
                 const path = parts.slice(0, index + 1).join("/");
                 return <span key={path} className="flex items-center gap-1"><span className="text-muted-foreground">/</span><Button variant="ghost" size="sm" className="h-7 max-w-24 truncate px-1 font-mono" title={path} onClick={() => { setCurrentFolderPath(path); setCurrentId(null); }}>{part}</Button></span>;
