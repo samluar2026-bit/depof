@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 type DepofAiPanelProps = {
+  spaceId: string;
   open: boolean;
   onClose: () => void;
 };
@@ -130,7 +131,7 @@ function MarkdownResponse({ content }: { content: string }) {
   return <div className="depof-ai-response break-words">{blocks}</div>;
 }
 
-export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
+export function DepofAiPanel({ spaceId, open, onClose }: DepofAiPanelProps) {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -153,7 +154,7 @@ export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({ messages: nextMessages }),
+        body: JSON.stringify({ spaceId, messages: nextMessages }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
       const data = await response.json();
