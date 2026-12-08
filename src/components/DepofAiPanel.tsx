@@ -63,12 +63,30 @@ function MarkdownResponse({ content }: { content: string }) {
       const code: string[] = [];
       while (index < lines.length && !lines[index].trim().startsWith("```")) code.push(lines[index++]);
       if (index < lines.length) index++;
-      blocks.push(
-        <div key={blocks.length} className="my-3 overflow-hidden rounded-xl border border-border/70 bg-muted/70">
-          {language && <div className="border-b border-border/70 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{language}</div>}
-          <pre className="overflow-x-auto p-3 text-xs leading-6 sm:text-sm"><code>{code.join("\n")}</code></pre>
-        </div>,
-      );
+      const codeText = code.join("\n");
+      const isHtmlExample = /^(html|htm|xhtml)$/i.test(language) ||
+        /<!doctype\s+html|<html[\s>]|<\/?(div|section|header|main|footer|button|p|h[1-6]|a|img|form|input|table|ul|ol|li|nav|article|span|style|script)(\s|\/?>)/i.test(codeText);
+      if (isHtmlExample) {
+        const htmlLines = codeText.split("\n").filter((entry) => entry.trim());
+        blocks.push(
+          <div key={blocks.length} className="my-3 overflow-hidden rounded-xl border border-border/70 bg-muted/60">
+            <div className="border-b border-border/70 px-3 py-2 text-xs font-semibold">Ejemplo HTML</div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                <thead className="bg-muted"><tr><th className="w-12 border-b border-border/70 px-3 py-2">N.º</th><th className="border-b border-border/70 px-3 py-2">Código HTML</th></tr></thead>
+                <tbody>{htmlLines.map((entry, lineIndex) => <tr key={lineIndex} className="even:bg-background/40"><td className="border-b border-border/40 px-3 py-2 align-top text-muted-foreground">{lineIndex + 1}</td><td className="border-b border-border/40 px-3 py-2"><code className="whitespace-pre font-mono">{entry}</code></td></tr>)}</tbody>
+              </table>
+            </div>
+          </div>,
+        );
+      } else {
+        blocks.push(
+          <div key={blocks.length} className="my-3 overflow-hidden rounded-xl border border-border/70 bg-muted/70">
+            {language && <div className="border-b border-border/70 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{language}</div>}
+            <pre className="overflow-x-auto p-3 text-xs leading-6 sm:text-sm"><code>{codeText}</code></pre>
+          </div>,
+        );
+      }
       continue;
     }
 
