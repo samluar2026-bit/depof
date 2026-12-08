@@ -34,6 +34,7 @@ function SpacePage() {
   const [files, setFiles] = useState<FileRow[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
+  const [currentFolderPath, setCurrentFolderPath] = useState("");
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -56,6 +57,11 @@ function SpacePage() {
   useEffect(() => { void load(); const t = setInterval(() => { void supabase.from("members").select("*").eq("space_id", id).then((r) => setMembers(r.data ?? [])); }, 4000); return () => clearInterval(t); }, [id]);
 
   const current = files.find((f) => f.id === currentId);
+  const visibleFiles = useMemo(() => files.filter((f) => {
+    const slash = f.path.lastIndexOf("/");
+    const parent = slash >= 0 ? f.path.slice(0, slash) : "";
+    return parent === currentFolderPath;
+  }), [files, currentFolderPath]);
   useEffect(() => { setDraft(current?.content ?? ""); }, [currentId]);
 
   const isOwner = !!space && space.owner_name === name;
@@ -70,14 +76,34 @@ function SpacePage() {
   if (!space) return <div className="p-8 text-muted-foreground">Cargando…</div>;
 
   const add = async (folder: boolean) => {
-    const p = prompt(folder ? "Nombre de la carpeta (ej: componentes)" : "Nombre del archivo (ej: hola.tsx o carpeta/hola.tsx)");
-    if (!p?.trim()) return;
-    const { data, error } = await supabase.from("files").insert({ space_id: id, path: p.trim().replace(/^\/+/, ""), is_folder: folder }).select().single();
-    if (error) { alert("Ya existe ese nombre"); return; }
-    await load(); if (data && !folder) setCurrentId(data.id);
+    const p = prompt(folder ? "Nombre de la carpeta" : "Nombre del archivo (ej: hola.tsx)");
+    const name = p?.trim().replace(/^\\/+|\\/+$/g, "");
+    if (!name) return;
+    if (name.includes("/")) { alert("Escribe solo el nombre. Para crear dentro de otra carpeta, primero entra en ella."); return; }
+    const path = currentFolderPath ? `${currentFolderPath}/${name}` : name;
+    const { data, error } = await supabase.from("files").insert({ space_id: id, path, is_folder: folder }).select().single();
+    if (error) { alert("No se pudo crear. Comprueba si ya existe un archivo o carpeta con ese nombre."); return; }
+    await load();
+    if (data && folder) setCurrentFolderPath(data.path);
+    if (data && !folder) setCurrentId(data.id);
   };
   const saveFile = async () => { if (!current) return; await supabase.from("files").update({ content: draft, updated_at: new Date().toISOString() }).eq("id", current.id); await load(); };
-  const del = async (f: FileRow) => { if (!confirm(`¿Borrar ${f.path}?`)) return; await supabase.from("files").delete().eq("id", f.id); if (f.id === currentId) setCurrentId(null); await load(); };
+  const del = async (f: FileRow) => {
+    const descendants = f.is_folder ? files.filter((item) => item.path.startsWith(`${f.path}/`)) : [];
+    const toDelete = [f, ...descendants];
+    const message = f.is_folder
+      ? `¿Borrar la carpeta ${f.path} y sus ${descendants.length} elementos?`
+      : `¿Borrar ${f.path}?`;
+    if (!confirm(message)) return;
+    const ids = toDelete.map((item) => item.id);
+    const { error } = await supabase.from("files").delete().in("id", ids);
+    if (error) { alert("No se pudo borrar. Inténtalo de nuevo."); return; }
+    if (currentId && ids.includes(currentId)) setCurrentId(null);
+    if (currentFolderPath === f.path || currentFolderPath.startsWith(`${f.path}/`)) {
+      setCurrentFolderPath(f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "");
+    }
+    await load();
+  };
   const join = async () => { await supabase.from("members").insert({ space_id: id, user_name: name }); await load(); };
   const decide = async (m: Member, ok: boolean) => { if (ok) await supabase.from("members").update({ status: "approved" }).eq("id", m.id); else await supabase.from("members").delete().eq("id", m.id); await load(); };
 
@@ -114,16 +140,26 @@ function SpacePage() {
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <aside className="flex w-36 min-h-0 shrink-0 flex-col border-r bg-sidebar sm:w-44 lg:w-60">
           <div className="min-h-0 flex-1 overflow-auto p-1 font-mono text-sm sm:p-2">
-            {files.map((f) => {
-              const depth = f.path.split("/").length - 1;
+            <div className="mb-2 flex flex-wrap items-center gap-1 border-b pb-2 text-xs">
+              <Button variant="ghost" size="sm" className="h-7 px-1 font-mono" onClick={() => { setCurrentFolderPath(""); setCurrentId(null); }}>Raíz</Button>
+              {currentFolderPath.split("/").filter(Boolean).map((part, index, parts) => {
+                const path = parts.slice(0, index + 1).join("/");
+                return <span key={path} className="flex items-center gap-1"><span className="text-muted-foreground">/</span><Button variant="ghost" size="sm" className="h-7 max-w-24 truncate px-1 font-mono" title={path} onClick={() => { setCurrentFolderPath(path); setCurrentId(null); }}>{part}</Button></span>;
+              })}
+            </div>
+            {visibleFiles.map((f) => {
               const label = f.path.split("/").pop();
               return (
-                <div key={f.id} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`} style={{ paddingLeft: 8 + depth * 14 }}>
-                  <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={f.path} onClick={() => !f.is_folder && setCurrentId(f.id)}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
+                <div key={f.id} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
+                  <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={f.path} onClick={() => {
+                    if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); }
+                    else setCurrentId(f.id);
+                  }}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
                   {canEdit && <Button variant="ghost" size="icon" onClick={() => del(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Borrar ${f.path}`} aria-label={`Borrar ${f.path}`}><Trash2 className="size-3" /></Button>}
                 </div>
               );
             })}
+            {visibleFiles.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">Esta carpeta está vacía.</p>}
           </div>
           {canEdit && (
             <div className="grid shrink-0 gap-1 border-t p-1.5">
