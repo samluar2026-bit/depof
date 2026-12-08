@@ -12,7 +12,7 @@ async function proxy(request: Request, splat: string) {
   const res = await fetch(`https://api.groq.com/openai/v1/${splat}`, {
     method: request.method,
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: request.method === "GET" ? undefined : await request.text(),
+    body: request.method === "GET" ? null : await request.text(),
   });
   return new Response(res.body, { status: res.status, headers: { ...cors, "Content-Type": res.headers.get("content-type") ?? "application/json" } });
 }
