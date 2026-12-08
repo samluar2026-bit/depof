@@ -1,10 +1,14 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
+type WorkspaceFile = { path: string; content: string; is_folder?: boolean };
+type FileChange = { action: "update" | "create"; path: string; content: string };
 type DepofAiPanelProps = {
   spaceId: string;
+  files: WorkspaceFile[];
   open: boolean;
   onClose: () => void;
+  onApplyChanges: (changes: FileChange[]) => Promise<void>;
 };
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -131,10 +135,29 @@ function MarkdownResponse({ content }: { content: string }) {
   return <div className="depof-ai-response break-words">{blocks}</div>;
 }
 
-export function DepofAiPanel({ spaceId, open, onClose }: DepofAiPanelProps) {
+function parseAgentResult(raw: string): { answer: string; changes: FileChange[] } | null {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  try {
+    const value = JSON.parse(cleaned);
+    if (!value || typeof value.answer !== "string" || !Array.isArray(value.changes)) return null;
+    const changes: FileChange[] = [];
+    for (const item of value.changes) {
+      if (!item || (item.action !== "update" && item.action !== "create") ||
+          typeof item.path !== "string" || typeof item.content !== "string") return null;
+      changes.push({ action: item.action, path: item.path, content: item.content });
+    }
+    return { answer: value.answer, changes };
+  } catch {
+    return null;
+  }
+}
+
+export function DepofAiPanel({ spaceId, files, open, onClose, onApplyChanges }: DepofAiPanelProps) {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [pendingChanges, setPendingChanges] = useState<FileChange[]>([]);
   const [error, setError] = useState("");
 
   if (!open) return null;
@@ -148,20 +171,36 @@ export function DepofAiPanel({ spaceId, open, onClose }: DepofAiPanelProps) {
     setMessages(nextMessages);
     setMessage("");
     setError("");
+    setPendingChanges([]);
     setLoading(true);
 
     try {
+      const contextFiles: WorkspaceFile[] = [];
+      let contextSize = 0;
+      for (const file of files) {
+        if (file.is_folder || !file.path || typeof file.content !== "string") continue;
+        const content = file.content.slice(0, 12000);
+        if (contextFiles.length >= 30 || contextSize + content.length > 40000) break;
+        contextFiles.push({ path: file.path, content });
+        contextSize += content.length;
+      }
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({ spaceId, messages: nextMessages }),
+        body: JSON.stringify({ spaceId, messages: nextMessages, files: contextFiles }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
       const data = await response.json();
       if (typeof data?.answer !== "string" || !data.answer.trim()) {
         throw new Error(typeof data?.error === "string" ? data.error : "Depof AI devolvió una respuesta vacía.");
       }
-      setMessages((current) => [...current, { role: "assistant", content: data.answer }]);
+      const result = parseAgentResult(data.answer);
+      if (result) {
+        setMessages((current) => [...current, { role: "assistant", content: result.answer || "He preparado los cambios solicitados." }]);
+        setPendingChanges(result.changes);
+      } else {
+        setMessages((current) => [...current, { role: "assistant", content: data.answer }]);
+      }
     } catch (cause) {
       setError(cause instanceof Error && cause.message ? cause.message : "No se pudo conectar con Depof AI. Comprueba tu conexión e inténtalo de nuevo.");
     } finally {
@@ -188,6 +227,28 @@ export function DepofAiPanel({ spaceId, open, onClose }: DepofAiPanelProps) {
           <div className="mr-3 flex animate-in fade-in slide-in-from-bottom-2 items-center gap-2 rounded-xl border bg-muted px-3 py-3 text-sm text-muted-foreground">
             <span>Depof AI está preparando tu respuesta</span>
             <span className="flex gap-1" aria-hidden="true"><i className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-.2s]" /><i className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-.1s]" /><i className="size-1.5 animate-bounce rounded-full bg-current" /></span>
+          </div>
+        )}
+        {pendingChanges.length > 0 && (
+          <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 text-sm">
+            <b className="block">Cambios preparados</b>
+            <p className="mt-1 text-muted-foreground">Depof AI ha preparado {pendingChanges.length} cambio(s). Revisa los archivos y aplícalos para actualizar el editor y la vista previa.</p>
+            <ul className="my-2 list-disc pl-5">
+              {pendingChanges.map((change, index) => <li key={index}><code>{change.path}</code> · {change.action === "update" ? "Editar" : "Crear"}</li>)}
+            </ul>
+            <Button size="sm" className="mt-1 w-full" disabled={applying || loading} onClick={async () => {
+              setApplying(true);
+              setError("");
+              try {
+                await onApplyChanges(pendingChanges);
+                setPendingChanges([]);
+                setMessages((current) => [...current, { role: "assistant", content: "Cambios aplicados. El editor y la vista previa se han actualizado." }]);
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : "No se pudieron aplicar los cambios.");
+              } finally {
+                setApplying(false);
+              }
+            }}>{applying ? "Aplicando cambios…" : "Aplicar cambios"}</Button>
           </div>
         )}
         {error && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"><b className="mb-1 block">No se pudo completar la solicitud</b>{error}</div>}
