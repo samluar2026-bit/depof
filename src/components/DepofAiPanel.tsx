@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 
 type DepofAiPanelProps = {
   open: boolean;
@@ -9,20 +8,17 @@ type DepofAiPanelProps = {
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-async function getFunctionError(error: unknown) {
-  if (error && typeof error === "object" && "context" in error) {
-    const context = (error as { context?: unknown }).context;
-    if (context instanceof Response) {
-      try {
-        const payload = await context.clone().json();
-        if (typeof payload?.error === "string") return payload.error;
-      } catch {
-        // Use the generic message below if the response is not JSON.
-      }
-    }
+const DEPOF_AI_URL = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-ai";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
+
+async function readFunctionError(response: Response) {
+  try {
+    const payload = await response.json();
+    if (typeof payload?.error === "string" && payload.error.trim()) return payload.error;
+  } catch {
+    // The server may return a non-JSON response.
   }
-  if (error instanceof Error && error.message) return error.message;
-  return "No se pudo conectar con Depof AI. Comprueba tu conexión e inténtalo de nuevo.";
+  return `No se pudo conectar con Depof AI (HTTP ${response.status}). Inténtalo de nuevo.`;
 }
 
 export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
@@ -45,16 +41,26 @@ export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
     setLoading(true);
 
     try {
-      const { data, error: functionError } = await supabase.functions.invoke("depof-ai", {
-        body: { messages: nextMessages },
+      const response = await fetch(DEPOF_AI_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ messages: nextMessages }),
       });
-      if (functionError) throw new Error(await getFunctionError(functionError));
-      if (!data || typeof data.answer !== "string" || !data.answer.trim()) {
+
+      if (!response.ok) throw new Error(await readFunctionError(response));
+
+      const data = await response.json();
+      if (typeof data?.answer !== "string" || !data.answer.trim()) {
         throw new Error(typeof data?.error === "string" ? data.error : "Depof AI devolvió una respuesta vacía.");
       }
       setMessages((current) => [...current, { role: "assistant", content: data.answer }]);
     } catch (cause) {
-      setError(await getFunctionError(cause));
+      setError(cause instanceof Error && cause.message
+        ? cause.message
+        : "No se pudo conectar con Depof AI. Comprueba tu conexión e inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
