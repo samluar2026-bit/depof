@@ -49,6 +49,7 @@ function SpacePage() {
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggered = useRef(false);
+  const longPressStart = useRef<{ x: number; y: number } | null>(null);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -78,19 +79,28 @@ function SpacePage() {
   }), [files, currentFolderPath]);
   useEffect(() => { setDraft(current?.content ?? ""); }, [currentId]);
 
-  const startInfoLongPress = (file: FileRow) => {
+  const startInfoLongPress = (file: FileRow, x: number, y: number) => {
     if (longPressTimer.current) clearTimeout(longPressTimer.current);
     longPressTriggered.current = false;
+    longPressStart.current = { x, y };
     longPressTimer.current = setTimeout(() => {
       longPressTriggered.current = true;
       setInfoFile(file);
     }, 1000);
+  };
+  const handleInfoPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = longPressStart.current;
+    if (!start) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) {
+      cancelInfoLongPress();
+    }
   };
   const cancelInfoLongPress = () => {
     if (longPressTimer.current) {
       clearTimeout(longPressTimer.current);
       longPressTimer.current = null;
     }
+    longPressStart.current = null;
   };
   useEffect(() => () => {
     if (longPressTimer.current) clearTimeout(longPressTimer.current);
@@ -211,7 +221,7 @@ function SpacePage() {
             {visibleFiles.map((f) => {
               const label = f.path.split("/").pop();
               return (
-                <div key={f.id} onPointerDown={() => startInfoLongPress(f)} onPointerUp={cancelInfoLongPress} onPointerLeave={cancelInfoLongPress} onPointerCancel={cancelInfoLongPress} onContextMenu={(event) => event.preventDefault()} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
+                <div key={f.id} onPointerDown={(event) => startInfoLongPress(f, event.clientX, event.clientY)} onPointerMove={handleInfoPointerMove} onPointerUp={cancelInfoLongPress} onPointerCancel={cancelInfoLongPress} onContextMenu={(event) => event.preventDefault()} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
                   <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={f.path} onClick={() => {
                     if (longPressTriggered.current) { longPressTriggered.current = false; return; }
                     if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); }
