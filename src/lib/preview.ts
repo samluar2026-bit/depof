@@ -50,7 +50,15 @@ function reactBundle(files: PreviewFile[]) {
   const react = files.filter((f) => isReact(f.path));
   const main = react.find((f) => /(^|\/)(main|index)\.(jsx|tsx)$/.test(f.path));
   const ordered = [...react.filter((f) => f !== main), ...(main ? [main] : [])];
-  const code = ordered.map((f) => `// ${f.path}\n${toScript(f.content)}`).join("\n");
+  // A copied React file can appear at multiple paths (for example App.jsx and src/App.jsx).
+  // Keep the first copy so its declarations are not evaluated twice in the shared scope.
+  const seenContents = new Set<string>();
+  const unique = ordered.filter((f) => {
+    if (seenContents.has(f.content)) return false;
+    seenContents.add(f.content);
+    return true;
+  });
+  const code = unique.map((f) => `// ${f.path}\n${toScript(f.content)}`).join("\n");
   const mount = `
 ;(() => {
   const el = document.getElementById("root");
