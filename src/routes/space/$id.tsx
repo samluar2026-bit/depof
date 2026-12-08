@@ -26,6 +26,7 @@ export const Route = createFileRoute("/space/$id")({
 });
 
 type FileRow = { id: string; path: string; is_folder: boolean; content: string; created_at?: string | null; updated_at?: string | null };
+type AgentFileChange = { action: "update" | "create"; path: string; content: string };
 type Member = { id: string; user_name: string; status: string };
 type Space = { id: string; name: string; owner_name: string; domain: string | null };
 
@@ -109,6 +110,68 @@ function SpacePage() {
     if (data && !folder) setCurrentId(data.id);
   };
   const saveFile = async () => { if (!current) return; await supabase.from("files").update({ content: draft, updated_at: new Date().toISOString() }).eq("id", current.id); await load(); };
+  const applyAiChanges = async (changes: AgentFileChange[]) => {
+    if (!canEdit) throw new Error("No tienes permiso para editar este espacio.");
+    if (!changes.length || changes.length > 8) throw new Error("La propuesta contiene una cantidad de cambios no válida.");
+    const prepared = changes.map((change) => {
+      const path = change.path.trim().replace(/^\/+|\/+$/g, "");
+      const parts = path.split("/");
+      if (!path || path.length > 180 || path.includes("\\") || parts.some((part) => !part || part === "." || part === "..") || change.content.length > 20000) {
+        throw new Error("La propuesta contiene una ruta o un archivo no válido.");
+      }
+      const existing = files.find((file) => file.path === path);
+      if (change.action === "update" && (!existing || existing.is_folder)) {
+        throw new Error(`No existe el archivo que Depof AI intentó editar: ${path}`);
+      }
+      if (change.action === "create" && existing) {
+        throw new Error(`El archivo ${path} ya existe. No se sobrescribió.`);
+      }
+      if (change.action === "create" && parts.length > 1) {
+        const parent = parts.slice(0, -1).join("/");
+        if (!files.some((file) => file.path === parent && file.is_folder)) {
+          throw new Error(`No existe la carpeta de destino: ${parent}`);
+        }
+      }
+      return { ...change, path, existing };
+    });
+    let selectedFileId: string | null = null;
+    let selectedContent: string | null = null;
+    let selectedPath: string | null = null;
+    for (const change of prepared) {
+      if (change.action === "update" && change.existing) {
+        const { error } = await supabase.from("files").update({
+          content: change.content,
+          updated_at: new Date().toISOString(),
+        }).eq("id", change.existing.id).eq("space_id", id);
+        if (error) throw new Error(`No se pudo guardar ${change.path}: ${error.message}`);
+        if (change.existing.id === currentId) {
+          selectedFileId = change.existing.id;
+          selectedContent = change.content;
+          selectedPath = change.path;
+        }
+      } else {
+        const { data, error } = await supabase.from("files").insert({
+          space_id: id,
+          path: change.path,
+          is_folder: false,
+          content: change.content,
+        }).select("id").single();
+        if (error || !data) throw new Error(`No se pudo crear ${change.path}: ${error?.message ?? "Error desconocido"}`);
+        if (!selectedFileId) {
+          selectedFileId = data.id;
+          selectedContent = change.content;
+          selectedPath = change.path;
+        }
+      }
+    }
+    await load();
+    if (selectedFileId && selectedPath && selectedContent !== null) {
+      const slash = selectedPath.lastIndexOf("/");
+      if (slash >= 0) setCurrentFolderPath(selectedPath.slice(0, slash));
+      setCurrentId(selectedFileId);
+      setDraft(selectedContent);
+    }
+  };
   const del = async (f: FileRow) => {
     const descendants = f.is_folder ? files.filter((item) => item.path.startsWith(`${f.path}/`)) : [];
     const toDelete = [f, ...descendants];
@@ -143,7 +206,7 @@ function SpacePage() {
         </div>
       </header>
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
-      <DepofAiPanel spaceId={id} open={agentOpen} onClose={() => setAgentOpen(false)} />
+      <DepofAiPanel spaceId={id} files={liveFiles} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} />
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => setPublishOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
         <DialogContent>
