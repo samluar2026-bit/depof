@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
+import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const SpaceIdRoute = SpaceIdRouteImport.update({
   path: '/space/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/p/$domain' | '/space/$id'
+  fullPaths: '/' | '/p/$domain' | '/space/$id' | '/api/public/groq/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/p/$domain' | '/space/$id'
-  id: '__root__' | '/' | '/p/$domain' | '/space/$id'
+  to: '/' | '/p/$domain' | '/space/$id' | '/api/public/groq/$'
+  id: '__root__' | '/' | '/p/$domain' | '/space/$id' | '/api/public/groq/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PDomainRoute: typeof PDomainRoute
   SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpaceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PDomainRoute: PDomainRoute,
   SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

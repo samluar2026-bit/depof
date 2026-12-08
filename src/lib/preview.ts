@@ -63,7 +63,7 @@ function reactBundle(files: PreviewFile[]) {
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script>window.addEventListener("error",e=>{document.body.insertAdjacentHTML("beforeend","<pre style='color:#c00;padding:8px'>"+String(e.message).replace(/</g,"&lt;")+"</pre>")});
 const { useState, useEffect, useRef, useMemo, useCallback, useReducer, useContext, createContext, Fragment } = React;</script>
-<script type="text/babel" data-presets="react,typescript" data-filename="app.tsx">${escScript(code + mount)}</script>`;
+<script type="text/babel" data-presets="react,typescript" data-filename="app.tsx">${escScript("/** @jsxRuntime classic */\n/** @jsx React.createElement */\n/** @jsxFrag React.Fragment */\n" + code + mount)}</script>`;
 }
 
 function pythonPage(code: string) {

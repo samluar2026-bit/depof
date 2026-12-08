@@ -4,9 +4,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
 import { PublishDialog } from "@/components/PublishDialog";
+import { SecretsDialog } from "@/components/SecretsDialog";
+import { useServerFn } from "@tanstack/react-start";
+import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound } from "lucide-react";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -37,6 +40,10 @@ function SpacePage() {
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [secretsOpen, setSecretsOpen] = useState(false);
+  const [secretSaved, setSecretSaved] = useState(true);
+  const checkSecret = useServerFn(hasSecret);
+  useEffect(() => { void checkSecret({ data: { spaceId: id } }).then((r) => setSecretSaved(r.saved)).catch(() => {}); }, [id]);
 
   const load = async () => {
     const [s, f, m] = await Promise.all([
@@ -78,6 +85,7 @@ function SpacePage() {
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <header className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
+        {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
         <span className="min-w-0 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
         <div className="ml-auto flex shrink-0 items-center gap-1"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <Button variant="secondary" size="sm" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
@@ -85,6 +93,7 @@ function SpacePage() {
           <Button size="icon" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
         </div>
       </header>
+      {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => setPublishOpen(false)} />}
 
       {isOwner && pending.map((m) => (
