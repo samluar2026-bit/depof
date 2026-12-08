@@ -1,23 +1,63 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 type DepofAiPanelProps = {
   open: boolean;
   onClose: () => void;
 };
 
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+async function getFunctionError(error: unknown) {
+  if (error && typeof error === "object" && "context" in error) {
+    const context = (error as { context?: unknown }).context;
+    if (context instanceof Response) {
+      try {
+        const payload = await context.clone().json();
+        if (typeof payload?.error === "string") return payload.error;
+      } catch {
+        // Use the generic message below if the response is not JSON.
+      }
+    }
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return "No se pudo conectar con Depof AI. Comprueba tu conexión e inténtalo de nuevo.";
+}
+
 export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
   const [message, setMessage] = useState("");
-  const [sentMessages, setSentMessages] = useState<string[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   if (!open) return null;
 
-  const sendMessage = (event: FormEvent<HTMLFormElement>) => {
+  const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = message.trim();
-    if (!value) return;
-    setSentMessages((current) => [...current, value]);
+    if (!value || loading) return;
+
+    const nextMessages: ChatMessage[] = [...messages, { role: "user", content: value }];
+    setMessages(nextMessages);
     setMessage("");
+    setError("");
+    setLoading(true);
+
+    try {
+      const { data, error: functionError } = await supabase.functions.invoke("depof-ai", {
+        body: { messages: nextMessages },
+      });
+      if (functionError) throw new Error(await getFunctionError(functionError));
+      if (!data || typeof data.answer !== "string" || !data.answer.trim()) {
+        throw new Error(typeof data?.error === "string" ? data.error : "Depof AI devolvió una respuesta vacía.");
+      }
+      setMessages((current) => [...current, { role: "assistant", content: data.answer }]);
+    } catch (cause) {
+      setError(await getFunctionError(cause));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -30,20 +70,36 @@ export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
         <Button variant="ghost" size="sm" onClick={onClose}>Cerrar</Button>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-        <div className="rounded-xl border bg-card p-3 text-sm leading-relaxed">
-          Perfecto. Primero necesito saber qué quieres crear o editar en los archivos de este espacio.
-        </div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
+        {messages.length === 0 && (
+          <div className="rounded-xl border bg-card p-3 text-sm leading-relaxed">
+            Soy Depof AI. Cuéntame qué quieres crear o mejorar en tu espacio.
+          </div>
+        )}
 
-        {sentMessages.map((item, index) => (
-          <div key={index} className="ml-8 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground">
-            {item}
+        {messages.map((item, index) => (
+          <div
+            key={index}
+            className={item.role === "user"
+              ? "ml-8 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground"
+              : "mr-3 whitespace-pre-wrap rounded-xl border bg-card px-3 py-2 text-sm leading-relaxed"}
+          >
+            {item.content}
           </div>
         ))}
 
-        <p className="rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-          La interfaz está preparada. La conexión con la IA, las tarjetas de confirmación y la actividad de edición en tiempo real se implementarán en la siguiente etapa.
-        </p>
+        {loading && (
+          <div className="mr-3 rounded-xl border bg-muted px-3 py-2 text-sm text-muted-foreground">
+            Depof AI está preparando tu respuesta…
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive">
+            <b className="mb-1 block">No se pudo completar la solicitud</b>
+            {error}
+          </div>
+        )}
       </div>
 
       <form onSubmit={sendMessage} className="shrink-0 border-t p-3">
@@ -54,10 +110,13 @@ export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
           onChange={(event) => setMessage(event.target.value)}
           placeholder="Escribe qué quieres crear o editar..."
           rows={3}
-          className="w-full resize-none rounded-lg border bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          disabled={loading}
+          className="w-full resize-none rounded-lg border bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         />
         <div className="mt-2 flex justify-end">
-          <Button type="submit" size="sm" disabled={!message.trim()}>Enviar</Button>
+          <Button type="submit" size="sm" disabled={!message.trim() || loading}>
+            {loading ? "Enviando…" : "Enviar"}
+          </Button>
         </div>
       </form>
     </aside>
