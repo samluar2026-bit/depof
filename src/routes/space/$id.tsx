@@ -77,7 +77,7 @@ function SpacePage() {
 
   const add = async (folder: boolean) => {
     const p = prompt(folder ? "Nombre de la carpeta" : "Nombre del archivo (ej: hola.tsx)");
-    const name = p?.trim().replace(/^\\/+|\\/+$/g, "");
+    const name = p?.trim().replace(/^\/+|\/+$/g, "");
     if (!name) return;
     if (name.includes("/")) { alert("Escribe solo el nombre. Para crear dentro de otra carpeta, primero entra en ella."); return; }
     const path = currentFolderPath ? `${currentFolderPath}/${name}` : name;
