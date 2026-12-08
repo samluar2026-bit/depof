@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info } from "lucide-react";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -47,9 +47,6 @@ function SpacePage() {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [currentFolderPath, setCurrentFolderPath] = useState("");
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const longPressTriggered = useRef(false);
-  const longPressStart = useRef<{ x: number; y: number } | null>(null);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -78,33 +75,6 @@ function SpacePage() {
     return parent === currentFolderPath;
   }), [files, currentFolderPath]);
   useEffect(() => { setDraft(current?.content ?? ""); }, [currentId]);
-
-  const startInfoLongPress = (file: FileRow, x: number, y: number) => {
-    if (longPressTimer.current) clearTimeout(longPressTimer.current);
-    longPressTriggered.current = false;
-    longPressStart.current = { x, y };
-    longPressTimer.current = setTimeout(() => {
-      longPressTriggered.current = true;
-      setInfoFile(file);
-    }, 1000);
-  };
-  const handleInfoPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    const start = longPressStart.current;
-    if (!start) return;
-    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) {
-      cancelInfoLongPress();
-    }
-  };
-  const cancelInfoLongPress = () => {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current);
-      longPressTimer.current = null;
-    }
-    longPressStart.current = null;
-  };
-  useEffect(() => () => {
-    if (longPressTimer.current) clearTimeout(longPressTimer.current);
-  }, []);
 
   const infoDate = infoFile?.updated_at ?? infoFile?.created_at ?? null;
   const infoSize = infoFile
@@ -164,6 +134,7 @@ function SpacePage() {
         <span className="min-w-0 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
         <div className="ml-auto flex shrink-0 items-center gap-1"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <Button variant="secondary" size="sm" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
+          <Button variant="outline" size="icon" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
           <Button variant="outline" size="icon" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
           <Button size="icon" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
         </div>
@@ -221,9 +192,8 @@ function SpacePage() {
             {visibleFiles.map((f) => {
               const label = f.path.split("/").pop();
               return (
-                <div key={f.id} onPointerDown={(event) => startInfoLongPress(f, event.clientX, event.clientY)} onPointerMove={handleInfoPointerMove} onPointerUp={cancelInfoLongPress} onPointerCancel={cancelInfoLongPress} onContextMenu={(event) => event.preventDefault()} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
+                <div key={f.id} onContextMenu={(event) => event.preventDefault()} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
                   <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={f.path} onClick={() => {
-                    if (longPressTriggered.current) { longPressTriggered.current = false; return; }
                     if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); }
                     else setCurrentId(f.id);
                   }}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
