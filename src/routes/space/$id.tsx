@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound } from "lucide-react";
 
 export const Route = createFileRoute("/space/$id")({
@@ -23,9 +24,19 @@ export const Route = createFileRoute("/space/$id")({
   component: SpacePage,
 });
 
-type FileRow = { id: string; path: string; is_folder: boolean; content: string };
+type FileRow = { id: string; path: string; is_folder: boolean; content: string; created_at?: string | null; updated_at?: string | null };
 type Member = { id: string; user_name: string; status: string };
 type Space = { id: string; name: string; owner_name: string; domain: string | null };
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function getContentSize(content: string | null | undefined) {
+  return new TextEncoder().encode(content ?? "").length;
+}
 
 function SpacePage() {
   const { id } = Route.useParams();
@@ -35,6 +46,9 @@ function SpacePage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [currentFolderPath, setCurrentFolderPath] = useState("");
+  const [infoFile, setInfoFile] = useState<FileRow | null>(null);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggered = useRef(false);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -63,6 +77,31 @@ function SpacePage() {
     return parent === currentFolderPath;
   }), [files, currentFolderPath]);
   useEffect(() => { setDraft(current?.content ?? ""); }, [currentId]);
+
+  const startInfoLongPress = (file: FileRow) => {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    longPressTriggered.current = false;
+    longPressTimer.current = setTimeout(() => {
+      longPressTriggered.current = true;
+      setInfoFile(file);
+    }, 2000);
+  };
+  const cancelInfoLongPress = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+  useEffect(() => () => {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+  }, []);
+
+  const infoDate = infoFile?.updated_at ?? infoFile?.created_at ?? null;
+  const infoSize = infoFile
+    ? infoFile.is_folder
+      ? files.filter((file) => !file.is_folder && file.path.startsWith(`${infoFile.path}/`)).reduce((total, file) => total + getContentSize(file.content), 0)
+      : getContentSize(infoFile.content)
+    : 0;
 
   const isOwner = !!space && space.owner_name === name;
   const me = members.find((m) => m.user_name === name);
@@ -121,6 +160,28 @@ function SpacePage() {
       </header>
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => setPublishOpen(false)} />}
+      <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Información del {infoFile?.is_folder ? "carpeta" : "archivo"}</DialogTitle>
+            <DialogDescription className="break-all">{infoFile?.path}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">Tipo</span>
+              <span>{infoFile?.is_folder ? "Carpeta" : "Archivo"}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">Fecha de modificación</span>
+              <span className="text-right">{infoDate ? new Date(infoDate).toLocaleString("es-PE") : "No disponible"}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">Tamaño{infoFile?.is_folder ? " total" : ""}</span>
+              <span>{formatFileSize(infoSize)}</span>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {isOwner && pending.map((m) => (
         <div key={m.id} className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-accent px-3 py-1 text-sm text-accent-foreground">
@@ -150,8 +211,9 @@ function SpacePage() {
             {visibleFiles.map((f) => {
               const label = f.path.split("/").pop();
               return (
-                <div key={f.id} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
+                <div key={f.id} onPointerDown={() => startInfoLongPress(f)} onPointerUp={cancelInfoLongPress} onPointerLeave={cancelInfoLongPress} onPointerCancel={cancelInfoLongPress} onContextMenu={(event) => event.preventDefault()} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
                   <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={f.path} onClick={() => {
+                    if (longPressTriggered.current) { longPressTriggered.current = false; return; }
                     if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); }
                     else setCurrentId(f.id);
                   }}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
