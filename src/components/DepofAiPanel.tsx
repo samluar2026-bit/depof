@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 type DepofAiPanelProps = {
@@ -19,6 +19,115 @@ async function readFunctionError(response: Response) {
     // The server may return a non-JSON response.
   }
   return `No se pudo conectar con Depof AI (HTTP ${response.status}). Inténtalo de nuevo.`;
+}
+
+function renderInline(text: string): ReactNode[] {
+  const pattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|\x60[^`]+\x60|\[[^\]]+\]\([^)]+\))/g;
+  return text.split(pattern).filter(Boolean).map((part, index) => {
+    if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>;
+    }
+    if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
+      return <em key={index}>{part.slice(1, -1)}</em>;
+    }
+    if (part.startsWith("`") && part.endsWith("`")) {
+      return <code key={index} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
+    }
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    if (link) return <a key={index} href={link[2]} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">{link[1]}</a>;
+    return part;
+  });
+}
+
+function MarkdownResponse({ content }: { content: string }) {
+  const normalized = content
+    .replace(/^\s*\+\*\*!###\s*/m, "")
+    .replace(/^\s*\+\s+(?=\S)/gm, "")
+    .trim();
+  const lines = normalized.split("\n");
+  const blocks: ReactNode[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index];
+    if (!line.trim()) { index++; continue; }
+
+    if (line.trim().startsWith("```")) {
+      const language = line.trim().slice(3).trim();
+      index++;
+      const code: string[] = [];
+      while (index < lines.length && !lines[index].trim().startsWith("```")) code.push(lines[index++]);
+      if (index < lines.length) index++;
+      blocks.push(
+        <div key={blocks.length} className="my-3 overflow-hidden rounded-xl border border-border/70 bg-muted/70">
+          {language && <div className="border-b border-border/70 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{language}</div>}
+          <pre className="overflow-x-auto p-3 text-xs leading-6 sm:text-sm"><code>{code.join("\n")}</code></pre>
+        </div>,
+      );
+      continue;
+    }
+
+    const heading = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
+    if (heading) {
+      const level = heading[1].length;
+      const classes = level <= 2 ? "text-base font-semibold" : "text-sm font-semibold";
+      blocks.push(<h3 key={blocks.length} className={`mb-2 mt-4 ${classes}`}>{renderInline(heading[2])}</h3>);
+      index++;
+      continue;
+    }
+
+    if (/^\s*([-*_])\1\1+\s*$/.test(line)) {
+      blocks.push(<hr key={blocks.length} className="my-3 border-border" />);
+      index++;
+      continue;
+    }
+
+    if (line.includes("|") && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
+      const cells = (value: string) => value.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map((cell) => cell.trim());
+      const headers = cells(line);
+      index += 2;
+      const rows: string[][] = [];
+      while (index < lines.length && lines[index].includes("|") && lines[index].trim()) rows.push(cells(lines[index++]));
+      blocks.push(
+        <div key={blocks.length} className="my-3 overflow-x-auto rounded-xl border border-border/70 bg-muted/60">
+          <table className="w-full border-collapse text-left text-xs sm:text-sm">
+            <thead className="bg-muted font-semibold"><tr>{headers.map((cell, cellIndex) => <th key={cellIndex} className="border-b border-border/70 px-3 py-2">{renderInline(cell)}</th>)}</tr></thead>
+            <tbody>{rows.map((row, rowIndex) => <tr key={rowIndex} className="even:bg-background/40">{headers.map((_, cellIndex) => <td key={cellIndex} className="border-b border-border/40 px-3 py-2 align-top">{renderInline(row[cellIndex] ?? "")}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+
+    if (/^\s*>\s?/.test(line)) {
+      const quote: string[] = [];
+      while (index < lines.length && /^\s*>\s?/.test(lines[index])) quote.push(lines[index++].replace(/^\s*>\s?/, ""));
+      blocks.push(<blockquote key={blocks.length} className="my-3 border-l-2 border-primary/60 bg-muted/60 px-3 py-2 text-sm text-muted-foreground">{quote.map((part, quoteIndex) => <p key={quoteIndex}>{renderInline(part)}</p>)}</blockquote>);
+      continue;
+    }
+
+    if (/^\s*[-*+]\s+/.test(line)) {
+      const items: string[] = [];
+      while (index < lines.length && /^\s*[-*+]\s+/.test(lines[index])) items.push(lines[index++].replace(/^\s*[-*+]\s+/, ""));
+      blocks.push(<ul key={blocks.length} className="my-2 list-disc space-y-1 pl-5 text-sm leading-6">{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ul>);
+      continue;
+    }
+
+    if (/^\s*\d+[.)]\s+/.test(line)) {
+      const items: string[] = [];
+      while (index < lines.length && /^\s*\d+[.)]\s+/.test(lines[index])) items.push(lines[index++].replace(/^\s*\d+[.)]\s+/, ""));
+      blocks.push(<ol key={blocks.length} className="my-2 list-decimal space-y-1 pl-5 text-sm leading-6">{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ol>);
+      continue;
+    }
+
+    const paragraph: string[] = [];
+    while (index < lines.length && lines[index].trim() && !/^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\x60``)/.test(lines[index]) && !(lines[index].includes("|") && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1]))) {
+      paragraph.push(lines[index++].trim());
+    }
+    blocks.push(<p key={blocks.length} className="my-2 text-sm leading-6">{renderInline(paragraph.join(" "))}</p>);
+  }
+
+  return <div className="depof-ai-response break-words">{blocks}</div>;
 }
 
 export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
@@ -43,87 +152,49 @@ export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
     try {
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: SUPABASE_PUBLISHABLE_KEY,
-        },
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
         body: JSON.stringify({ messages: nextMessages }),
       });
-
       if (!response.ok) throw new Error(await readFunctionError(response));
-
       const data = await response.json();
       if (typeof data?.answer !== "string" || !data.answer.trim()) {
         throw new Error(typeof data?.error === "string" ? data.error : "Depof AI devolvió una respuesta vacía.");
       }
       setMessages((current) => [...current, { role: "assistant", content: data.answer }]);
     } catch (cause) {
-      setError(cause instanceof Error && cause.message
-        ? cause.message
-        : "No se pudo conectar con Depof AI. Comprueba tu conexión e inténtalo de nuevo.");
+      setError(cause instanceof Error && cause.message ? cause.message : "No se pudo conectar con Depof AI. Comprueba tu conexión e inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <aside
-      aria-label="Panel de Depof AI"
-      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[420px] flex-col border-l bg-background text-foreground shadow-2xl"
-    >
+    <aside aria-label="Panel de Depof AI" className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[420px] flex-col border-l bg-background text-foreground shadow-2xl">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3">
         <h2 className="font-semibold">Depof AI</h2>
         <Button variant="ghost" size="sm" onClick={onClose}>Cerrar</Button>
       </div>
-
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
-        {messages.length === 0 && (
-          <div className="rounded-xl border bg-card p-3 text-sm leading-relaxed">
-            Soy Depof AI. Cuéntame qué quieres crear o mejorar en tu espacio.
-          </div>
-        )}
-
+        {messages.length === 0 && <div className="rounded-xl border bg-card p-3 text-sm leading-relaxed">Soy Depof AI. Cuéntame qué quieres crear o mejorar en tu espacio.</div>}
         {messages.map((item, index) => (
-          <div
-            key={index}
-            className={item.role === "user"
-              ? "ml-8 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground"
-              : "mr-3 whitespace-pre-wrap rounded-xl border bg-card px-3 py-2 text-sm leading-relaxed"}
-          >
-            {item.content}
+          <div key={index} className={item.role === "user"
+            ? "ml-8 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground"
+            : "mr-3 animate-in fade-in slide-in-from-bottom-2 duration-500 rounded-xl border bg-card px-3 py-2"}>
+            {item.role === "assistant" ? <MarkdownResponse content={item.content} /> : <p className="whitespace-pre-wrap text-sm leading-6">{item.content}</p>}
           </div>
         ))}
-
         {loading && (
-          <div className="mr-3 rounded-xl border bg-muted px-3 py-2 text-sm text-muted-foreground">
-            Depof AI está preparando tu respuesta…
+          <div className="mr-3 flex animate-in fade-in slide-in-from-bottom-2 items-center gap-2 rounded-xl border bg-muted px-3 py-3 text-sm text-muted-foreground">
+            <span>Depof AI está preparando tu respuesta</span>
+            <span className="flex gap-1" aria-hidden="true"><i className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-.2s]" /><i className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-.1s]" /><i className="size-1.5 animate-bounce rounded-full bg-current" /></span>
           </div>
         )}
-
-        {error && (
-          <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive">
-            <b className="mb-1 block">No se pudo completar la solicitud</b>
-            {error}
-          </div>
-        )}
+        {error && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"><b className="mb-1 block">No se pudo completar la solicitud</b>{error}</div>}
       </div>
-
       <form onSubmit={sendMessage} className="shrink-0 border-t p-3">
         <label htmlFor="depof-ai-message" className="sr-only">Mensaje para Depof AI</label>
-        <textarea
-          id="depof-ai-message"
-          value={message}
-          onChange={(event) => setMessage(event.target.value)}
-          placeholder="Escribe qué quieres crear o editar..."
-          rows={3}
-          disabled={loading}
-          className="w-full resize-none rounded-lg border bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-        />
-        <div className="mt-2 flex justify-end">
-          <Button type="submit" size="sm" disabled={!message.trim() || loading}>
-            {loading ? "Enviando…" : "Enviar"}
-          </Button>
-        </div>
+        <textarea id="depof-ai-message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Escribe qué quieres crear o editar..." rows={3} disabled={loading} className="w-full resize-none rounded-lg border bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" />
+        <div className="mt-2 flex justify-end"><Button type="submit" size="sm" disabled={!message.trim() || loading}>{loading ? "Enviando…" : "Enviar"}</Button></div>
       </form>
     </aside>
   );
