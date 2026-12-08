@@ -37,7 +37,7 @@ export function SecretsDialog({ spaceId, owner, onClose, onSaved }: { spaceId: s
             <pre className="overflow-auto rounded bg-muted p-2 text-xs">{`fetch("${base}/api/public/groq/chat/completions", {
   method: "POST",
   headers: { "Authorization": "Bearer ${token}", "Content-Type": "application/json" },
-  body: JSON.stringify({ model: "llama-3.1-8b-instant", messages: [{ role: "user", content: "Hola" }] })
+  body: JSON.stringify({ model: "openai/gpt-oss-20b", messages: [{ role: "user", content: "Hola" }] })
 })`}</pre>
           </div>
         ) : loading ? (
