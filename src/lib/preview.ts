@@ -61,9 +61,18 @@ function reactBundle(files: PreviewFile[]) {
   return `<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<script>window.addEventListener("error",e=>{document.body.insertAdjacentHTML("beforeend","<pre style='color:#c00;padding:8px'>"+String(e.message).replace(/</g,"&lt;")+"</pre>")});
-const { useState, useEffect, useRef, useMemo, useCallback, useReducer, useContext, createContext, Fragment } = React;</script>
-<script type="text/babel" data-presets="react,typescript" data-filename="app.tsx">${escScript("/** @jsxRuntime classic */\n/** @jsx React.createElement */\n/** @jsxFrag React.Fragment */\n" + code + mount)}</script>`;
+<script>
+window.addEventListener("error",e=>{document.body.insertAdjacentHTML("beforeend","<pre style='color:#c00;padding:8px'>"+String(e.message).replace(/</g,"&lt;")+"</pre>")});
+const { useState, useEffect, useRef, useMemo, useCallback, useReducer, useContext, createContext, Fragment } = React;
+// Configure classic JSX in Babel itself; file-level @jsxRuntime pragmas conflict with this preset.
+Babel.registerPreset("depof-preset", {
+  presets: [
+    ["typescript"],
+    ["react", { runtime: "classic" }]
+  ]
+});
+</script>
+<script type="text/babel" data-presets="depof-preset" data-filename="app.tsx">${escScript(code + mount)}</script>`;
 }
 
 function pythonPage(code: string) {
