@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 
 type DepofAiPanelProps = {
@@ -12,7 +12,7 @@ export function DepofAiPanel({ open, onClose }: DepofAiPanelProps) {
 
   if (!open) return null;
 
-  const sendMessage = (event: React.FormEvent<HTMLFormElement>) => {
+  const sendMessage = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = message.trim();
     if (!value) return;
