@@ -146,6 +146,7 @@ function SpacePage() {
                 const path = parts.slice(0, index + 1).join("/");
                 return <span key={path} className="flex items-center gap-1"><span className="text-muted-foreground">/</span><Button variant="ghost" size="sm" className="h-7 max-w-24 truncate px-1 font-mono" title={path} onClick={() => { setCurrentFolderPath(path); setCurrentId(null); }}>{part}</Button></span>;
               })}
+              {currentFolderPath && <Button variant="ghost" size="icon" className="ml-auto h-7 w-7 shrink-0" onClick={() => { const parent = currentFolderPath.includes("/") ? currentFolderPath.slice(0, currentFolderPath.lastIndexOf("/")) : ""; setCurrentFolderPath(parent); setCurrentId(null); }} title="Salir de la carpeta" aria-label="Salir de la carpeta"><X className="size-4" /></Button>}
             </div>
             {visibleFiles.map((f) => {
               const label = f.path.split("/").pop();
