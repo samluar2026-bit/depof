@@ -143,7 +143,7 @@ function SpacePage() {
         </div>
       </header>
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
-      <DepofAiPanel open={agentOpen} onClose={() => setAgentOpen(false)} />
+      <DepofAiPanel spaceId={id} open={agentOpen} onClose={() => setAgentOpen(false)} />
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => setPublishOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
         <DialogContent>
