@@ -67,8 +67,8 @@ const { useState, useEffect, useRef, useMemo, useCallback, useReducer, useContex
 // Configure classic JSX in Babel itself; file-level @jsxRuntime pragmas conflict with this preset.
 Babel.registerPreset("depof-preset", {
   presets: [
-    ["typescript"],
-    ["react", { runtime: "classic" }]
+    [Babel.availablePresets["typescript"]],
+    [Babel.availablePresets["react"], { runtime: "classic" }]
   ]
 });
 </script>
