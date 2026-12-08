@@ -179,7 +179,8 @@ export function DepofAiPanel({ spaceId, files, open, onClose, onApplyChanges }: 
       let contextSize = 0;
       for (const file of files) {
         if (file.is_folder || !file.path || typeof file.content !== "string") continue;
-        const content = file.content.slice(0, 12000);
+        if (file.content.length > 12000) continue;
+        const content = file.content;
         if (contextFiles.length >= 30 || contextSize + content.length > 40000) break;
         contextFiles.push({ path: file.path, content });
         contextSize += content.length;
