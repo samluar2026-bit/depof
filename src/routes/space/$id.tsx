@@ -57,7 +57,8 @@ function SpacePage() {
   const [dbOpen, setDbOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [secretsOpen, setSecretsOpen] = useState(false);
-  const [secretSaved, setSecretSaved] = useState(true);\n  const [creditBalance, setCreditBalance] = useState<number | null>(null);
+  const [secretSaved, setSecretSaved] = useState(true);
+  const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const checkSecret = useServerFn(hasSecret);
   useEffect(() => { void checkSecret({ data: { spaceId: id } }).then((r) => setSecretSaved(r.saved)).catch(() => {}); }, [id]);
   useEffect(() => {
@@ -214,7 +215,8 @@ function SpacePage() {
       <header className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
-        <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>\n        <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
         <div className="ml-auto flex shrink-0 items-center gap-1"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <Button variant="secondary" size="sm" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
