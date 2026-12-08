@@ -84,7 +84,7 @@ function SpacePage() {
     longPressTimer.current = setTimeout(() => {
       longPressTriggered.current = true;
       setInfoFile(file);
-    }, 2000);
+    }, 1000);
   };
   const cancelInfoLongPress = () => {
     if (longPressTimer.current) {
