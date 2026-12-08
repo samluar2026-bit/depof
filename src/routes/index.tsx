@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
+import { AiAvatar } from "@/components/AiAvatar";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -56,7 +57,7 @@ function Index() {
       <header className="flex items-center justify-between border-b px-6 py-4">
         <span className="font-mono text-2xl font-bold text-primary">depof</span>
         <div className="flex items-center gap-3 text-sm">
-          <span className="text-muted-foreground">Hola, {name}</span>
+          <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
           <button onClick={() => save(null)} className="rounded-md border px-3 py-1">Salir</button>
         </div>
       </header>
@@ -72,7 +73,7 @@ function Index() {
           {spaces.map((s) => (
             <Link key={s.id} to="/space/$id" params={{ id: s.id }} className="rounded-lg border bg-card p-4 hover:border-primary">
               <div className="font-mono font-semibold">{s.name}</div>
-              <div className="text-sm text-muted-foreground">de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
+              <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
             </Link>
           ))}
           {spaces.length === 0 && <p className="text-muted-foreground">Aún no hay espacios.</p>}

@@ -32,13 +32,70 @@ const PREVIEW_STORAGE_SHIM = `<script>
 })();
 </script>`;
 
+const escScript = (s: string) => s.replace(/<\/script/gi, "<\\/script");
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const isReact = (p: string) => /\.(jsx|tsx)$/.test(p);
+
+// Strip ES module syntax so all React files share one global scope in the browser.
+function toScript(code: string) {
+  return code
+    .replace(/^\s*import\s[^;]*?from\s*['"][^'"]+['"];?\s*$/gm, "")
+    .replace(/^\s*import\s*['"][^'"]+['"];?\s*$/gm, "")
+    .replace(/^\s*export\s+default\s+function/gm, "function")
+    .replace(/^\s*export\s+default\s+([A-Za-z_$][\w$]*);?\s*$/gm, "")
+    .replace(/^\s*export\s+(?=(const|let|var|function|class|type|interface)\b)/gm, "");
+}
+
+function reactBundle(files: PreviewFile[]) {
+  const react = files.filter((f) => isReact(f.path));
+  const main = react.find((f) => /(^|\/)(main|index)\.(jsx|tsx)$/.test(f.path));
+  const ordered = [...react.filter((f) => f !== main), ...(main ? [main] : [])];
+  const code = ordered.map((f) => `// ${f.path}\n${toScript(f.content)}`).join("\n");
+  const mount = `
+;(() => {
+  const el = document.getElementById("root");
+  if (!el || el.childNodes.length) return;
+  const C = typeof App !== "undefined" ? App : (typeof Home !== "undefined" ? Home : null);
+  if (C) ReactDOM.createRoot(el).render(React.createElement(C));
+})();`;
+  return `<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script>window.addEventListener("error",e=>{document.body.insertAdjacentHTML("beforeend","<pre style='color:#c00;padding:8px'>"+String(e.message).replace(/</g,"&lt;")+"</pre>")});
+const { useState, useEffect, useRef, useMemo, useCallback, useReducer, useContext, createContext, Fragment } = React;</script>
+<script type="text/babel" data-presets="react,typescript" data-filename="app.tsx">${escScript(code + mount)}</script>`;
+}
+
+function pythonPage(code: string) {
+  return `${PREVIEW_STORAGE_SHIM}<style>body{margin:0;background:#0d1117;color:#e6edf3;font:14px monospace}#out{white-space:pre-wrap;padding:16px}.err{color:#ff7b72}</style>
+<div id="out">⏳ Cargando Python…</div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+(async()=>{const out=document.getElementById("out");
+try{const py=await loadPyodide();out.textContent="";
+const w=(t,c)=>{const s=document.createElement("span");if(c)s.className=c;s.textContent=t+"\\n";out.appendChild(s)};
+py.setStdout({batched:t=>w(t)});py.setStderr({batched:t=>w(t,"err")});
+py.globals.set("input",(m)=>window.prompt(m??"")??"");
+await py.runPythonAsync(${JSON.stringify(code)});
+if(!out.textContent)w("✅ Ejecutado sin salida.");
+}catch(e){const s=document.createElement("span");s.className="err";s.textContent=String(e);out.appendChild(s)}})();
+</script>`;
+}
+
 export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined) {
   const get = (p: string) => files.find((f) => f.path === p)?.content;
+  if (current?.path.endsWith(".py")) return pythonPage(current.content);
   const html = get("index.html") ?? (current?.path.endsWith(".html") ? current.content : undefined);
   const css = files.filter((f) => f.path.endsWith(".css")).map((f) => f.content).join("\n");
   const js = files.filter((f) => f.path.endsWith(".js")).map((f) => f.content).join("\n");
-  if (html !== undefined) return `${PREVIEW_STORAGE_SHIM}<style>${css}</style>${html}<script>${js.replace(/<\/script/gi, "<\\/script")}</script>`;
-  const esc = (current?.content ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  return `<pre style="font-family:monospace;padding:16px">${esc || "Crea un index.html para ver tu web."}</pre>`;
+  const hasReact = files.some((f) => isReact(f.path));
+  const react = hasReact ? reactBundle(files) : "";
+  if (html !== undefined) {
+    const body = hasReact && !/id=["']root["']/.test(html) ? html + '<div id="root"></div>' : html;
+    return `${PREVIEW_STORAGE_SHIM}<style>${css}</style>${body}<script>${escScript(js)}</script>${react}`;
+  }
+  if (hasReact) return `${PREVIEW_STORAGE_SHIM}<style>${css}</style><div id="root"></div>${react}`;
+  const py = files.find((f) => f.path.endsWith(".py"));
+  if (py) return pythonPage(py.content);
+  return `<pre style="font-family:monospace;padding:16px">${escHtml(current?.content ?? "") || "Crea un index.html, App.tsx o main.py para ver tu web."}</pre>`;
 }
-

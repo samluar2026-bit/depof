@@ -5,6 +5,7 @@ import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
 import { PublishDialog } from "@/components/PublishDialog";
 import { buildPreview } from "@/lib/preview";
+import { AiAvatar } from "@/components/AiAvatar";
 import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe } from "lucide-react";
 
 export const Route = createFileRoute("/space/$id")({
@@ -78,7 +79,7 @@ function SpacePage() {
       <header className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
         <span className="min-w-0 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
-        <div className="ml-auto flex shrink-0 gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <Button variant="secondary" size="sm" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
           <Button variant="outline" size="icon" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
           <Button size="icon" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
@@ -88,7 +89,7 @@ function SpacePage() {
 
       {isOwner && pending.map((m) => (
         <div key={m.id} className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-accent px-3 py-1 text-sm text-accent-foreground">
-          <span><b>{m.user_name}</b> quiere entrar a tu espacio. ¿Quieres autorizar a {m.user_name}?</span>
+          <span className="flex items-center gap-1"><AiAvatar name={m.user_name} size={16} /><b>{m.user_name}</b> quiere entrar a tu espacio. ¿Quieres autorizar a {m.user_name}?</span>
           <Button size="sm" onClick={() => decide(m, true)}>Autorizar</Button>
           <Button variant="outline" size="sm" onClick={() => decide(m, false)}>Rechazar</Button>
         </div>
