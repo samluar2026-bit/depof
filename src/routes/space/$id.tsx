@@ -156,16 +156,22 @@ function SpacePage() {
     const progressTimer = window.setInterval(() => {
       setRestoreProgress(Math.min(99, Math.floor(((Date.now() - startedAt) / 20000) * 100)));
     }, 100);
-    const { error } = await supabase.rpc("save_file_version", {
-      p_file_id: current.id,
-      p_space_id: id,
-      p_content: version.content,
-    });
-    if (error) {
+    let restoreError: string | null = null;
+    try {
+      const { error } = await supabase.rpc("save_file_version", {
+        p_file_id: current.id,
+        p_space_id: id,
+        p_content: version.content,
+      });
+      restoreError = error?.message ?? null;
+    } catch (cause) {
+      restoreError = cause instanceof Error ? cause.message : String(cause);
+    }
+    if (restoreError) {
       window.clearInterval(progressTimer);
       setRestoring(false);
       setRestoreProgress(0);
-      alert(`No se pudo restaurar la versión: ${error.message}`);
+      alert(`No se pudo restaurar la versión: ${restoreError}`);
       return;
     }
     await new Promise<void>((resolve) => window.setTimeout(resolve, Math.max(0, 20000 - (Date.now() - startedAt))));
