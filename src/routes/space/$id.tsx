@@ -149,7 +149,7 @@ function SpacePage() {
   };
   const restoreVersion = async (version: FileVersion) => {
     if (!current || !canEdit) return;
-    if (!confirm("¿Restaurar esta versión? El contenido actual se guardará primero en el historial.")) return;
+    if (!confirm("¿Restaurar esta versión? Se descartarán los cambios sin guardar y el contenido guardado actual se conservará en el historial.")) return;
     try {
       await saveFileVersion(current.id, version.content);
       setDraft(version.content);
