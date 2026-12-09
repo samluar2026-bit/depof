@@ -10,7 +10,7 @@ import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 
 export const Route = createFileRoute("/space/$id")({
@@ -25,7 +25,12 @@ export const Route = createFileRoute("/space/$id")({
   component: SpacePage,
 });
 
-type FileRow = { id: string; path: string; is_folder: boolean; content: string; created_at?: string | null; updated_at?: string | null };
+type FileVersion = { id: string; content: string; created_at: string };
+type FileRow = { id: string; path: string; is_folder: boolean; content: string; created_at?: string | null; updated_at?: string | null; versions?: unknown; version_initialized?: boolean };
+
+function getFileVersions(file: FileRow | null | undefined): FileVersion[] {
+  return Array.isArray(file?.versions) ? file.versions as FileVersion[] : [];
+}
 type AgentFileChange = { action: "update" | "create"; path: string; content: string };
 type Member = { id: string; user_name: string; status: string };
 type Space = { id: string; name: string; owner_name: string; domain: string | null };
@@ -49,6 +54,7 @@ function SpacePage() {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [currentFolderPath, setCurrentFolderPath] = useState("");
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
@@ -111,6 +117,7 @@ function SpacePage() {
   const pending = members.filter((m) => m.status === "pending");
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
   const preview = buildPreview(liveFiles, liveFiles.find((f) => f.id === currentId));
+  const historyVersions = getFileVersions(current).slice().reverse();
 
   if (!ready) return <div className="min-h-screen bg-background" />;
   if (!name) return <div className="p-8">Primero <Link to="/" className="text-primary underline">entra con tu nombre</Link>.</div>;
@@ -122,13 +129,35 @@ function SpacePage() {
     if (!name) return;
     if (name.includes("/")) { alert("Escribe solo el nombre. Para crear dentro de otra carpeta, primero entra en ella."); return; }
     const path = currentFolderPath ? `${currentFolderPath}/${name}` : name;
-    const { data, error } = await supabase.from("files").insert({ space_id: id, path, is_folder: folder }).select().single();
+    const { data, error } = await supabase.from("files").insert({ space_id: id, path, is_folder: folder, version_initialized: !folder }).select().single();
     if (error) { alert("No se pudo crear. Comprueba si ya existe un archivo o carpeta con ese nombre."); return; }
     await load();
     if (data && folder) setCurrentFolderPath(data.path);
     if (data && !folder) setCurrentId(data.id);
   };
-  const saveFile = async () => { if (!current) return; await supabase.from("files").update({ content: draft, updated_at: new Date().toISOString() }).eq("id", current.id); await load(); };
+  const saveFile = async () => {
+    if (!current) return;
+    const { error } = await supabase.rpc("save_file_version", {
+      p_file_id: current.id,
+      p_space_id: id,
+      p_content: draft,
+    });
+    if (error) { alert(`No se pudo guardar el archivo: ${error.message}`); return; }
+    await load();
+  };
+  const restoreVersion = async (version: FileVersion) => {
+    if (!current || !canEdit) return;
+    if (!confirm("¿Restaurar esta versión? El contenido actual se conservará en el historial.")) return;
+    const { error } = await supabase.rpc("save_file_version", {
+      p_file_id: current.id,
+      p_space_id: id,
+      p_content: version.content,
+    });
+    if (error) { alert(`No se pudo restaurar la versión: ${error.message}`); return; }
+    setDraft(version.content);
+    await load();
+    setHistoryOpen(false);
+  };
   const applyAiChanges = async (changes: AgentFileChange[]) => {
     if (!canEdit) throw new Error("No tienes permiso para editar este espacio.");
     if (!changes.length || changes.length > 8) throw new Error("La propuesta contiene una cantidad de cambios no válida.");
@@ -158,10 +187,11 @@ function SpacePage() {
     let selectedPath: string | null = null;
     for (const change of prepared) {
       if (change.action === "update" && change.existing) {
-        const { error } = await supabase.from("files").update({
-          content: change.content,
-          updated_at: new Date().toISOString(),
-        }).eq("id", change.existing.id).eq("space_id", id);
+        const { error } = await supabase.rpc("save_file_version", {
+          p_file_id: change.existing.id,
+          p_space_id: id,
+          p_content: change.content,
+        });
         if (error) throw new Error(`No se pudo guardar ${change.path}: ${error.message}`);
         if (change.existing.id === currentId) {
           selectedFileId = change.existing.id;
@@ -174,6 +204,7 @@ function SpacePage() {
           path: change.path,
           is_folder: false,
           content: change.content,
+          version_initialized: true,
         }).select("id").single();
         if (error || !data) throw new Error(`No se pudo crear ${change.path}: ${error?.message ?? "Error desconocido"}`);
         if (!selectedFileId) {
@@ -226,6 +257,30 @@ function SpacePage() {
         </div>
       </header>
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
+      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Historial de versiones</DialogTitle>
+            <DialogDescription className="break-all">{current?.path}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {historyVersions.map((version, index) => (
+              <div key={version.id} className="rounded-md border p-3">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    Versión {historyVersions.length - index} · {new Date(version.created_at).toLocaleString("es-PE")}
+                  </span>
+                  {canEdit && <Button size="sm" variant="outline" onClick={() => void restoreVersion(version)}><RotateCcw className="size-4" />Restaurar</Button>}
+                </div>
+                <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-2 text-xs">{version.content}</pre>
+              </div>
+            ))}
+            {historyVersions.length === 0 && (
+              <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay versiones guardadas. Se crearán cuando guardes cambios.</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
       <DepofAiPanel spaceId={id} files={liveFiles} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} />
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => setPublishOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
@@ -305,7 +360,10 @@ function SpacePage() {
             <>
               <div className="flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1 font-mono text-sm">
                 <span className="min-w-0 truncate" title={current.path}>{current.path}</span>
-                {canEdit && <Button size="icon" className="h-8 w-8 shrink-0" onClick={saveFile} title="Guardar" aria-label="Guardar"><Save /></Button>}
+                <div className="flex shrink-0 items-center gap-1">
+                  {historyVersions.length > 0 && <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setHistoryOpen(true)} title="Historial de versiones" aria-label="Historial de versiones"><History /></Button>}
+                  {canEdit && <Button size="icon" className="h-8 w-8 shrink-0" onClick={() => void saveFile()} title="Guardar" aria-label="Guardar"><Save /></Button>}
+                </div>
               </div>
               <textarea aria-label="Editor" value={draft} readOnly={!canEdit} onChange={(e) => setDraft(e.target.value)} spellCheck={false}
                 className="min-h-0 min-w-0 flex-1 resize-none bg-card p-2 font-mono text-sm outline-hidden sm:p-4" />
