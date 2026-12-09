@@ -4,6 +4,11 @@ alter table public.files
   add column if not exists versions jsonb not null default '[]'::jsonb,
   add column if not exists version_initialized boolean not null default false;
 
+-- Existing files become the initial baseline, so their first edit is recoverable.
+update public.files
+set version_initialized = true
+where is_folder = false;
+
 create or replace function public.save_file_version(
   p_file_id uuid,
   p_space_id uuid,
