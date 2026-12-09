@@ -31,12 +31,16 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 function createSupabaseAdminClient() {
   const SUPABASE_URL = process.env['DEPOF_SUPABASE_URL'] || process.env['SUPABASE_URL'];
-  const SUPABASE_SERVICE_ROLE_KEY = process.env['DEPOF_SUPABASE_SERVICE_ROLE_KEY'] || process.env['SUPABASE_SERVICE_ROLE_KEY'];
+  const serviceRoleKeyCandidates = [
+    process.env['DEPOF_SUPABASE_SERVICE_ROLE_KEY'],
+    process.env['SUPABASE_SERVICE_ROLE_KEY'],
+  ].filter((key): key is string => !!key && !key.startsWith('sb_publishable_'));
+  const SUPABASE_SERVICE_ROLE_KEY = serviceRoleKeyCandidates[0];
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     const missing = [
       ...(!SUPABASE_URL ? ['DEPOF_SUPABASE_URL'] : []),
-      ...(!SUPABASE_SERVICE_ROLE_KEY ? ['DEPOF_SUPABASE_SERVICE_ROLE_KEY'] : []),
+      ...(!SUPABASE_SERVICE_ROLE_KEY ? ['a valid service-role key (DEPOF_SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SERVICE_ROLE_KEY; sb_publishable_ keys are not accepted)'] : []),
     ];
     const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Configure them in Lovable Cloud secrets.`;
     console.error(`[Supabase] ${message}`);
