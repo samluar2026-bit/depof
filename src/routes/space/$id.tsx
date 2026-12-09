@@ -155,7 +155,7 @@ function SpacePage() {
     const startedAt = Date.now();
     const progressTimer = window.setInterval(() => {
       setRestoreProgress(Math.min(99, Math.floor(((Date.now() - startedAt) / 20000) * 100)));
-    }, 100);
+    }, 250);
     let restoreError: string | null = null;
     try {
       const { error } = await supabase.rpc("save_file_version", {
@@ -229,6 +229,7 @@ function SpacePage() {
           path: change.path,
           is_folder: false,
           content: change.content,
+          version_initialized: true,
         }).select("id").single();
         if (error || !data) throw new Error(`No se pudo crear ${change.path}: ${error?.message ?? "Error desconocido"}`);
         if (!selectedFileId) {
