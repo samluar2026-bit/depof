@@ -57,7 +57,19 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
         </div>
       )}
       <textarea ref={editorRef} aria-label="Editor" value={value} readOnly={readOnly}
-        onChange={(event) => { onChange(event.target.value); setActive(0); }}
+        onChange={(event) => {
+          onChange(event.target.value);
+          setActive(0);
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            event.currentTarget.animate(
+              [
+                { backgroundColor: "color-mix(in srgb, var(--primary) 7%, var(--card))" },
+                { backgroundColor: "var(--card)" },
+              ],
+              { duration: 140, easing: "ease-out" },
+            );
+          }
+        }}
         onKeyDown={(event) => {
           if (!suggestions.length) return;
           if (event.key === "ArrowDown") { event.preventDefault(); setActive((current) => (current + 1) % suggestions.length); }
