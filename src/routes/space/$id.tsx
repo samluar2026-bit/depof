@@ -10,8 +10,10 @@ import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
+import { SmartCodeEditor } from "@/components/SmartCodeEditor";
+import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -56,6 +58,7 @@ function SpacePage() {
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
+  const [compileOpen, setCompileOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -251,6 +254,7 @@ function SpacePage() {
         <div className="ml-auto flex shrink-0 items-center gap-1"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <Button variant="secondary" size="sm" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
           <Button variant="outline" size="icon" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
           <Button size="icon" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
@@ -282,6 +286,7 @@ function SpacePage() {
         </DialogContent>
       </Dialog>
       <DepofAiPanel spaceId={id} files={liveFiles} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} />
+      <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => setPublishOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
         <DialogContent>
@@ -365,8 +370,7 @@ function SpacePage() {
                   {canEdit && <Button size="icon" className="h-8 w-8 shrink-0" onClick={() => void saveFile()} title="Guardar" aria-label="Guardar"><Save /></Button>}
                 </div>
               </div>
-              <textarea aria-label="Editor" value={draft} readOnly={!canEdit} onChange={(e) => setDraft(e.target.value)} spellCheck={false}
-                className="min-h-0 min-w-0 flex-1 resize-none bg-card p-2 font-mono text-sm outline-hidden sm:p-4" />
+              <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} />
             </>
           ) : <div className="flex min-h-0 flex-1 items-center justify-center p-3 text-center text-sm text-muted-foreground">Elige o crea un archivo</div>}
         </section>
