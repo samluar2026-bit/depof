@@ -15,6 +15,13 @@
       "when": 1796606581436,
       "tag": "0001_space_domain",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796874865932,
+      "tag": "0002_file_version_history",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,8 @@ export type Database = {
           path: string
           space_id: string
           updated_at: string
+          version_initialized: boolean
+          versions: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
@@ -31,6 +33,8 @@ export type Database = {
           path: string
           space_id: string
           updated_at?: string
+          version_initialized?: boolean
+          versions?: NonNullable<Json>
         }
         Update: {
           content?: string
@@ -39,6 +43,8 @@ export type Database = {
           path?: string
           space_id?: string
           updated_at?: string
+          version_initialized?: boolean
+          versions?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -141,7 +147,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      save_file_version: {
+        Args: { p_content: string; p_file_id: string; p_space_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

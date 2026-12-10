@@ -50,18 +50,19 @@ function MarkdownResponse({ content }: { content: string }) {
     .replace(/^\s*\+\s+(?=\S)/gm, "")
     .trim();
   const lines = normalized.split("\n");
+  const lineAt = (lineIndex: number) => lines[lineIndex] ?? "";
   const blocks: ReactNode[] = [];
   let index = 0;
 
   while (index < lines.length) {
-    const line = lines[index];
+    const line = lineAt(index);
     if (!line.trim()) { index++; continue; }
 
     if (line.trim().startsWith("```")) {
       const language = line.trim().slice(3).trim();
       index++;
       const code: string[] = [];
-      while (index < lines.length && !lines[index].trim().startsWith("```")) code.push(lines[index++]);
+      while (index < lines.length && !lineAt(index).trim().startsWith("```")) code.push(lineAt(index++));
       if (index < lines.length) index++;
       const codeText = code.join("\n");
       const isHtmlExample = /^(html|htm|xhtml)$/i.test(language) ||
@@ -92,9 +93,9 @@ function MarkdownResponse({ content }: { content: string }) {
 
     const heading = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
     if (heading) {
-      const level = heading[1].length;
+      const level = heading[1]?.length ?? 1;
       const classes = level <= 2 ? "text-base font-semibold" : "text-sm font-semibold";
-      blocks.push(<h3 key={blocks.length} className={`mb-2 mt-4 ${classes}`}>{renderInline(heading[2])}</h3>);
+      blocks.push(<h3 key={blocks.length} className={`mb-2 mt-4 ${classes}`}>{renderInline(heading[2] ?? "")}</h3>);
       index++;
       continue;
     }
@@ -105,12 +106,12 @@ function MarkdownResponse({ content }: { content: string }) {
       continue;
     }
 
-    if (line.includes("|") && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
+    if (line.includes("|") && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lineAt(index + 1))) {
       const cells = (value: string) => value.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map((cell) => cell.trim());
       const headers = cells(line);
       index += 2;
       const rows: string[][] = [];
-      while (index < lines.length && lines[index].includes("|") && lines[index].trim()) rows.push(cells(lines[index++]));
+      while (index < lines.length && lineAt(index).includes("|") && lineAt(index).trim()) rows.push(cells(lineAt(index++)));
       blocks.push(
         <div key={blocks.length} className="my-3 overflow-x-auto rounded-xl border border-border/70 bg-muted/60">
           <table className="w-full border-collapse text-left text-xs sm:text-sm">
@@ -124,28 +125,28 @@ function MarkdownResponse({ content }: { content: string }) {
 
     if (/^\s*>\s?/.test(line)) {
       const quote: string[] = [];
-      while (index < lines.length && /^\s*>\s?/.test(lines[index])) quote.push(lines[index++].replace(/^\s*>\s?/, ""));
+      while (index < lines.length && /^\s*>\s?/.test(lineAt(index))) quote.push(lineAt(index++).replace(/^\s*>\s?/, ""));
       blocks.push(<blockquote key={blocks.length} className="my-3 border-l-2 border-primary/60 bg-muted/60 px-3 py-2 text-sm text-muted-foreground">{quote.map((part, quoteIndex) => <p key={quoteIndex}>{renderInline(part)}</p>)}</blockquote>);
       continue;
     }
 
     if (/^\s*[-*+]\s+/.test(line)) {
       const items: string[] = [];
-      while (index < lines.length && /^\s*[-*+]\s+/.test(lines[index])) items.push(lines[index++].replace(/^\s*[-*+]\s+/, ""));
+      while (index < lines.length && /^\s*[-*+]\s+/.test(lineAt(index))) items.push(lineAt(index++).replace(/^\s*[-*+]\s+/, ""));
       blocks.push(<ul key={blocks.length} className="my-2 list-disc space-y-1 pl-5 text-sm leading-6">{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ul>);
       continue;
     }
 
     if (/^\s*\d+[.)]\s+/.test(line)) {
       const items: string[] = [];
-      while (index < lines.length && /^\s*\d+[.)]\s+/.test(lines[index])) items.push(lines[index++].replace(/^\s*\d+[.)]\s+/, ""));
+      while (index < lines.length && /^\s*\d+[.)]\s+/.test(lineAt(index))) items.push(lineAt(index++).replace(/^\s*\d+[.)]\s+/, ""));
       blocks.push(<ol key={blocks.length} className="my-2 list-decimal space-y-1 pl-5 text-sm leading-6">{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ol>);
       continue;
     }
 
     const paragraph: string[] = [];
-    while (index < lines.length && lines[index].trim() && !/^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\x60``)/.test(lines[index]) && !(lines[index].includes("|") && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1]))) {
-      paragraph.push(lines[index++].trim());
+    while (index < lines.length && lineAt(index).trim() && !/^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\x60``)/.test(lineAt(index)) && !(lineAt(index).includes("|") && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lineAt(index + 1)))) {
+      paragraph.push(lineAt(index++).trim());
     }
     blocks.push(<p key={blocks.length} className="my-2 text-sm leading-6">{renderInline(paragraph.join(" "))}</p>);
   }
