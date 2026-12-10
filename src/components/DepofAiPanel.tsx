@@ -200,7 +200,7 @@ export function DepofAiPanel({ spaceId, files, open, onClose, onApplyChanges }: 
         if (file.is_folder || !file.path || typeof file.content !== "string") continue;
         if (file.content.length > 12000) continue;
         const content = file.content;
-        if (contextFiles.length >= 30 || contextSize + content.length > 40000) break;
+        if (contextFiles.length >= 30 || contextSize + content.length > 40000) continue;
         contextFiles.push({ path: file.path, content });
         contextSize += content.length;
       }
@@ -219,7 +219,7 @@ export function DepofAiPanel({ spaceId, files, open, onClose, onApplyChanges }: 
         setMessages((current) => [...current, { role: "assistant", content: result.answer || "He preparado los cambios solicitados." }]);
         setPendingChanges(result.changes);
       } else {
-        setMessages((current) => [...current, { role: "assistant", content: data.answer }]);
+        setError("Depof AI devolvió una respuesta que no se pudo convertir en cambios para la web. No se mostró código crudo ni se aplicó ningún cambio. Inténtalo de nuevo.");
       }
     } catch (cause) {
       setError(cause instanceof Error && cause.message ? cause.message : "No se pudo conectar con Depof AI. Comprueba tu conexión e inténtalo de nuevo.");
