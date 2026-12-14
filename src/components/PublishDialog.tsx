@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Globe, Loader2, Copy, Check, X } from "lucide-react";
 
-export function PublishDialog({ spaceId, currentDomain, onPublished, onClose }: { spaceId: string; currentDomain: string; onPublished: (d: string) => void; onClose: () => void }) {
-  const [domain, setDomain] = useState(currentDomain);
+export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, onPublished, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; onPublished: (d: string) => void; onClose: () => void }) {
+  const [domain, setDomain] = useState(initialDomain ?? currentDomain);
+  const autoPublishStarted = useRef(false);
   const [error, setError] = useState("");
   const [step, setStep] = useState<"form" | "loading" | "done">("form");
   const [seconds, setSeconds] = useState(10);
@@ -17,6 +18,12 @@ export function PublishDialog({ spaceId, currentDomain, onPublished, onClose }: 
     if (err) { setError(err.code === "23505" ? "Ese dominio ya lo usa otro espacio. Prueba otro." : "No se pudo publicar. Intenta de nuevo."); return; }
     onPublished(clean); setSeconds(10); setStep("loading");
   };
+
+  useEffect(() => {
+    if (!autoPublish || autoPublishStarted.current) return;
+    autoPublishStarted.current = true;
+    void publish();
+  }, [autoPublish]);
 
   useEffect(() => {
     if (step !== "loading") return;
