@@ -8,6 +8,7 @@ type DepofAiPanelProps = {
   spaceId: string;
   spaceName: string;
   files: WorkspaceFile[];
+  activeFilePath: string;
   open: boolean;
   onClose: () => void;
   onApplyChanges: (changes: FileChange[]) => Promise<void>;
@@ -178,7 +179,7 @@ function parseAgentResult(raw: string): { answer: string; changes: FileChange[];
   }
 }
 
-export function DepofAiPanel({ spaceId, spaceName, files, open, onClose, onApplyChanges, onRequestPublish }: DepofAiPanelProps) {
+export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, onClose, onApplyChanges, onRequestPublish }: DepofAiPanelProps) {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -215,27 +216,29 @@ export function DepofAiPanel({ spaceId, spaceName, files, open, onClose, onApply
       const rankedFiles = validFiles.map((file, index) => {
         const path = file.path.toLowerCase();
         const content = file.content.toLowerCase();
-        let score = 0;
+        let score = file.path === activeFilePath ? 10000 : 0;
         for (const term of terms) {
           if (path.includes(term)) score += 8;
           if (content.includes(term)) score += 2;
         }
-        if (/(^|\/)(package\.json|index\.[jt]sx?|main\.[jt]sx?|app\.[jt]sx?|src\/app\.[jt]sx?)$/i.test(file.path)) score += 12;
+        if (/(^|\\/)(package\\.json|index\\.[jt]sx?|main\\.[jt]sx?|app\\.[jt]sx?|src\\/app\\.[jt]sx?)$/i.test(file.path)) score += 12;
         if (/(game|player|character|scene|canvas|audio|sound|route|page|component)/i.test(path)) score += 5;
         return { file, index, score };
       }).sort((a, b) => b.score - a.score || a.index - b.index);
       const contextFiles: WorkspaceFile[] = [];
       let contextSize = 0;
       for (const { file } of rankedFiles) {
-        if (file.content.length > 12000 || contextFiles.length >= 30 ||
-            contextSize + file.content.length > 40000) continue;
+        const isActiveFile = file.path === activeFilePath;
+        const maxFileSize = isActiveFile ? 40000 : 12000;
+        if (file.content.length > maxFileSize || contextFiles.length >= 30 ||
+            contextSize + file.content.length > 60000) continue;
         contextFiles.push({ path: file.path, content: file.content });
         contextSize += file.content.length;
       }
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({ spaceId, spaceName, messages: nextMessages, files: contextFiles, fileManifest }),
+        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages, files: contextFiles, fileManifest }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
       const data = await response.json();
