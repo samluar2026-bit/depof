@@ -248,6 +248,7 @@ function SpacePage() {
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <header className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
+        {isOwner && <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>}
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
