@@ -3,12 +3,15 @@ import { Button } from "@/components/ui/button";
 
 type WorkspaceFile = { path: string; content: string; is_folder?: boolean };
 type FileChange = { action: "update" | "create"; path: string; content: string };
+type PublishProposal = { domain: string };
 type DepofAiPanelProps = {
   spaceId: string;
+  spaceName: string;
   files: WorkspaceFile[];
   open: boolean;
   onClose: () => void;
   onApplyChanges: (changes: FileChange[]) => Promise<void>;
+  onRequestPublish: (domain: string) => void;
 };
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -154,7 +157,7 @@ function MarkdownResponse({ content }: { content: string }) {
   return <div className="depof-ai-response break-words">{blocks}</div>;
 }
 
-function parseAgentResult(raw: string): { answer: string; changes: FileChange[] } | null {
+function parseAgentResult(raw: string): { answer: string; changes: FileChange[]; publish: PublishProposal | null } | null {
   const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   try {
     const value = JSON.parse(cleaned);
@@ -165,18 +168,23 @@ function parseAgentResult(raw: string): { answer: string; changes: FileChange[] 
           typeof item.path !== "string" || typeof item.content !== "string") return null;
       changes.push({ action: item.action, path: item.path, content: item.content });
     }
-    return { answer: value.answer, changes };
+    const publish = value.publish === null || value.publish === undefined ? null :
+      typeof value.publish === "object" && typeof value.publish.domain === "string" && /^[a-z0-9-]{1,40}$/.test(value.publish.domain)
+        ? { domain: value.publish.domain } : null;
+    if (value.publish !== null && value.publish !== undefined && !publish) return null;
+    return { answer: value.answer, changes, publish };
   } catch {
     return null;
   }
 }
 
-export function DepofAiPanel({ spaceId, files, open, onClose, onApplyChanges }: DepofAiPanelProps) {
+export function DepofAiPanel({ spaceId, spaceName, files, open, onClose, onApplyChanges, onRequestPublish }: DepofAiPanelProps) {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
   const [pendingChanges, setPendingChanges] = useState<FileChange[]>([]);
+  const [pendingPublish, setPendingPublish] = useState<PublishProposal | null>(null);
   const [error, setError] = useState("");
 
   if (!open) return null;
@@ -191,6 +199,7 @@ export function DepofAiPanel({ spaceId, files, open, onClose, onApplyChanges }: 
     setMessage("");
     setError("");
     setPendingChanges([]);
+    setPendingPublish(null);
     setLoading(true);
 
     try {
@@ -226,7 +235,7 @@ export function DepofAiPanel({ spaceId, files, open, onClose, onApplyChanges }: 
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({ spaceId, messages: nextMessages, files: contextFiles, fileManifest }),
+        body: JSON.stringify({ spaceId, spaceName, messages: nextMessages, files: contextFiles, fileManifest }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
       const data = await response.json();
@@ -237,6 +246,7 @@ export function DepofAiPanel({ spaceId, files, open, onClose, onApplyChanges }: 
       if (result) {
         setMessages((current) => [...current, { role: "assistant", content: result.answer || "He preparado los cambios solicitados." }]);
         setPendingChanges(result.changes);
+        setPendingPublish(result.publish);
       } else {
         setError("Depof AI devolvió una respuesta que no se pudo convertir en cambios para la web. No se mostró código crudo ni se aplicó ningún cambio. Inténtalo de nuevo.");
       }
@@ -266,6 +276,18 @@ export function DepofAiPanel({ spaceId, files, open, onClose, onApplyChanges }: 
           <div className="mr-3 flex animate-in fade-in slide-in-from-bottom-2 items-center gap-2 rounded-xl border bg-muted px-3 py-3 text-sm text-muted-foreground">
             <span>Depof AI está preparando tu respuesta</span>
             <span className="flex gap-1" aria-hidden="true"><i className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-.2s]" /><i className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-.1s]" /><i className="size-1.5 animate-bounce rounded-full bg-current" /></span>
+          </div>
+        )}
+        {pendingPublish && (
+          <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 text-sm">
+            <b className="block">Autorizar publicación</b>
+            <p className="mt-1 text-muted-foreground">Espacio: <b>{spaceName}</b></p>
+            <p className="mt-1 break-all font-mono text-xs">depof.lovable.app/p/{pendingPublish.domain}</p>
+            <p className="mt-2 text-muted-foreground">Al aceptar, Depof publicará este espacio con la dirección indicada.</p>
+            <Button size="sm" className="mt-3 w-full" disabled={loading} onClick={() => {
+              onRequestPublish(pendingPublish.domain);
+              setPendingPublish(null);
+            }}>Aceptar y publicar</Button>
           </div>
         )}
         {pendingChanges.length > 0 && (
