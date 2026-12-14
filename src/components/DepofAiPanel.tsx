@@ -221,7 +221,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
           if (path.includes(term)) score += 8;
           if (content.includes(term)) score += 2;
         }
-        if (/(^|\\/)(package\\.json|index\\.[jt]sx?|main\\.[jt]sx?|app\\.[jt]sx?|src\\/app\\.[jt]sx?)$/i.test(file.path)) score += 12;
+        if (/(^|\/)(package\.json|index\.[jt]sx?|main\.[jt]sx?|app\.[jt]sx?|src\/app\.[jt]sx?)$/i.test(file.path)) score += 12;
         if (/(game|player|character|scene|canvas|audio|sound|route|page|component)/i.test(path)) score += 5;
         return { file, index, score };
       }).sort((a, b) => b.score - a.score || a.index - b.index);
