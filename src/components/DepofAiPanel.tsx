@@ -229,9 +229,9 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       let contextSize = 0;
       for (const { file } of rankedFiles) {
         const isActiveFile = file.path === activeFilePath;
-        const maxFileSize = isActiveFile ? 40000 : 12000;
+        const maxFileSize = isActiveFile ? 100000 : 12000;
         if (file.content.length > maxFileSize || contextFiles.length >= 30 ||
-            contextSize + file.content.length > 60000) continue;
+            contextSize + file.content.length > 150000) continue;
         contextFiles.push({ path: file.path, content: file.content });
         contextSize += file.content.length;
       }
