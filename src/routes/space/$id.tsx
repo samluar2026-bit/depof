@@ -65,6 +65,7 @@ function SpacePage() {
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [aiPublishDomain, setAiPublishDomain] = useState<string | null>(null);
   const [secretsOpen, setSecretsOpen] = useState(false);
   const [secretSaved, setSecretSaved] = useState(true);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
@@ -286,9 +287,9 @@ function SpacePage() {
           </div>
         </DialogContent>
       </Dialog>
-      <DepofAiPanel spaceId={id} files={liveFiles} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} />
+      <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
       <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
-      {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => setPublishOpen(false)} />}
+      {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
         <DialogContent>
           <DialogHeader>
