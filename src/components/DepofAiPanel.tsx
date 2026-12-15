@@ -208,7 +208,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         !file.is_folder && typeof file.path === "string" && file.path.trim() &&
         typeof file.content === "string"
       );
-      const fileManifest = validFiles.map((file) => file.path).slice(0, 300);
+      const fileManifest = validFiles.map((file) => file.path).slice(0, 150);
       const conversationText = nextMessages.slice(-4).map((item) => item.content).join(" ").toLowerCase();
       const stopWords = new Set(["para", "con", "una", "uno", "por", "que", "del", "las", "los", "como", "quiero", "necesito", "haz", "hacer", "añade", "agrega", "crear", "crea", "pon", "poner", "the", "and", "for", "with", "from"]);
       const terms = [...new Set((conversationText.match(/[a-záéíóúñ0-9_.-]{3,}/gi) ?? [])
@@ -229,16 +229,16 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       let contextSize = 0;
       for (const { file } of rankedFiles) {
         const isActiveFile = file.path === activeFilePath;
-        const maxFileSize = isActiveFile ? 70000 : 12000;
-        if (file.content.length > maxFileSize || contextFiles.length >= 18 ||
-            contextSize + file.content.length > 90000) continue;
+        const maxFileSize = isActiveFile ? 10000 : 4000;
+        if (file.content.length > maxFileSize || contextFiles.length >= 6 ||
+            contextSize + file.content.length > 16000) continue;
         contextFiles.push({ path: file.path, content: file.content });
         contextSize += file.content.length;
       }
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-6), files: contextFiles, fileManifest }),
+        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-4), files: contextFiles, fileManifest }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
       const data = await response.json();
