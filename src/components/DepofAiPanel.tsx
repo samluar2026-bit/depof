@@ -217,39 +217,73 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       const terms = [...new Set((conversationText.match(/[a-záéíóúñ0-9_.-]{3,}/gi) ?? [])
         .map((term) => term.toLowerCase()).filter((term) => !stopWords.has(term)))];
       const explicitHtmlTask = /\b(html|htm|xhtml)\b/i.test(conversationText);
-      const markupTask = explicitHtmlTask || /(?:estructura|maquetaci[oó]n|p[aá]gina|secci[oó]n|formulario|men[uú]|encabezado|cabecera|footer|header|navbar|elementos|contenido)/i.test(conversationText);
+      const explicitPythonTask = /\b(python|py)\b/i.test(conversationText);
+      const explicitPhpTask = /\bphp\b/i.test(conversationText);
+      const markupTask = explicitHtmlTask || /(?:estructura|maquetaci[oó]n|p[aá]gina|secci[oó]n|formulario|men[uú]|encabezado|cabecera|footer|header|navbar|elementos|contenido|dise[nñ]o)/i.test(conversationText);
       const styleTask = cssOnlyVisualTask || /(?:estilos?|css|colores?|apariencia|tema|paleta|tipograf[ií]a|sombras?|bordes?)/i.test(conversationText);
-      const behaviorTask = /(?:funcionalidad|funcionamiento|l[oó]gica|interacci[oó]n|evento|clic|click|bot[oó]n|animaci[oó]n|validaci[oó]n|estado|datos|guardar|cargar|api)/i.test(conversationText);
-      const configTask = /(?:configuraci[oó]n|dependencias|paquetes?|build|compilaci[oó]n|scripts? de npm|vite|typescript config|tsconfig)/i.test(conversationText);
+      const behaviorTask = /(?:funcionalidad|funcionamiento|l[oó]gica|interacci[oó]n|evento|clic|click|bot[oó]n|animaci[oó]n|validaci[oó]n|estado|datos|guardar|cargar|api|error|bug|fall[oa]|corregir|arreglar)/i.test(conversationText);
+      const backendTask = /(?:backend|servidor|server|api|endpoint|base de datos|database|consulta|query|autenticaci[oó]n|login|registro|supabase|funci[oó]n de servidor)/i.test(conversationText);
+      const stateTask = /(?:estado|store|stores|zustand|redux|context|hook|hooks|datos globales)/i.test(conversationText);
+      const testTask = /(?:pruebas?|tests?|specs?|vitest|jest|playwright|cypress|comprobar|verificar)/i.test(conversationText);
+      const docsTask = /(?:documentaci[oó]n|readme|manual|instrucciones|explicar el proyecto)/i.test(conversationText);
+      const assetTask = /(?:imagen|im[aá]genes|icono|iconos|logo|fuente|fuentes|font|svg|ilustraci[oó]n|recurso visual|asset)/i.test(conversationText);
+      const configTask = /(?:configuraci[oó]n|dependencias|paquetes?|build|compilaci[oó]n|scripts? de npm|vite|typescript config|tsconfig|yaml|toml)/i.test(conversationText);
       const rankedFiles = validFiles.map((file, index) => {
-        const path = file.path.toLowerCase();
-        const extension = path.match(/\.([a-z0-9]+)$/i)?.[1] ?? "";
+        const path = file.path.toLowerCase().replace(/\\/g, "/");
+        const basename = path.split("/").pop() ?? "";
+        const extension = basename.match(/\.([a-z0-9]+)$/i)?.[1] ?? "";
+        const sourceExtensions = ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts", "vue", "svelte", "astro", "php", "py"];
+        const styleExtensions = ["css", "scss", "sass", "less"];
+        const markupExtensions = ["html", "htm", "xhtml", "astro", "php", "mdx"];
+        const assetExtensions = ["png", "jpg", "jpeg", "webp", "gif", "ico", "svg", "avif", "woff", "woff2", "ttf", "otf"];
         let score = file.path === activeFilePath ? 10000 : 0;
-        if (cssOnlyVisualTask && /\.css$/i.test(file.path)) score += 20000;
-        if (cssOnlyVisualTask && !/\.css$/i.test(file.path)) score -= 5000;
+
+        if (cssOnlyVisualTask && styleExtensions.includes(extension)) score += 20000;
+        if (cssOnlyVisualTask && !styleExtensions.includes(extension)) score -= 5000;
+
         if (styleTask) {
-          if (["css", "scss", "sass", "less"].includes(extension)) score += 14000;
-          if (["tsx", "jsx", "vue", "svelte"].includes(extension)) score += 2500;
-        } else if (markupTask) {
-          if (explicitHtmlTask && ["html", "htm", "xhtml"].includes(extension)) score += 18000;
-          else if (["tsx", "jsx", "vue", "svelte"].includes(extension)) score += 12000;
-          else if (["html", "htm", "xhtml"].includes(extension)) score += 10000;
-          else if (["js", "ts"].includes(extension)) score += 2500;
-          if (/(^|\/)(index|main|app)\.(html?|xhtml)$/i.test(path)) score += 2500;
-        } else if (behaviorTask) {
-          if (["js", "ts", "jsx", "tsx", "vue", "svelte"].includes(extension)) score += 13000;
-          if (["css", "scss", "sass", "less", "html", "htm"].includes(extension)) score += 1000;
-        } else if (configTask) {
-          if (/^(package\.json|[^/]*config\.[^/]+|tsconfig\.json|vite\.config\.[^/]+)$/.test(path.split("/").pop() ?? "")) score += 15000;
-        } else if (["tsx", "jsx", "vue", "svelte", "html", "htm", "js", "ts", "css"].includes(extension)) {
-          score += 1500;
+          if (styleExtensions.includes(extension)) score += 14000;
+          if (["tsx", "jsx", "vue", "svelte", "astro", "html", "htm", "php"].includes(extension)) score += 2500;
+          if (/(^|\/)(styles?|themes?|tokens?|tailwind|postcss)(\/|\.|-|$)/i.test(path)) score += 1800;
         }
+        if (markupTask) {
+          if (explicitHtmlTask && ["html", "htm", "xhtml"].includes(extension)) score += 18000;
+          else if (["tsx", "jsx", "vue", "svelte", "astro", "php"].includes(extension)) score += 12000;
+          else if (["html", "htm", "xhtml"].includes(extension)) score += 10000;
+          else if (["js", "ts", "mjs", "cjs", "mts", "cts"].includes(extension)) score += 2500;
+          if (/(^|\/)(index|main|app)\.(html?|xhtml)$/i.test(path)) score += 2500;
+          if (/(^|\/)(pages?|routes?)\//i.test(path)) score += 2200;
+        }
+        if (behaviorTask) {
+          if (sourceExtensions.includes(extension)) score += 13000;
+          if (["html", "htm", "css", "scss", "sass", "less"].includes(extension)) score += 1000;
+          if (/\.(test|spec)\.[^.]+$/i.test(basename)) score += testTask ? 7000 : 500;
+        }
+        if (backendTask) {
+          if (["js", "mjs", "cjs", "ts", "mts", "cts", "php", "py"].includes(extension)) score += 9000;
+          if (/(^|\/)(api|server|servers|backend|functions?|supabase|edge-functions?)\//i.test(path)) score += 6500;
+        }
+        if (stateTask) {
+          if (/(^|\/)(stores?|hooks?|context|contexts|state|states)\//i.test(path)) score += 7500;
+          if (/(store|hook|context|state)/i.test(basename)) score += 3500;
+          if (sourceExtensions.includes(extension)) score += 1500;
+        }
+        if (testTask && (/(^|\/)(__tests__|tests?|e2e)\//i.test(path) || /\.(test|spec)\.[^.]+$/i.test(basename))) score += 11000;
+        if (docsTask && ["md", "mdx", "txt"].includes(extension)) score += 10000;
+        if (assetTask && assetExtensions.includes(extension)) score += 12000;
+        if (configTask) {
+          if (/^(package\.json|[^/]*config\.[^/]+|tsconfig[^/]*\.json|vite\.config\.[^/]+|[^/]+\.(json|ya?ml|toml))$/.test(basename)) score += 15000;
+          if (/(^|\/)(config|configs|\.github|\.vscode)\//i.test(path)) score += 2500;
+        }
+        if (explicitPythonTask && extension === "py") score += 18000;
+        if (explicitPhpTask && extension === "php") score += 18000;
+        if (/(^|\/)(package\.json|index\.[a-z0-9]+|main\.[a-z0-9]+|app\.[a-z0-9]+)$/i.test(path) && sourceExtensions.concat(["html", "htm", "css"]).includes(extension)) score += 12;
+        if (/(game|player|character|scene|canvas|audio|sound|route|page|component)/i.test(path)) score += 5;
+
         for (const term of terms) {
           if (path.includes(term)) score += 8;
           if (file.content.toLowerCase().includes(term)) score += 2;
         }
-        if (/(^|\/)(package\.json|index\.[jt]sx?|main\.[jt]sx?|app\.[jt]sx?|src\/app\.[jt]sx?)$/i.test(file.path)) score += 12;
-        if (/(game|player|character|scene|canvas|audio|sound|route|page|component)/i.test(path)) score += 5;
         return { file, index, score };
       }).sort((a, b) => b.score - a.score || a.index - b.index);
       const contextFiles: WorkspaceFile[] = [];
