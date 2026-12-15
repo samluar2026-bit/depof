@@ -10,7 +10,7 @@ import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck, Pencil } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -52,6 +52,8 @@ function SpacePage() {
   const { name, ready } = useUserName();
   const [space, setSpace] = useState<Space | null>(null);
   const [files, setFiles] = useState<FileRow[]>([]);
+  const [renamedNames, setRenamedNames] = useState<Record<string, string>>({});
+  const [namesLoadedFor, setNamesLoadedFor] = useState<string | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [currentFolderPath, setCurrentFolderPath] = useState("");
@@ -90,6 +92,24 @@ function SpacePage() {
     return () => { active = false; clearInterval(timer); };
   }, [id]);
 
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(`depof:file-display-names:${id}`);
+      const parsed = stored ? JSON.parse(stored) : {};
+      setRenamedNames(parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {});
+    } catch {
+      setRenamedNames({});
+    }
+    setNamesLoadedFor(id);
+  }, [id]);
+  useEffect(() => {
+    if (namesLoadedFor !== id) return;
+    try {
+      localStorage.setItem(`depof:file-display-names:${id}`, JSON.stringify(renamedNames));
+    } catch { /* Keep the current names for this session if storage is unavailable. */ }
+  }, [id, namesLoadedFor, renamedNames]);
+
+  const displayName = (file: FileRow) => renamedNames[file.id] || file.path.split("/").pop() || file.path;
   const load = async () => {
     const [s, f, m] = await Promise.all([
       supabase.from("spaces").select("*").eq("id", id).maybeSingle(),
@@ -226,6 +246,29 @@ function SpacePage() {
       setDraft(selectedContent);
     }
   };
+  const rename = (file: FileRow) => {
+    if (!canEdit) return;
+    const originalName = file.path.split("/").pop() || file.path;
+    const next = prompt(`Nuevo nombre para ${originalName}`, displayName(file));
+    if (next === null) return;
+    const nextName = next.trim();
+    if (!nextName || nextName.includes("/") || nextName.includes("\\")) {
+      alert("Escribe un nombre válido, sin barras.");
+      return;
+    }
+    const parent = file.path.includes("/") ? file.path.slice(0, file.path.lastIndexOf("/")) : "";
+    const duplicate = files.some((other) => other.id !== file.id && (other.path.includes("/") ? other.path.slice(0, other.path.lastIndexOf("/")) : "") === parent && displayName(other).toLowerCase() === nextName.toLowerCase());
+    if (duplicate) {
+      alert("Ya existe un archivo o carpeta con ese nombre en esta carpeta.");
+      return;
+    }
+    setRenamedNames((current) => {
+      const updated = { ...current };
+      if (nextName === originalName) delete updated[file.id];
+      else updated[file.id] = nextName;
+      return updated;
+    });
+  };
   const del = async (f: FileRow) => {
     const descendants = f.is_folder ? files.filter((item) => item.path.startsWith(`${f.path}/`)) : [];
     const toDelete = [f, ...descendants];
@@ -267,7 +310,7 @@ function SpacePage() {
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Historial de versiones</DialogTitle>
-            <DialogDescription className="break-all">{current?.path}</DialogDescription>
+            <DialogDescription className="break-all">{current ? displayName(current) : ""}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             {historyVersions.map((version, index) => (
@@ -294,7 +337,7 @@ function SpacePage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Información {infoFile?.is_folder ? "de la carpeta" : "del archivo"}</DialogTitle>
-            <DialogDescription className="break-all">{infoFile?.path}</DialogDescription>
+            <DialogDescription className="break-all">{infoFile ? displayName(infoFile) : ""}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm">
             <div className="flex items-center justify-between gap-4">
@@ -337,13 +380,14 @@ function SpacePage() {
               </div>
             )}
             {visibleFiles.map((f) => {
-              const label = f.path.split("/").pop();
+              const label = displayName(f);
               return (
                 <div key={f.id} onContextMenu={(event) => event.preventDefault()} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
                   <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={f.path} onClick={() => {
                     if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); }
                     else setCurrentId(f.id);
                   }}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
+                  {canEdit && <Button variant="ghost" size="icon" onClick={() => rename(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Renombrar ${label}`} aria-label={`Renombrar ${label}`}><Pencil className="size-3" /></Button>}
                   {canEdit && <Button variant="ghost" size="icon" onClick={() => del(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Borrar ${f.path}`} aria-label={`Borrar ${f.path}`}><Trash2 className="size-3" /></Button>}
                 </div>
               );
@@ -364,7 +408,7 @@ function SpacePage() {
           {current ? (
             <>
               <div className="flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1 font-mono text-sm">
-                <span className="min-w-0 truncate" title={current.path}>{current.path}</span>
+                <span className="min-w-0 truncate" title={current.path}>{displayName(current)}</span>
                 <div className="flex shrink-0 items-center gap-1">
                   {historyVersions.length > 0 && <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setHistoryOpen(true)} title="Historial de versiones" aria-label="Historial de versiones"><History /></Button>}
                   {canEdit && <Button size="icon" className="h-8 w-8 shrink-0" onClick={() => void saveFile()} title="Guardar" aria-label="Guardar"><Save /></Button>}
