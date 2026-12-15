@@ -122,6 +122,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const latestUserMessage = safeMessages[safeMessages.length - 1]?.content ?? "";
+  const recentUserText = safeMessages.filter((message) => message.role === "user").map((message) => message.content).join(" ");
+  const cssOnlyVisualTask = /(?:interfaz|apariencia|tema|paleta|fondo|colores?|azul|rojo|verde|morado|negro|blanco)/i.test(recentUserText) &&
+    /(?:cambia|cambiar|modifica|modificar|ajusta|ajustar|pon|poner|coloca|aplica|haz).{0,90}(?:interfaz|apariencia|tema|paleta|fondo|colores?|color|azul|rojo|verde|morado|negro|blanco)/i.test(recentUserText) &&
+    !/(?:funcionalidad|funcionamiento|l[oó]gica|bot[oó]n|componente|estructura|p[aá]gina|secci[oó]n|animaci[oó]n|interacci[oó]n|navegaci[oó]n)/i.test(latestUserMessage);
   const safeSpaceName = typeof body.spaceName === "string" ? body.spaceName.slice(0, 100) : "Mi espacio";
   const asksForWebExample = /(?:p[aá]same|dame|hazme|crea(?:me)?|quiero|necesito|mu[eé]strame).{0,100}(?:html|css|javascript|typescript|react|componente|plantilla|c[oó]digo).{0,80}(?:ejemplo|c[oó]digo|fragmento|plantilla)?|(?:ejemplo|fragmento|c[oó]digo).{0,80}(?:html|css|javascript|typescript|react)/i.test(latestUserMessage) || /(?:crea|haz|construye|programa|añade|agrega|modifica|mejora).{0,100}(?:juego|videojuego|game|personaje|escena\s*3d|three\.js|canvas\s*2d)/i.test(latestUserMessage);
   try {
@@ -134,6 +138,7 @@ Deno.serve(async (req: Request) => {
           },
           { role: "system", content: "NOMBRE DEL ESPACIO: " + safeSpaceName + "\nARCHIVO ABIERTO Y SELECCIONADO EN EL EDITOR: " + (activeFilePath || "No se indicó un archivo seleccionado") + "\nINVENTARIO DE ARCHIVOS DEL ESPACIO (rutas detectadas en el editor; no implica que todo el contenido haya sido enviado):\n" + JSON.stringify(safeFileManifest) + "\nARCHIVOS ACTUALES INCLUIDOS CON CONTENIDO (solo contexto de lectura):\n" + JSON.stringify(safeFiles) },
           ...(asksForWebExample ? [{ role: "system" as const, content: "CLASIFICACIÓN DETERMINISTA: esta petición solicita una implementación web o de juego. Debes implementarla en los archivos existentes del proyecto. No entregues código en answer. Si no hay archivos suficientes para editar con seguridad, devuelve changes vacío y explica qué falta." }] : []),
+          ...(cssOnlyVisualTask ? [{ role: "system" as const, content: "RESTRICCIÓN ESTRICTA DE CAMBIO VISUAL: el usuario pidió únicamente un ajuste visual de colores/apariencia. Modifica exclusivamente UN archivo .css que ya exista y cuyo contenido completo esté incluido en ARCHIVOS ACTUALES. No crees archivos. No modifiques TS, TSX, JS, JSX, HTML, JSON ni ningún otro formato. No reemplaces componentes, páginas, estructura, contenido, selectores ni reglas de distribución. Conserva íntegramente las reglas existentes y cambia solo valores de propiedades de color (color, background-color, border-color, outline-color, fill o stroke) necesarios para la petición. No cambies display, visibility, opacity, position, dimensions, overflow, imports ni selectores. Si no tienes el CSS original completo, devuelve changes vacío y explica qué archivo CSS falta. La respuesta debe contener exactamente un cambio update a ese archivo CSS y publish null." }] : []),
           ...safeMessages,
         ],
         max_completion_tokens: 2000,
@@ -316,6 +321,17 @@ Deno.serve(async (req: Request) => {
       const item = change as { action?: unknown; path?: unknown; content?: unknown };
       if ((item.action !== "update" && item.action !== "create") || typeof item.path !== "string" || typeof item.content !== "string") {
         return json({ error: "Depof AI devolvió un cambio inválido. No se aplicó ningún cambio.", code: "INVALID_AGENT_OUTPUT" }, 502);
+      }
+    }
+    if (cssOnlyVisualTask) {
+      const changes = (parsedAnswer as { changes: Array<{ action?: unknown; path?: unknown; content?: unknown }> }).changes;
+      const onlyChange = changes[0];
+      const originalCssWasProvided = onlyChange && safeFiles.some((file) => file.path === onlyChange.path && file.path.toLowerCase().endsWith(".css"));
+      if (changes.length !== 1 || onlyChange.action !== "update" ||
+          typeof onlyChange.path !== "string" || !onlyChange.path.toLowerCase().endsWith(".css") ||
+          !safeFileManifest.includes(onlyChange.path) || !originalCssWasProvided ||
+          typeof onlyChange.content !== "string" || publishProposal !== null && publishProposal !== undefined) {
+        return json({ error: "La solicitud es solo visual, pero la propuesta intentó modificar archivos fuera del CSS existente o no incluyó el CSS original completo. No se aplicó ningún cambio.", code: "CSS_SCOPE_VIOLATION" }, 422);
       }
     }
     const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
