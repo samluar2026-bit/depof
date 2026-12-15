@@ -216,17 +216,39 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       const stopWords = new Set(["para", "con", "una", "uno", "por", "que", "del", "las", "los", "como", "quiero", "necesito", "haz", "hacer", "añade", "agrega", "crear", "crea", "pon", "poner", "the", "and", "for", "with", "from"]);
       const terms = [...new Set((conversationText.match(/[a-záéíóúñ0-9_.-]{3,}/gi) ?? [])
         .map((term) => term.toLowerCase()).filter((term) => !stopWords.has(term)))];
+      const explicitHtmlTask = /\\b(html|htm|xhtml)\\b/i.test(conversationText);
+      const markupTask = explicitHtmlTask || /(?:estructura|maquetaci[oó]n|p[aá]gina|secci[oó]n|formulario|men[uú]|encabezado|cabecera|footer|header|navbar|elementos|contenido)/i.test(conversationText);
+      const styleTask = cssOnlyVisualTask || /(?:estilos?|css|colores?|apariencia|tema|paleta|tipograf[ií]a|sombras?|bordes?)/i.test(conversationText);
+      const behaviorTask = /(?:funcionalidad|funcionamiento|l[oó]gica|interacci[oó]n|evento|clic|click|bot[oó]n|animaci[oó]n|validaci[oó]n|estado|datos|guardar|cargar|api)/i.test(conversationText);
+      const configTask = /(?:configuraci[oó]n|dependencias|paquetes?|build|compilaci[oó]n|scripts? de npm|vite|typescript config|tsconfig)/i.test(conversationText);
       const rankedFiles = validFiles.map((file, index) => {
         const path = file.path.toLowerCase();
-        const content = file.content.toLowerCase();
+        const extension = path.match(/\\.([a-z0-9]+)$/i)?.[1] ?? "";
         let score = file.path === activeFilePath ? 10000 : 0;
-        if (cssOnlyVisualTask && /\.css$/i.test(file.path)) score += 20000;
-        if (cssOnlyVisualTask && !/\.css$/i.test(file.path)) score -= 5000;
+        if (cssOnlyVisualTask && /\\.css$/i.test(file.path)) score += 20000;
+        if (cssOnlyVisualTask && !/\\.css$/i.test(file.path)) score -= 5000;
+        if (styleTask) {
+          if (["css", "scss", "sass", "less"].includes(extension)) score += 14000;
+          if (["tsx", "jsx", "vue", "svelte"].includes(extension)) score += 2500;
+        } else if (markupTask) {
+          if (explicitHtmlTask && ["html", "htm", "xhtml"].includes(extension)) score += 18000;
+          else if (["tsx", "jsx", "vue", "svelte"].includes(extension)) score += 12000;
+          else if (["html", "htm", "xhtml"].includes(extension)) score += 10000;
+          else if (["js", "ts"].includes(extension)) score += 2500;
+          if (/(^|\\/)(index|main|app)\\.(html?|xhtml)$/i.test(path)) score += 2500;
+        } else if (behaviorTask) {
+          if (["js", "ts", "jsx", "tsx", "vue", "svelte"].includes(extension)) score += 13000;
+          if (["css", "scss", "sass", "less", "html", "htm"].includes(extension)) score += 1000;
+        } else if (configTask) {
+          if (/^(package\\.json|[^/]*config\\.[^/]+|tsconfig\\.json|vite\\.config\\.[^/]+)$/.test(path.split("/").pop() ?? "")) score += 15000;
+        } else if (["tsx", "jsx", "vue", "svelte", "html", "htm", "js", "ts", "css"].includes(extension)) {
+          score += 1500;
+        }
         for (const term of terms) {
           if (path.includes(term)) score += 8;
-          if (content.includes(term)) score += 2;
+          if (file.content.toLowerCase().includes(term)) score += 2;
         }
-        if (/(^|\/)(package\.json|index\.[jt]sx?|main\.[jt]sx?|app\.[jt]sx?|src\/app\.[jt]sx?)$/i.test(file.path)) score += 12;
+        if (/(^|\\/)(package\\.json|index\\.[jt]sx?|main\\.[jt]sx?|app\\.[jt]sx?|src\\/app\\.[jt]sx?)$/i.test(file.path)) score += 12;
         if (/(game|player|character|scene|canvas|audio|sound|route|page|component)/i.test(path)) score += 5;
         return { file, index, score };
       }).sort((a, b) => b.score - a.score || a.index - b.index);
