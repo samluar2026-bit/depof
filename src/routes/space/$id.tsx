@@ -331,13 +331,11 @@ function SpacePage() {
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <aside className="flex w-36 min-h-0 shrink-0 flex-col border-r bg-sidebar sm:w-44 lg:w-60">
           <div className="min-h-0 flex-1 overflow-auto p-1 font-mono text-sm sm:p-2">
-            <div className="mb-2 flex flex-wrap items-center gap-1 border-b pb-2 text-xs">
-              {currentFolderPath.split("/").filter(Boolean).map((part, index, parts) => {
-                const path = parts.slice(0, index + 1).join("/");
-                return <span key={path} className="flex items-center gap-1"><span className="text-muted-foreground">/</span><Button variant="ghost" size="sm" className="h-7 max-w-24 truncate px-1 font-mono" title={path} onClick={() => { setCurrentFolderPath(path); setCurrentId(null); }}>{part}</Button></span>;
-              })}
-              {currentFolderPath && <Button variant="ghost" size="icon" className="ml-auto h-7 w-7 shrink-0" onClick={() => { const parent = currentFolderPath.includes("/") ? currentFolderPath.slice(0, currentFolderPath.lastIndexOf("/")) : ""; setCurrentFolderPath(parent); setCurrentId(null); }} title="Salir de la carpeta" aria-label="Salir de la carpeta"><X className="size-4" /></Button>}
-            </div>
+            {currentFolderPath && (
+              <div className="mb-2 flex justify-end border-b pb-2">
+                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => { const parent = currentFolderPath.includes("/") ? currentFolderPath.slice(0, currentFolderPath.lastIndexOf("/")) : ""; setCurrentFolderPath(parent); setCurrentId(null); }} title="Salir de la carpeta" aria-label="Salir de la carpeta"><X className="size-4" /></Button>
+              </div>
+            )}
             {visibleFiles.map((f) => {
               const label = f.path.split("/").pop();
               return (
