@@ -209,7 +209,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         typeof file.content === "string"
       );
       const fileManifest = validFiles.map((file) => file.path).slice(0, 300);
-      const conversationText = nextMessages.slice(-10).map((item) => item.content).join(" ").toLowerCase();
+      const conversationText = nextMessages.slice(-4).map((item) => item.content).join(" ").toLowerCase();
       const stopWords = new Set(["para", "con", "una", "uno", "por", "que", "del", "las", "los", "como", "quiero", "necesito", "haz", "hacer", "añade", "agrega", "crear", "crea", "pon", "poner", "the", "and", "for", "with", "from"]);
       const terms = [...new Set((conversationText.match(/[a-záéíóúñ0-9_.-]{3,}/gi) ?? [])
         .map((term) => term.toLowerCase()).filter((term) => !stopWords.has(term)))];
@@ -229,9 +229,9 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       let contextSize = 0;
       for (const { file } of rankedFiles) {
         const isActiveFile = file.path === activeFilePath;
-        const maxFileSize = isActiveFile ? 100000 : 12000;
-        if (file.content.length > maxFileSize || contextFiles.length >= 30 ||
-            contextSize + file.content.length > 150000) continue;
+        const maxFileSize = isActiveFile ? 45000 : 8000;
+        if (file.content.length > maxFileSize || contextFiles.length >= 12 ||
+            contextSize + file.content.length > 70000) continue;
         contextFiles.push({ path: file.path, content: file.content });
         contextSize += file.content.length;
       }
