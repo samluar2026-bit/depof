@@ -13,6 +13,13 @@ function json(data: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(data), { status, headers });
 }
 
+function cssStructureWithoutColorValues(content: string): string {
+  return content
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[;{]\s*)(color|background-color|border-color|outline-color|fill|stroke)(\s*:\s*)[^;}]+/gi, "$1$2$3__COLOR_VALUE__")
+    .replace(/\s+/g, "");
+}
+
 function isValidAgentProposal(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
   const proposal = value as { answer?: unknown; changes?: unknown; publish?: unknown };
@@ -326,12 +333,14 @@ Deno.serve(async (req: Request) => {
     if (cssOnlyVisualTask) {
       const changes = (parsedAnswer as { changes: Array<{ action?: unknown; path?: unknown; content?: unknown }> }).changes;
       const onlyChange = changes[0];
-      const originalCssWasProvided = onlyChange && safeFiles.some((file) => file.path === onlyChange.path && file.path.toLowerCase().endsWith(".css"));
+      const originalCss = onlyChange && safeFiles.find((file) => file.path === onlyChange.path && file.path.toLowerCase().endsWith(".css"));
+      const cssStructurePreserved = originalCss && typeof onlyChange.content === "string" &&
+        cssStructureWithoutColorValues(originalCss.content) === cssStructureWithoutColorValues(onlyChange.content);
       if ((publishProposal !== null && publishProposal !== undefined) ||
           (changes.length > 0 && (changes.length !== 1 || onlyChange.action !== "update" ||
           typeof onlyChange.path !== "string" || !onlyChange.path.toLowerCase().endsWith(".css") ||
-          !safeFileManifest.includes(onlyChange.path) || !originalCssWasProvided ||
-          typeof onlyChange.content !== "string"))) {
+          !safeFileManifest.includes(onlyChange.path) || !originalCss ||
+          typeof onlyChange.content !== "string" || !cssStructurePreserved))) {
         return json({ error: "La solicitud es solo visual, pero la propuesta intentó modificar archivos fuera del CSS existente o no incluyó el CSS original completo. No se aplicó ningún cambio.", code: "CSS_SCOPE_VIOLATION" }, 422);
       }
     }
