@@ -112,9 +112,13 @@ Deno.serve(async (req: Request) => {
         typeof content !== "string" || content.length > (path === activeFilePath ? 100_000 : 12_000)) {
       return json({ error: "Un archivo del contexto no tiene una ruta o contenido válido.", code: "INVALID_FILE" }, 400);
     }
-    fileTotal += content.length;
-    if (fileTotal > 150_000) return json({ error: "El contexto de archivos supera el límite permitido.", code: "FILES_TOO_LARGE" }, 413);
-    safeFiles.push({ path, content });
+    if (safeFiles.length >= 6) continue;
+    const maxContextFileSize = path === activeFilePath ? 10_000 : 4_000;
+    const remainingContextSize = 16_000 - fileTotal;
+    const acceptedContent = content.slice(0, Math.min(maxContextFileSize, remainingContextSize));
+    if (!acceptedContent.trim()) continue;
+    fileTotal += acceptedContent.length;
+    safeFiles.push({ path, content: acceptedContent });
   }
 
   const latestUserMessage = safeMessages[safeMessages.length - 1]?.content ?? "";
