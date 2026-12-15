@@ -238,7 +238,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages, files: contextFiles, fileManifest }),
+        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-6), files: contextFiles, fileManifest }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
       const data = await response.json();
