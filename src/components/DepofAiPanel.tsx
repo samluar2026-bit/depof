@@ -210,6 +210,9 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       );
       const fileManifest = validFiles.map((file) => file.path).slice(0, 150);
       const conversationText = nextMessages.slice(-4).map((item) => item.content).join(" ").toLowerCase();
+      const cssOnlyVisualTask = /(?:interfaz|apariencia|tema|paleta|fondo|colores?|azul|rojo|verde|morado|negro|blanco)/i.test(conversationText) &&
+        /(?:cambia|cambiar|modifica|modificar|ajusta|ajustar|pon|poner|coloca|aplica|haz).{0,90}(?:interfaz|apariencia|tema|paleta|fondo|colores?|color|azul|rojo|verde|morado|negro|blanco)/i.test(conversationText) &&
+        !/(?:funcionalidad|funcionamiento|l[oó]gica|bot[oó]n|componente|estructura|p[aá]gina|secci[oó]n|animaci[oó]n|interacci[oó]n|navegaci[oó]n)/i.test(value);
       const stopWords = new Set(["para", "con", "una", "uno", "por", "que", "del", "las", "los", "como", "quiero", "necesito", "haz", "hacer", "añade", "agrega", "crear", "crea", "pon", "poner", "the", "and", "for", "with", "from"]);
       const terms = [...new Set((conversationText.match(/[a-záéíóúñ0-9_.-]{3,}/gi) ?? [])
         .map((term) => term.toLowerCase()).filter((term) => !stopWords.has(term)))];
@@ -217,6 +220,8 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         const path = file.path.toLowerCase();
         const content = file.content.toLowerCase();
         let score = file.path === activeFilePath ? 10000 : 0;
+        if (cssOnlyVisualTask && /\.css$/i.test(file.path)) score += 20000;
+        if (cssOnlyVisualTask && !/\.css$/i.test(file.path)) score -= 5000;
         for (const term of terms) {
           if (path.includes(term)) score += 8;
           if (content.includes(term)) score += 2;
