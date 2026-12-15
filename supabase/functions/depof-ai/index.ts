@@ -327,10 +327,10 @@ Deno.serve(async (req: Request) => {
       const changes = (parsedAnswer as { changes: Array<{ action?: unknown; path?: unknown; content?: unknown }> }).changes;
       const onlyChange = changes[0];
       const originalCssWasProvided = onlyChange && safeFiles.some((file) => file.path === onlyChange.path && file.path.toLowerCase().endsWith(".css"));
-      if (changes.length !== 1 || onlyChange.action !== "update" ||
+      if (changes.length > 0 && (changes.length !== 1 || onlyChange.action !== "update" ||
           typeof onlyChange.path !== "string" || !onlyChange.path.toLowerCase().endsWith(".css") ||
           !safeFileManifest.includes(onlyChange.path) || !originalCssWasProvided ||
-          typeof onlyChange.content !== "string" || publishProposal !== null && publishProposal !== undefined) {
+          typeof onlyChange.content !== "string" || publishProposal !== null && publishProposal !== undefined)) {
         return json({ error: "La solicitud es solo visual, pero la propuesta intentó modificar archivos fuera del CSS existente o no incluyó el CSS original completo. No se aplicó ningún cambio.", code: "CSS_SCOPE_VIOLATION" }, 422);
       }
     }
