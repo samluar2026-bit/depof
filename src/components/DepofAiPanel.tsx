@@ -234,7 +234,6 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         const extension = basename.match(/\.([a-z0-9]+)$/i)?.[1] ?? "";
         const sourceExtensions = ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts", "vue", "svelte", "astro", "php", "py"];
         const styleExtensions = ["css", "scss", "sass", "less"];
-        const markupExtensions = ["html", "htm", "xhtml", "astro", "php", "mdx"];
         const assetExtensions = ["png", "jpg", "jpeg", "webp", "gif", "ico", "svg", "avif", "woff", "woff2", "ttf", "otf"];
         let score = file.path === activeFilePath ? 10000 : 0;
 
