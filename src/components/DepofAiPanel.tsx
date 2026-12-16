@@ -210,17 +210,17 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       );
       const fileManifest = validFiles.map((file) => file.path).slice(0, 150);
       const conversationText = nextMessages.slice(-4).map((item) => item.content).join(" ").toLowerCase();
-      const cssOnlyVisualTask = /(?:interfaz|apariencia|tema|paleta|fondo|colores?|azul|rojo|verde|morado|negro|blanco)/i.test(conversationText) &&
-        /(?:cambia|cambiar|modifica|modificar|ajusta|ajustar|pon|poner|coloca|aplica|haz).{0,90}(?:interfaz|apariencia|tema|paleta|fondo|colores?|color|azul|rojo|verde|morado|negro|blanco)/i.test(conversationText) &&
-        !/(?:funcionalidad|funcionamiento|l[oó]gica|bot[oó]n|componente|estructura|p[aá]gina|secci[oó]n|animaci[oó]n|interacci[oó]n|navegaci[oó]n)/i.test(value);
+      const visualInterfaceTask = /(?:interfaz|apariencia|dise[nñ]o visual|tema|paleta|fondo|colores?|tipograf[ií]a|estilos?)/i.test(conversationText) &&
+        /(?:cambia|cambiar|modifica|modificar|ajusta|ajustar|pon|poner|coloca|aplica|haz|mejora|redise[nñ]a)/i.test(conversationText);
+      const explicitCssTask = /\bcss\b|hoja(?:s)? de estilos/i.test(conversationText);
       const stopWords = new Set(["para", "con", "una", "uno", "por", "que", "del", "las", "los", "como", "quiero", "necesito", "haz", "hacer", "añade", "agrega", "crear", "crea", "pon", "poner", "the", "and", "for", "with", "from"]);
       const terms = [...new Set((conversationText.match(/[a-záéíóúñ0-9_.-]{3,}/gi) ?? [])
         .map((term) => term.toLowerCase()).filter((term) => !stopWords.has(term)))];
       const explicitHtmlTask = /\b(html|htm|xhtml)\b/i.test(conversationText);
       const explicitPythonTask = /\b(python|py)\b/i.test(conversationText);
       const explicitPhpTask = /\bphp\b/i.test(conversationText);
-      const markupTask = explicitHtmlTask || /(?:estructura|maquetaci[oó]n|p[aá]gina|secci[oó]n|formulario|men[uú]|encabezado|cabecera|footer|header|navbar|elementos|contenido|dise[nñ]o)/i.test(conversationText);
-      const styleTask = cssOnlyVisualTask || /(?:estilos?|css|colores?|apariencia|tema|paleta|tipograf[ií]a|sombras?|bordes?)/i.test(conversationText);
+      const markupTask = explicitHtmlTask || visualInterfaceTask || /(?:estructura|maquetaci[oó]n|p[aá]gina|secci[oó]n|formulario|men[uú]|encabezado|cabecera|footer|header|navbar|elementos|contenido|dise[nñ]o)/i.test(conversationText);
+      const styleTask = explicitCssTask || /(?:estilos?|colores?|apariencia|tema|paleta|tipograf[ií]a|sombras?|bordes?)/i.test(conversationText);
       const behaviorTask = /(?:funcionalidad|funcionamiento|l[oó]gica|interacci[oó]n|evento|clic|click|bot[oó]n|animaci[oó]n|validaci[oó]n|estado|datos|guardar|cargar|api|error|bug|fall[oa]|corregir|arreglar)/i.test(conversationText);
       const backendTask = /(?:backend|servidor|server|api|endpoint|base de datos|database|consulta|query|autenticaci[oó]n|login|registro|supabase|funci[oó]n de servidor)/i.test(conversationText);
       const stateTask = /(?:estado|store|stores|zustand|redux|context|hook|hooks|datos globales)/i.test(conversationText);
@@ -237,12 +237,10 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         const assetExtensions = ["png", "jpg", "jpeg", "webp", "gif", "ico", "svg", "avif", "woff", "woff2", "ttf", "otf"];
         let score = file.path === activeFilePath ? 10000 : 0;
 
-        if (cssOnlyVisualTask && styleExtensions.includes(extension)) score += 20000;
-        if (cssOnlyVisualTask && !styleExtensions.includes(extension)) score -= 5000;
-
         if (styleTask) {
-          if (styleExtensions.includes(extension)) score += 14000;
+          if (styleExtensions.includes(extension)) score += explicitCssTask ? 18000 : 8000;
           if (["tsx", "jsx", "vue", "svelte", "astro", "html", "htm", "php"].includes(extension)) score += 2500;
+          if (visualInterfaceTask && /(^|\/)index\.html?$/i.test(path)) score += 24000;
           if (/(^|\/)(styles?|themes?|tokens?|tailwind|postcss)(\/|\.|-|$)/i.test(path)) score += 1800;
         }
         if (markupTask) {
@@ -250,7 +248,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
           else if (["tsx", "jsx", "vue", "svelte", "astro", "php"].includes(extension)) score += 12000;
           else if (["html", "htm", "xhtml"].includes(extension)) score += 10000;
           else if (["js", "ts", "mjs", "cjs", "mts", "cts"].includes(extension)) score += 2500;
-          if (/(^|\/)(index|main|app)\.(html?|xhtml)$/i.test(path)) score += 2500;
+          if (/(^|\/)(index|main|app)\.(html?|xhtml)$/i.test(path)) score += visualInterfaceTask && /(^|\/)index\.html?$/i.test(path) ? 24000 : 2500;
           if (/(^|\/)(pages?|routes?)\//i.test(path)) score += 2200;
         }
         if (behaviorTask) {
@@ -289,7 +287,8 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       let contextSize = 0;
       for (const { file } of rankedFiles) {
         const isActiveFile = file.path === activeFilePath;
-        const maxFileSize = isActiveFile ? 10000 : 4000;
+        const isEntryHtml = /(^|\/)index\.html?$/i.test(file.path);
+        const maxFileSize = isActiveFile || (visualInterfaceTask && isEntryHtml) ? 10000 : 4000;
         if (file.content.length > maxFileSize || contextFiles.length >= 6 ||
             contextSize + file.content.length > 16000) continue;
         contextFiles.push({ path: file.path, content: file.content });
