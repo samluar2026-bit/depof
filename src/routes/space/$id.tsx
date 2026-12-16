@@ -14,7 +14,7 @@ import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, 
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
-import { createZip, readZip } from "@/lib/zip";
+import { createZip } from "@/lib/zip";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
