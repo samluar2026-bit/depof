@@ -208,8 +208,8 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         !file.is_folder && typeof file.path === "string" && file.path.trim() &&
         typeof file.content === "string"
       );
-      const fileManifest = validFiles.map((file) => file.path).slice(0, 150);
-      const conversationText = nextMessages.slice(-4).map((item) => item.content).join(" ").toLowerCase();
+      const fileManifest = validFiles.map((file) => file.path).slice(0, 300);
+      const conversationText = nextMessages.slice(-6).map((item) => item.content).join(" ").toLowerCase();
       const visualInterfaceTask = /(?:interfaz|apariencia|dise[nñ]o visual|tema|paleta|fondo|colores?|tipograf[ií]a|estilos?)/i.test(conversationText) &&
         /(?:cambia|cambiar|modifica|modificar|ajusta|ajustar|pon|poner|coloca|aplica|haz|mejora|redise[nñ]a)/i.test(conversationText);
       const explicitCssTask = /\bcss\b|hoja(?:s)? de estilos/i.test(conversationText);
@@ -288,16 +288,16 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       for (const { file } of rankedFiles) {
         const isActiveFile = file.path === activeFilePath;
         const isEntryHtml = /(^|\/)index\.html?$/i.test(file.path);
-        const maxFileSize = isActiveFile || (visualInterfaceTask && isEntryHtml) ? 10000 : 4000;
-        if (file.content.length > maxFileSize || contextFiles.length >= 6 ||
-            contextSize + file.content.length > 16000) continue;
+        const maxFileSize = isActiveFile || (visualInterfaceTask && isEntryHtml) ? 70000 : 12000;
+        if (file.content.length > maxFileSize || contextFiles.length >= 18 ||
+            contextSize + file.content.length > 90000) continue;
         contextFiles.push({ path: file.path, content: file.content });
         contextSize += file.content.length;
       }
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-4), files: contextFiles, fileManifest }),
+        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-6), files: contextFiles, fileManifest }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
       const data = await response.json();
