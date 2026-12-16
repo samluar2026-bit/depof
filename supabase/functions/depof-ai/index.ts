@@ -123,7 +123,6 @@ Deno.serve(async (req: Request) => {
   }
 
   const latestUserMessage = safeMessages[safeMessages.length - 1]?.content ?? "";
-  const recentUserText = safeMessages.filter((message) => message.role === "user").map((message) => message.content).join(" ");
   const safeSpaceName = typeof body.spaceName === "string" ? body.spaceName.slice(0, 100) : "Mi espacio";
   const asksForWebExample = /(?:p[aá]same|dame|hazme|crea(?:me)?|quiero|necesito|mu[eé]strame).{0,100}(?:html|css|javascript|typescript|react|componente|plantilla|c[oó]digo).{0,80}(?:ejemplo|c[oó]digo|fragmento|plantilla)?|(?:ejemplo|fragmento|c[oó]digo).{0,80}(?:html|css|javascript|typescript|react)/i.test(latestUserMessage) || /(?:crea|haz|construye|programa|añade|agrega|modifica|mejora).{0,100}(?:juego|videojuego|game|personaje|escena\s*3d|three\.js|canvas\s*2d)/i.test(latestUserMessage);
   try {
