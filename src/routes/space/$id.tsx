@@ -10,7 +10,7 @@ import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck, Pencil } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -37,10 +37,14 @@ type AgentFileChange = { action: "update" | "create"; path: string; content: str
 type Member = { id: string; user_name: string; status: string };
 type Space = { id: string; name: string; owner_name: string; domain: string | null };
 
+// Cada espacio (público o privado) tiene 5 GB compartidos entre dueño, colaboradores y visitantes.
+const SPACE_STORAGE_LIMIT = 5 * 1024 * 1024 * 1024;
+
 function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 function getContentSize(content: string | null | undefined) {
@@ -71,6 +75,8 @@ function SpacePage() {
   const [secretsOpen, setSecretsOpen] = useState(false);
   const [secretSaved, setSecretSaved] = useState(true);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
+  const [storageFullOpen, setStorageFullOpen] = useState(false);
+  const [storageFullDismissed, setStorageFullDismissed] = useState(false);
   const checkSecret = useServerFn(hasSecret);
   useEffect(() => { void checkSecret({ data: { spaceId: id } }).then((r) => setSecretSaved(r.saved)).catch(() => {}); }, [id]);
   useEffect(() => {
@@ -119,6 +125,11 @@ function SpacePage() {
     setSpace(s.data); setFiles(f.data ?? []); setMembers(m.data ?? []);
   };
   useEffect(() => { void load(); const t = setInterval(() => { void supabase.from("members").select("*").eq("space_id", id).then((r) => setMembers(r.data ?? [])); }, 4000); return () => clearInterval(t); }, [id]);
+  // Refresca los archivos para que todos vean en vivo cuánto espacio compartido se ha gastado.
+  useEffect(() => {
+    const t = setInterval(() => { void supabase.from("files").select("*").eq("space_id", id).order("path").then((r) => { if (r.data) setFiles(r.data); }); }, 10000);
+    return () => clearInterval(t);
+  }, [id]);
 
   const current = files.find((f) => f.id === currentId);
   const visibleFiles = useMemo(() => files.filter((f) => {
@@ -142,6 +153,21 @@ function SpacePage() {
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
   const preview = buildPreview(liveFiles, liveFiles.find((f) => f.id === currentId));
   const historyVersions = getFileVersions(current).slice().reverse();
+  const usedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]);
+  const remainingBytes = Math.max(0, SPACE_STORAGE_LIMIT - usedBytes);
+  const usedPercent = Math.min(100, (usedBytes / SPACE_STORAGE_LIMIT) * 100);
+  const storageFull = remainingBytes <= 0;
+  useEffect(() => {
+    if (storageFull && !storageFullDismissed) setStorageFullOpen(true);
+    if (!storageFull) { setStorageFullOpen(false); setStorageFullDismissed(false); }
+  }, [storageFull, storageFullDismissed]);
+  // Devuelve true si el cambio cabe; si no, muestra la pantalla de espacio lleno.
+  const fitsInStorage = (addedBytes: number) => {
+    if (addedBytes <= 0) return true;
+    if (usedBytes + addedBytes <= SPACE_STORAGE_LIMIT) return true;
+    setStorageFullOpen(true);
+    return false;
+  };
 
   if (!ready) return <div className="min-h-screen bg-background" />;
   if (!name) return <div className="p-8">Primero <Link to="/" className="text-primary underline">entra con tu nombre</Link>.</div>;
@@ -152,6 +178,7 @@ function SpacePage() {
     const name = p?.trim().replace(/^\/+|\/+$/g, "");
     if (!name) return;
     if (name.includes("/")) { alert("Escribe solo el nombre. Para crear dentro de otra carpeta, primero entra en ella."); return; }
+    if (storageFull) { setStorageFullOpen(true); return; }
     const path = currentFolderPath ? `${currentFolderPath}/${name}` : name;
     const { data, error } = await supabase.from("files").insert({ space_id: id, path, is_folder: folder, version_initialized: !folder }).select().single();
     if (error) { alert("No se pudo crear. Comprueba si ya existe un archivo o carpeta con ese nombre."); return; }
@@ -161,6 +188,7 @@ function SpacePage() {
   };
   const saveFile = async () => {
     if (!current) return;
+    if (!fitsInStorage(getContentSize(draft) - getContentSize(current.content))) return;
     const { error } = await supabase.rpc("save_file_version", {
       p_file_id: current.id,
       p_space_id: id,
@@ -171,6 +199,7 @@ function SpacePage() {
   };
   const restoreVersion = async (version: FileVersion) => {
     if (!current || !canEdit) return;
+    if (!fitsInStorage(getContentSize(version.content) - getContentSize(current.content))) return;
     if (!confirm("¿Restaurar esta versión? El contenido actual se conservará en el historial.")) return;
     const { error } = await supabase.rpc("save_file_version", {
       p_file_id: current.id,
@@ -206,6 +235,8 @@ function SpacePage() {
       }
       return { ...change, path, existing };
     });
+    const addedBytes = prepared.reduce((total, change) => total + getContentSize(change.content) - getContentSize(change.existing?.content), 0);
+    if (!fitsInStorage(addedBytes)) throw new Error("Uy, el espacio se llenó. Limpia los archivos para poder añadir más código.");
     let selectedFileId: string | null = null;
     let selectedContent: string | null = null;
     let selectedPath: string | null = null;
@@ -295,6 +326,11 @@ function SpacePage() {
         {isOwner && <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>}
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
+        <button type="button" onClick={() => { if (storageFull) setStorageFullOpen(true); }} className={`hidden shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium tabular-nums sm:inline-flex ${storageFull ? "border-destructive bg-destructive/10 text-destructive" : "bg-muted"}`} title={`Almacenamiento compartido de este espacio: ${formatFileSize(usedBytes)} usados de 5 GB · quedan ${formatFileSize(remainingBytes)}`} aria-label={`Almacenamiento: ${formatFileSize(usedBytes)} de 5 GB`}>
+          <HardDrive className={`size-4 ${storageFull ? "" : "text-primary"}`} />
+          <span>{formatFileSize(usedBytes)} / 5 GB</span>
+          <span className="h-1.5 w-12 overflow-hidden rounded-full bg-background" aria-hidden="true"><span className={`block h-full ${storageFull ? "bg-destructive" : usedPercent > 80 ? "bg-orange-500" : "bg-primary"}`} style={{ width: `${Math.max(usedPercent, usedBytes > 0 ? 2 : 0)}%` }} /></span>
+        </button>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
         <div className="ml-auto flex shrink-0 items-center gap-1"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <Button variant="secondary" size="sm" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
@@ -305,6 +341,21 @@ function SpacePage() {
           <Button size="icon" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
         </div>
       </header>
+      {storageFullOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/95 p-6 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="storage-full-title">
+          <div className="w-full max-w-md space-y-4 text-center">
+            <TriangleAlert className="mx-auto size-14 text-destructive" />
+            <h2 id="storage-full-title" className="text-2xl font-bold">Uy, el espacio se llenó</h2>
+            <p className="text-muted-foreground">Limpia los archivos o no podrás añadir código a tus archivos.</p>
+            <div className="space-y-1">
+              <div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full bg-destructive" style={{ width: `${usedPercent}%` }} /></div>
+              <p className="text-xs tabular-nums text-muted-foreground">{formatFileSize(usedBytes)} usados de 5 GB · quedan {formatFileSize(remainingBytes)}</p>
+              <p className="text-xs text-muted-foreground">Este espacio es compartido: el dueño, los colaboradores y el público ven lo mismo.</p>
+            </div>
+            <Button className="w-full" onClick={() => { setStorageFullOpen(false); setStorageFullDismissed(true); }}><Trash2 />{canEdit ? "Limpiar archivos" : "Entendido"}</Button>
+          </div>
+        </div>
+      )}
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
@@ -394,6 +445,10 @@ function SpacePage() {
             })}
             {visibleFiles.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">Esta carpeta está vacía.</p>}
           </div>
+          <div className="shrink-0 border-t px-2 py-1.5 text-xs sm:hidden">
+            <div className="flex items-center gap-1 tabular-nums"><HardDrive className="size-3" />{formatFileSize(usedBytes)} / 5 GB</div>
+          </div>
+          {canEdit && storageFull && <p className="shrink-0 border-t bg-destructive/10 px-2 py-1.5 text-xs text-destructive">Espacio lleno: borra archivos para seguir añadiendo código.</p>}
           {canEdit && (
             <div className="grid shrink-0 gap-1 border-t p-1.5">
               <Button size="sm" className="justify-start px-2" onClick={() => add(false)}><FilePlus />Nuevo archivo</Button>
