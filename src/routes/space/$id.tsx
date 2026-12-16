@@ -207,36 +207,61 @@ function SpacePage() {
     setImporting(true);
     try {
       const incoming = await readZip(file);
-      if (!incoming.length) throw new Error("No se encontraron archivos de texto compatibles en el ZIP.");
-      const known = new Set(files.map((item) => item.path));
-      const folders = new Set<string>();
+      if (!incoming.length) throw new Error("No se encontraron archivos de texto compatibles. Se admiten HTML, CSS, JS, TS, JSX, TSX, JSON, SVG, MD, TXT y otros archivos de texto UTF-8.");
+      const known = new Map(files.map((item) => [item.path, item.is_folder]));
       const additions: { space_id: string; path: string; is_folder: boolean; content: string; version_initialized: boolean }[] = [];
+      const uniquePath = (original: string, isFolder: boolean) => {
+        if (!known.has(original)) return original;
+        if (isFolder && known.get(original) === true) return original;
+        const slash = original.lastIndexOf("/");
+        const parent = slash >= 0 ? original.slice(0, slash + 1) : "";
+        const filename = slash >= 0 ? original.slice(slash + 1) : original;
+        const dot = !isFolder ? filename.lastIndexOf(".") : -1;
+        const stem = dot > 0 ? filename.slice(0, dot) : filename;
+        const extension = dot > 0 ? filename.slice(dot) : "";
+        let copy = 1;
+        let candidate = "";
+        do {
+          candidate = `${parent}${stem} (copia ${copy++})${extension}`;
+        } while (known.has(candidate));
+        return candidate;
+      };
+      let duplicated = 0;
       let skipped = 0;
+      const ensureFolder = (folderPath: string) => {
+        const path = uniquePath(folderPath, true);
+        if (known.get(path) === true) return path;
+        known.set(path, true);
+        additions.push({ space_id: id, path, is_folder: true, content: "", version_initialized: false });
+        if (path !== folderPath) duplicated++;
+        return path;
+      };
       for (const entry of incoming) {
-        const path = entry.path.trim().replace(/^\/+|\/+$/g, "");
-        const parts = path.split("/");
-        if (!path || path.length > 180 || path.includes("\\") || parts.some((part) => !part || part === "." || part === "..")) { skipped++; continue; }
-        for (let i = 1; i < parts.length; i++) folders.add(parts.slice(0, i).join("/"));
-        if (entry.isFolder) folders.add(path);
-        else if (known.has(path)) skipped++;
-        else {
-          known.add(path);
-          additions.push({ space_id: id, path, is_folder: false, content: entry.content, version_initialized: true });
+        const original = entry.path.trim().replace(/^\/+|\/+$/g, "");
+        const parts = original.split("/");
+        if (!original || original.length > 180 || original.includes("\\") || parts.some((part) => !part || part === "." || part === "..")) { skipped++; continue; }
+        let parent = "";
+        for (const part of parts.slice(0, entry.isFolder ? -1 : -1)) {
+          const next = parent ? `${parent}/${part}` : part;
+          parent = ensureFolder(next);
         }
-      }
-      for (const folder of folders) {
-        if (!known.has(folder)) {
-          known.add(folder);
-          additions.push({ space_id: id, path: folder, is_folder: true, content: "", version_initialized: false });
+        const candidate = parent ? `${parent}/${parts[parts.length - 1]}` : parts[parts.length - 1];
+        if (entry.isFolder) {
+          ensureFolder(candidate);
+          continue;
         }
+        const finalPath = uniquePath(candidate, false);
+        if (finalPath !== candidate) duplicated++;
+        known.set(finalPath, false);
+        additions.push({ space_id: id, path: finalPath, is_folder: false, content: entry.content, version_initialized: true });
       }
       const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
       if (!fitsInStorage(addedBytes)) return;
-      if (!additions.length) { alert("No hay archivos nuevos para importar. Los nombres repetidos se omitieron."); return; }
+      if (!additions.length) { alert("No hay elementos nuevos para importar."); return; }
       const { error } = await supabase.from("files").insert(additions);
       if (error) throw new Error(`No se pudieron importar los archivos: ${error.message}`);
       await load();
-      alert(`Importación completada: ${additions.filter((item) => !item.is_folder).length} archivos y ${additions.filter((item) => item.is_folder).length} carpetas.${skipped ? ` Se omitieron ${skipped} elementos repetidos o no válidos.` : ""}`);
+      alert(`Importación completada: ${additions.filter((item) => !item.is_folder).length} archivos y ${additions.filter((item) => item.is_folder).length} carpetas.${duplicated ? ` Se conservaron ${duplicated} nombres repetidos con el sufijo (copia).` : ""}${skipped ? ` Se omitieron ${skipped} rutas no válidas.` : ""}`);
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudo leer el ZIP.");
     } finally {
