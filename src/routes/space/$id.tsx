@@ -10,7 +10,7 @@ import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -153,6 +153,7 @@ function SpacePage() {
   const me = members.find((m) => m.user_name === name);
   const canEdit = isOwner || me?.status === "approved";
   const pending = members.filter((m) => m.status === "pending");
+  const collaborators = members.filter((m) => m.status === "approved" && m.user_name !== space?.owner_name);
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
   const preview = buildPreview(liveFiles, liveFiles.find((f) => f.id === currentId));
   const historyVersions = getFileVersions(current).slice().reverse();
@@ -411,6 +412,14 @@ function SpacePage() {
     }
     await load();
   };
+  // Solo el propietario puede quitar colaboradores. Al quitarlo, esa persona vuelve a modo lectura y ve el botón «Unir».
+  const removeCollaborator = async (m: Member) => {
+    if (!isOwner) return;
+    if (!confirm(`¿Quitar a ${m.user_name} de los colaboradores? Volverá a modo lectura.`)) return;
+    const { error } = await supabase.from("members").delete().eq("id", m.id).eq("space_id", id);
+    if (error) { alert("No se pudo quitar al colaborador. Inténtalo de nuevo."); return; }
+    await load();
+  };
   const join = async () => { await supabase.from("members").insert({ space_id: id, user_name: name }); await load(); };
   const decide = async (m: Member, ok: boolean) => { if (ok) await supabase.from("members").update({ status: "approved" }).eq("id", m.id); else await supabase.from("members").delete().eq("id", m.id); await load(); };
 
@@ -580,6 +589,18 @@ function SpacePage() {
           </section>
         )}
       </div>
+
+      <footer className="flex shrink-0 items-center gap-2 overflow-x-auto border-t bg-sidebar px-2 py-1.5 text-xs sm:px-4" aria-label="Colaboradores">
+        <span className="flex shrink-0 items-center gap-1 font-medium text-muted-foreground"><Users className="size-4" />Colaboradores</span>
+        <span className="flex shrink-0 items-center gap-1 rounded-full border bg-background px-2 py-0.5" title="Propietario del espacio"><AiAvatar name={space.owner_name} size={16} /><b>{space.owner_name}</b><span className="text-muted-foreground">· propietario</span></span>
+        {collaborators.map((m) => (
+          <span key={m.id} className="flex shrink-0 items-center gap-1 rounded-full border bg-background py-0.5 pl-2 pr-1">
+            <AiAvatar name={m.user_name} size={16} />{m.user_name}
+            {isOwner && <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-destructive hover:text-destructive" onClick={() => void removeCollaborator(m)} title={`Quitar a ${m.user_name}`} aria-label={`Quitar a ${m.user_name}`}><UserMinus className="size-3" />Quitar</Button>}
+          </span>
+        ))}
+        {collaborators.length === 0 && <span className="shrink-0 text-muted-foreground">{isOwner ? "Aún no has invitado a nadie." : "Todavía no hay colaboradores."}</span>}
+      </footer>
 
       {full && (
         <div className="fixed inset-0 z-50 flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
