@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
     if (typeof path !== "string" || !path.trim() || path.length > 180 ||
         path.startsWith("/") || path.includes("\\") ||
         path.split("/").some((part) => !part || part === "." || part === "..") ||
-        typeof content !== "string" || content.length > (path === activeFilePath || /(^|\\/)index\\.html?$/i.test(path) ? 100_000 : 12_000)) {
+        typeof content !== "string" || content.length > (path === activeFilePath || /(^|\/)index\.html?$/i.test(path) ? 100_000 : 12_000)) {
       return json({ error: "Un archivo del contexto no tiene una ruta o contenido válido.", code: "INVALID_FILE" }, 400);
     }
     if (safeFiles.length >= 18) continue;
