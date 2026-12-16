@@ -245,7 +245,7 @@ function SpacePage() {
         const parts = original.split("/");
         if (!original || original.length > 180 || original.includes("\\") || parts.some((part) => !part || part === "." || part === "..")) { skipped++; continue; }
         let parent = "";
-        for (const part of parts.slice(0, entry.isFolder ? -1 : -1)) {
+        for (const part of parts.slice(0, -1)) {
           const next = parent ? `${parent}/${part}` : part;
           parent = ensureFolder(next);
         }
