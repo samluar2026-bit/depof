@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,11 @@ import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
+import { createZip, readZip } from "@/lib/zip";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -77,6 +78,8 @@ function SpacePage() {
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [storageFullOpen, setStorageFullOpen] = useState(false);
   const [storageFullDismissed, setStorageFullDismissed] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
   const checkSecret = useServerFn(hasSecret);
   useEffect(() => { void checkSecret({ data: { spaceId: id } }).then((r) => setSecretSaved(r.saved)).catch(() => {}); }, [id]);
   useEffect(() => {
@@ -185,6 +188,61 @@ function SpacePage() {
     await load();
     if (data && folder) setCurrentFolderPath(data.path);
     if (data && !folder) setCurrentId(data.id);
+  };
+  const exportZip = () => {
+    const entries = files.map((file) => ({ path: file.is_folder ? `${file.path}/` : file.path, content: file.content ?? "", isFolder: file.is_folder }));
+    const blob = createZip(entries);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${space.name.replace(/[^a-z0-9-_]/gi, "-") || "espacio"}.zip`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+  const importZip = async (file?: File) => {
+    if (!file) return;
+    if (!canEdit) { alert("No tienes permiso para importar archivos en este espacio."); return; }
+    setImporting(true);
+    try {
+      const incoming = await readZip(file);
+      if (!incoming.length) throw new Error("No se encontraron archivos de texto compatibles en el ZIP.");
+      const known = new Set(files.map((item) => item.path));
+      const folders = new Set<string>();
+      const additions: { space_id: string; path: string; is_folder: boolean; content: string; version_initialized: boolean }[] = [];
+      let skipped = 0;
+      for (const entry of incoming) {
+        const path = entry.path.trim().replace(/^\/+|\/+$/g, "");
+        const parts = path.split("/");
+        if (!path || path.length > 180 || path.includes("\\") || parts.some((part) => !part || part === "." || part === "..")) { skipped++; continue; }
+        for (let i = 1; i < parts.length; i++) folders.add(parts.slice(0, i).join("/"));
+        if (entry.isFolder) folders.add(path);
+        else if (known.has(path)) skipped++;
+        else {
+          known.add(path);
+          additions.push({ space_id: id, path, is_folder: false, content: entry.content, version_initialized: true });
+        }
+      }
+      for (const folder of folders) {
+        if (!known.has(folder)) {
+          known.add(folder);
+          additions.push({ space_id: id, path: folder, is_folder: true, content: "", version_initialized: false });
+        }
+      }
+      const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
+      if (!fitsInStorage(addedBytes)) return;
+      if (!additions.length) { alert("No hay archivos nuevos para importar. Los nombres repetidos se omitieron."); return; }
+      const { error } = await supabase.from("files").insert(additions);
+      if (error) throw new Error(`No se pudieron importar los archivos: ${error.message}`);
+      await load();
+      alert(`Importación completada: ${additions.filter((item) => !item.is_folder).length} archivos y ${additions.filter((item) => item.is_folder).length} carpetas.${skipped ? ` Se omitieron ${skipped} elementos repetidos o no válidos.` : ""}`);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo leer el ZIP.");
+    } finally {
+      setImporting(false);
+      if (importInputRef.current) importInputRef.current.value = "";
+    }
   };
   const saveFile = async () => {
     if (!current) return;
@@ -333,6 +391,11 @@ function SpacePage() {
         </button>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
         <div className="ml-auto flex w-full min-w-0 shrink-0 touch-pan-x items-center justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap lg:w-auto lg:justify-end"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
+          {canEdit && <>
+            <input ref={importInputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={(event) => void importZip(event.target.files?.[0])} />
+            <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar ZIP"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
+          </>}
+          <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>
           {canEdit && <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
