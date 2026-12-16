@@ -201,23 +201,20 @@ function SpacePage() {
     link.remove();
     URL.revokeObjectURL(url);
   };
-  const importZip = async (file?: File) => {
-    if (!file) return;
+  const importFiles = async (selectedFiles?: FileList | null) => {
+    if (!selectedFiles?.length) return;
     if (!canEdit) { alert("No tienes permiso para importar archivos en este espacio."); return; }
     setImporting(true);
     try {
-      const incoming = await readZip(file);
-      if (!incoming.length) throw new Error("No se encontraron archivos de texto compatibles. Se admiten HTML, CSS, JS, TS, JSX, TSX, JSON, SVG, MD, TXT y otros archivos de texto UTF-8.");
       const known = new Map(files.map((item) => [item.path, item.is_folder]));
       const additions: { space_id: string; path: string; is_folder: boolean; content: string; version_initialized: boolean }[] = [];
       const folderRemap = new Map<string, string>();
-      const uniquePath = (original: string, isFolder: boolean) => {
+      const uniquePath = (original: string) => {
         if (!known.has(original)) return original;
-        if (isFolder && known.get(original) === true) return original;
         const slash = original.lastIndexOf("/");
         const parent = slash >= 0 ? original.slice(0, slash + 1) : "";
         const filename = slash >= 0 ? original.slice(slash + 1) : original;
-        const dot = !isFolder ? filename.lastIndexOf(".") : -1;
+        const dot = filename.lastIndexOf(".");
         const stem = dot > 0 ? filename.slice(0, dot) : filename;
         const extension = dot > 0 ? filename.slice(dot) : "";
         let copy = 1;
@@ -232,42 +229,53 @@ function SpacePage() {
       const ensureFolder = (folderPath: string) => {
         const mapped = folderRemap.get(folderPath);
         if (mapped) return mapped;
-        const path = uniquePath(folderPath, true);
-        if (known.get(path) === true) return path;
+        if (known.get(folderPath) === true) {
+          folderRemap.set(folderPath, folderPath);
+          return folderPath;
+        }
+        const path = uniquePath(folderPath);
         known.set(path, true);
         additions.push({ space_id: id, path, is_folder: true, content: "", version_initialized: false });
         if (path !== folderPath) duplicated++;
         folderRemap.set(folderPath, path);
         return path;
       };
-      for (const entry of incoming) {
-        const original = entry.path.trim().replace(/^\/+|\/+$/g, "");
+      const decoder = new TextDecoder("utf-8", { fatal: true });
+      for (const file of Array.from(selectedFiles)) {
+        const relativePath = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+        const original = relativePath.trim().replace(/^\/+|\/+$/g, "");
         const parts = original.split("/");
         if (!original || original.length > 180 || original.includes("\\") || parts.some((part) => !part || part === "." || part === "..")) { skipped++; continue; }
+        let content: string;
+        try {
+          content = decoder.decode(await file.arrayBuffer());
+        } catch {
+          skipped++;
+          continue;
+        }
         let parent = "";
         for (const part of parts.slice(0, -1)) {
           const next = parent ? `${parent}/${part}` : part;
           parent = ensureFolder(next);
         }
         const candidate = parent ? `${parent}/${parts[parts.length - 1]}` : parts[parts.length - 1];
-        if (entry.isFolder) {
-          ensureFolder(candidate);
-          continue;
-        }
-        const finalPath = uniquePath(candidate, false);
+        const finalPath = uniquePath(candidate);
         if (finalPath !== candidate) duplicated++;
         known.set(finalPath, false);
-        additions.push({ space_id: id, path: finalPath, is_folder: false, content: entry.content, version_initialized: true });
+        additions.push({ space_id: id, path: finalPath, is_folder: false, content, version_initialized: true });
       }
       const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
       if (!fitsInStorage(addedBytes)) return;
-      if (!additions.length) { alert("No hay elementos nuevos para importar."); return; }
+      if (!additions.length) {
+        alert(skipped ? "No se importaron archivos. Los archivos binarios o las rutas no válidas se omitieron." : "No hay archivos para importar.");
+        return;
+      }
       const { error } = await supabase.from("files").insert(additions);
       if (error) throw new Error(`No se pudieron importar los archivos: ${error.message}`);
       await load();
-      alert(`Importación completada: ${additions.filter((item) => !item.is_folder).length} archivos y ${additions.filter((item) => item.is_folder).length} carpetas.${duplicated ? ` Se conservaron ${duplicated} nombres repetidos con el sufijo (copia).` : ""}${skipped ? ` Se omitieron ${skipped} rutas no válidas.` : ""}`);
+      alert(`Importación completada: ${additions.filter((item) => !item.is_folder).length} archivos y ${additions.filter((item) => item.is_folder).length} carpetas.${duplicated ? ` Se conservaron ${duplicated} nombres repetidos con el sufijo (copia).` : ""}${skipped ? ` Se omitieron ${skipped} archivos binarios o rutas no válidas.` : ""}`);
     } catch (error) {
-      alert(error instanceof Error ? error.message : "No se pudo leer el ZIP.");
+      alert(error instanceof Error ? error.message : "No se pudieron importar los archivos.");
     } finally {
       setImporting(false);
       if (importInputRef.current) importInputRef.current.value = "";
@@ -421,8 +429,8 @@ function SpacePage() {
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
         <div className="ml-auto flex w-full min-w-0 shrink-0 touch-pan-x items-center justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap lg:w-auto lg:justify-end"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <>
-            <input ref={importInputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={(event) => void importZip(event.target.files?.[0])} />
-            <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar ZIP"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
+            <input ref={importInputRef} type="file" multiple className="hidden" onChange={(event) => void importFiles(event.target.files)} />
+            <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar archivos"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
           </>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>
           {canEdit && <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>}
