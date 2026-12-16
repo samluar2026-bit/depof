@@ -240,7 +240,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         if (styleTask) {
           if (styleExtensions.includes(extension)) score += explicitCssTask ? 18000 : 8000;
           if (["tsx", "jsx", "vue", "svelte", "astro", "html", "htm", "php"].includes(extension)) score += 2500;
-          if (visualInterfaceTask && /(^|\/)index\.html?$/i.test(path)) score += 24000;
+          if (visualInterfaceTask && !explicitCssTask && /(^|\/)index\.html?$/i.test(path)) score += 24000;
           if (/(^|\/)(styles?|themes?|tokens?|tailwind|postcss)(\/|\.|-|$)/i.test(path)) score += 1800;
         }
         if (markupTask) {
@@ -248,7 +248,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
           else if (["tsx", "jsx", "vue", "svelte", "astro", "php"].includes(extension)) score += 12000;
           else if (["html", "htm", "xhtml"].includes(extension)) score += 10000;
           else if (["js", "ts", "mjs", "cjs", "mts", "cts"].includes(extension)) score += 2500;
-          if (/(^|\/)(index|main|app)\.(html?|xhtml)$/i.test(path)) score += visualInterfaceTask && /(^|\/)index\.html?$/i.test(path) ? 24000 : 2500;
+          if (/(^|\/)(index|main|app)\.(html?|xhtml)$/i.test(path)) score += visualInterfaceTask && !explicitCssTask && /(^|\/)index\.html?$/i.test(path) ? 24000 : 2500;
           if (/(^|\/)(pages?|routes?)\//i.test(path)) score += 2200;
         }
         if (behaviorTask) {
