@@ -22,11 +22,20 @@ function Index() {
   const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
   const [spaces, setSpaces] = useState<Space[]>([]);
+  const [mySpaces, setMySpaces] = useState<Space[]>([]);
+  const [sharedSpaces, setSharedSpaces] = useState<Space[]>([]);
   const [newSpace, setNewSpace] = useState("");
 
   const load = async () => {
-    const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
-    setSpaces(data ?? []);
+    const [{ data: allSpaces }, { data: memberships }] = await Promise.all([
+      supabase.from("spaces").select("*").order("created_at", { ascending: false }),
+      supabase.from("members").select("space_id").eq("user_name", name ?? "").eq("status", "approved"),
+    ]);
+    const all = allSpaces ?? [];
+    const sharedIds = new Set((memberships ?? []).map((member) => member.space_id));
+    setSpaces(all);
+    setMySpaces(all.filter((space) => space.owner_name === name));
+    setSharedSpaces(all.filter((space) => sharedIds.has(space.id) && space.owner_name !== name));
   };
   useEffect(() => { if (name) void load(); }, [name]);
 
@@ -67,6 +76,26 @@ function Index() {
           <input aria-label="Nombre del espacio" value={newSpace} onChange={(e) => setNewSpace(e.target.value)} placeholder="Nombre de tu espacio"
             className="flex-1 rounded-md border bg-input px-3 py-2" />
           <button onClick={create} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Crear espacio</button>
+        </div>
+        <h2 className="mt-10 text-xl font-semibold">Tus espacios</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {mySpaces.map((s) => (
+            <Link key={s.id} to="/space/$id" params={{ id: s.id }} className="rounded-lg border bg-card p-4 hover:border-primary">
+              <div className="font-mono font-semibold">{s.name}</div>
+              <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name} (tú)</div>
+            </Link>
+          ))}
+          {mySpaces.length === 0 && <p className="text-muted-foreground">Todavía no has creado espacios.</p>}
+        </div>
+        <h2 className="mt-10 text-xl font-semibold">Compartidos contigo</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {sharedSpaces.map((s) => (
+            <Link key={s.id} to="/space/$id" params={{ id: s.id }} className="rounded-lg border bg-card p-4 hover:border-primary">
+              <div className="font-mono font-semibold">{s.name}</div>
+              <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}</div>
+            </Link>
+          ))}
+          {sharedSpaces.length === 0 && <p className="text-muted-foreground">No tienes espacios compartidos todavía.</p>}
         </div>
         <h2 className="mt-10 text-xl font-semibold">Espacios públicos</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
