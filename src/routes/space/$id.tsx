@@ -210,6 +210,7 @@ function SpacePage() {
       if (!incoming.length) throw new Error("No se encontraron archivos de texto compatibles. Se admiten HTML, CSS, JS, TS, JSX, TSX, JSON, SVG, MD, TXT y otros archivos de texto UTF-8.");
       const known = new Map(files.map((item) => [item.path, item.is_folder]));
       const additions: { space_id: string; path: string; is_folder: boolean; content: string; version_initialized: boolean }[] = [];
+      const folderRemap = new Map<string, string>();
       const uniquePath = (original: string, isFolder: boolean) => {
         if (!known.has(original)) return original;
         if (isFolder && known.get(original) === true) return original;
@@ -229,11 +230,14 @@ function SpacePage() {
       let duplicated = 0;
       let skipped = 0;
       const ensureFolder = (folderPath: string) => {
+        const mapped = folderRemap.get(folderPath);
+        if (mapped) return mapped;
         const path = uniquePath(folderPath, true);
         if (known.get(path) === true) return path;
         known.set(path, true);
         additions.push({ space_id: id, path, is_folder: true, content: "", version_initialized: false });
         if (path !== folderPath) duplicated++;
+        folderRemap.set(folderPath, path);
         return path;
       };
       for (const entry of incoming) {
