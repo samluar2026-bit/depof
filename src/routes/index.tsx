@@ -22,7 +22,6 @@ function Index() {
   const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
   const [spaces, setSpaces] = useState<Space[]>([]);
-  const [spaceView, setSpaceView] = useState<"public" | "mine">("public");
   const [newSpace, setNewSpace] = useState("");
 
   const load = async () => {
@@ -69,19 +68,15 @@ function Index() {
             className="flex-1 rounded-md border bg-input px-3 py-2" />
           <button onClick={create} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Crear espacio</button>
         </div>
-        <h2 className="mt-10 text-xl font-semibold">Espacios</h2>
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar espacios">
-          <button type="button" onClick={() => setSpaceView("public")} aria-pressed={spaceView === "public"} className={spaceView === "public" ? "rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground" : "rounded-md border px-3 py-2 text-sm"}>Espacios públicos</button>
-          <button type="button" onClick={() => setSpaceView("mine")} aria-pressed={spaceView === "mine"} className={spaceView === "mine" ? "rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground" : "rounded-md border px-3 py-2 text-sm"}>Espacios tuyos</button>
-        </div>
+        <h2 className="mt-10 text-xl font-semibold">Espacios públicos</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {spaces.filter((s) => spaceView === "public" || s.owner_name === name).map((s) => (
+          {spaces.map((s) => (
             <Link key={s.id} to="/space/$id" params={{ id: s.id }} className="rounded-lg border bg-card p-4 hover:border-primary">
               <div className="font-mono font-semibold">{s.name}</div>
               <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
             </Link>
           ))}
-          {spaces.filter((s) => spaceView === "public" || s.owner_name === name).length === 0 && <p className="text-muted-foreground">{spaceView === "mine" ? "Todavía no has creado espacios." : "Aún no hay espacios."}</p>}
+          {spaces.length === 0 && <p className="text-muted-foreground">Aún no hay espacios.</p>}
         </div>
       </main>
     </div>
