@@ -29,19 +29,42 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
   };
 }
 
-function createSupabaseAdminClient() {
-  const SUPABASE_URL = process.env['SUPABASE_URL'];
+export function getSupabaseServerConfig() {
+  const SUPABASE_URL = process.env['DEPOF_SUPABASE_URL'] || process.env['SUPABASE_URL'];
   const SUPABASE_SERVICE_ROLE_KEY = process.env['SUPABASE_SERVICE_ROLE_KEY'];
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     const missing = [
-      ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
+      ...(!SUPABASE_URL ? ['DEPOF_SUPABASE_URL or SUPABASE_URL'] : []),
       ...(!SUPABASE_SERVICE_ROLE_KEY ? ['SUPABASE_SERVICE_ROLE_KEY'] : []),
     ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Configure them in Lovable Cloud secrets.`;
-    console.error(`[Supabase] ${message}`);
-    throw new Error(message);
+    throw new Error(`Missing Supabase environment variable(s): ${missing.join(', ')}. Configure them in Lovable Cloud secrets.`);
   }
+
+  // When targeting a standard Supabase project, fail closed if the JWT key belongs to another project.
+  const targetHost = new URL(SUPABASE_URL).hostname;
+  if (targetHost.endsWith('.supabase.co')) {
+    const parts = SUPABASE_SERVICE_ROLE_KEY.split('.');
+    if (parts.length !== 3) {
+      throw new Error('No se puede verificar que SUPABASE_SERVICE_ROLE_KEY pertenezca al proyecto Supabase configurado.');
+    }
+    try {
+      const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))) as { ref?: string };
+      const targetRef = targetHost.slice(0, -'.supabase.co'.length);
+      if (!payload.ref || payload.ref !== targetRef) {
+        throw new Error('SUPABASE_SERVICE_ROLE_KEY no pertenece al proyecto indicado por DEPOF_SUPABASE_URL/SUPABASE_URL.');
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('no pertenece')) throw error;
+      throw new Error('No se pudo verificar el proyecto de SUPABASE_SERVICE_ROLE_KEY.');
+    }
+  }
+
+  return { supabaseUrl: SUPABASE_URL, serviceKey: SUPABASE_SERVICE_ROLE_KEY };
+}
+
+function createSupabaseAdminClient() {
+  const { supabaseUrl: SUPABASE_URL, serviceKey: SUPABASE_SERVICE_ROLE_KEY } = getSupabaseServerConfig();
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     global: {
