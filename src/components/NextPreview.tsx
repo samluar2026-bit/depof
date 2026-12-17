@@ -197,7 +197,7 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
 
       <div className={`flex min-h-0 flex-1 justify-center overflow-auto ${mobileViewport ? "bg-muted/40 p-2" : "w-full"}`}>
         <div
-          className={`flex min-h-0 flex-col overflow-hidden bg-background ${mobileViewport ? "h-full w-[390px] max-w-full rounded-lg border border-border shadow-sm" : "h-full w-full"}`}
+          className={`flex min-h-0 flex-col overflow-hidden bg-transparent ${mobileViewport ? "h-full w-[390px] max-w-full rounded-lg border border-border shadow-sm" : "h-full w-full"}`}
         >
           {!isNextProject ? (
             <iframe
