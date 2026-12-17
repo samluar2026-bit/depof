@@ -140,7 +140,8 @@ function componentPreview(kind: "vue" | "svelte", source: string, css: string, s
     kind === "vue" ? vueCompile : svelteCompile,
     "} catch (error) { showError(error); }"
   ].join("\n").replace("__SOURCE__", JSON.stringify(source));
-  return shim + '<style>' + css + '</style><div id="root"></div><script type="importmap">' +
+  return shim + interfaceLibraryTags(source, [{ path: kind === "vue" ? "App.vue" : "App.svelte", content: source }]) +
+    '<style>' + css + '</style><div id="root"></div><script type="importmap">' +
     JSON.stringify(importMap) + '</script><script type="module">' + escScript(script) + '</script>';
 }
 
@@ -156,7 +157,7 @@ function interfaceLibraryTags(html: string, files: PreviewFile[]) {
   if (/\b(?:is-primary|is-flex|columns|column|button is-|navbar-item)\b/.test(source) || /bulma(?:\.min)?\.css/i.test(source)) {
     tags.push('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css">');
   }
-  if (/\b(?:prose|md:|lg:|sm:|flex-col|items-center|justify-center|rounded-xl|bg-slate-|text-gray-|shadow-lg|grid-cols-)\b/.test(source) || /tailwind(?:css)?/i.test(source)) {
+  if (/\b(?:prose|md:|lg:|sm:|flex-col|items-center|justify-center|rounded-xl|bg-slate-|bg-blue-|bg-indigo-|text-gray-|text-blue-|shadow-lg|grid-cols-)\b/.test(source) || /tailwind(?:css)?/i.test(source)) {
     tags.push('<script src="https://cdn.tailwindcss.com"></script>');
   }
   if (/pico(?:\.min)?\.css/i.test(source) || /data-theme="light"|data-theme="dark"/.test(source)) {
