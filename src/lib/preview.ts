@@ -169,37 +169,39 @@ function toPreactScript(code: string) {
     .replace(/^\s*export\s+(?=(const|let|var|function|class|type|interface)\b)/gm, "");
 }
 
+
 function preactPreview(files: PreviewFile[], css: string, shim: string) {
   const sources = files.filter((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
   const main = sources.find((file) => /(^|\/)(main|index)\.(jsx|tsx)$/.test(file.path));
   const ordered = [...sources.filter((file) => file !== main), ...(main ? [main] : [])];
   const code = ordered.map((file) => toPreactScript(file.content)).join("\n");
+  const mount = ";(() => { const C = typeof App !== 'undefined' ? App : (typeof Home !== 'undefined' ? Home : null); if (C) render(h(C), document.getElementById('root')); })();";
   const script = [
     "try {",
     "  const Preact = await import('https://esm.sh/preact@10.26.4');",
     "  const PreactHooks = await import('https://esm.sh/preact@10.26.4/hooks');",
     "  const compiled = Babel.transform(" + JSON.stringify(code) + ", { filename: 'app.jsx', presets: ['typescript', ['react', { runtime: 'classic', pragma: 'h', pragmaFrag: 'Fragment' }]] }).code;",
-    "  new Function('Preact', 'PreactHooks', 'h', 'Fragment', 'render', compiled + \\"\\n;(() => { const C = typeof App !== 'undefined' ? App : (typeof Home !== 'undefined' ? Home : null); if (C) render(h(C), document.getElementById('root')); })();\\")(Preact, PreactHooks, Preact.h, Preact.Fragment, Preact.render);",
+    "  new Function('Preact', 'PreactHooks', 'h', 'Fragment', 'render', compiled + " + JSON.stringify(mount) + ")(Preact, PreactHooks, Preact.h, Preact.Fragment, Preact.render);",
     "} catch (error) { const pre = document.createElement('pre'); pre.style.cssText = 'color:#c00;padding:8px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); document.body.appendChild(pre); }"
   ].join("\n");
-  return shim + interfaceLibraryTags(code, files) + "<style>" + css + "</style><div id=\\"root\\"></div>" +
-    "<script src=\\"https://unpkg.com/@babel/standalone/babel.min.js\\"></script><script type=\\"module\\">" + escScript(script) + "</script>";
+  return shim + interfaceLibraryTags(code, files) + '<style>' + css + '</style><div id="root"></div>' +
+    '<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script><script type="module">' + escScript(script) + '</script>';
 }
 
 function litPreview(source: string, css: string, shim: string, files: PreviewFile[]) {
   const importMap = { imports: { lit: "https://esm.sh/lit@3.2.1", "lit/": "https://esm.sh/lit@3.2.1/" } };
   const script = [
     "const root = document.getElementById('root');",
+    "const source = " + JSON.stringify(source) + ";",
     "try {",
-    "  const before = new Set(customElements.getNames?.() || []);",
-    "  const url = URL.createObjectURL(new Blob([" + JSON.stringify(source) + "], { type: 'text/javascript' }));",
+    "  const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));",
     "  await import(url);",
-    "  const registered = (customElements.getNames?.() || []).filter(name => !before.has(name));",
+    "  const registered = Array.from(source.matchAll(/customElements\\.define\\(\\s*['\"]([^'\"]+)['\"]/g), match => match[1]);",
     "  if (registered.length && !root.childNodes.length) root.append(...registered.map(name => document.createElement(name)));",
     "} catch (error) { const pre = document.createElement('pre'); pre.style.cssText = 'color:#c00;padding:8px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); root.replaceChildren(pre); }"
   ].join("\n");
-  return shim + interfaceLibraryTags(source, files) + "<style>" + css + "</style><div id=\\"root\\"></div>" +
-    "<script type=\\"importmap\\">" + JSON.stringify(importMap) + "</script><script type=\\"module\\">" + escScript(script) + "</script>";
+  return shim + interfaceLibraryTags(source, files) + '<style>' + css + '</style><div id="root"></div>' +
+    '<script type="importmap">' + JSON.stringify(importMap) + '</script><script type="module">' + escScript(script) + '</script>';
 }
 
 function interfaceLibraryTags(html: string, files: PreviewFile[]) {
