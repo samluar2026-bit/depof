@@ -41,12 +41,16 @@ export function getSupabaseServerConfig() {
     throw new Error(`Missing Supabase environment variable(s): ${missing.join(', ')}. Configure them in Lovable Cloud secrets.`);
   }
 
-  // When targeting a standard Supabase project, fail closed if the JWT key belongs to another project.
+  // Supabase's newer sb_secret_ keys are opaque and cannot be decoded as JWTs.
+  // Legacy service_role JWTs can still be checked against the configured project ref.
   const targetHost = new URL(SUPABASE_URL).hostname;
-  if (targetHost.endsWith('.supabase.co')) {
+  if (targetHost.endsWith('.supabase.co') && !SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_secret_')) {
+    if (SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_publishable_')) {
+      throw new Error('SUPABASE_SERVICE_ROLE_KEY no puede ser una clave publishable; configura una clave secreta del servidor.');
+    }
     const parts = SUPABASE_SERVICE_ROLE_KEY.split('.');
     if (parts.length !== 3) {
-      throw new Error('No se puede verificar que SUPABASE_SERVICE_ROLE_KEY pertenezca al proyecto Supabase configurado.');
+      throw new Error('SUPABASE_SERVICE_ROLE_KEY no tiene un formato de clave secreta compatible.');
     }
     try {
       const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))) as { ref?: string };
