@@ -636,7 +636,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="block h-full w-full border-0" />
+            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
           </section>
         )}
       </div>
