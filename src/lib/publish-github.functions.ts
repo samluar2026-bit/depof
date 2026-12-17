@@ -1,42 +1,60 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+const accessSnapshotSchema = z.object({
+  space: z.object({
+    id: z.string().uuid(),
+    name: z.string().trim().min(1).max(200),
+    owner_name: z.string().trim().min(1).max(100),
+  }),
+  members: z.array(z.object({
+    user_name: z.string().trim().min(1).max(100),
+    status: z.string().trim().min(1).max(40),
+  })).max(500),
+});
+
+const publishSnapshotSchema = accessSnapshotSchema.extend({
+  files: z.array(z.object({
+    path: z.string().trim().min(1).max(1000),
+    is_folder: z.boolean(),
+    content: z.string().nullable(),
+  })).max(500),
+});
+
+function canPublish(snapshot: z.infer<typeof accessSnapshotSchema>, spaceId: string, userName: string) {
+  return snapshot.space.id === spaceId && (
+    snapshot.space.owner_name === userName ||
+    snapshot.members.some((member) => member.user_name === userName && member.status === "approved")
+  );
+}
+
 export const publishSpaceToGithub = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({
     spaceId: z.string().uuid(),
     userName: z.string().trim().min(1).max(100),
     repoName: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
+    snapshot: publishSnapshotSchema,
   }).parse(input))
   .handler(async ({ data }) => {
     let stage = "iniciar la publicación";
     try {
-      stage = "consultar los permisos del espacio";
-      const { supabaseAdmin, getSupabaseServerConfig } = await import("@/integrations/supabase/client.server");
-      const [{ data: space, error: spaceError }, { data: member, error: memberError }] = await Promise.all([
-        supabaseAdmin.from("spaces").select("name, owner_name").eq("id", data.spaceId).maybeSingle(),
-        supabaseAdmin.from("members").select("status").eq("space_id", data.spaceId).eq("user_name", data.userName).maybeSingle(),
-      ]);
-      if (spaceError) return { error: `Error al consultar el espacio: ${spaceError.message}` };
-      if (memberError) return { error: `Error al consultar los permisos: ${memberError.message}` };
-      if (!space || (space.owner_name !== data.userName && member?.status !== "approved")) {
+      stage = "validar los permisos locales del espacio";
+      const { snapshot } = data;
+      if (!canPublish(snapshot, data.spaceId, data.userName)) {
         return { error: "No tienes permiso para publicar este espacio." };
       }
+      const space = snapshot.space;
 
       stage = "leer los archivos del espacio";
-      const { data: rows, error: filesError } = await supabaseAdmin
-        .from("files")
-        .select("path, is_folder, content")
-        .eq("space_id", data.spaceId)
-        .eq("is_folder", false)
-        .order("path");
-      if (filesError) return { error: `Error al leer los archivos: ${filesError.message}` };
-      const files = (rows ?? []).map((file) => ({ path: file.path, content: file.content ?? "" }));
+      const files = snapshot.files
+        .filter((file) => !file.is_folder)
+        .map((file) => ({ path: file.path, content: file.content ?? "" }));
       if (!files.length) return { error: "Este espacio todavía no tiene archivos para publicar." };
       if (files.length > 40) return { error: "La publicación admite hasta 40 archivos por ahora." };
       const totalBytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0);
       if (totalBytes > 8 * 1024 * 1024) return { error: "Los archivos superan el límite de 8 MB." };
 
-      const { serviceKey, supabaseUrl } = getSupabaseServerConfig();
+      const { serviceKey, supabaseUrl } = (await import("@/integrations/supabase/client.server")).getSupabaseServerConfig();
 
       stage = "llamar a la función depof-github de Supabase";
       const response = await fetch(`${supabaseUrl}/functions/v1/depof-github`, {
@@ -87,14 +105,10 @@ export const connectGithubRepoToVercel = createServerFn({ method: "POST" })
     userName: z.string().trim().min(1).max(100),
     repository: z.string().trim().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),
     projectName: z.string().trim().min(1).max(100).regex(/^[a-z0-9][a-z0-9-]*$/),
+    snapshot: accessSnapshotSchema,
   }).parse(input))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: space }, { data: member }] = await Promise.all([
-      supabaseAdmin.from("spaces").select("owner_name").eq("id", data.spaceId).maybeSingle(),
-      supabaseAdmin.from("members").select("status").eq("space_id", data.spaceId).eq("user_name", data.userName).maybeSingle(),
-    ]);
-    if (!space || (space.owner_name !== data.userName && member?.status !== "approved")) {
+    if (!canPublish(data.snapshot, data.spaceId, data.userName)) {
       return { error: "No tienes permiso para conectar este espacio con Vercel." };
     }
 
