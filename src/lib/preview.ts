@@ -153,7 +153,7 @@ function toPreactScript(code: string) {
         const parts = name.split(/\s+as\s+/);
         const original = parts[0];
         const alias = parts[1];
-        if (["h", "Fragment", "render"].includes(original)) return alias && alias !== original ? "const " + alias + " = Preact." + original + ";" : "";
+        if (["h", "Fragment", "render"].includes(original)) return alias && alias !== original ? original + ": " + alias : "";
         return parts.length === 2 ? original + ": " + alias : original;
       });
       return bindings.length ? "const { " + bindings.join(", ") + " } = Preact;" : "";
