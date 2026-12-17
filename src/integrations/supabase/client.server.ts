@@ -31,14 +31,14 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 export function getSupabaseServerConfig() {
   const SUPABASE_URL = process.env['DEPOF_SUPABASE_URL'] || process.env['SUPABASE_URL'];
-  const SUPABASE_SERVICE_ROLE_KEY = process.env['SUPABASE_SERVICE_ROLE_KEY'];
+  const SUPABASE_SERVICE_ROLE_KEY = process.env['DEPOF_SERVICE_ROLE_KEY'] || process.env['SUPABASE_SERVICE_ROLE_KEY'];
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     const missing = [
       ...(!SUPABASE_URL ? ['DEPOF_SUPABASE_URL or SUPABASE_URL'] : []),
-      ...(!SUPABASE_SERVICE_ROLE_KEY ? ['SUPABASE_SERVICE_ROLE_KEY'] : []),
+      ...(!SUPABASE_SERVICE_ROLE_KEY ? ['DEPOF_SERVICE_ROLE_KEY'] : []),
     ];
-    throw new Error(`Missing Supabase environment variable(s): ${missing.join(', ')}. Configure them in Lovable Cloud secrets.`);
+    throw new Error(`Missing Supabase environment variable(s): ${missing.join(', ')}. Configure DEPOF_SERVICE_ROLE_KEY in the server environment secrets.`);
   }
 
   // Supabase's newer sb_secret_ keys are opaque and cannot be decoded as JWTs.
