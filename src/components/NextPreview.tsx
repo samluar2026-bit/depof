@@ -95,28 +95,21 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
   const projectBackground = useMemo(() => getProjectBackground(files), [files]);
   const previewCanvasBackground = runtimeBackground ?? projectBackground ?? "transparent";
 
-  const syncPreviewBackground = (frame: HTMLIFrameElement) => {
-    try {
-      const doc = frame.contentDocument;
-      if (!doc) return;
-      const styles = [
-        window.getComputedStyle(doc.body),
-        window.getComputedStyle(doc.documentElement),
-      ];
-      for (const style of styles) {
-        if (style.backgroundImage && style.backgroundImage !== "none") {
-          setRuntimeBackground(style.backgroundImage);
-          return;
-        }
-        if (style.backgroundColor && style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") {
-          setRuntimeBackground(style.backgroundColor);
-          return;
-        }
+  const fallbackWithBackground = useMemo(() => {
+    const reporter = `<script>(() => { const report = () => { const styles = [getComputedStyle(document.body), getComputedStyle(document.documentElement)]; for (const style of styles) { if (style.backgroundImage && style.backgroundImage !== "none") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundImage }, "*"); return; } if (style.backgroundColor && style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundColor }, "*"); return; } } }; addEventListener("load", report); setTimeout(report, 0); })();<\\/script>`;
+    return /<\\/body>/i.test(fallback) ? fallback.replace(/<\\/body>/i, `${reporter}</body>`) : `${fallback}${reporter}`;
+  }, [fallback]);
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.source !== previewFrameRef.current?.contentWindow) return;
+      if (event.data?.type === "depof-preview-background" && typeof event.data.background === "string") {
+        setRuntimeBackground(event.data.background);
       }
-    } catch {
-      // Next.js previews run on a separate origin; the browser blocks parent access.
-    }
-  };
+    };
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
 
   const projectFiles = useMemo(() => {
     const result: Record<string, string> = {};
@@ -267,9 +260,8 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
           {!isNextProject ? (
             <iframe
               title={title}
-              sandbox="allow-scripts allow-forms allow-modals allow-same-origin"
-              srcDoc={fallback}
-              onLoad={(event) => syncPreviewBackground(event.currentTarget)}
+              sandbox="allow-scripts allow-forms allow-modals"
+              srcDoc={fallbackWithBackground}
               className={frameClassName}
               style={{ background: previewCanvasBackground }}
             />
@@ -291,7 +283,6 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
                 title={title}
                 src={previewUrl || undefined}
                 sandbox="allow-scripts allow-forms allow-modals allow-same-origin"
-                onLoad={(event) => syncPreviewBackground(event.currentTarget)}
                 className={`${frameClassName} ${previewUrl ? "" : "hidden"}`}
                 style={{ background: previewCanvasBackground }}
               />
