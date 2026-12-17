@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Info, Smartphone, X } from "lucide-react";
+import { AlertCircle, Info, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type PreviewFile = {
@@ -13,6 +13,7 @@ type NextPreviewProps = {
   fallback: string;
   title: string;
   className?: string;
+  mobileViewport?: boolean;
 };
 
 const NODEBOX_MODULE_URL = "https://esm.sh/@codesandbox/nodebox@0.1.9";
@@ -38,7 +39,7 @@ function isVerifiedVersion(version: string) {
   return /^(\^|~|>=)?12\.1\.6$/.test(version.trim());
 }
 
-export function NextPreview({ files, fallback, title, className }: NextPreviewProps) {
+export function NextPreview({ files, fallback, title, className, mobileViewport = false }: NextPreviewProps) {
   const version = getNextVersion(files);
   const isNextProject = version !== null;
   const supported = !!version && isVerifiedVersion(version);
@@ -51,7 +52,6 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
   const [status, setStatus] = useState("Preparando la vista previa de Next.js…");
   const [error, setError] = useState("");
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
-  const [mobileViewport, setMobileViewport] = useState(false);
   const noticeVisible = dismissedVersion !== version;
 
   const projectFiles = useMemo(() => {
@@ -156,21 +156,6 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
 
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
-      <div className="flex shrink-0 items-center justify-end border-b border-border px-2 py-1">
-        <Button
-          type="button"
-          variant={mobileViewport ? "secondary" : "ghost"}
-          size="icon"
-          className="size-8"
-          onClick={() => setMobileViewport((active) => !active)}
-          aria-label={mobileViewport ? "Desactivar vista móvil" : "Activar vista móvil"}
-          title={mobileViewport ? "Desactivar vista móvil" : "Vista móvil"}
-          aria-pressed={mobileViewport}
-        >
-          <Smartphone className="size-4" />
-        </Button>
-      </div>
-
       {noticeVisible && isNextProject && (
         <div
           role="status"
