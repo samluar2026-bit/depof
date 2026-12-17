@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Info, X } from "lucide-react";
+import { AlertCircle, Info, Smartphone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type PreviewFile = {
@@ -51,6 +51,7 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
   const [status, setStatus] = useState("Preparando la vista previa de Next.js…");
   const [error, setError] = useState("");
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
+  const [mobileViewport, setMobileViewport] = useState(false);
   const noticeVisible = dismissedVersion !== version;
 
   const projectFiles = useMemo(() => {
@@ -149,13 +150,28 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
     };
   }, [isNextProject, supported, projectFiles]);
 
-  if (!isNextProject) {
-    return <iframe title={title} sandbox="allow-scripts allow-forms allow-modals" srcDoc={fallback} className={className} />;
-  }
+  const frameClassName = mobileViewport
+    ? "h-full w-full flex-none border-0"
+    : className ?? "min-h-0 h-full w-full flex-1 border-0";
 
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
-      {noticeVisible && (
+      <div className="flex shrink-0 items-center justify-end border-b border-border px-2 py-1">
+        <Button
+          type="button"
+          variant={mobileViewport ? "secondary" : "ghost"}
+          size="icon"
+          className="size-8"
+          onClick={() => setMobileViewport((active) => !active)}
+          aria-label={mobileViewport ? "Desactivar vista móvil" : "Activar vista móvil"}
+          title={mobileViewport ? "Desactivar vista móvil" : "Vista móvil"}
+          aria-pressed={mobileViewport}
+        >
+          <Smartphone className="size-4" />
+        </Button>
+      </div>
+
+      {noticeVisible && isNextProject && (
         <div
           role="status"
           className="flex shrink-0 items-start gap-2 border-b border-border bg-card px-3 py-2 text-card-foreground"
@@ -184,40 +200,55 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
         </div>
       )}
 
-      <iframe
-        ref={bridgeFrameRef}
-        title="Nodebox runtime"
-        aria-hidden="true"
-        tabIndex={-1}
-        className="pointer-events-none absolute h-px w-px border-0 opacity-0"
-      />
-
-      {supported ? (
-        <>
-          {!previewUrl && !error && (
-            <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-center text-sm text-muted-foreground">
-              {status}
-            </div>
-          )}
-          {error && (
-            <div className="flex min-h-0 flex-1 items-center justify-center gap-2 p-4 text-center text-sm text-destructive">
-              <AlertCircle className="size-4 shrink-0" />
-              <span className="break-words">{error}</span>
-            </div>
-          )}
-          <iframe
-            ref={previewFrameRef}
-            title={title}
-            src={previewUrl || undefined}
-            sandbox="allow-scripts allow-forms allow-modals allow-same-origin"
-            className={`${className ?? "min-h-0 w-full flex-1 border-0"} ${previewUrl ? "" : "hidden"}`}
-          />
-        </>
-      ) : (
-        <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-          La vista previa no se inició porque esta versión de Next.js aún no está verificada en Nodebox.
-        </div>
+      {isNextProject && (
+        <iframe
+          ref={bridgeFrameRef}
+          title="Nodebox runtime"
+          aria-hidden="true"
+          tabIndex={-1}
+          className="pointer-events-none absolute h-px w-px border-0 opacity-0"
+        />
       )}
+
+      <div className={`flex min-h-0 flex-1 justify-center overflow-auto ${mobileViewport ? "bg-muted/40 p-2" : "w-full"}`}>
+        <div
+          className={`flex min-h-0 flex-col overflow-hidden bg-background ${mobileViewport ? "h-full w-[390px] max-w-full rounded-lg border border-border shadow-sm" : "h-full w-full"}`}
+        >
+          {!isNextProject ? (
+            <iframe
+              title={title}
+              sandbox="allow-scripts allow-forms allow-modals"
+              srcDoc={fallback}
+              className={frameClassName}
+            />
+          ) : supported ? (
+            <>
+              {!previewUrl && !error && (
+                <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-center text-sm text-muted-foreground">
+                  {status}
+                </div>
+              )}
+              {error && (
+                <div className="flex min-h-0 flex-1 items-center justify-center gap-2 p-4 text-center text-sm text-destructive">
+                  <AlertCircle className="size-4 shrink-0" />
+                  <span className="break-words">{error}</span>
+                </div>
+              )}
+              <iframe
+                ref={previewFrameRef}
+                title={title}
+                src={previewUrl || undefined}
+                sandbox="allow-scripts allow-forms allow-modals allow-same-origin"
+                className={`${frameClassName} ${previewUrl ? "" : "hidden"}`}
+              />
+            </>
+          ) : (
+            <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
+              La vista previa no se inició porque esta versión de Next.js aún no está verificada en Nodebox.
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
