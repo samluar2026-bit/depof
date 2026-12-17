@@ -1,9 +1,58 @@
 import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Github, Loader2, ExternalLink } from "lucide-react";
 import { connectGithubRepoToVercel, publishSpaceToGithub } from "@/lib/publish-github.functions";
+
+type LocalPublishAccess = {
+  space: { id: string; name: string; owner_name: string };
+  members: { user_name: string; status: string }[];
+};
+
+type LocalPublishSnapshot = LocalPublishAccess & {
+  files: { path: string; is_folder: boolean; content: string | null }[];
+};
+
+function readLocalPublishAccess(spaceId: string): LocalPublishAccess | null {
+  try {
+    const raw = localStorage.getItem(`depof:publish-server:${spaceId}`);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as LocalPublishAccess;
+    if (value?.space?.id !== spaceId || !Array.isArray(value.members)) return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+async function loadLocalPublishSnapshot(spaceId: string): Promise<LocalPublishSnapshot> {
+  const [spaceResult, membersResult, filesResult] = await Promise.all([
+    supabase.from("spaces").select("id, name, owner_name").eq("id", spaceId).maybeSingle(),
+    supabase.from("members").select("user_name, status").eq("space_id", spaceId),
+    supabase.from("files").select("path, is_folder, content").eq("space_id", spaceId).order("path"),
+  ]);
+
+  let access: LocalPublishAccess | null = null;
+  if (!spaceResult.error && spaceResult.data && !membersResult.error) {
+    access = { space: spaceResult.data, members: membersResult.data ?? [] };
+    try {
+      localStorage.setItem(`depof:publish-server:${spaceId}`, JSON.stringify(access));
+    } catch {
+      // El acceso sigue disponible durante esta publicación aunque el almacenamiento local esté lleno.
+    }
+  } else {
+    access = readLocalPublishAccess(spaceId);
+  }
+
+  if (!access) {
+    const detail = spaceResult.error?.message || membersResult.error?.message || "No hay una copia local del espacio.";
+    throw new Error(`No se pudieron recuperar los datos locales del espacio: ${detail}`);
+  }
+  if (filesResult.error) throw new Error(`No se pudieron leer los archivos del espacio: ${filesResult.error.message}`);
+  return { ...access, files: filesResult.data ?? [] };
+}
 
 export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
   spaceId: string;
@@ -18,6 +67,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
   const [vercelLoading, setVercelLoading] = useState(false);
   const [vercelError, setVercelError] = useState("");
   const [vercelProject, setVercelProject] = useState<{ projectName: string; dashboardUrl: string; note: string } | null>(null);
+  const [publishSnapshot, setPublishSnapshot] = useState<LocalPublishSnapshot | null>(null);
   const publish = useServerFn(publishSpaceToGithub);
   const connectVercel = useServerFn(connectGithubRepoToVercel);
 
@@ -28,7 +78,9 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
     setVercelLoading(true);
     try {
       const projectName = result.repository.split("/").pop()!.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100) || "depof-project";
-      const response = await connectVercel({ data: { spaceId, userName, repository: result.repository, projectName } });
+      const snapshot = publishSnapshot ?? await loadLocalPublishSnapshot(spaceId);
+      setPublishSnapshot(snapshot);
+      const response = await connectVercel({ data: { spaceId, userName, repository: result.repository, projectName, snapshot } });
       if ("error" in response) setVercelError(response.error);
       else setVercelProject({ projectName: response.projectName, dashboardUrl: response.dashboardUrl, note: response.note });
     } catch (err) {
@@ -43,7 +95,9 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
     setError("");
     setLoading(true);
     try {
-      const response = await publish({ data: { spaceId, userName, repoName } });
+      const snapshot = await loadLocalPublishSnapshot(spaceId);
+      setPublishSnapshot(snapshot);
+      const response = await publish({ data: { spaceId, userName, repoName, snapshot } });
       if ("error" in response) setError(response.error);
       else if (response.url) setResult({ repository: response.repository, url: response.url, filesUploaded: response.filesUploaded });
       else setError("GitHub no devolvió el enlace del repositorio.");
