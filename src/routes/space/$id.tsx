@@ -10,7 +10,7 @@ import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus } from "lucide-react";
+import { Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -38,7 +38,7 @@ function getFileVersions(file: FileRow | null | undefined): FileVersion[] {
 }
 type AgentFileChange = { action: "update" | "create"; path: string; content: string };
 type Member = { id: string; user_name: string; status: string };
-type Space = { id: string; name: string; owner_name: string; domain: string | null };
+type Space = { id: string; name: string; owner_name: string; domain: string | null; logo_url?: string | null };
 
 // Cada espacio (público o privado) tiene 5 GB compartidos entre dueño, colaboradores y visitantes.
 const SPACE_STORAGE_LIMIT = 5 * 1024 * 1024 * 1024;
@@ -81,6 +81,7 @@ function SpacePage() {
   const [storageFullOpen, setStorageFullOpen] = useState(false);
   const [storageFullDismissed, setStorageFullDismissed] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [dbBytes, setDbBytes] = useState(0);
   const refreshDbBytes = () => { void spaceDbBytes(id).then(setDbBytes); };
@@ -182,6 +183,34 @@ function SpacePage() {
   if (!ready) return <div className="min-h-screen bg-background" />;
   if (!name) return <div className="p-8">Primero <Link to="/" className="text-primary underline">entra con tu nombre</Link>.</div>;
   if (!space) return <div className="p-8 text-muted-foreground">Cargando…</div>;
+
+  const selectSpaceLogo = async (file?: File) => {
+    if (!file || !canEdit) return;
+    if (!file.type.startsWith("image/")) { alert("Selecciona un archivo de imagen."); return; }
+    if (file.size > 5 * 1024 * 1024) { alert("La imagen debe pesar 5 MB o menos."); return; }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = 96;
+      canvas.height = 96;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("No se pudo procesar la imagen.");
+      const scale = Math.max(96 / bitmap.width, 96 / bitmap.height);
+      const width = bitmap.width * scale;
+      const height = bitmap.height * scale;
+      context.drawImage(bitmap, (96 - width) / 2, (96 - height) / 2, width, height);
+      bitmap.close();
+      const logoUrl = canvas.toDataURL("image/webp", 0.8);
+      if (logoUrl.length > 60000) throw new Error("No se pudo reducir la imagen lo suficiente. Prueba con otra imagen.");
+      const { error } = await supabase.from("spaces").update({ logo_url: logoUrl }).eq("id", id);
+      if (error) throw error;
+      setSpace((current) => current ? { ...current, logo_url: logoUrl } : current);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo guardar el logo.");
+    } finally {
+      if (logoInputRef.current) logoInputRef.current.value = "";
+    }
+  };
 
   const add = async (folder: boolean) => {
     const p = prompt(folder ? "Nombre de la carpeta" : "Nombre del archivo (ej: hola.tsx)");
@@ -436,6 +465,16 @@ function SpacePage() {
         {isOwner && <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>}
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
+        {canEdit && <>
+          <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => void selectSpaceLogo(event.target.files?.[0])} />
+          {space.logo_url ? (
+            <button type="button" onClick={() => logoInputRef.current?.click()} className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md" title="Cambiar logo de espacio web" aria-label="Cambiar logo de espacio web">
+              <img src={space.logo_url} alt="Logo del espacio web" className="size-7 rounded object-cover" />
+            </button>
+          ) : (
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => logoInputRef.current?.click()} aria-label="Logo de espacio web"><ImageIcon className="size-4" /><span className="hidden sm:inline">Logo de espacio web</span></Button>
+          )}
+        </> }
         <button type="button" onClick={() => { if (storageFull) setStorageFullOpen(true); }} className={`hidden shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium tabular-nums sm:inline-flex ${storageFull ? "border-destructive bg-destructive/10 text-destructive" : "bg-muted"}`} title={`Almacenamiento compartido de este espacio: ${formatFileSize(usedBytes)} usados de 5 GB · quedan ${formatFileSize(remainingBytes)}`} aria-label={`Almacenamiento: ${formatFileSize(usedBytes)} de 5 GB`}>
           <HardDrive className={`size-4 ${storageFull ? "" : "text-primary"}`} />
           <span>{formatFileSize(usedBytes)} / 5 GB</span>
