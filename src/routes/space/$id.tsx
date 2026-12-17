@@ -9,6 +9,7 @@ import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
+import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus } from "lucide-react";
@@ -635,7 +636,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <iframe title="Vista previa" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} className="block h-full w-full border-0" />
+            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="block h-full w-full border-0" />
           </section>
         )}
       </div>
@@ -658,7 +659,7 @@ function SpacePage() {
             <span className="min-w-0 truncate font-mono text-sm">{space.name}</span>
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>
-          <iframe title="Vista previa completa" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} className="min-h-0 w-full flex-1 border-0 bg-preview" />
+          <NextPreview files={liveFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" />
         </div>
       )}
     </div>
