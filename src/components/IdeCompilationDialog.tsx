@@ -61,10 +61,10 @@ function checkBraces(code: string, path: string, errors: string[]) {
 }
 
 async function compileFiles(files: FileItem[]): Promise<Result> {
-  const source = files.filter((file) => !file.is_folder && /\.(js|jsx|ts|tsx|css|html)$/i.test(file.path));
+  const source = files.filter((file) => !file.is_folder && /\.(js|jsx|ts|tsx|css|html|vue|svelte)$/i.test(file.path));
   const errors: string[] = [];
-  const skipped = files.filter((file) => !file.is_folder && !/\.(js|jsx|ts|tsx|css|html)$/i.test(file.path)).map((file) => file.path);
-  if (!source.length) return { errors: ["No se encontraron archivos HTML, CSS, JavaScript, TypeScript, JSX o TSX para revisar."], checked: 0, skipped };
+  const skipped = files.filter((file) => !file.is_folder && !/\.(js|jsx|ts|tsx|css|html|vue|svelte)$/i.test(file.path)).map((file) => file.path);
+  if (!source.length) return { errors: ["No se encontraron archivos HTML, CSS, JavaScript, TypeScript, JSX, TSX, Vue o Svelte para revisar."], checked: 0, skipped };
 
   const scriptFiles = source.filter((file) => /\.(js|jsx|ts|tsx)$/i.test(file.path));
   if (scriptFiles.length) {
@@ -81,6 +81,44 @@ async function compileFiles(files: FileItem[]): Promise<Result> {
       }
     } catch (cause) {
       errors.push(cause instanceof Error ? cause.message : "No se pudo iniciar el compilador.");
+    }
+  }
+
+  const vueFiles = source.filter((file) => /\.vue$/i.test(file.path));
+  const svelteFiles = source.filter((file) => /\.svelte$/i.test(file.path));
+  if (vueFiles.length) {
+    try {
+      const compiler = await import("https://esm.sh/@vue/compiler-sfc@3.5.13?bundle");
+      for (const file of vueFiles) {
+        try {
+          const parsed = compiler.parse(file.content, { filename: file.path });
+          if (parsed.errors?.length) throw parsed.errors[0];
+          const descriptor = parsed.descriptor;
+          if (descriptor.scriptSetup) compiler.compileScript(descriptor, { id: "depof-check" });
+          else if (descriptor.template) {
+            const result = compiler.compileTemplate({ source: descriptor.template.content, filename: file.path, id: "depof-check" });
+            if (result.errors?.length) throw result.errors[0];
+          }
+        } catch (cause) {
+          errors.push(file.path + ": " + (cause instanceof Error ? cause.message : String(cause)));
+        }
+      }
+    } catch (cause) {
+      errors.push("Vue: " + (cause instanceof Error ? cause.message : "No se pudo cargar el compilador Vue."));
+    }
+  }
+  if (svelteFiles.length) {
+    try {
+      const compiler = await import("https://esm.sh/svelte@5.0.0/compiler?bundle");
+      for (const file of svelteFiles) {
+        try {
+          compiler.compile(file.content, { filename: file.path, generate: "client" });
+        } catch (cause) {
+          errors.push(file.path + ": " + (cause instanceof Error ? cause.message : String(cause)));
+        }
+      }
+    } catch (cause) {
+      errors.push("Svelte: " + (cause instanceof Error ? cause.message : "No se pudo cargar el compilador Svelte."));
     }
   }
 
