@@ -12,7 +12,7 @@ import { buildPreview } from "@/lib/preview";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus } from "lucide-react";
+import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, Smartphone } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -73,6 +73,7 @@ function SpacePage() {
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
+  const [mobileViewport, setMobileViewport] = useState(false);
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -496,6 +497,7 @@ function SpacePage() {
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
+          <Button variant={mobileViewport ? "secondary" : "outline"} size="icon" className="shrink-0" onClick={() => setMobileViewport((active) => !active)} title={mobileViewport ? "Desactivar vista móvil" : "Vista móvil"} aria-label={mobileViewport ? "Desactivar vista móvil" : "Vista móvil"} aria-pressed={mobileViewport}><Smartphone /></Button>
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
           <Button size="icon" className="shrink-0" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
         </div>
@@ -636,7 +638,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
+            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" mobileViewport={mobileViewport} />
           </section>
         )}
       </div>
@@ -659,7 +661,7 @@ function SpacePage() {
             <span className="min-w-0 truncate font-mono text-sm">{space.name}</span>
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>
-          <NextPreview files={liveFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" />
+          <NextPreview files={liveFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" mobileViewport={mobileViewport} />
         </div>
       )}
     </div>
