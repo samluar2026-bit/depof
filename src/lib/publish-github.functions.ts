@@ -48,3 +48,45 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
     if (!response.ok) return { error: result?.error || `No se pudo publicar (HTTP ${response.status}).` };
     return { repository: result.repository as string, url: result.url as string, filesUploaded: result.files_uploaded as number };
   });
+
+
+export const connectGithubRepoToVercel = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({
+    spaceId: z.string().uuid(),
+    userName: z.string().trim().min(1).max(100),
+    repository: z.string().trim().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),
+    projectName: z.string().trim().min(1).max(100).regex(/^[a-z0-9][a-z0-9-]*$/),
+  }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: space }, { data: member }] = await Promise.all([
+      supabaseAdmin.from("spaces").select("owner_name").eq("id", data.spaceId).maybeSingle(),
+      supabaseAdmin.from("members").select("status").eq("space_id", data.spaceId).eq("user_name", data.userName).maybeSingle(),
+    ]);
+    if (!space || (space.owner_name !== data.userName && member?.status !== "approved")) {
+      return { error: "No tienes permiso para conectar este espacio con Vercel." };
+    }
+
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseUrl = process.env.SUPABASE_URL;
+    if (!serviceKey || !supabaseUrl) return { error: "Falta configurar la conexión segura con Supabase." };
+
+    const response = await fetch(`${supabaseUrl}/functions/v1/vercel-connect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: serviceKey },
+      body: JSON.stringify({
+        action: "create_project",
+        repository: data.repository,
+        projectName: data.projectName,
+      }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return { error: result?.error || `No se pudo conectar Vercel (HTTP ${response.status}).` };
+    return {
+      projectName: result.projectName as string,
+      projectId: result.projectId as string,
+      dashboardUrl: result.dashboardUrl as string,
+      note: result.note as string,
+      alreadyExists: !!result.alreadyExists,
+    };
+  });
