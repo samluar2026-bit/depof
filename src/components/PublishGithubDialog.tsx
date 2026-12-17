@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,14 +17,14 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
   const [result, setResult] = useState<{ repository: string; url: string; filesUploaded: number } | null>(null);
   const publish = useServerFn(publishSpaceToGithub);
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
     setLoading(true);
     try {
       const response = await publish({ data: { spaceId, userName, repoName } });
-      if (response.error) setError(response.error);
-      else if (response.url) setResult({ repository: response.repository!, url: response.url, filesUploaded: response.filesUploaded! });
+      if ("error" in response) setError(response.error);
+      else if (response.url) setResult({ repository: response.repository, url: response.url, filesUploaded: response.filesUploaded });
       else setError("GitHub no devolvió el enlace del repositorio.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo completar la publicación.");
