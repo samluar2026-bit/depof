@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Database, Loader2, Plus, Save, Table2, Trash2, X } from "lucide-react";
+import { APIKeysDialog } from "@/components/APIKeysDialog";
+import { ArrowLeft, Database, KeyRound, Loader2, Plus, Save, Table2, Trash2, X } from "lucide-react";
 import {
   COLUMN_TYPES, DEPOF_DB_HOST, DbSetupError, NAME_RE, coerce, createTable, deleteRows, deleteTable, insertRows,
   listRows, listTables, normalizeName, sizeOf, updateRow, updateTableColumns,
@@ -23,7 +24,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
   const [tables, setTables] = useState<DbTable[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "setup" | "error">("loading");
   const [error, setError] = useState("");
-  const [view, setView] = useState<{ kind: "list" } | { kind: "create" } | { kind: "table"; table: DbTable }>({ kind: "list" });
+  const [view, setView] = useState<{ kind: "list" } | { kind: "create" } | { kind: "api-key" } | { kind: "table"; table: DbTable }>({ kind: "list" });
 
   const refresh = async () => {
     try {
@@ -45,7 +46,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {view.kind !== "list" && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setView({ kind: "list" })} aria-label="Volver"><ArrowLeft /></Button>}
           <Database className="size-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <h2 id="db-title" className="truncate font-semibold">{view.kind === "table" ? view.table.name : view.kind === "create" ? "Crear tabla" : "Base de datos"}</h2>
+            <h2 id="db-title" className="truncate font-semibold">{view.kind === "table" ? view.table.name : view.kind === "create" ? "Crear tabla" : view.kind === "api-key" ? "API Key" : "Base de datos"}</h2>
             <p className="flex items-center gap-1.5 truncate font-mono text-xs text-muted-foreground">
               <span className={`inline-block size-2 shrink-0 rounded-full ${status === "ok" ? "bg-green-500" : status === "loading" ? "bg-muted-foreground" : "bg-destructive"}`} />
               {DEPOF_DB_HOST}
@@ -71,7 +72,10 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
             </div>
           )}
           {status === "ok" && tables && view.kind === "list" && (
-            <TableList tables={tables} canEdit={canEdit} onOpen={(table) => setView({ kind: "table", table })} onCreate={() => setView({ kind: "create" })} />
+            <TableList tables={tables} canEdit={canEdit} onOpen={(table) => setView({ kind: "table", table })} onCreate={() => setView({ kind: "create" })} onApiKey={() => setView({ kind: "api-key" })} />
+          )}
+          {status === "ok" && view.kind === "api-key" && (
+            <APIKeysDialog spaceId={spaceId} onClose={() => setView({ kind: "list" })} />
           )}
           {status === "ok" && view.kind === "create" && canEdit && (
             <CreateTable
@@ -106,10 +110,11 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
   );
 }
 
-function TableList({ tables, canEdit, onOpen, onCreate }: { tables: DbTable[]; canEdit: boolean; onOpen: (t: DbTable) => void; onCreate: () => void }) {
+function TableList({ tables, canEdit, onOpen, onCreate, onApiKey }: { tables: DbTable[]; canEdit: boolean; onOpen: (t: DbTable) => void; onCreate: () => void; onApiKey: () => void }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">✅ Conectado. Los datos son reales y compartidos: el dueño, los colaboradores y tu web publicada ven lo mismo.</p>
+      {canEdit && <button type="button" onClick={onApiKey} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><KeyRound className="size-6" /></span><span><b className="block">API Key</b><span className="text-sm text-muted-foreground">Guarda una clave para este espacio</span></span></button>}
       {canEdit && (
         <button type="button" onClick={onCreate} className="flex w-full items-center gap-3 rounded-lg border-2 border-dashed border-primary/50 p-4 text-left hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary">
           <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Table2 className="size-6" /></span>
