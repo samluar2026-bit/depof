@@ -92,6 +92,7 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
   const noticeVisible = dismissedVersion !== version;
   const projectBackground = useMemo(() => getProjectBackground(files), [files]);
+  const previewCanvasBackground = projectBackground ?? "#ffffff";
 
   const projectFiles = useMemo(() => {
     const result: Record<string, string> = {};
@@ -194,7 +195,7 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
     : className ?? "min-h-0 h-full w-full flex-1 border-0";
 
   return (
-    <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
+    <div style={mobileViewport ? { background: previewCanvasBackground } : undefined} className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
       {noticeVisible && isNextProject && (
         <div
           role="status"
@@ -234,10 +235,10 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
         />
       )}
 
-      <div style={projectBackground ? { background: projectBackground } : undefined} className={`flex min-h-0 flex-1 justify-center overflow-auto ${mobileViewport ? "p-2" : "w-full"}`}>
+      <div style={mobileViewport ? { background: previewCanvasBackground } : undefined} className={`flex min-h-0 flex-1 justify-center overflow-auto ${mobileViewport ? "p-2" : "w-full"}`}>
         <div
           className={`flex min-h-0 flex-col overflow-hidden bg-background ${mobileViewport ? "h-full w-[390px] max-w-full rounded-lg border border-border shadow-sm" : "h-full w-full"}`}
-          style={projectBackground ? { background: projectBackground } : undefined}
+          style={{ background: previewCanvasBackground }}
         >
           {!isNextProject ? (
             <iframe
@@ -245,6 +246,7 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
               sandbox="allow-scripts allow-forms allow-modals"
               srcDoc={fallback}
               className={frameClassName}
+              style={{ background: previewCanvasBackground }}
             />
           ) : supported ? (
             <>
@@ -265,6 +267,7 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
                 src={previewUrl || undefined}
                 sandbox="allow-scripts allow-forms allow-modals allow-same-origin"
                 className={`${frameClassName} ${previewUrl ? "" : "hidden"}`}
+                style={{ background: previewCanvasBackground }}
               />
             </>
           ) : (
