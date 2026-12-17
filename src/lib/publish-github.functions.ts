@@ -11,7 +11,7 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
     let stage = "iniciar la publicación";
     try {
       stage = "consultar los permisos del espacio";
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { supabaseAdmin, getSupabaseServerConfig } = await import("@/integrations/supabase/client.server");
       const [{ data: space, error: spaceError }, { data: member, error: memberError }] = await Promise.all([
         supabaseAdmin.from("spaces").select("name, owner_name").eq("id", data.spaceId).maybeSingle(),
         supabaseAdmin.from("members").select("status").eq("space_id", data.spaceId).eq("user_name", data.userName).maybeSingle(),
@@ -36,9 +36,7 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       const totalBytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0);
       if (totalBytes > 8 * 1024 * 1024) return { error: "Los archivos superan el límite de 8 MB." };
 
-      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      const supabaseUrl = process.env.SUPABASE_URL;
-      if (!serviceKey || !supabaseUrl) return { error: "Falta configurar la conexión segura con Supabase: falta SUPABASE_SERVICE_ROLE_KEY o SUPABASE_URL." };
+      const { serviceKey, supabaseUrl } = getSupabaseServerConfig();
 
       stage = "llamar a la función depof-github de Supabase";
       const response = await fetch(`${supabaseUrl}/functions/v1/depof-github`, {
@@ -91,9 +89,8 @@ export const connectGithubRepoToVercel = createServerFn({ method: "POST" })
       return { error: "No tienes permiso para conectar este espacio con Vercel." };
     }
 
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseUrl = process.env.SUPABASE_URL;
-    if (!serviceKey || !supabaseUrl) return { error: "Falta configurar la conexión segura con Supabase." };
+    const { getSupabaseServerConfig } = await import("@/integrations/supabase/client.server");
+    const { serviceKey, supabaseUrl } = getSupabaseServerConfig();
 
     const response = await fetch(`${supabaseUrl}/functions/v1/vercel-connect`, {
       method: "POST",
