@@ -43,23 +43,23 @@ const isReact = (p: string) => /\.(jsx|tsx)$/.test(p);
 // then strip the remaining module imports so the existing shared React scope is preserved.
 function toScript(code: string) {
   return code
-    .replace(/import\\s*\\{([\\s\\S]*?)\\}\\s*from\\s*(['"])lucide-react\\2\\s*;?/g, (_match, names: string) => {
+    .replace(/import\s*\{([\s\S]*?)\}\s*from\s*(['"])lucide-react\2\s*;?/g, (_match, names: string) => {
       const bindings = names.split(",").map((name) => name.trim()).filter(Boolean).map((name) => {
-        const parts = name.split(/\\s+as\\s+/);
+        const parts = name.split(/\s+as\s+/);
         return parts.length === 2 ? `${parts[0]}: ${parts[1]}` : parts[0];
       });
       return bindings.length ? `const { ${bindings.join(", ")} } = LucideReact;` : "";
     })
-    .replace(/^\\s*import\\s[^;]*?from\\s*['"][^'"]+['"];?\\s*$/gm, "")
-    .replace(/^\\s*import\\s*['"][^'"]+['"];?\\s*$/gm, "")
-    .replace(/^\\s*export\\s+default\\s+function/gm, "function")
-    .replace(/^\\s*export\\s+default\\s+([A-Za-z_$][\\w$]*);?\\s*$/gm, "")
-    .replace(/^\\s*export\\s+(?=(const|let|var|function|class|type|interface)\\b)/gm, "");
+    .replace(/^\s*import\s[^;]*?from\s*['"][^'"]+['"];?\s*$/gm, "")
+    .replace(/^\s*import\s*['"][^'"]+['"];?\s*$/gm, "")
+    .replace(/^\s*export\s+default\s+function/gm, "function")
+    .replace(/^\s*export\s+default\s+([A-Za-z_$][\w$]*);?\s*$/gm, "")
+    .replace(/^\s*export\s+(?=(const|let|var|function|class|type|interface)\b)/gm, "");
 }
 
 function reactBundle(files: PreviewFile[]) {
   const react = files.filter((f) => isReact(f.path));
-  const main = react.find((f) => /(^|\\/)(main|index)\\.(jsx|tsx)$/.test(f.path));
+  const main = react.find((f) => /(^|\/)(main|index)\.(jsx|tsx)$/.test(f.path));
   const ordered = [...react.filter((f) => f !== main), ...(main ? [main] : [])];
   // A copied React file can appear at multiple paths (for example App.jsx and src/App.jsx).
   // Keep the first copy so its declarations are not evaluated twice in the shared scope.
@@ -69,7 +69,7 @@ function reactBundle(files: PreviewFile[]) {
     seenContents.add(f.content);
     return true;
   });
-  const code = unique.map((f) => `// ${f.path}\\n${toScript(f.content)}`).join("\\n");
+  const code = unique.map((f) => `// ${f.path}\n${toScript(f.content)}`).join("\n");
   const mount = `
 ;(() => {
   const el = document.getElementById("root");
