@@ -90,9 +90,33 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
   const [status, setStatus] = useState("Preparando la vista previa de Next.js…");
   const [error, setError] = useState("");
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
+  const [runtimeBackground, setRuntimeBackground] = useState<string | null>(null);
   const noticeVisible = dismissedVersion !== version;
   const projectBackground = useMemo(() => getProjectBackground(files), [files]);
-  const previewCanvasBackground = projectBackground ?? "#ffffff";
+  const previewCanvasBackground = runtimeBackground ?? projectBackground ?? "transparent";
+
+  const syncPreviewBackground = (frame: HTMLIFrameElement) => {
+    try {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      const styles = [
+        window.getComputedStyle(doc.body),
+        window.getComputedStyle(doc.documentElement),
+      ];
+      for (const style of styles) {
+        if (style.backgroundImage && style.backgroundImage !== "none") {
+          setRuntimeBackground(style.backgroundImage);
+          return;
+        }
+        if (style.backgroundColor && style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") {
+          setRuntimeBackground(style.backgroundColor);
+          return;
+        }
+      }
+    } catch {
+      // Next.js previews run on a separate origin; the browser blocks parent access.
+    }
+  };
 
   const projectFiles = useMemo(() => {
     const result: Record<string, string> = {};
@@ -243,8 +267,9 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
           {!isNextProject ? (
             <iframe
               title={title}
-              sandbox="allow-scripts allow-forms allow-modals"
+              sandbox="allow-scripts allow-forms allow-modals allow-same-origin"
               srcDoc={fallback}
+              onLoad={(event) => syncPreviewBackground(event.currentTarget)}
               className={frameClassName}
               style={{ background: previewCanvasBackground }}
             />
@@ -266,6 +291,7 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
                 title={title}
                 src={previewUrl || undefined}
                 sandbox="allow-scripts allow-forms allow-modals allow-same-origin"
+                onLoad={(event) => syncPreviewBackground(event.currentTarget)}
                 className={`${frameClassName} ${previewUrl ? "" : "hidden"}`}
                 style={{ background: previewCanvasBackground }}
               />
