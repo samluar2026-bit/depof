@@ -34,12 +34,20 @@ export function APIKeysDialog({ spaceId, onClose }: { spaceId: string; onClose: 
     }
   };
 
-  const example = `// Nombre de la clave guardada en Depof:
-const API_KEY_NAME = "${name.trim() || "GROQ_API_KEY"}";
-
-// La clave queda en el servidor de Depof.
-// No la pongas en archivos frontend ni la solicites desde el navegador.
-// Para usarla desde tu web hace falta un endpoint proxy del servidor.`;
+  const example = `// Llama al proxy de Depof. La API Key nunca se envía al navegador.
+const response = await fetch("https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-ai-proxy", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    spaceId: "${spaceId}",
+    keyName: "${name.trim() || "GROQ_API_KEY"}",
+    provider: "groq",
+    model: "llama-3.3-70b-versatile",
+    messages: [{ role: "user", content: "Hola" }]
+  })
+});
+const data = await response.json();
+console.log(data.choices?.[0]?.message?.content);`;
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="API Key">
@@ -77,7 +85,7 @@ const API_KEY_NAME = "${name.trim() || "GROQ_API_KEY"}";
                 <p className="break-all text-xs text-muted-foreground">{PROJECT_URL}</p>
                 <p className="text-xs text-muted-foreground">Espacio: {spaceId}</p>
               </div>
-              <p className="text-xs text-muted-foreground">La clave se guarda en una tabla privada y no se devuelve al navegador. Para usarla desde archivos web hace falta conectar un proxy de servidor; no la incluyas directamente en HTML o JavaScript público.</p>
+              <p className="text-xs text-muted-foreground">La clave permanece en el servidor. El proxy acepta Groq y OpenAI. Atención: como no requiere inicio de sesión, cualquiera que conozca el identificador del espacio y el nombre de la clave podría consumirla.</p>
               <Button className="w-full" onClick={onClose}>Listo</Button>
             </div>
           )}
