@@ -96,8 +96,12 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
   const previewCanvasBackground = runtimeBackground ?? projectBackground ?? "transparent";
 
   const fallbackWithBackground = useMemo(() => {
-    const reporter = `<script>(() => { const report = () => { const styles = [getComputedStyle(document.body), getComputedStyle(document.documentElement)]; for (const style of styles) { if (style.backgroundImage && style.backgroundImage !== "none") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundImage }, "*"); return; } if (style.backgroundColor && style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundColor }, "*"); return; } } }; addEventListener("load", report); setTimeout(report, 0); })();<\\/script>`;
-    return /<\\/body>/i.test(fallback) ? fallback.replace(/<\\/body>/i, `${reporter}</body>`) : `${fallback}${reporter}`;
+    const reporter =
+      '<script>(() => { const report = () => { const styles = [getComputedStyle(document.body), getComputedStyle(document.documentElement)]; for (const style of styles) { if (style.backgroundImage && style.backgroundImage !== "none") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundImage }, "*"); return; } if (style.backgroundColor && style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundColor }, "*"); return; } } }; addEventListener("load", report); setTimeout(report, 0); })();</scr' + 'ipt>';
+    const closingBody = new RegExp("<" + "/body>", "i");
+    return closingBody.test(fallback)
+      ? fallback.replace(closingBody, reporter + "</" + "body>")
+      : fallback + reporter;
   }, [fallback]);
 
   useEffect(() => {
