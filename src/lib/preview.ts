@@ -129,21 +129,41 @@ function componentPreview(kind: "vue" | "svelte", source: string, css: string, s
   const compilerUrl = kind === "vue"
     ? "https://esm.sh/@vue/compiler-sfc@3.5.13?bundle"
     : "https://esm.sh/svelte@5.0.0/compiler?bundle";
+  const vueCompile = "  const parsed = compiler.parse(source, { filename: 'App.vue' }); if (parsed.errors?.length) throw parsed.errors[0]; const descriptor = parsed.descriptor; const id = 'data-v-depof'; let moduleCode; const componentStyles = descriptor.styles.map(style => style.content).join('\\n'); if (descriptor.scriptSetup) { const compiled = compiler.compileScript(descriptor, { id, inlineTemplate: true }); moduleCode = compiled.content; } else { const scriptBlock = descriptor.script?.content || 'export default {}'; const compiledTemplate = compiler.compileTemplate({ source: descriptor.template?.content || '<div></div>', filename: 'App.vue', id, compilerOptions: { mode: 'module' } }); if (compiledTemplate.errors?.length) throw compiledTemplate.errors[0]; const componentCode = scriptBlock.replace(/export\\s+default/, 'const __component ='); const renderCode = compiledTemplate.code.replace(/export\\s+function\\s+render/, 'function render'); moduleCode = componentCode + '\\n' + renderCode + '\\n__component.render = render;\\nexport default __component;'; } const url = URL.createObjectURL(new Blob([moduleCode], { type: 'text/javascript' })); const component = await import(url); const vue = await import('vue'); vue.createApp(component.default).mount(root); if (componentStyles) { const style = document.createElement('style'); style.textContent = componentStyles; document.head.appendChild(style); }";
+  const svelteCompile = "  const compiled = compiler.compile(source, { filename: 'App.svelte', generate: 'client' }); const url = URL.createObjectURL(new Blob([compiled.js.code], { type: 'text/javascript' })); const component = await import(url); const runtime = await import('svelte'); runtime.mount(component.default, { target: root }); if (compiled.css?.code) { const style = document.createElement('style'); style.textContent = compiled.css.code; document.head.appendChild(style); }";
   const script = [
     "const root = document.getElementById('root');",
     "const showError = (error) => { const pre = document.createElement('pre'); pre.style.cssText = 'color:#dc2626;padding:12px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); root.replaceChildren(pre); };",
     "try {",
     "  const source = __SOURCE__;",
     "  const compiler = await import(" + JSON.stringify(compilerUrl) + ");",
-    kind === "vue"
-      ? "  let parsed = compiler.parse(source, { filename: 'App.vue' }); if (parsed.errors?.length) throw parsed.errors[0]; if (!parsed.descriptor.script && !parsed.descriptor.scriptSetup) parsed = compiler.parse('<script>export default {}</script>\\n' + source, { filename: 'App.vue' }); const compiled = compiler.compileScript(parsed.descriptor, { id: 'depof-preview-vue', inlineTemplate: true }); const url = URL.createObjectURL(new Blob([compiled.content], { type: 'text/javascript' })); const component = await import(url); const vue = await import('vue'); vue.createApp(component.default).mount(root);"
-      : "  const compiled = compiler.compile(source, { filename: 'App.svelte', generate: 'client' }); const url = URL.createObjectURL(new Blob([compiled.js.code], { type: 'text/javascript' })); const component = await import(url); const runtime = await import('svelte'); runtime.mount(component.default, { target: root });",
+    kind === "vue" ? vueCompile : svelteCompile,
     "} catch (error) { showError(error); }"
   ].join("\n").replace("__SOURCE__", JSON.stringify(source));
   return shim + '<style>' + css + '</style><div id="root"></div><script type="importmap">' +
     JSON.stringify(importMap) + '</script><script type="module">' + escScript(script) + '</script>';
 }
 
+function interfaceLibraryTags(html: string, files: PreviewFile[]) {
+  const source = html + "\n" + files.map((file) => file.content).join("\n");
+  const tags: string[] = [];
+  if (/\b(?:x-data|x-show|x-if|x-for|x-on:|@click=)/.test(source)) {
+    tags.push('<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>');
+  }
+  if (/\b(?:btn|btn-primary|container-fluid|row|col-md-\d|navbar-expand|form-control)\b/.test(source) || /bootstrap(?:\.min)?\.css/i.test(source)) {
+    tags.push('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">');
+  }
+  if (/\b(?:is-primary|is-flex|columns|column|button is-|navbar-item)\b/.test(source) || /bulma(?:\.min)?\.css/i.test(source)) {
+    tags.push('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css">');
+  }
+  if (/\b(?:prose|md:|lg:|sm:|flex-col|items-center|justify-center|rounded-xl|bg-slate-|text-gray-|shadow-lg|grid-cols-)\b/.test(source) || /tailwind(?:css)?/i.test(source)) {
+    tags.push('<script src="https://cdn.tailwindcss.com"></script>');
+  }
+  if (/pico(?:\.min)?\.css/i.test(source) || /data-theme="light"|data-theme="dark"/.test(source)) {
+    tags.push('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">');
+  }
+  return tags.join("\n");
+}
 export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined, options: PreviewOptions = {}) {
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
   const shim = PREVIEW_STORAGE_SHIM + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
@@ -162,7 +182,7 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (svelteFile) return componentPreview("svelte", svelteFile.content, css, shim);
   if (html !== undefined) {
     const body = hasReact && !/id=["']root["']/.test(html) ? html + '<div id="root"></div>' : html;
-    return `${shim}<style>${css}</style>${body}<script>${escScript(js)}</script>${react}`;
+    return `${shim}${interfaceLibraryTags(body, files)}<style>${css}</style>${body}<script>${escScript(js)}</script>${react}`;
   }
   if (hasReact) return `${shim}<style>${css}</style><div id="root"></div>${react}`;
   const py = files.find((f) => f.path.endsWith(".py"));
