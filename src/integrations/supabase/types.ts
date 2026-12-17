@@ -122,7 +122,6 @@ export type Database = {
           created_at: string
           domain: string | null
           id: string
-          logo_url: string | null
           name: string
           owner_name: string
         }
@@ -131,7 +130,6 @@ export type Database = {
           created_at?: string
           domain?: string | null
           id?: string
-          logo_url?: string | null
           name: string
           owner_name: string
         }
@@ -139,7 +137,6 @@ export type Database = {
           created_at?: string
           domain?: string | null
           id?: string
-          logo_url?: string | null
           name?: string
           owner_name?: string
         }
