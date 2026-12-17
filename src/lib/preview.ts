@@ -180,7 +180,7 @@ function preactPreview(files: PreviewFile[], css: string, shim: string) {
     "try {",
     "  const Preact = await import('https://esm.sh/preact@10.26.4');",
     "  const PreactHooks = await import('https://esm.sh/preact@10.26.4/hooks');",
-    "  const compiled = Babel.transform(" + JSON.stringify(code) + ", { filename: 'app.jsx', presets: ['typescript', ['react', { runtime: 'classic', pragma: 'h', pragmaFrag: 'Fragment' }]] }).code;",
+    "  const compiled = Babel.transform(" + JSON.stringify(code) + ", { filename: 'app.tsx', presets: ['typescript', ['react', { runtime: 'classic', pragma: 'h', pragmaFrag: 'Fragment' }]] }).code;",
     "  new Function('Preact', 'PreactHooks', 'h', 'Fragment', 'render', compiled + " + JSON.stringify(mount) + ")(Preact, PreactHooks, Preact.h, Preact.Fragment, Preact.render);",
     "} catch (error) { const pre = document.createElement('pre'); pre.style.cssText = 'color:#c00;padding:8px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); document.body.appendChild(pre); }"
   ].join("\n");
@@ -194,14 +194,15 @@ function litPreview(source: string, css: string, shim: string, files: PreviewFil
     "const root = document.getElementById('root');",
     "const source = " + JSON.stringify(source) + ";",
     "try {",
-    "  const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));",
+    "  const compiled = Babel.transform(source, { filename: 'lit-entry.ts', sourceType: 'module', presets: [['typescript', { allExtensions: true }]] }).code;",
+    "  const url = URL.createObjectURL(new Blob([compiled], { type: 'text/javascript' }));",
     "  await import(url);",
     "  const registered = Array.from(source.matchAll(/customElements\\.define\\(\\s*['\"]([^'\"]+)['\"]/g), match => match[1]);",
     "  if (registered.length && !root.childNodes.length) root.append(...registered.map(name => document.createElement(name)));",
     "} catch (error) { const pre = document.createElement('pre'); pre.style.cssText = 'color:#c00;padding:8px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); root.replaceChildren(pre); }"
   ].join("\n");
   return shim + interfaceLibraryTags(source, files) + '<style>' + css + '</style><div id="root"></div>' +
-    '<script type="importmap">' + JSON.stringify(importMap) + '</script><script type="module">' + escScript(script) + '</script>';
+    '<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script><script type="importmap">' + JSON.stringify(importMap) + '</script><script type="module">' + escScript(script) + '</script>';
 }
 
 function interfaceLibraryTags(html: string, files: PreviewFile[]) {
