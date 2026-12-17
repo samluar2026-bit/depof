@@ -58,7 +58,16 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       }
       if (!response.ok) {
         const detail = typeof result.error === "string" ? result.error : responseText.slice(0, 1200);
-        return { error: `Supabase depof-github respondió HTTP ${response.status} (${response.statusText}). ${detail || "La respuesta llegó vacía."}` };
+        let supabaseProject = "desconocido";
+        try {
+          const hostname = new URL(supabaseUrl).hostname;
+          supabaseProject = hostname.endsWith(".supabase.co")
+            ? hostname.slice(0, -".supabase.co".length)
+            : hostname;
+        } catch {
+          // No expongas la URL de configuración si no se puede interpretar.
+        }
+        return { error: `Supabase depof-github respondió HTTP ${response.status} (${response.statusText}) en el proyecto ${supabaseProject}. ${detail || "La respuesta llegó vacía."}` };
       }
       return {
         repository: result.repository as string,
