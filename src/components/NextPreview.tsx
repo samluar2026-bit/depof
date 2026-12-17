@@ -50,7 +50,8 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
   const [previewUrl, setPreviewUrl] = useState("");
   const [status, setStatus] = useState("Preparando la vista previa de Next.js…");
   const [error, setError] = useState("");
-  const [noticeVisible, setNoticeVisible] = useState(true);
+  const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
+  const noticeVisible = dismissedVersion !== version;
 
   const projectFiles = useMemo(() => {
     const result: Record<string, string> = {};
@@ -61,10 +62,6 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
     }
     return result;
   }, [files]);
-
-  useEffect(() => {
-    setNoticeVisible(true);
-  }, [version]);
 
   useEffect(() => {
     if (!isNextProject || !supported || !bridgeFrameRef.current) return;
@@ -82,8 +79,9 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
             const nodeboxModule = await import(/* @vite-ignore */ NODEBOX_MODULE_URL);
             if (cancelled) return;
             runtime = new nodeboxModule.Nodebox({ iframe: bridgeFrameRef.current });
-            runtimeRef.current = runtime;
             await runtime.connect();
+            if (cancelled) return;
+            runtimeRef.current = runtime;
           }
           if (cancelled) return;
 
@@ -156,7 +154,7 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
+    <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
       {noticeVisible && (
         <div
           role="status"
@@ -177,7 +175,7 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
             variant="ghost"
             size="icon"
             className="size-6 shrink-0"
-            onClick={() => setNoticeVisible(false)}
+            onClick={() => setDismissedVersion(version)}
             aria-label="Cerrar aviso"
             title="Cerrar aviso"
           >
