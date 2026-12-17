@@ -1,4 +1,7 @@
+import { dbRuntimeScript } from "./depofDb";
+
 export type PreviewFile = { path: string; content: string };
+export type PreviewOptions = { spaceId?: string };
 
 const PREVIEW_STORAGE_SHIM = `<script>
 (() => {
@@ -99,7 +102,9 @@ if(!out.textContent)w("✅ Ejecutado sin salida.");
 </script>`;
 }
 
-export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined) {
+export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined, options: PreviewOptions = {}) {
+  // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
+  const shim = PREVIEW_STORAGE_SHIM + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
   const get = (p: string) => files.find((f) => f.path === p)?.content;
   if (current?.path.endsWith(".py")) return pythonPage(current.content);
   const html = get("index.html") ?? (current?.path.endsWith(".html") ? current.content : undefined);
@@ -109,9 +114,9 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const react = hasReact ? reactBundle(files) : "";
   if (html !== undefined) {
     const body = hasReact && !/id=["']root["']/.test(html) ? html + '<div id="root"></div>' : html;
-    return `${PREVIEW_STORAGE_SHIM}<style>${css}</style>${body}<script>${escScript(js)}</script>${react}`;
+    return `${shim}<style>${css}</style>${body}<script>${escScript(js)}</script>${react}`;
   }
-  if (hasReact) return `${PREVIEW_STORAGE_SHIM}<style>${css}</style><div id="root"></div>${react}`;
+  if (hasReact) return `${shim}<style>${css}</style><div id="root"></div>${react}`;
   const py = files.find((f) => f.path.endsWith(".py"));
   if (py) return pythonPage(py.content);
   return `<pre style="font-family:monospace;padding:16px">${escHtml(current?.content ?? "") || "Crea un index.html, App.tsx o main.py para ver tu web."}</pre>`;

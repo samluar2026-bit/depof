@@ -15,6 +15,8 @@ import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
 import { createZip } from "@/lib/zip";
+import { DatabaseDialog } from "@/components/DatabaseDialog";
+import { DEPOF_DB_HOST, spaceDbBytes } from "@/lib/depofDb";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -80,6 +82,10 @@ function SpacePage() {
   const [storageFullDismissed, setStorageFullDismissed] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+  const [dbBytes, setDbBytes] = useState(0);
+  const refreshDbBytes = () => { void spaceDbBytes(id).then(setDbBytes); };
+  // Los datos de la base de datos también cuentan dentro de los 5 GB del espacio.
+  useEffect(() => { refreshDbBytes(); const t = setInterval(refreshDbBytes, 10000); return () => clearInterval(t); }, [id]);
   const checkSecret = useServerFn(hasSecret);
   useEffect(() => { void checkSecret({ data: { spaceId: id } }).then((r) => setSecretSaved(r.saved)).catch(() => {}); }, [id]);
   useEffect(() => {
@@ -155,9 +161,9 @@ function SpacePage() {
   const pending = members.filter((m) => m.status === "pending");
   const collaborators = members.filter((m) => m.status === "approved" && m.user_name !== space?.owner_name);
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
-  const preview = buildPreview(liveFiles, liveFiles.find((f) => f.id === currentId));
+  const preview = buildPreview(liveFiles, liveFiles.find((f) => f.id === currentId), { spaceId: id });
   const historyVersions = getFileVersions(current).slice().reverse();
-  const usedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]);
+  const usedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]) + dbBytes;
   const remainingBytes = Math.max(0, SPACE_STORAGE_LIMIT - usedBytes);
   const usedPercent = Math.min(100, (usedBytes / SPACE_STORAGE_LIMIT) * 100);
   const storageFull = remainingBytes <= 0;
@@ -465,6 +471,7 @@ function SpacePage() {
           </div>
         </div>
       )}
+      {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
@@ -564,8 +571,7 @@ function SpacePage() {
               <Button variant="outline" size="sm" className="justify-start px-2" onClick={() => add(true)}><FolderPlus />Nueva carpeta</Button>
             </div>
           )}
-          <Button variant="ghost" onClick={() => setDbOpen((v) => !v)} className="h-auto shrink-0 justify-start whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs"><Database className="shrink-0" />Conecta base de datos</Button>
-          {dbOpen && <p className="shrink-0 px-2 pb-2 text-xs text-muted-foreground">✅ Conectado</p>}
+          <Button variant="ghost" onClick={() => setDbOpen(true)} className="h-auto shrink-0 flex-col items-start gap-0.5 whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs" title={DEPOF_DB_HOST}><span className="flex items-center gap-2"><Database className="size-4 shrink-0 text-primary" />Base de datos</span><span className="w-full truncate font-mono text-[10px] text-muted-foreground">{DEPOF_DB_HOST}</span></Button>
         </aside>
 
         <section className={`${mobilePreview ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>

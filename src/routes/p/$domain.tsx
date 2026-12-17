@@ -18,7 +18,7 @@ function PublishedPage() {
       if (!space) { setMissing(true); return; }
       const { data: files } = await supabase.from("files").select("path, content").eq("space_id", space.id);
       const list = files ?? [];
-      setHtml(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0]));
+      setHtml(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: space.id }));
     })();
   }, [domain]);
 

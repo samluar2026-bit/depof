@@ -1,0 +1,341 @@
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Database, Loader2, Plus, Save, Table2, Trash2, X } from "lucide-react";
+import {
+  COLUMN_TYPES, DEPOF_DB_HOST, DbSetupError, NAME_RE, coerce, createTable, deleteRows, deleteTable, insertRows,
+  listRows, listTables, normalizeName, sizeOf, updateRow, updateTableColumns,
+  type DbColumn, type DbColumnType, type DbRow, type DbTable,
+} from "@/lib/depofDb";
+
+type Props = {
+  spaceId: string;
+  canEdit: boolean;
+  onClose: () => void;
+  fitsInStorage: (addedBytes: number) => boolean;
+  onChanged: () => void;
+};
+
+type EditRow = { key: string; id?: string; data: Record<string, unknown> };
+
+const inputCls = "h-8 w-full min-w-0 rounded-md border bg-background px-2 text-sm outline-none focus:ring-2 focus:ring-primary disabled:opacity-70";
+
+export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onChanged }: Props) {
+  const [tables, setTables] = useState<DbTable[] | null>(null);
+  const [status, setStatus] = useState<"loading" | "ok" | "setup" | "error">("loading");
+  const [error, setError] = useState("");
+  const [view, setView] = useState<{ kind: "list" } | { kind: "create" } | { kind: "table"; table: DbTable }>({ kind: "list" });
+
+  const refresh = async () => {
+    try {
+      const t = await listTables(spaceId);
+      setTables(t); setStatus("ok"); setError("");
+      return t;
+    } catch (e) {
+      setStatus(e instanceof DbSetupError ? "setup" : "error");
+      setError(e instanceof Error ? e.message : String(e));
+      return null;
+    }
+  };
+  useEffect(() => { void refresh(); }, [spaceId]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="db-title">
+      <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border bg-card text-card-foreground shadow-lg">
+        <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+          {view.kind !== "list" && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setView({ kind: "list" })} aria-label="Volver"><ArrowLeft /></Button>}
+          <Database className="size-5 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <h2 id="db-title" className="truncate font-semibold">{view.kind === "table" ? view.table.name : view.kind === "create" ? "Crear tabla" : "Base de datos"}</h2>
+            <p className="flex items-center gap-1.5 truncate font-mono text-xs text-muted-foreground">
+              <span className={`inline-block size-2 shrink-0 rounded-full ${status === "ok" ? "bg-green-500" : status === "loading" ? "bg-muted-foreground" : "bg-destructive"}`} />
+              {DEPOF_DB_HOST}
+            </p>
+          </div>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar"><X /></Button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-auto p-3">
+          {status === "loading" && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Conectando…</p>}
+          {status === "setup" && (
+            <div className="space-y-2 rounded-md border border-orange-500/40 bg-orange-500/10 p-3 text-sm">
+              <p className="font-medium">Falta preparar la base de datos</p>
+              <p className="text-muted-foreground">El proyecto {DEPOF_DB_HOST} todavía no tiene las tablas de Depof. El dueño del proyecto Supabase debe ejecutar una vez el archivo <code>supabase-depof-db.sql</code> del repositorio en su SQL Editor.</p>
+              <Button size="sm" variant="outline" onClick={() => { setStatus("loading"); void refresh(); }}>Reintentar</Button>
+            </div>
+          )}
+          {status === "error" && (
+            <div className="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
+              <p className="font-medium text-destructive">No se pudo conectar</p>
+              <p className="text-muted-foreground">{error}</p>
+              <Button size="sm" variant="outline" onClick={() => { setStatus("loading"); void refresh(); }}>Reintentar</Button>
+            </div>
+          )}
+          {status === "ok" && tables && view.kind === "list" && (
+            <TableList tables={tables} canEdit={canEdit} onOpen={(table) => setView({ kind: "table", table })} onCreate={() => setView({ kind: "create" })} />
+          )}
+          {status === "ok" && view.kind === "create" && canEdit && (
+            <CreateTable
+              existing={(tables ?? []).map((t) => t.name)}
+              fitsInStorage={fitsInStorage}
+              onCreate={async (name, columns) => {
+                const table = await createTable(spaceId, name, columns);
+                await refresh(); onChanged();
+                setView({ kind: "table", table });
+              }}
+            />
+          )}
+          {status === "ok" && view.kind === "table" && (
+            <TableEditor
+              key={view.table.id}
+              table={view.table}
+              spaceId={spaceId}
+              canEdit={canEdit}
+              fitsInStorage={fitsInStorage}
+              onTableChanged={async (deleted) => {
+                const t = await refresh(); onChanged();
+                if (deleted) { setView({ kind: "list" }); return; }
+                const updated = t?.find((x) => x.id === view.table.id);
+                if (updated) setView({ kind: "table", table: updated });
+              }}
+              onRowsChanged={onChanged}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TableList({ tables, canEdit, onOpen, onCreate }: { tables: DbTable[]; canEdit: boolean; onOpen: (t: DbTable) => void; onCreate: () => void }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">✅ Conectado. Los datos son reales y compartidos: el dueño, los colaboradores y tu web publicada ven lo mismo.</p>
+      {canEdit && (
+        <button type="button" onClick={onCreate} className="flex w-full items-center gap-3 rounded-lg border-2 border-dashed border-primary/50 p-4 text-left hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary">
+          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Table2 className="size-6" /></span>
+          <span><b className="block">Crear tabla</b><span className="text-sm text-muted-foreground">Define columnas y guarda datos reales</span></span>
+          <Plus className="ml-auto size-5 text-primary" />
+        </button>
+      )}
+      {tables.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">{canEdit ? "Aún no hay tablas. Crea la primera." : "Este espacio aún no tiene tablas."}</p>
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {tables.map((t) => (
+            <button key={t.id} type="button" onClick={() => onOpen(t)} className="flex items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary">
+              <Table2 className="size-5 shrink-0 text-primary" />
+              <span className="min-w-0"><b className="block truncate font-mono">{t.name}</b><span className="text-xs text-muted-foreground">{t.columns.length} columna{t.columns.length === 1 ? "" : "s"}</span></span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="rounded-md bg-muted p-3 font-mono text-xs leading-relaxed text-muted-foreground">
+        <p className="mb-1 font-sans font-medium text-foreground">Úsala desde tu web:</p>
+        <p>await depof.db.list("mensajes")</p>
+        <p>await depof.db.add("mensajes", {"{"} texto: "hola" {"}"})</p>
+        <p>await depof.db.update("mensajes", id, {"{"} texto: "editado" {"}"})</p>
+        <p>await depof.db.remove("mensajes", id)</p>
+      </div>
+    </div>
+  );
+}
+
+function ColumnEditor({ columns, setColumns }: { columns: DbColumn[]; setColumns: (c: DbColumn[]) => void }) {
+  return (
+    <div className="space-y-2">
+      {columns.map((c, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <input className={`${inputCls} font-mono`} value={c.name} placeholder="nombre_columna" aria-label={`Nombre de la columna ${i + 1}`} onChange={(e) => setColumns(columns.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+          <select className={`${inputCls} w-32 shrink-0`} value={c.type} aria-label={`Tipo de la columna ${i + 1}`} onChange={(e) => setColumns(columns.map((x, j) => (j === i ? { ...x, type: e.target.value as DbColumnType } : x)))}>
+            {COLUMN_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => setColumns(columns.filter((_, j) => j !== i))} disabled={columns.length <= 1} aria-label={`Quitar columna ${i + 1}`}><Trash2 className="size-4" /></Button>
+        </div>
+      ))}
+      <Button variant="outline" size="sm" onClick={() => setColumns([...columns, { name: "", type: "texto" }])} disabled={columns.length >= 30}><Plus />Añadir columna</Button>
+    </div>
+  );
+}
+
+function cleanColumns(columns: DbColumn[]): { columns?: DbColumn[]; error?: string } {
+  const out = columns.map((c) => ({ ...c, name: normalizeName(c.name) }));
+  if (out.some((c) => !NAME_RE.test(c.name))) return { error: "Cada columna necesita un nombre (letras, números o _)." };
+  const names = out.map((c) => c.name);
+  if (names.some((n) => n === "id" || n === "created_at")) return { error: '"id" y "created_at" ya los pone Depof automáticamente.' };
+  if (new Set(names).size !== names.length) return { error: "Hay columnas con el mismo nombre." };
+  return { columns: out };
+}
+
+function CreateTable({ existing, fitsInStorage, onCreate }: { existing: string[]; fitsInStorage: (b: number) => boolean; onCreate: (name: string, columns: DbColumn[]) => Promise<void> }) {
+  const [name, setName] = useState("");
+  const [columns, setColumns] = useState<DbColumn[]>([{ name: "nombre", type: "texto" }]);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState("");
+  const save = async () => {
+    setErr("");
+    const n = normalizeName(name);
+    if (!NAME_RE.test(n)) { setErr("Escribe un nombre para la tabla (letras, números o _)."); return; }
+    if (existing.includes(n)) { setErr("Ya existe una tabla con ese nombre."); return; }
+    const c = cleanColumns(columns);
+    if (c.error || !c.columns) { setErr(c.error ?? ""); return; }
+    if (!fitsInStorage(sizeOf({ name: n, columns: c.columns }))) return;
+    setSaving(true);
+    try { await onCreate(n, c.columns); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setSaving(false); }
+  };
+  return (
+    <div className="space-y-4">
+      <label className="block space-y-1">
+        <span className="text-sm font-medium">Nombre de la tabla</span>
+        <input className={`${inputCls} font-mono`} value={name} onChange={(e) => setName(e.target.value)} placeholder="mensajes" autoFocus />
+        {name && normalizeName(name) !== name && <span className="text-xs text-muted-foreground">Se guardará como <code>{normalizeName(name) || "…"}</code></span>}
+      </label>
+      <div className="space-y-1">
+        <p className="text-sm font-medium">Columnas</p>
+        <p className="text-xs text-muted-foreground">Cada fila tendrá además <code>id</code> y <code>created_at</code> automáticos.</p>
+        <ColumnEditor columns={columns} setColumns={setColumns} />
+      </div>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+      <Button className="w-full" onClick={() => void save()} disabled={saving}>{saving ? <Loader2 className="animate-spin" /> : <Save />}Guardar tabla</Button>
+    </div>
+  );
+}
+
+function TableEditor({ table, spaceId, canEdit, fitsInStorage, onTableChanged, onRowsChanged }: {
+  table: DbTable; spaceId: string; canEdit: boolean; fitsInStorage: (b: number) => boolean;
+  onTableChanged: (deleted: boolean) => Promise<void>; onRowsChanged: () => void;
+}) {
+  const [original, setOriginal] = useState<DbRow[] | null>(null);
+  const [rows, setRows] = useState<EditRow[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const [editingCols, setEditingCols] = useState<DbColumn[] | null>(null);
+
+  const load = async () => {
+    try {
+      const r = await listRows(table.id);
+      setOriginal(r);
+      setRows(r.map((x) => ({ key: x.id, id: x.id, data: { ...x.data } })));
+      setRemoved([]);
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setOriginal([]); }
+  };
+  useEffect(() => { void load(); }, [table.id]);
+
+  const byId = useMemo(() => new Map((original ?? []).map((r) => [r.id, r])), [original]);
+  const changed = rows.filter((r) => r.id && JSON.stringify(byId.get(r.id)?.data ?? {}) !== JSON.stringify(r.data));
+  const added = rows.filter((r) => !r.id);
+  const dirty = changed.length > 0 || added.length > 0 || removed.length > 0;
+
+  const setCell = (key: string, col: DbColumn, raw: unknown) =>
+    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, data: { ...r.data, [col.name]: coerce(col.type, raw) } } : r)));
+
+  const save = async () => {
+    setErr(""); setMsg("");
+    const before = [...changed.map((r) => byId.get(r.id!)?.data), ...removed.map((id) => byId.get(id)?.data)].reduce((t, d) => t + sizeOf(d), 0);
+    const after = [...changed, ...added].reduce((t, r) => t + sizeOf(r.data), 0);
+    if (!fitsInStorage(after - before)) return;
+    setSaving(true);
+    try {
+      await deleteRows(removed);
+      for (const r of changed) await updateRow(r.id!, r.data);
+      await insertRows(table.id, spaceId, added.map((r) => r.data));
+      await load();
+      onRowsChanged();
+      setMsg("✅ Guardado");
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setSaving(false); }
+  };
+
+  const saveColumns = async () => {
+    if (!editingCols) return;
+    const c = cleanColumns(editingCols);
+    if (c.error || !c.columns) { setErr(c.error ?? ""); return; }
+    setSaving(true); setErr("");
+    try { await updateTableColumns(table.id, c.columns); setEditingCols(null); await onTableChanged(false); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setSaving(false); }
+  };
+
+  const removeTable = async () => {
+    if (!confirm(`¿Borrar la tabla "${table.name}" y todos sus datos? No se puede deshacer.`)) return;
+    setSaving(true);
+    try { await deleteTable(table.id); await onTableChanged(true); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setSaving(false); }
+  };
+
+  if (original === null) return <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Cargando datos…</p>;
+
+  if (editingCols) return (
+    <div className="space-y-3">
+      <p className="text-sm font-medium">Columnas de <code>{table.name}</code></p>
+      <p className="text-xs text-muted-foreground">Quitar una columna no borra lo ya guardado en ella; solo deja de mostrarse.</p>
+      <ColumnEditor columns={editingCols} setColumns={setEditingCols} />
+      {err && <p className="text-sm text-destructive">{err}</p>}
+      <div className="flex gap-2">
+        <Button variant="outline" className="flex-1" onClick={() => { setEditingCols(null); setErr(""); }}>Cancelar</Button>
+        <Button className="flex-1" onClick={() => void saveColumns()} disabled={saving}><Save />Guardar columnas</Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">{rows.length} fila{rows.length === 1 ? "" : "s"}</span>
+        {canEdit && <>
+          <Button variant="outline" size="sm" className="ml-auto" onClick={() => setEditingCols(table.columns.map((c) => ({ ...c })))}>Columnas</Button>
+          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => void removeTable()} disabled={saving}><Trash2 />Borrar tabla</Button>
+        </>}
+      </div>
+      <div className="overflow-x-auto rounded-md border">
+        <table className="w-full min-w-max text-sm">
+          <thead className="bg-muted text-left">
+            <tr>
+              {table.columns.map((c) => <th key={c.name} className="px-2 py-1.5 font-mono font-medium">{c.name} <span className="text-xs font-normal text-muted-foreground">{COLUMN_TYPES.find((t) => t.value === c.type)?.label}</span></th>)}
+              {canEdit && <th className="w-10" />}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} className={`border-t ${!r.id ? "bg-green-500/10" : changed.includes(r) ? "bg-orange-500/10" : ""}`}>
+                {table.columns.map((c) => {
+                  const v = r.data[c.name];
+                  return (
+                    <td key={c.name} className="px-1 py-1 align-middle">
+                      {c.type === "si_no" ? (
+                        <input type="checkbox" className="size-4 accent-primary" checked={v === true} disabled={!canEdit} onChange={(e) => setCell(r.key, c, e.target.checked)} aria-label={c.name} />
+                      ) : (
+                        <input
+                          className={`${inputCls} min-w-28`}
+                          type={c.type === "numero" ? "number" : c.type === "fecha" ? "date" : "text"}
+                          value={v === null || v === undefined ? "" : String(v)}
+                          disabled={!canEdit}
+                          onChange={(e) => setCell(r.key, c, e.target.value)}
+                          aria-label={c.name}
+                        />
+                      )}
+                    </td>
+                  );
+                })}
+                {canEdit && (
+                  <td className="px-1">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" aria-label="Borrar fila" onClick={() => {
+                      if (r.id) setRemoved((x) => [...x, r.id!]);
+                      setRows((rs) => rs.filter((x) => x.key !== r.key));
+                    }}><Trash2 className="size-4" /></Button>
+                  </td>
+                )}
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={table.columns.length + 1} className="px-2 py-6 text-center text-muted-foreground">Sin datos todavía.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+      {canEdit ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setRows((rs) => [...rs, { key: `new-${crypto.randomUUID()}`, data: {} }])} disabled={rows.length >= 1000}><Plus />Añadir fila</Button>
+          {msg && !dirty && <span className="text-sm text-muted-foreground">{msg}</span>}
+          <Button className="ml-auto" onClick={() => void save()} disabled={!dirty || saving}>{saving ? <Loader2 className="animate-spin" /> : <Save />}Guardar</Button>
+        </div>
+      ) : <p className="text-xs text-muted-foreground">Modo lectura: únete al espacio para editar los datos.</p>}
+    </div>
+  );
+}
