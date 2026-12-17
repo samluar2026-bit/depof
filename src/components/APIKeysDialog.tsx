@@ -42,7 +42,7 @@ const response = await fetch("https://gcvxwimitqytrracyjlt.supabase.co/functions
     spaceId: "${spaceId}",
     keyName: "${name.trim() || "GROQ_API_KEY"}",
     provider: "groq",
-    model: "llama-3.3-70b-versatile",
+    model: "openai/gpt-oss-20b",
     messages: [{ role: "user", content: "Hola" }]
   })
 });
