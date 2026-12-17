@@ -151,7 +151,10 @@ function toPreactScript(code: string) {
     .replace(/import\s*\{([\s\S]*?)\}\s*from\s*(['"])preact\2\s*;?/g, (_m, names: string) => {
       const bindings = names.split(",").map((name) => name.trim()).filter(Boolean).map((name) => {
         const parts = name.split(/\s+as\s+/);
-        return parts.length === 2 ? parts[0] + ": " + parts[1] : parts[0];
+        const original = parts[0];
+        const alias = parts[1];
+        if (["h", "Fragment", "render"].includes(original)) return alias && alias !== original ? "const " + alias + " = Preact." + original + ";" : "";
+        return parts.length === 2 ? original + ": " + alias : original;
       });
       return bindings.length ? "const { " + bindings.join(", ") + " } = Preact;" : "";
     })
@@ -181,7 +184,7 @@ function preactPreview(files: PreviewFile[], css: string, shim: string) {
     "  const Preact = await import('https://esm.sh/preact@10.26.4');",
     "  const PreactHooks = await import('https://esm.sh/preact@10.26.4/hooks');",
     "  const compiled = Babel.transform(" + JSON.stringify(code) + ", { filename: 'app.tsx', presets: ['typescript', ['react', { runtime: 'classic', pragma: 'h', pragmaFrag: 'Fragment' }]] }).code;",
-    "  new Function('Preact', 'PreactHooks', 'h', 'Fragment', 'render', compiled + " + JSON.stringify(mount) + ")(Preact, PreactHooks, Preact.h, Preact.Fragment, Preact.render);",
+    "  new Function('Preact', 'PreactHooks', \"const h = Preact.h; const Fragment = Preact.Fragment; const render = Preact.render;\\n\" + compiled + " + JSON.stringify(mount) + ")(Preact, PreactHooks);",
     "} catch (error) { const pre = document.createElement('pre'); pre.style.cssText = 'color:#c00;padding:8px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); document.body.appendChild(pre); }"
   ].join("\n");
   return shim + interfaceLibraryTags(code, files) + '<style>' + css + '</style><div id="root"></div>' +
