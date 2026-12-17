@@ -39,6 +39,45 @@ function isVerifiedVersion(version: string) {
   return /^(\^|~|>=)?12\.1\.6$/.test(version.trim());
 }
 
+
+function getProjectBackground(files: PreviewFile[]) {
+  const html = files.find((file) => file.path === "index.html" && !file.is_folder)?.content ?? "";
+  const embeddedStyles = Array.from(html.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style>/gi), (match) => match[1]);
+  const css = [
+    ...files.filter((file) => !file.is_folder && file.path.endsWith(".css")).map((file) => file.content),
+    ...embeddedStyles,
+  ].join("\\n");
+  const variables: Record<string, string> = {};
+  for (const match of css.matchAll(/(?:^|})\\s*(?::root|html|body)\\s*\\{([^}]*)\\}/gi)) {
+    for (const declaration of match[1].matchAll(/(--[\\w-]+)\\s*:\\s*([^;]+)\\s*;?/g)) {
+      variables[declaration[1]] = declaration[2].trim();
+    }
+  }
+
+  const resolveVariables = (value: string) => {
+    let resolved = value;
+    for (let pass = 0; pass < 5; pass++) {
+      const next = resolved.replace(/var\\((--[\\w-]+)(?:\\s*,\\s*([^)]*))?\\)/g, (_match, name: string, fallback: string) =>
+        variables[name] ?? fallback ?? _match
+      );
+      if (next === resolved) break;
+      resolved = next;
+    }
+    return resolved;
+  };
+
+  const bodyStyle = html.match(/<body\\b[^>]*\\bstyle\\s*=\\s*["']([^"']*)["']/i)?.[1] ?? "";
+  const bodyBackground = bodyStyle.match(/(?:^|;)\\s*background(?:-color)?\\s*:\\s*([^;]+)/i)?.[1]?.trim();
+  const findBackground = (selector: string) => {
+    const blocks = Array.from(css.matchAll(new RegExp("(?:^|})\\\\s*" + selector + "\\\\s*\\\\{([^}]*)\\\\}", "gi")));
+    const declarations = blocks.flatMap((block) => Array.from(block[1].matchAll(/(?:^|;)\\s*background(?:-color)?\\s*:\\s*([^;]+)/gi), (match) => match[1].trim()));
+    return declarations.at(-1);
+  };
+
+  const background = bodyBackground || findBackground("body") || findBackground("html") || findBackground(":root");
+  return background ? resolveVariables(background) : undefined;
+}
+
 export function NextPreview({ files, fallback, title, className, mobileViewport = false }: NextPreviewProps) {
   const version = getNextVersion(files);
   const isNextProject = version !== null;
@@ -53,6 +92,7 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
   const [error, setError] = useState("");
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
   const noticeVisible = dismissedVersion !== version;
+  const projectBackground = useMemo(() => getProjectBackground(files), [files]);
 
   const projectFiles = useMemo(() => {
     const result: Record<string, string> = {};
@@ -195,9 +235,10 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
         />
       )}
 
-      <div className={`flex min-h-0 flex-1 justify-center overflow-auto ${mobileViewport ? "bg-muted/40 p-2" : "w-full"}`}>
+      <div style={projectBackground ? { background: projectBackground } : undefined} className={`flex min-h-0 flex-1 justify-center overflow-auto ${mobileViewport ? "p-2" : "w-full"}`}>
         <div
-          className={`flex min-h-0 flex-col overflow-hidden bg-transparent ${mobileViewport ? "h-full w-[390px] max-w-full rounded-lg border border-border shadow-sm" : "h-full w-full"}`}
+          className={`flex min-h-0 flex-col overflow-hidden bg-background ${mobileViewport ? "h-full w-[390px] max-w-full rounded-lg border border-border shadow-sm" : "h-full w-full"}`}
+          style={projectBackground ? { background: projectBackground } : undefined}
         >
           {!isNextProject ? (
             <iframe
