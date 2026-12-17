@@ -13,7 +13,6 @@ type NextPreviewProps = {
   fallback: string;
   title: string;
   className?: string;
-  mobileViewport?: boolean;
 };
 
 const NODEBOX_MODULE_URL = "https://esm.sh/@codesandbox/nodebox@0.1.9";
@@ -77,7 +76,7 @@ function getProjectBackground(files: PreviewFile[]) {
   const background = bodyBackground || findBackground("body") || findBackground("html") || findBackground(":root");
   return background ? resolveVariables(background) : undefined;
 }
-export function NextPreview({ files, fallback, title, className, mobileViewport = false }: NextPreviewProps) {
+export function NextPreview({ files, fallback, title, className }: NextPreviewProps) {
   const version = getNextVersion(files);
   const isNextProject = version !== null;
   const supported = !!version && isVerifiedVersion(version);
@@ -211,12 +210,10 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
     };
   }, [isNextProject, supported, projectFiles]);
 
-  const frameClassName = mobileViewport
-    ? "h-full w-full flex-none border-0"
-    : className ?? "min-h-0 h-full w-full flex-1 border-0";
+  const frameClassName = className ?? "min-h-0 h-full w-full flex-1 border-0";
 
   return (
-    <div style={mobileViewport ? { background: previewCanvasBackground } : undefined} className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
+    <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
       {noticeVisible && isNextProject && (
         <div
           role="status"
@@ -256,9 +253,9 @@ export function NextPreview({ files, fallback, title, className, mobileViewport 
         />
       )}
 
-      <div style={mobileViewport ? { background: previewCanvasBackground } : undefined} className={`flex min-h-0 flex-1 justify-center overflow-auto ${mobileViewport ? "p-2" : "w-full"}`}>
+      <div className="flex min-h-0 w-full flex-1 justify-center overflow-auto">
         <div
-          className={`flex min-h-0 flex-col overflow-hidden bg-background ${mobileViewport ? "h-full w-[390px] max-w-full rounded-lg border border-border shadow-sm" : "h-full w-full"}`}
+          className="flex h-full w-full min-h-0 flex-col overflow-hidden bg-background"
           style={{ background: previewCanvasBackground }}
         >
           {!isNextProject ? (
