@@ -102,6 +102,29 @@ if(!out.textContent)w("✅ Ejecutado sin salida.");
 </script>`;
 }
 
+
+function componentPreview(kind: "vue" | "svelte", source: string, css: string, shim: string) {
+  const importMap = kind === "vue"
+    ? { imports: { vue: "https://esm.sh/vue@3.5.13" } }
+    : { imports: { svelte: "https://esm.sh/svelte@5.0.0", "svelte/": "https://esm.sh/svelte@5.0.0/" } };
+  const compilerUrl = kind === "vue"
+    ? "https://esm.sh/@vue/compiler-sfc@3.5.13?bundle"
+    : "https://esm.sh/svelte@5.0.0/compiler?bundle";
+  const script = [
+    "const root = document.getElementById('root');",
+    "const showError = (error) => { const pre = document.createElement('pre'); pre.style.cssText = 'color:#dc2626;padding:12px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); root.replaceChildren(pre); };",
+    "try {",
+    "  const source = __SOURCE__;",
+    "  const compiler = await import(" + JSON.stringify(compilerUrl) + ");",
+    kind === "vue"
+      ? "  const parsed = compiler.parse(source, { filename: 'App.vue' }); if (parsed.errors?.length) throw parsed.errors[0]; const compiled = compiler.compileScript(parsed.descriptor, { id: 'depof-preview-vue', inlineTemplate: true }); const url = URL.createObjectURL(new Blob([compiled.content], { type: 'text/javascript' })); const component = await import(url); const vue = await import('vue'); vue.createApp(component.default).mount(root);"
+      : "  const compiled = compiler.compile(source, { filename: 'App.svelte', generate: 'client' }); const url = URL.createObjectURL(new Blob([compiled.js.code], { type: 'text/javascript' })); const component = await import(url); const runtime = await import('svelte'); runtime.mount(component.default, { target: root });",
+    "} catch (error) { showError(error); }"
+  ].join("\n").replace("__SOURCE__", JSON.stringify(source));
+  return shim + '<style>' + css + '</style><div id="root"></div><script type="importmap">' +
+    JSON.stringify(importMap) + '</script><script type="module">' + escScript(script) + '</script>';
+}
+
 export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined, options: PreviewOptions = {}) {
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
   const shim = PREVIEW_STORAGE_SHIM + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
@@ -112,6 +135,12 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const js = files.filter((f) => f.path.endsWith(".js")).map((f) => f.content).join("\n");
   const hasReact = files.some((f) => isReact(f.path));
   const react = hasReact ? reactBundle(files) : "";
+  const vueFile = files.find((file) => file.path.endsWith(".vue"));
+  const svelteFile = files.find((file) => file.path.endsWith(".svelte"));
+  if (current?.path.endsWith(".vue")) return componentPreview("vue", current.content, css, shim);
+  if (current?.path.endsWith(".svelte")) return componentPreview("svelte", current.content, css, shim);
+  if (vueFile) return componentPreview("vue", vueFile.content, css, shim);
+  if (svelteFile) return componentPreview("svelte", svelteFile.content, css, shim);
   if (html !== undefined) {
     const body = hasReact && !/id=["']root["']/.test(html) ? html + '<div id="root"></div>' : html;
     return `${shim}<style>${css}</style>${body}<script>${escScript(js)}</script>${react}`;
