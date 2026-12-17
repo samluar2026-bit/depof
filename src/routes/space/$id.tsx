@@ -132,7 +132,9 @@ function SpacePage() {
       supabase.from("files").select("*").eq("space_id", id).order("path"),
       supabase.from("members").select("*").eq("space_id", id),
     ]);
-    setSpace(s.data); setFiles(f.data ?? []); setMembers(m.data ?? []);
+    let localLogo: string | null = null;
+    try { localLogo = localStorage.getItem(`depof:space-logo:${id}`); } catch { /* Local storage may be unavailable. */ }
+    setSpace(s.data ? { ...s.data, logo_url: localLogo } : null); setFiles(f.data ?? []); setMembers(m.data ?? []);
   };
   useEffect(() => { void load(); const t = setInterval(() => { void supabase.from("members").select("*").eq("space_id", id).then((r) => setMembers(r.data ?? [])); }, 4000); return () => clearInterval(t); }, [id]);
   // Refresca los archivos para que todos vean en vivo cuánto espacio compartido se ha gastado.
@@ -202,8 +204,7 @@ function SpacePage() {
       bitmap.close();
       const logoUrl = canvas.toDataURL("image/webp", 0.8);
       if (logoUrl.length > 60000) throw new Error("No se pudo reducir la imagen lo suficiente. Prueba con otra imagen.");
-      const { error } = await supabase.from("spaces").update({ logo_url: logoUrl }).eq("id", id);
-      if (error) throw error;
+      localStorage.setItem(`depof:space-logo:${id}`, logoUrl);
       setSpace((current) => current ? { ...current, logo_url: logoUrl } : current);
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudo guardar el logo.");
