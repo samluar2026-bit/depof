@@ -39,19 +39,27 @@ const escScript = (s: string) => s.replace(/<\/script/gi, "<\\/script");
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const isReact = (p: string) => /\.(jsx|tsx)$/.test(p);
 
-// Strip ES module syntax so all React files share one global scope in the browser.
+// Convert Lucide named imports into bindings supplied by the preview runtime,
+// then strip the remaining module imports so the existing shared React scope is preserved.
 function toScript(code: string) {
   return code
-    .replace(/^\s*import\s[^;]*?from\s*['"][^'"]+['"];?\s*$/gm, "")
-    .replace(/^\s*import\s*['"][^'"]+['"];?\s*$/gm, "")
-    .replace(/^\s*export\s+default\s+function/gm, "function")
-    .replace(/^\s*export\s+default\s+([A-Za-z_$][\w$]*);?\s*$/gm, "")
-    .replace(/^\s*export\s+(?=(const|let|var|function|class|type|interface)\b)/gm, "");
+    .replace(/import\\s*\\{([\\s\\S]*?)\\}\\s*from\\s*(['"])lucide-react\\2\\s*;?/g, (_match, names: string) => {
+      const bindings = names.split(",").map((name) => name.trim()).filter(Boolean).map((name) => {
+        const parts = name.split(/\\s+as\\s+/);
+        return parts.length === 2 ? `${parts[0]}: ${parts[1]}` : parts[0];
+      });
+      return bindings.length ? `const { ${bindings.join(", ")} } = LucideReact;` : "";
+    })
+    .replace(/^\\s*import\\s[^;]*?from\\s*['"][^'"]+['"];?\\s*$/gm, "")
+    .replace(/^\\s*import\\s*['"][^'"]+['"];?\\s*$/gm, "")
+    .replace(/^\\s*export\\s+default\\s+function/gm, "function")
+    .replace(/^\\s*export\\s+default\\s+([A-Za-z_$][\\w$]*);?\\s*$/gm, "")
+    .replace(/^\\s*export\\s+(?=(const|let|var|function|class|type|interface)\\b)/gm, "");
 }
 
 function reactBundle(files: PreviewFile[]) {
   const react = files.filter((f) => isReact(f.path));
-  const main = react.find((f) => /(^|\/)(main|index)\.(jsx|tsx)$/.test(f.path));
+  const main = react.find((f) => /(^|\\/)(main|index)\\.(jsx|tsx)$/.test(f.path));
   const ordered = [...react.filter((f) => f !== main), ...(main ? [main] : [])];
   // A copied React file can appear at multiple paths (for example App.jsx and src/App.jsx).
   // Keep the first copy so its declarations are not evaluated twice in the shared scope.
@@ -61,7 +69,7 @@ function reactBundle(files: PreviewFile[]) {
     seenContents.add(f.content);
     return true;
   });
-  const code = unique.map((f) => `// ${f.path}\n${toScript(f.content)}`).join("\n");
+  const code = unique.map((f) => `// ${f.path}\\n${toScript(f.content)}`).join("\\n");
   const mount = `
 ;(() => {
   const el = document.getElementById("root");
@@ -72,10 +80,10 @@ function reactBundle(files: PreviewFile[]) {
   return `<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="importmap">{"imports":{"react":"https://esm.sh/react@18.3.1"}}</script>
 <script>
 window.addEventListener("error",e=>{document.body.insertAdjacentHTML("beforeend","<pre style='color:#c00;padding:8px'>"+String(e.message).replace(/</g,"&lt;")+"</pre>")});
 const { useState, useEffect, useRef, useMemo, useCallback, useReducer, useContext, createContext, Fragment } = React;
-// Configure classic JSX in Babel itself; file-level @jsxRuntime pragmas conflict with this preset.
 Babel.registerPreset("depof-preset", {
   presets: [
     [Babel.availablePresets["typescript"]],
@@ -83,9 +91,20 @@ Babel.registerPreset("depof-preset", {
   ]
 });
 </script>
-<script type="text/babel" data-presets="depof-preset" data-filename="app.tsx">${escScript(code + mount)}</script>`;
+<script type="module">
+try {
+  const LucideReact = await import("https://esm.sh/lucide-react@0.575.0?external=react");
+  const source = ${JSON.stringify(code + mount)};
+  const compiled = Babel.transform(source, { filename: "app.tsx", presets: ["depof-preset"] }).code;
+  new Function("React", "ReactDOM", "LucideReact", compiled)(React, ReactDOM, LucideReact);
+} catch (error) {
+  const pre = document.createElement("pre");
+  pre.style.cssText = "color:#c00;padding:8px;white-space:pre-wrap";
+  pre.textContent = error?.stack || String(error);
+  document.body.appendChild(pre);
 }
-
+</script>`;
+}
 function pythonPage(code: string) {
   return `${PREVIEW_STORAGE_SHIM}<style>body{margin:0;background:#0d1117;color:#e6edf3;font:14px monospace}#out{white-space:pre-wrap;padding:16px}.err{color:#ff7b72}</style>
 <div id="out">⏳ Cargando Python…</div>
