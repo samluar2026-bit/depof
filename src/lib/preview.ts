@@ -117,7 +117,7 @@ function componentPreview(kind: "vue" | "svelte", source: string, css: string, s
     "  const source = __SOURCE__;",
     "  const compiler = await import(" + JSON.stringify(compilerUrl) + ");",
     kind === "vue"
-      ? "  const parsed = compiler.parse(source, { filename: 'App.vue' }); if (parsed.errors?.length) throw parsed.errors[0]; const compiled = compiler.compileScript(parsed.descriptor, { id: 'depof-preview-vue', inlineTemplate: true }); const url = URL.createObjectURL(new Blob([compiled.content], { type: 'text/javascript' })); const component = await import(url); const vue = await import('vue'); vue.createApp(component.default).mount(root);"
+      ? "  let parsed = compiler.parse(source, { filename: 'App.vue' }); if (parsed.errors?.length) throw parsed.errors[0]; if (!parsed.descriptor.script && !parsed.descriptor.scriptSetup) parsed = compiler.parse('<script>export default {}</script>\\n' + source, { filename: 'App.vue' }); const compiled = compiler.compileScript(parsed.descriptor, { id: 'depof-preview-vue', inlineTemplate: true }); const url = URL.createObjectURL(new Blob([compiled.content], { type: 'text/javascript' })); const component = await import(url); const vue = await import('vue'); vue.createApp(component.default).mount(root);"
       : "  const compiled = compiler.compile(source, { filename: 'App.svelte', generate: 'client' }); const url = URL.createObjectURL(new Blob([compiled.js.code], { type: 'text/javascript' })); const component = await import(url); const runtime = await import('svelte'); runtime.mount(component.default, { target: root });",
     "} catch (error) { showError(error); }"
   ].join("\n").replace("__SOURCE__", JSON.stringify(source));
