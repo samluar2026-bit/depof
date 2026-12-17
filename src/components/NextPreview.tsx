@@ -42,14 +42,14 @@ function isVerifiedVersion(version: string) {
 
 function getProjectBackground(files: PreviewFile[]) {
   const html = files.find((file) => file.path === "index.html" && !file.is_folder)?.content ?? "";
-  const embeddedStyles = Array.from(html.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style>/gi), (match) => match[1]);
+  const embeddedStyles = Array.from(html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi), (match) => match[1]);
   const css = [
     ...files.filter((file) => !file.is_folder && file.path.endsWith(".css")).map((file) => file.content),
     ...embeddedStyles,
-  ].join("\\n");
+  ].join("\n");
   const variables: Record<string, string> = {};
-  for (const match of css.matchAll(/(?:^|})\\s*(?::root|html|body)\\s*\\{([^}]*)\\}/gi)) {
-    for (const declaration of match[1].matchAll(/(--[\\w-]+)\\s*:\\s*([^;]+)\\s*;?/g)) {
+  for (const match of css.matchAll(/(?:^|})\s*(?::root|html|body)\s*\{([^}]*)\}/gi)) {
+    for (const declaration of match[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+)\s*;?/g)) {
       variables[declaration[1]] = declaration[2].trim();
     }
   }
@@ -57,7 +57,7 @@ function getProjectBackground(files: PreviewFile[]) {
   const resolveVariables = (value: string) => {
     let resolved = value;
     for (let pass = 0; pass < 5; pass++) {
-      const next = resolved.replace(/var\\((--[\\w-]+)(?:\\s*,\\s*([^)]*))?\\)/g, (_match, name: string, fallback: string) =>
+      const next = resolved.replace(/var\((--[\w-]+)(?:\s*,\s*([^)]*))?\)/g, (_match, name: string, fallback: string) =>
         variables[name] ?? fallback ?? _match
       );
       if (next === resolved) break;
@@ -66,18 +66,17 @@ function getProjectBackground(files: PreviewFile[]) {
     return resolved;
   };
 
-  const bodyStyle = html.match(/<body\\b[^>]*\\bstyle\\s*=\\s*["']([^"']*)["']/i)?.[1] ?? "";
-  const bodyBackground = bodyStyle.match(/(?:^|;)\\s*background(?:-color)?\\s*:\\s*([^;]+)/i)?.[1]?.trim();
+  const bodyStyle = html.match(/<body\b[^>]*\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+  const bodyBackground = bodyStyle.match(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i)?.[1]?.trim();
   const findBackground = (selector: string) => {
-    const blocks = Array.from(css.matchAll(new RegExp("(?:^|})\\\\s*" + selector + "\\\\s*\\\\{([^}]*)\\\\}", "gi")));
-    const declarations = blocks.flatMap((block) => Array.from(block[1].matchAll(/(?:^|;)\\s*background(?:-color)?\\s*:\\s*([^;]+)/gi), (match) => match[1].trim()));
+    const blocks = Array.from(css.matchAll(new RegExp("(?:^|})\\s*" + selector + "\\s*\\{([^}]*)\\}", "gi")));
+    const declarations = blocks.flatMap((block) => Array.from(block[1].matchAll(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/gi), (match) => match[1].trim()));
     return declarations.at(-1);
   };
 
   const background = bodyBackground || findBackground("body") || findBackground("html") || findBackground(":root");
   return background ? resolveVariables(background) : undefined;
 }
-
 export function NextPreview({ files, fallback, title, className, mobileViewport = false }: NextPreviewProps) {
   const version = getNextVersion(files);
   const isNextProject = version !== null;
