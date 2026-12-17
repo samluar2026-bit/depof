@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
 
   try {
     const input = await req.json();
-    const { spaceId, keyName = "GROQ_API_KEY", provider = "groq", model, messages } = input ?? {};
+    const { spaceId, keyName = "GROQ_API_KEY", provider = "groq", model, messages, tools, tool_choice } = input ?? {};
 
     if (typeof spaceId !== "string" || !/^[0-9a-f-]{36}$/i.test(spaceId)) {
       return json({ error: "spaceId no válido" }, 400);
@@ -36,13 +36,38 @@ Deno.serve(async (req) => {
 
     let totalChars = 0;
     for (const message of messages) {
-      if (!message || !["system", "user", "assistant"].includes(message.role) ||
-          typeof message.content !== "string" || message.content.length > 20000) {
+      if (!message || typeof message !== "object" ||
+          !["system", "user", "assistant", "tool"].includes(message.role) ||
+          !(typeof message.content === "string" || message.content === null) ||
+          (message.content?.length ?? 0) > 20000) {
         return json({ error: "Formato de messages no válido" }, 400);
       }
-      totalChars += message.content.length;
+      if (message.role === "tool" && typeof message.tool_call_id !== "string") {
+        return json({ error: "Los mensajes tool requieren tool_call_id" }, 400);
+      }
+      if (message.tool_calls !== undefined && !Array.isArray(message.tool_calls)) {
+        return json({ error: "tool_calls debe ser un arreglo" }, 400);
+      }
+      totalChars += message.content?.length ?? 0;
+      totalChars += message.tool_calls ? JSON.stringify(message.tool_calls).length : 0;
     }
     if (totalChars > 60000) return json({ error: "La solicitud es demasiado grande" }, 413);
+
+    if (tools !== undefined) {
+      if (!Array.isArray(tools) || tools.length > 32 ||
+          tools.some((tool) => !tool || tool.type !== "function" ||
+            !tool.function || typeof tool.function.name !== "string" ||
+            !/^[a-zA-Z0-9_-]{1,64}$/.test(tool.function.name))) {
+        return json({ error: "Formato de tools no válido. Usa herramientas de tipo function." }, 400);
+      }
+      if (JSON.stringify(tools).length > 30000) {
+        return json({ error: "La definición de tools es demasiado grande" }, 413);
+      }
+    }
+    if (tool_choice !== undefined &&
+        !(typeof tool_choice === "string" || (tool_choice && typeof tool_choice === "object" && !Array.isArray(tool_choice)))) {
+      return json({ error: "tool_choice no válido" }, 400);
+    }
 
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -78,6 +103,8 @@ Deno.serve(async (req) => {
         ...(typeof input.temperature === "number"
           ? { temperature: Math.min(Math.max(input.temperature, 0), 2) }
           : {}),
+        ...(tools !== undefined ? { tools } : {}),
+        ...(tool_choice !== undefined ? { tool_choice } : {}),
       }),
       signal: AbortSignal.timeout(60000),
     });
