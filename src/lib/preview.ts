@@ -170,7 +170,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
     "  const pre = document.createElement('pre'); pre.style.cssText = 'color:#b91c1c;padding:12px;white-space:pre-wrap';",
     "  pre.textContent = error?.stack || String(error); root.replaceChildren(pre);",
     "}"
-  ].join("\\n");
+  ].join("\n");
   const extraTags = interfaceLibraryTags("", files).replace(/<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/g, "");
   const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
   return shim + extraTags + tailwind + '<style type="text/tailwindcss">' + css + '</style><div id="root"></div><script type="module">' + escScript(script) + '</script>';
