@@ -143,7 +143,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
     "    plugins: [{ name: 'depof-project-files', setup(build) {",
     "      build.onResolve({ filter: /.*/ }, args => {",
     "        if (args.path === 'react') return { path: 'https://esm.sh/react@' + versions.react, external: true };",
-    "        if (args.path === 'react-dom' || args.path === 'react-dom/client') return { path: 'https://esm.sh/' + args.path + '@' + versions['react-dom'] + '?external=react', external: true };",
+    "        if (args.path === 'react-dom' || args.path === 'react-dom/client') return { path: 'https://esm.sh/react-dom@' + versions['react-dom'] + (args.path === 'react-dom/client' ? '/client' : '') + '?external=react', external: true };",
     "        if (args.path.startsWith('.') || args.path.startsWith('@/') || args.path.startsWith('/')) {",
     "          let path = args.path.startsWith('@/') ? 'src/' + args.path.slice(2) : args.path.startsWith('/') ? args.path.slice(1) : (args.importer ? args.importer.split('/').slice(0,-1).join('/') + '/' : '') + args.path;",
     "          path = path.split('/').reduce((parts, part) => { if (part === '..') parts.pop(); else if (part && part !== '.') parts.push(part); return parts; }, []).join('/');",
@@ -173,7 +173,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
   ].join("\\n");
   const extraTags = interfaceLibraryTags("", files).replace(/<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/g, "");
   const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
-  return shim + extraTags + tailwind + '<style>' + css + '</style><div id="root"></div><script type="module">' + escScript(script) + '</script>';
+  return shim + extraTags + tailwind + '<style type="text/tailwindcss">' + css + '</style><div id="root"></div><script type="module">' + escScript(script) + '</script>';
 }
 
 function pythonPage(code: string) {
