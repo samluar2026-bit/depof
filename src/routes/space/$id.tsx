@@ -466,7 +466,7 @@ function SpacePage() {
 
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 [@media(hover:hover)_and_(pointer:fine)]:flex-nowrap sm:px-4">
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 lg:flex-nowrap sm:px-4">
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
         {isOwner && <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>}
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
@@ -487,7 +487,7 @@ function SpacePage() {
           <span className="h-1.5 w-12 overflow-hidden rounded-full bg-background" aria-hidden="true"><span className={`block h-full ${storageFull ? "bg-destructive" : usedPercent > 80 ? "bg-orange-500" : "bg-primary"}`} style={{ width: `${Math.max(usedPercent, usedBytes > 0 ? 2 : 0)}%` }} /></span>
         </button>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
-        <div className="ml-auto flex w-full min-w-0 shrink-0 touch-pan-x items-center justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap [@media(hover:hover)_and_(pointer:fine)]:w-auto [@media(hover:hover)_and_(pointer:fine)]:justify-end"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
+        <div className="ml-auto flex w-full min-w-0 shrink-0 touch-pan-x items-center justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap lg:w-auto lg:justify-end"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <>
             <input ref={importInputRef} type="file" multiple className="hidden" onChange={(event) => void importFiles(event.target.files)} />
             <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar archivos"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
