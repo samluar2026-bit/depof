@@ -60,7 +60,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
     const startedAt = Date.now();
     try {
       const snapshot = await loadLocalPublishSnapshot(spaceId);
-      const githubResponse = await publish({ data: { spaceId, userName, repoName: cleanDomain, snapshot } });
+      const githubResponse = await publish({ data: { spaceId, userName, repoName: initialName, snapshot } });
       if ("error" in githubResponse) throw new Error(githubResponse.error);
       setStatusText("Conectando el proyecto con Vercel…");
       const vercelResponse = await connectVercel({ data: { spaceId, userName, repository: githubResponse.repository, projectName: cleanDomain, snapshot } });
