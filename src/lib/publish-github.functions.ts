@@ -56,7 +56,7 @@ function prepareNextJsProject(inputFiles: PublishFile[]): PublishFile[] {
   const previewHtml = buildPreview(
     files.map((file) => ({ path: file.path, content: file.content })),
     undefined,
-  ).replace(/<script\\b(?=[^>]*\\bsrc=["'](?:\\/|\\.\\/)?src\\/(?:main|index)\\.(?:tsx?|jsx?)["'])[^>]*>\\s*<\\/script>/gi, "");
+  ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, "");
 
   for (const file of publicFiles) {
     const targetPath = file.path.startsWith("public/") ? file.path : `public/${file.path}`;
