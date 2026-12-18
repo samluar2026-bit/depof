@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 type WorkspaceFile = { path: string; content: string; is_folder?: boolean };
 type FileChange = { action: "update" | "create"; path: string; content: string };
@@ -294,9 +295,12 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         contextFiles.push({ path: file.path, content: file.content });
         contextSize += file.content.length;
       }
+      const { data: authData, error: authError } = await supabase.auth.getSession();
+      const accessToken = authData.session?.access_token;
+      if (authError || !accessToken) throw new Error("Inicia sesión para que Depof AI pueda leer la estructura de la base de datos de este espacio.");
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-6), files: contextFiles, fileManifest }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
