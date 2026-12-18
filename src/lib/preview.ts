@@ -180,9 +180,9 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
   ].join("\n");
   const extraTags = interfaceLibraryTags("", files).replace(/<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/g, "");
   const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
-  const runtime = shim + extraTags + tailwind + '<style type="text/tailwindcss">' + css + '</style>' +
-    '<div id="root"></div><script type="module">' + escScript(script) + '</script>';
-  if (!indexHtml) return runtime;
+  const runtimeScripts = shim + extraTags + tailwind + '<style type="text/tailwindcss">' + css + '</style>' +
+    '<script type="module">' + escScript(script) + '</script>';
+  if (!indexHtml) return runtimeScripts + '<div id="root"></div>';
   let htmlShell = indexHtml.replace(/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']+\.(?:tsx?|jsx?)(?:[?#][^"']*)?["'])[^>]*>\s*<\/script>/gi, "");
   if (!/id=["']root["']/.test(htmlShell)) {
     htmlShell = /<\/body>/i.test(htmlShell)
@@ -190,8 +190,8 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
       : htmlShell + '<div id="root"></div>';
   }
   return /<\/body>/i.test(htmlShell)
-    ? htmlShell.replace(/<\/body>/i, runtime + '</body>')
-    : htmlShell + runtime;
+    ? htmlShell.replace(/<\/body>/i, runtimeScripts + '</body>')
+    : htmlShell + runtimeScripts;
 }
 
 function pythonPage(code: string) {
