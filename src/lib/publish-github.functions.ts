@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { buildPreview } from "./preview";
 
 const accessSnapshotSchema = z.object({
   space: z.object({
@@ -52,9 +53,17 @@ function prepareNextJsProject(inputFiles: PublishFile[]): PublishFile[] {
     return true;
   });
 
+  const previewHtml = buildPreview(
+    files.map((file) => ({ path: file.path, content: file.content })),
+    undefined,
+  ).replace(/<script\\b(?=[^>]*\\bsrc=["'](?:\\.\\/)?src\\/(?:main|index)\\.(?:tsx?|jsx?)["'])[^>]*>\\s*<\\/script>/gi, "");
+
   for (const file of publicFiles) {
     const targetPath = file.path.startsWith("public/") ? file.path : `public/${file.path}`;
-    generated.push({ path: targetPath, content: file.content });
+    generated.push({
+      path: targetPath,
+      content: file.path === "index.html" ? previewHtml : file.content,
+    });
   }
 
   generated.push({
