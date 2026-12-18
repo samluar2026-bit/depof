@@ -142,7 +142,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
     "    jsx: 'automatic', sourcemap: 'inline',",
     "    plugins: [{ name: 'depof-project-files', setup(build) {",
     "      build.onResolve({ filter: /.*/ }, args => {",
-    "        if (args.path === 'react') return { path: 'https://esm.sh/react@' + versions.react, external: true };",
+    "        if (args.path === 'react' || args.path.startsWith('react/')) return { path: 'https://esm.sh/react@' + versions.react + args.path.slice(5) + '?external=react', external: true };",
     "        if (args.path === 'react-dom' || args.path === 'react-dom/client') return { path: 'https://esm.sh/react-dom@' + versions['react-dom'] + (args.path === 'react-dom/client' ? '/client' : '') + '?external=react', external: true };",
     "        if (args.path.startsWith('.') || args.path.startsWith('@/') || args.path.startsWith('/')) {",
     "          let path = args.path.startsWith('@/') ? 'src/' + args.path.slice(2) : args.path.startsWith('/') ? args.path.slice(1) : (args.importer ? args.importer.split('/').slice(0,-1).join('/') + '/' : '') + args.path;",
