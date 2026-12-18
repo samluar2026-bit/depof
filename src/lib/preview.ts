@@ -105,6 +105,77 @@ try {
 }
 </script>`;
 }
+function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
+  const projectFiles = Object.fromEntries(
+    files.filter((file) => /\.(tsx?|jsx?|css|json)$/.test(file.path)).map((file) => [file.path.replace(/^\/+/, ""), file.content])
+  );
+  let dependencies: Record<string, string> = {};
+  try {
+    const manifest = JSON.parse(projectFiles["package.json"] ?? "{}");
+    dependencies = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) };
+  } catch {
+    // Projects without a valid package.json use compatible CDN defaults.
+  }
+
+  const entry = Object.keys(projectFiles).find((path) => /(^|\/)(main|index)\.(tsx|jsx)$/.test(path))
+    ?? Object.keys(projectFiles).find((path) => /(^|\/)App\.(tsx|jsx)$/.test(path));
+  if (!entry) {
+    return shim + '<div id="root"></div><pre style="padding:12px;color:#b91c1c">No se encontró main.tsx, index.tsx ni App.tsx.</pre>';
+  }
+
+  const reactVersion = (dependencies.react ?? "18.3.1").replace(/^[\^~>= ]+/, "");
+  const reactDomVersion = (dependencies["react-dom"] ?? reactVersion).replace(/^[\^~>= ]+/, "");
+  const script = [
+    "const root = document.getElementById('root');",
+    "const files = " + JSON.stringify(projectFiles) + ";",
+    "const versions = " + JSON.stringify({ ...dependencies, react: reactVersion, "react-dom": reactDomVersion }) + ";",
+    "const packageUrl = (name) => {",
+    "  const rootName = name.startsWith('@') ? name.split('/').slice(0, 2).join('/') : name.split('/')[0];",
+    "  const version = versions[name] || versions[rootName] || '';",
+    "  return 'https://esm.sh/' + name + (version ? '@' + version.replace(/^[\\\\^~>= ]+/, '') : '') + '?external=react,react-dom';",
+    "};",
+    "try {",
+    "  const esbuild = await import('https://esm.sh/esbuild-wasm@0.25.5');",
+    "  await esbuild.initialize({ wasmURL: 'https://unpkg.com/esbuild-wasm@0.25.5/esbuild.wasm' });",
+    "  const result = await esbuild.build({",
+    "    entryPoints: [" + JSON.stringify(entry) + "], bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2020',",
+    "    jsx: 'automatic', sourcemap: 'inline',",
+    "    plugins: [{ name: 'depof-project-files', setup(build) {",
+    "      build.onResolve({ filter: /.*/ }, args => {",
+    "        if (args.path === 'react') return { path: 'https://esm.sh/react@' + versions.react, external: true };",
+    "        if (args.path === 'react-dom' || args.path === 'react-dom/client') return { path: 'https://esm.sh/' + args.path + '@' + versions['react-dom'] + '?external=react', external: true };",
+    "        if (args.path.startsWith('.') || args.path.startsWith('@/') || args.path.startsWith('/')) {",
+    "          let path = args.path.startsWith('@/') ? 'src/' + args.path.slice(2) : args.path.startsWith('/') ? args.path.slice(1) : (args.importer ? args.importer.split('/').slice(0,-1).join('/') + '/' : '') + args.path;",
+    "          path = path.split('/').reduce((parts, part) => { if (part === '..') parts.pop(); else if (part && part !== '.') parts.push(part); return parts; }, []).join('/');",
+    "          const candidates = [path, path+'.tsx', path+'.ts', path+'.jsx', path+'.js', path+'.css', path+'.json', path+'/index.tsx', path+'/index.ts', path+'/index.jsx', path+'/index.js'];",
+    "          const found = candidates.find(candidate => Object.prototype.hasOwnProperty.call(files, candidate));",
+    "          return found ? { path: found, namespace: 'depof' } : { errors: [{ text: 'No se encontró el archivo local ' + args.path + ' (desde ' + args.importer + ')' }] };",
+    "        }",
+    "        return { path: packageUrl(args.path), external: true };",
+    "      });",
+    "      build.onLoad({ filter: /.*/, namespace: 'depof' }, args => {",
+    "        const ext = args.path.split('.').pop();",
+    "        return { contents: files[args.path], loader: ext === 'tsx' ? 'tsx' : ext === 'ts' ? 'ts' : ext === 'jsx' ? 'jsx' : ext === 'json' ? 'json' : ext === 'css' ? 'css' : 'js' };",
+    "      });",
+    "    }}]",
+    "  });",
+    "  for (const output of result.outputFiles) {",
+    "    if (output.path.endsWith('.css')) { const style = document.createElement('style'); style.textContent = output.text; document.head.appendChild(style); }",
+    "  }",
+    "  const js = result.outputFiles.find(file => file.path.endsWith('.js'));",
+    "  if (!js) throw new Error('El compilador no generó JavaScript.');",
+    "  const url = URL.createObjectURL(new Blob([js.text], { type: 'text/javascript' }));",
+    "  await import(url);",
+    "} catch (error) {",
+    "  const pre = document.createElement('pre'); pre.style.cssText = 'color:#b91c1c;padding:12px;white-space:pre-wrap';",
+    "  pre.textContent = error?.stack || String(error); root.replaceChildren(pre);",
+    "}"
+  ].join("\\n");
+  const extraTags = interfaceLibraryTags("", files).replace(/<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/g, "");
+  const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
+  return shim + extraTags + tailwind + '<style>' + css + '</style><div id="root"></div><script type="module">' + escScript(script) + '</script>';
+}
+
 function pythonPage(code: string) {
   return `${PREVIEW_STORAGE_SHIM}<style>body{margin:0;background:#0d1117;color:#e6edf3;font:14px monospace}#out{white-space:pre-wrap;padding:16px}.err{color:#ff7b72}</style>
 <div id="out">⏳ Cargando Python…</div>
@@ -238,7 +309,9 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const css = files.filter((f) => f.path.endsWith(".css")).map((f) => f.content).join("\n");
   const js = files.filter((f) => f.path.endsWith(".js")).map((f) => f.content).join("\n");
   const hasReact = files.some((f) => isReact(f.path));
-  const react = hasReact ? reactBundle(files) : "";.test(file.content));
+  const react = hasReact ? reactBundle(files) : "";
+  const hasShadcn = files.some((file) => isReact(file.path) && /@\/components\/ui\/|@radix-ui\/|class-variance-authority|tailwind-merge|from\s*['"]clsx['"]/.test(file.content));
+  if (hasReact && hasShadcn) return shadcnReactPreview(files, css, shim);
   const vueFile = files.find((file) => file.path.endsWith(".vue"));
   const svelteFile = files.find((file) => file.path.endsWith(".svelte"));
   const preactFiles = files.filter((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
