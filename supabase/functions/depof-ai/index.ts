@@ -121,11 +121,7 @@ Deno.serve(async (req: Request) => {
   const latestUserMessage = safeMessages[safeMessages.length - 1]?.content ?? "";
   const safeSpaceName = typeof body.spaceName === "string" ? body.spaceName.slice(0, 100) : "Mi espacio";
 
-  // Solo se lee el esquema del espacio solicitado. Los valores de las filas no se envían al modelo.
-  const authorization = req.headers.get("Authorization") ?? "";
-  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!accessToken) return json({ error: "Inicia sesión para que Depof AI pueda consultar la estructura de la base de datos del espacio.", code: "AUTH_REQUIRED" }, 401);
-
+  // La función puede usarse sin iniciar sesión. Solo envía al modelo metadatos del espacio indicado.
   const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   if (!secretKeysRaw || !supabaseUrl) return json({ error: "No está disponible la conexión segura de la base de datos de Supabase.", code: "DATABASE_CONFIG_MISSING" }, 503);
@@ -140,8 +136,6 @@ Deno.serve(async (req: Request) => {
   }
 
   const supabaseAdmin = createClient(supabaseUrl, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: authenticatedUser, error: authValidationError } = await supabaseAdmin.auth.getUser(accessToken);
-  if (authValidationError || !authenticatedUser.user) return json({ error: "La sesión de Depof ha caducado. Vuelve a iniciar sesión.", code: "INVALID_SESSION" }, 401);
 
   const { data: dbTables, error: dbTablesError } = await supabaseAdmin
     .from("depof_db_tables").select("id, name, columns")
