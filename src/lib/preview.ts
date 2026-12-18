@@ -117,10 +117,17 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
     // Projects without a valid package.json use compatible CDN defaults.
   }
 
-  const entry = Object.keys(projectFiles).find((path) => /(^|\/)(main|index)\.(tsx|jsx)$/.test(path))
-    ?? Object.keys(projectFiles).find((path) => /(^|\/)App\.(tsx|jsx)$/.test(path));
+  const indexHtml = projectFiles["index.html"] ?? "";
+  const htmlEntry = Array.from(indexHtml.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+\.(?:tsx?|jsx?)(?:[?#][^"']*)?)["'][^>]*>/gi))
+    .map((match) => match[1].split(/[?#]/)[0].replace(/^\.\//, "").replace(/^\/+/, ""))
+    .find((path) => Object.prototype.hasOwnProperty.call(projectFiles, path));
+  const reactPaths = Object.keys(projectFiles).filter((path) => /\.(tsx|jsx)$/.test(path));
+  const conventionalEntry = reactPaths.find((path) => /(^|\/)(main|index)\.(tsx|jsx)$/.test(path))
+    ?? reactPaths.find((path) => /(^|\/)App\.(tsx|jsx)$/.test(path));
+  const componentEntry = reactPaths.find((path) => /export\s+default\s+(?:function|class|\w+)/.test(projectFiles[path]) || /export\s+(?:const|function)\s+(?:App|Home)\b/.test(projectFiles[path]));
+  const entry = htmlEntry ?? conventionalEntry ?? componentEntry ?? reactPaths[0];
   if (!entry) {
-    return shim + '<div id="root"></div><pre style="padding:12px;color:#b91c1c">No se encontró main.tsx, index.tsx ni App.tsx.</pre>';
+    return shim + '<div id="root"></div><pre style="padding:12px;color:#b91c1c">No se encontró ningún archivo React .jsx o .tsx para iniciar la vista previa.</pre>';
   }
 
   const reactVersion = (dependencies.react ?? "18.3.1").replace(/^[\^~>= ]+/, "");
@@ -173,7 +180,18 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
   ].join("\n");
   const extraTags = interfaceLibraryTags("", files).replace(/<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/g, "");
   const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
-  return shim + extraTags + tailwind + '<style type="text/tailwindcss">' + css + '</style><div id="root"></div><script type="module">' + escScript(script) + '</script>';
+  const runtime = shim + extraTags + tailwind + '<style type="text/tailwindcss">' + css + '</style>' +
+    '<div id="root"></div><script type="module">' + escScript(script) + '</script>';
+  if (!indexHtml) return runtime;
+  let htmlShell = indexHtml.replace(/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']+\.(?:tsx?|jsx?)(?:[?#][^"']*)?["'])[^>]*>\s*<\/script>/gi, "");
+  if (!/id=["']root["']/.test(htmlShell)) {
+    htmlShell = /<\/body>/i.test(htmlShell)
+      ? htmlShell.replace(/<\/body>/i, '<div id="root"></div></body>')
+      : htmlShell + '<div id="root"></div>';
+  }
+  return /<\/body>/i.test(htmlShell)
+    ? htmlShell.replace(/<\/body>/i, runtime + '</body>')
+    : htmlShell + runtime;
 }
 
 function pythonPage(code: string) {
