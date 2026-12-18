@@ -227,7 +227,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       const testTask = /(?:pruebas?|tests?|specs?|vitest|jest|playwright|cypress|comprobar|verificar)/i.test(conversationText);
       const docsTask = /(?:documentaci[oó]n|readme|manual|instrucciones|explicar el proyecto)/i.test(conversationText);
       const assetTask = /(?:imagen|im[aá]genes|icono|iconos|logo|fuente|fuentes|font|svg|ilustraci[oó]n|recurso visual|asset)/i.test(conversationText);
-      const configTask = /(?:configuraci[oó]n|dependencias|paquetes?|build|compilaci[oó]n|scripts? de npm|vite|typescript config|tsconfig|yaml|toml|shadcn|vercel\s+ai|ai\s+sdk|sdk|vista previa|preview|ejecuta)/i.test(conversationText);
+      const configTask = /(?:configuraci[oó]n|dependencias|paquetes?|build|compilaci[oó]n|scripts? de npm|vite|typescript config|tsconfig|yaml|toml)/i.test(conversationText);
       const rankedFiles = validFiles.map((file, index) => {
         const path = file.path.toLowerCase().replace(/\\/g, "/");
         const basename = path.split("/").pop() ?? "";
@@ -269,7 +269,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         if (docsTask && ["md", "mdx", "txt"].includes(extension)) score += 10000;
         if (assetTask && assetExtensions.includes(extension)) score += 12000;
         if (configTask) {
-          if (/^(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb|components\.json|[^/]*config\.[^/]+|tsconfig[^/]*\.json|vite\.config\.[^/]+|[^/]+\.(json|ya?ml|toml))$/.test(basename)) score += 15000;
+          if (/^(package\.json|[^/]*config\.[^/]+|tsconfig[^/]*\.json|vite\.config\.[^/]+|[^/]+\.(json|ya?ml|toml))$/.test(basename)) score += 15000;
           if (/(^|\/)(config|configs|\.github|\.vscode)\//i.test(path)) score += 2500;
         }
         if (explicitPythonTask && extension === "py") score += 18000;
