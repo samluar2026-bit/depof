@@ -1,6 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 
 type WorkspaceFile = { path: string; content: string; is_folder?: boolean };
 type FileChange = { action: "update" | "create"; path: string; content: string };
