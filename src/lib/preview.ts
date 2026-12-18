@@ -228,6 +228,73 @@ function interfaceLibraryTags(html: string, files: PreviewFile[]) {
   }
   return tags.join("\n");
 }
+
+function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
+  const sourceFiles = files.filter((file) => isReact(file.path));
+  const packageFile = files.find((file) => file.path === "package.json");
+  let dependencies: Record<string, string> = {};
+  try {
+    const manifest = JSON.parse(packageFile?.content ?? "{}");
+    dependencies = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) };
+  } catch {}
+  const entry = sourceFiles.find((file) => /(^|\/)(main|index)\.(jsx|tsx)$/.test(file.path))
+    ?? sourceFiles.find((file) => /(^|\/)App\.(jsx|tsx)$/.test(file.path));
+  if (!entry) return shim + "<pre style='padding:12px;color:#b91c1c'>No se encontró un archivo React de entrada (main.tsx, index.tsx o App.tsx).</pre>";
+  const virtualFiles = Object.fromEntries(sourceFiles.map((file) => [file.path.replace(/^\//, ""), file.content]));
+  if (!/(^|\/)(main|index)\.(jsx|tsx)$/.test(entry.path)) {
+    const appPath = entry.path.replace(/(^|\/)App\.(jsx|tsx)$/, "$1App");
+    virtualFiles["src/__depof_entry.tsx"] = "import React from 'react'; import { createRoot } from 'react-dom/client'; import App from './" + appPath.replace(/^src\//, "") + "'; createRoot(document.getElementById('root')!).render(React.createElement(App));";
+  }
+  const entryPoint = /(^|\/)(main|index)\.(jsx|tsx)$/.test(entry.path) ? entry.path : "src/__depof_entry.tsx";
+  const imports = new Set<string>();
+  for (const content of Object.values(virtualFiles)) {
+    for (const match of content.matchAll(/(?:from\s*|import\s*)['"]([^'"]+)['"]/g)) {
+      const specifier = match[1];
+      if (!specifier.startsWith(".") && !specifier.startsWith("@/") && !specifier.startsWith("/")) imports.add(specifier);
+    }
+  }
+  const importMap: Record<string, string> = {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom": "https://esm.sh/react-dom@18.3.1?external=react",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?external=react"
+  };
+  for (const specifier of imports) {
+    if (importMap[specifier]) continue;
+    const root = specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : specifier.split("/")[0];
+    const version = dependencies[specifier] ?? dependencies[root];
+    importMap[specifier] = "https://esm.sh/" + specifier + (version ? "@" + version.replace(/^[\^~]/, "") : "") + "?external=react,react-dom";
+  }
+  const script = [
+    "const root = document.getElementById('root');",
+    "const files = " + JSON.stringify(virtualFiles) + ";",
+    "const imports = " + JSON.stringify(importMap) + ";",
+    "try {",
+    " const esbuild = await import('https://esm.sh/esbuild-wasm@0.25.5');",
+    " await esbuild.initialize({ wasmURL: 'https://unpkg.com/esbuild-wasm@0.25.5/esbuild.wasm' });",
+    " const result = await esbuild.build({ entryPoints: [" + JSON.stringify(entryPoint) + "], bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2020', packages: 'external', jsx: 'automatic', plugins: [{ name: 'depof-virtual-files', setup(build) {",
+    "  build.onResolve({ filter: /.*/ }, args => {",
+    "   if (args.path.startsWith('.') || args.path.startsWith('@/') || args.path.startsWith('/')) {",
+    "    let path = args.path.startsWith('@/') ? 'src/' + args.path.slice(2) : args.path.startsWith('/') ? args.path.slice(1) : (args.importer ? args.importer.split('/').slice(0,-1).join('/') + '/' : '') + args.path;",
+    "    path = path.split('/').reduce((parts, part) => { if (part === '..') parts.pop(); else if (part && part !== '.') parts.push(part); return parts; }, []).join('/');",
+    "    const candidates = [path, path+'.tsx', path+'.ts', path+'.jsx', path+'.js', path+'.css', path+'/index.tsx', path+'/index.ts', path+'/index.jsx', path+'/index.js'];",
+    "    const found = candidates.find(candidate => Object.prototype.hasOwnProperty.call(files, candidate));",
+    "    return found ? { path: found, namespace: 'depof' } : { errors: [{ text: 'No se encontró el módulo local: ' + args.path }] };",
+    "   }",
+    "   return { path: args.path, external: true };",
+    "  });",
+    "  build.onLoad({ filter: /.*/, namespace: 'depof' }, args => { const content = files[args.path]; const ext = args.path.split('.').pop(); return { contents: content, loader: ext === 'tsx' ? 'tsx' : ext === 'ts' ? 'ts' : ext === 'jsx' ? 'jsx' : ext === 'css' ? 'css' : 'js' }; });",
+    " }}] });",
+    " const map = document.createElement('script'); map.type = 'importmap'; map.textContent = JSON.stringify({ imports }); document.head.appendChild(map);",
+    " const output = result.outputFiles.find(file => file.path.endsWith('.js'));",
+    " if (!output) throw new Error('El compilador no generó JavaScript.');",
+    " const url = URL.createObjectURL(new Blob([output.text], { type: 'text/javascript' }));",
+    " await import(url);",
+    "} catch (error) { const pre = document.createElement('pre'); pre.style.cssText = 'color:#b91c1c;padding:12px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); root.replaceChildren(pre); }"
+  ].join("\n");
+  const tailwind = '<script src="https://cdn.tailwindcss.com"></script>';
+  return shim + interfaceLibraryTags("", files) + tailwind + '<style>' + css + '</style><div id="root"></div><script type="module">' + escScript(script) + '</script>';
+}
+
 export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined, options: PreviewOptions = {}) {
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
   const shim = PREVIEW_STORAGE_SHIM + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
@@ -238,6 +305,8 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const js = files.filter((f) => f.path.endsWith(".js")).map((f) => f.content).join("\n");
   const hasReact = files.some((f) => isReact(f.path));
   const react = hasReact ? reactBundle(files) : "";
+  const hasShadcnImports = files.some((file) => isReact(file.path) && /(?:@\/components\/ui\/|@radix-ui\/|class-variance-authority|tailwind-merge|from\s*['"]clsx['"])/.test(file.content));
+  if (hasReact && hasShadcnImports) return shadcnReactPreview(files, css, shim);
   const vueFile = files.find((file) => file.path.endsWith(".vue"));
   const svelteFile = files.find((file) => file.path.endsWith(".svelte"));
   const preactFiles = files.filter((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
