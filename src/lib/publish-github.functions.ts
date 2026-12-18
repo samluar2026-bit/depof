@@ -21,6 +21,75 @@ const publishSnapshotSchema = accessSnapshotSchema.extend({
   })).max(500),
 });
 
+type PublishFile = { path: string; content: string };
+
+function prepareNextJsProject(inputFiles: PublishFile[]): PublishFile[] {
+  const files = inputFiles.map((file) => ({ ...file }));
+  const manifestFile = files.find((file) => file.path === "package.json");
+  let manifest: Record<string, any> = {};
+  if (manifestFile) {
+    try { manifest = JSON.parse(manifestFile.content); }
+    catch { throw new Error("El package.json del espacio no contiene JSON válido."); }
+  }
+  const hasNextDependency = typeof manifest.dependencies?.next === "string" ||
+    typeof manifest.devDependencies?.next === "string";
+  const hasNextEntry = files.some((file) => /^(app|src\/app|pages|src\/pages)\/(page|index)\.(tsx|ts|jsx|js)$/.test(file.path));
+  if (hasNextDependency && hasNextEntry) return files;
+
+  const entry = files.find((file) => file.path === "index.html");
+  if (!entry) {
+    throw new Error("Este espacio no tiene index.html ni una estructura Next.js reconocible. No se publicó para evitar generar una web vacía.");
+  }
+
+  const generated: PublishFile[] = [];
+  const reserved = new Set(["package.json", "app/layout.tsx", "app/page.tsx", "next.config.mjs", "tsconfig.json"]);
+  const publicFiles = files.filter((file) => {
+    if (reserved.has(file.path) || file.path.startsWith(".") || file.path.startsWith(".env") ||
+        /(^|\/)\.env(?:\.|$)/i.test(file.path) ||
+        /(^|\/)(node_modules|\.git)(\/|$)/i.test(file.path) ||
+        /(^|\/)(package-lock\.json|bun\.lockb?|pnpm-lock\.yaml|yarn\.lock|README\.md|AGENTS\.md)$/i.test(file.path) ||
+        /\.(py|md|mdx)$/i.test(file.path)) return false;
+    return true;
+  });
+
+  for (const file of publicFiles) {
+    const targetPath = file.path.startsWith("public/") ? file.path : `public/${file.path}`;
+    generated.push({ path: targetPath, content: file.content });
+  }
+
+  generated.push({
+    path: "package.json",
+    content: JSON.stringify({
+      name: "depof-nextjs-site",
+      private: true,
+      scripts: { dev: "next dev", build: "next build", start: "next start" },
+      dependencies: { next: "15.5.9", react: "19.1.0", "react-dom": "19.1.0" },
+      devDependencies: { "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", typescript: "^5.8.0" }
+    }, null, 2)
+  });
+  generated.push({
+    path: "app/layout.tsx",
+    content: 'import type { Metadata } from "next";\nimport type { ReactNode } from "react";\n\nexport const metadata: Metadata = { title: ' + JSON.stringify("Web publicada desde Depof") + ' };\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return <html lang="es"><body style={{ margin: 0 }}>{children}</body></html>;\n}\n'
+  });
+  generated.push({
+    path: "app/page.tsx",
+    content: 'export default function HomePage() {\n  return <main style={{ width: "100%", minHeight: "100vh", overflow: "hidden" }}>\n    <iframe title="Web publicada" src="/index.html" style={{ display: "block", width: "100%", height: "100vh", border: 0 }} />\n  </main>;\n}\n'
+  });
+  generated.push({
+    path: "next.config.mjs",
+    content: '/** @type {import("next").NextConfig} */\nconst nextConfig = {};\nexport default nextConfig;\n'
+  });
+  generated.push({
+    path: "tsconfig.json",
+    content: JSON.stringify({ compilerOptions: { target: "ES2017", lib: ["dom", "dom.iterable", "esnext"], allowJs: true, skipLibCheck: true, strict: false, noEmit: true, esModuleInterop: true, module: "esnext", moduleResolution: "bundler", resolveJsonModule: true, isolatedModules: true, jsx: "preserve", incremental: true, plugins: [{ name: "next" }] }, include: ["next-env.d.ts", ".next/types/**/*.ts", "**/*.ts", "**/*.tsx"], exclude: ["node_modules"] }, null, 2)
+  });
+  generated.push({
+    path: "next-env.d.ts",
+    content: '/// <reference types="next" />\n/// <reference types="next/image-types/global" />\n\n// NOTE: This file should not be edited\n'
+  });
+  return generated;
+}
+
 function canPublish(snapshot: z.infer<typeof accessSnapshotSchema>, spaceId: string, userName: string) {
   return snapshot.space.id === spaceId && (
     snapshot.space.owner_name === userName ||
@@ -46,11 +115,12 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       const space = snapshot.space;
 
       stage = "leer los archivos del espacio";
-      const files = snapshot.files
+      const sourceFiles = snapshot.files
         .filter((file) => !file.is_folder)
         .map((file) => ({ path: file.path, content: file.content ?? "" }));
-      if (!files.length) return { error: "Este espacio todavía no tiene archivos para publicar." };
-      if (files.length > 40) return { error: "La publicación admite hasta 40 archivos por ahora." };
+      if (!sourceFiles.length) return { error: "Este espacio todavía no tiene archivos para publicar." };
+      const files = prepareNextJsProject(sourceFiles);
+      if (files.length > 40) return { error: "El proyecto Next.js resultante supera el límite de 40 archivos de publicación." };
       const totalBytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0);
       if (totalBytes > 8 * 1024 * 1024) return { error: "Los archivos superan el límite de 8 MB." };
 
