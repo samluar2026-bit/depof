@@ -49,6 +49,10 @@ const response = await fetch("https://gcvxwimitqytrracyjlt.supabase.co/functions
 const data = await response.json();
 console.log(data.choices?.[0]?.message?.content);`;
 
+  const toolsExample = "// Proxy independiente para herramientas (tools).\n// Este ejemplo ejecuta la herramienta en tu web y devuelve el resultado al modelo.\nconst TOOLS_PROXY_URL = \"https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-tools-proxy\";\nconst TOOLS_CONFIG = {\n  spaceId: \"__SPACE_ID__\",\n  keyName: \"__KEY_NAME__\",\n  provider: \"groq\",\n  model: \"openai/gpt-oss-20b\"\n};\n\nconst tools = [{\n  type: \"function\",\n  function: {\n    name: \"sum_numbers\",\n    description: \"Suma dos números\",\n    parameters: {\n      type: \"object\",\n      properties: {\n        a: { type: \"number\" },\n        b: { type: \"number\" }\n      },\n      required: [\"a\", \"b\"],\n      additionalProperties: false\n    }\n  }\n}];\n\nasync function sendMessageWithTools(text) {\n  const messages = [{ role: \"user\", content: text }];\n\n  for (let step = 0; step < 4; step++) {\n    const response = await fetch(TOOLS_PROXY_URL, {\n      method: \"POST\",\n      headers: { \"Content-Type\": \"application/json\" },\n      body: JSON.stringify({\n        ...TOOLS_CONFIG,\n        messages,\n        tools,\n        tool_choice: \"auto\"\n      })\n    });\n\n    const data = await response.json();\n    if (!response.ok) throw new Error(data.error || \"Error del proxy de tools\");\n\n    const message = data.choices?.[0]?.message;\n    if (!message) throw new Error(\"La IA no devolvió un mensaje válido\");\n\n    if (!message.tool_calls?.length) {\n      return message.content || \"La IA no devolvió texto.\";\n    }\n\n    messages.push(message);\n\n    for (const call of message.tool_calls) {\n      const args = JSON.parse(call.function.arguments || \"{}\");\n      let result;\n\n      if (call.function.name === \"sum_numbers\") {\n        if (typeof args.a !== \"number\" || typeof args.b !== \"number\") {\n          throw new Error(\"Argumentos no válidos para sum_numbers\");\n        }\n        result = { result: args.a + args.b };\n      } else {\n        throw new Error(\"Herramienta no permitida: \" + call.function.name);\n      }\n\n      messages.push({\n        role: \"tool\",\n        tool_call_id: call.id,\n        content: JSON.stringify(result)\n      });\n    }\n  }\n\n  throw new Error(\"Se alcanzó el límite de pasos de herramientas\");\n}"
+    .replaceAll("__SPACE_ID__", spaceId)
+    .replaceAll("__KEY_NAME__", name.trim() || "GROQ_API_KEY");
+
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="API Key">
       {!loading && (
@@ -78,6 +82,12 @@ console.log(data.choices?.[0]?.message?.content);`;
                 <p className="font-medium">Ejemplo de configuración</p>
                 <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs">{example}</pre>
                 <Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(example)}><Copy className="size-4" />Copiar ejemplo</Button>
+              </div>
+              <div className="space-y-2 rounded-md bg-muted p-3">
+                <p className="font-medium">Proxy de herramientas (Tools)</p>
+                <p className="text-xs text-muted-foreground">Servidor independiente: depof-tools-proxy. Modelo Groq: openai/gpt-oss-20b.</p>
+                <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs">{toolsExample}</pre>
+                <Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(toolsExample)}><Copy className="size-4" />Copiar ejemplo de tools</Button>
               </div>
               <div className="space-y-1 rounded-md border p-3">
                 <p className="font-medium">Proyecto Supabase</p>
