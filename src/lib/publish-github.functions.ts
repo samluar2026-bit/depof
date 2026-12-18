@@ -134,3 +134,26 @@ export const connectGithubRepoToVercel = createServerFn({ method: "POST" })
       alreadyExists: !!result.alreadyExists,
     };
   });
+
+
+export const getVercelDeploymentStatus = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({
+    spaceId: z.string().uuid(),
+    userName: z.string().trim().min(1).max(100),
+    projectId: z.string().trim().min(1).max(200),
+    startedAt: z.number().int().positive(),
+    snapshot: accessSnapshotSchema,
+  }).parse(input))
+  .handler(async ({ data }) => {
+    if (!canPublish(data.snapshot, data.spaceId, data.userName)) return { error: "No tienes permiso para consultar esta publicación." };
+    const { getSupabaseServerConfig } = await import("@/integrations/supabase/client.server");
+    const { serviceKey, supabaseUrl } = getSupabaseServerConfig();
+    const response = await fetch(`${supabaseUrl}/functions/v1/vercel-connect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: serviceKey },
+      body: JSON.stringify({ action: "deployment_status", projectId: data.projectId, startedAt: data.startedAt }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return { error: result?.error || `No se pudo consultar el despliegue (HTTP ${response.status}).` };
+    return { state: result.state as string, url: result.url as string | undefined, errorMessage: result.errorMessage as string | undefined };
+  });
