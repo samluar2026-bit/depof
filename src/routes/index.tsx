@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { AiAvatar } from "@/components/AiAvatar";
+import { SupportDialog } from "@/components/SupportDialog";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -23,6 +24,7 @@ function Index() {
   const [input, setInput] = useState("");
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [newSpace, setNewSpace] = useState("");
+  const [supportOpen, setSupportOpen] = useState(false);
 
   const load = async () => {
     const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
@@ -58,6 +60,10 @@ function Index() {
         <span className="font-mono text-2xl font-bold text-primary">depof</span>
         <div className="flex items-center gap-3 text-sm">
           <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
+          <button onClick={() => setSupportOpen(true)} className="flex items-center gap-1.5 rounded-md border px-3 py-1">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
+            Soporte
+          </button>
           <button onClick={() => save(null)} className="rounded-md border px-3 py-1">Salir</button>
         </div>
       </header>
@@ -79,6 +85,7 @@ function Index() {
           {spaces.length === 0 && <p className="text-muted-foreground">Aún no hay espacios.</p>}
         </div>
       </main>
+      <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
     </div>
   );
 }
