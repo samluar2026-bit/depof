@@ -119,6 +119,46 @@ function Index() {
         </div>
       </header>
       <main className="mx-auto max-w-4xl p-6">
+        <section className="mb-9 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="mcp-announcement-title">
+          <div className="mx-auto mb-3 inline-flex items-center rounded-full border border-primary/20 bg-background/80 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
+            Novedad en Depof
+          </div>
+          <h1 id="mcp-announcement-title" className="text-2xl font-bold tracking-tight sm:text-3xl">
+            ¡Hemos incorporado conexiones MCP a Depof!
+          </h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+            Conecta hoy tu primera IA y trabaja con tus espacios de Depof desde tus asistentes favoritos.
+          </p>
+          <div className="mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-2.5" aria-label="Asistentes de IA compatibles con conexiones MCP">
+            {[
+              "ChatGPT",
+              "Gemini",
+              "Claude",
+              "Cursor",
+              "Copilot",
+              "Perplexity",
+              "Zapia",
+            ].map((ai) => (
+              <span key={ai} className="inline-flex min-w-24 items-center justify-center rounded-xl border bg-background px-4 py-3 text-sm font-semibold tracking-tight text-foreground shadow-xs">
+                {ai}
+              </span>
+            ))}
+          </div>
+          <p className="mt-5 text-sm text-muted-foreground">
+            Empieza a conectar tus herramientas y descubre nuevas formas de trabajar.
+          </p>
+          <a
+            href="https://depofmcp.lovable.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Abrir Depof MCP
+            <svg className="ml-2 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7M7 7h10v10" />
+            </svg>
+          </a>
+        </section>
         <h2 className="text-xl font-semibold">Crea tu espacio</h2>
         <div className="mt-3 flex gap-2">
           <input aria-label="Nombre del espacio" value={newSpace} onChange={(e) => setNewSpace(e.target.value)} placeholder="Nombre de tu espacio"
