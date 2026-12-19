@@ -26,7 +26,12 @@ export function createZip(entries: ZipEntry[]) {
   let offset = 0;
   for (const entry of entries) {
     const name = encoder.encode(entry.path.replace(/^\/+/, ""));
-    const data = entry.isFolder ? new Uint8Array() : encoder.encode(entry.content);
+    const imageData = !entry.isFolder && /^data:image\\/[a-z0-9.+-]+;base64,/i.test(entry.content)
+      ? entry.content.slice(entry.content.indexOf(",") + 1)
+      : null;
+    const data = entry.isFolder ? new Uint8Array() : imageData !== null
+      ? Uint8Array.from(atob(imageData), (char) => char.charCodeAt(0))
+      : encoder.encode(entry.content);
     const crc = crc32(data);
     const header = new Uint8Array(30 + name.length);
     const view = new DataView(header.buffer);

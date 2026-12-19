@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { buildPreview } from "./preview";
+import { buildPreview, inlinePublicAssets } from "./preview";
 
 const accessSnapshotSchema = z.object({
   space: z.object({
@@ -126,7 +126,8 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       stage = "leer los archivos del espacio";
       const sourceFiles = snapshot.files
         .filter((file) => !file.is_folder)
-        .map((file) => ({ path: file.path, content: file.content ?? "" }));
+        .filter((file) => !(file.path.startsWith("public/assets/") && (file.content ?? "").startsWith("data:image/")))
+        .map((file) => ({ path: file.path, content: inlinePublicAssets(file.content ?? "", snapshot.files) }));
       if (!sourceFiles.length) return { error: "Este espacio todavía no tiene archivos para publicar." };
       const files = prepareNextJsProject(sourceFiles);
       if (files.length > 40) return { error: "El proyecto Next.js resultante supera el límite de 40 archivos de publicación." };

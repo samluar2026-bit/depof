@@ -86,8 +86,10 @@ function SpacePage() {
   const [storageFullOpen, setStorageFullOpen] = useState(false);
   const [storageFullDismissed, setStorageFullDismissed] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const assetInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+  const [uploadingAsset, setUploadingAsset] = useState(false);
   const [dbBytes, setDbBytes] = useState(0);
   const refreshDbBytes = () => { void spaceDbBytes(id).then(setDbBytes); };
   // Los datos de la base de datos también cuentan dentro de los 5 GB del espacio.
@@ -323,6 +325,67 @@ function SpacePage() {
       if (importInputRef.current) importInputRef.current.value = "";
     }
   };
+  const attachImage = async (file?: File) => {
+    if (!file || !canEdit) return;
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "image/svg+xml"];
+    const fallbackTypes: Record<string, string> = {
+      png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp",
+      gif: "image/gif", avif: "image/avif", svg: "image/svg+xml",
+    };
+    const mime = allowedTypes.includes(file.type.toLowerCase()) ? file.type.toLowerCase() : fallbackTypes[extension];
+    if (!mime || !allowedTypes.includes(mime)) {
+      alert("Formato no admitido. Usa PNG, JPG, WebP, GIF, AVIF o SVG.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("La imagen debe pesar 5 MB o menos.");
+      return;
+    }
+    setUploadingAsset(true);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      const content = `data:${mime};base64,${btoa(binary)}`;
+      const originalName = file.name.normalize("NFKC").split(/[\\/]/).pop() ?? "imagen";
+      const safeName = originalName.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^\.+/, "").slice(0, 140)
+        || `imagen.${extension || "png"}`;
+      const known = new Set(files.map((item) => item.path));
+      let path = `public/assets/${safeName}`;
+      if (known.has(path)) {
+        const dot = safeName.lastIndexOf(".");
+        const stem = dot > 0 ? safeName.slice(0, dot) : safeName;
+        const ext = dot > 0 ? safeName.slice(dot) : "";
+        let copy = 1;
+        while (known.has(`public/assets/${stem} (copia ${copy})${ext}`)) copy++;
+        path = `public/assets/${stem} (copia ${copy})${ext}`;
+      }
+      const folderRows = ["public", "public/assets"]
+        .filter((folderPath) => !known.has(folderPath))
+        .map((folderPath) => ({
+          space_id: id, path: folderPath, is_folder: true, content: "", version_initialized: false,
+        }));
+      const additions = [
+        ...folderRows,
+        { space_id: id, path, is_folder: false, content, version_initialized: true },
+      ];
+      const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
+      if (!fitsInStorage(addedBytes)) return;
+      const { error } = await supabase.from("files").insert(additions);
+      if (error) throw new Error(`No se pudo guardar la imagen: ${error.message}`);
+      await load();
+      alert(`Imagen guardada en ${path}. Úsala en tu web con: <img src="/assets/${path.split("/").pop()}" alt="Imagen">`);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo guardar la imagen.");
+    } finally {
+      setUploadingAsset(false);
+      if (assetInputRef.current) assetInputRef.current.value = "";
+    }
+  };
+
   const saveFile = async () => {
     if (!current) return;
     if (!fitsInStorage(getContentSize(draft) - getContentSize(current.content))) return;
@@ -634,6 +697,26 @@ function SpacePage() {
                 </div>
               </div>
               <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} />
+              {canEdit && <>
+                <input
+                  ref={assetInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml"
+                  className="hidden"
+                  onChange={(event) => void attachImage(event.target.files?.[0])}
+                />
+                <div className="flex shrink-0 items-center gap-2 border-t bg-background px-3 py-2">
+                  <Button type="button" variant="outline" size="sm" disabled={uploadingAsset} onClick={() => assetInputRef.current?.click()}>
+                    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="3" />
+                      <circle cx="10" cy="9" r="2.3" />
+                      <path d="M5.5 18c.4-2.4 2.1-3.8 4.5-3.8s4.1 1.4 4.5 3.8" />
+                    </svg>
+                    {uploadingAsset ? "Guardando imagen…" : "Adjuntar imagen"}
+                  </Button>
+                  <span className="min-w-0 truncate text-xs text-muted-foreground">Se guardará en public/assets/ del espacio actual.</span>
+                </div>
+              </>}
             </>
           ) : <div className="flex min-h-0 flex-1 items-center justify-center p-3 text-center text-sm text-muted-foreground">Elige o crea un archivo</div>}
         </section>

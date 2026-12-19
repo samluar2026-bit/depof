@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Info, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { inlinePublicAssets } from "@/lib/preview";
 
 type PreviewFile = {
   path: string;
@@ -119,7 +120,8 @@ export function NextPreview({ files, fallback, title, className }: NextPreviewPr
     for (const file of files) {
       if (file.is_folder || !file.path || file.path.startsWith("/") || file.path.includes("\\") ||
           file.path.split("/").some((part) => !part || part === "." || part === "..")) continue;
-      result[file.path] = file.content ?? "";
+      if (file.path.startsWith("public/assets/") && (file.content ?? "").startsWith("data:image/")) continue;
+      result[file.path] = inlinePublicAssets(file.content ?? "", files);
     }
     return result;
   }, [files]);

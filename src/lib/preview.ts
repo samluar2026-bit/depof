@@ -3,6 +3,19 @@ import { dbRuntimeScript } from "./depofDb";
 export type PreviewFile = { path: string; content: string };
 export type PreviewOptions = { spaceId?: string };
 
+export function inlinePublicAssets(content: string, files: PreviewFile[]) {
+  let result = content;
+  for (const file of files) {
+    if (!file.path.startsWith("public/assets/") || !file.content.startsWith("data:image/")) continue;
+    const assetPath = file.path.slice("public".length);
+    const plainPath = assetPath.replace(/^\//, "");
+    const variants = [`/public/${plainPath}`, `public/${plainPath}`, `./${plainPath}`, plainPath, assetPath]
+      .sort((a, b) => b.length - a.length);
+    for (const variant of variants) result = result.split(variant).join(file.content);
+  }
+  return result;
+}
+
 const PREVIEW_STORAGE_SHIM = `<script>
 (() => {
   const createMemoryStorage = () => {
@@ -327,6 +340,9 @@ function interfaceLibraryTags(html: string, files: PreviewFile[]) {
 }
 
 export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined, options: PreviewOptions = {}) {
+  const currentPath = current?.path;
+  files = files.map((file) => ({ ...file, content: inlinePublicAssets(file.content, files) }));
+  current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
   const shim = PREVIEW_STORAGE_SHIM + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
   const get = (p: string) => files.find((f) => f.path === p)?.content;
