@@ -426,7 +426,7 @@ function SpacePage() {
       }
       const content = `data:${mime};base64,${btoa(binary)}`;
       const originalName = file.name.normalize("NFKC").split(/[\\/]/).pop() ?? `audio.${extension}`;
-      const safeName = originalName.replace(/[^\\p{L}\\p{N}._-]+/gu, "-").replace(/^\\.+/, "").slice(0, 140)
+      const safeName = originalName.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^\.+/, "").slice(0, 140)
         || `audio.${extension}`;
       const known = new Set(files.map((item) => item.path));
       let path = `public/assets/${safeName}`;
