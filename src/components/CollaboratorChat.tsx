@@ -56,9 +56,21 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
   async function send() {
     const body = draft.trim();
     if (!body || !selected) return;
-    const { error: e } = await (chatDb as any).from("collab_messages").insert({ space_id: spaceId, sender_name: myName, recipient_name: selected, body });
-    if (e) { setError(`No se pudo enviar el mensaje: ${e.message}`); return; }
+    const { data: inserted, error: e } = await (chatDb as any).from("collab_messages").insert({ space_id: spaceId, sender_name: myName, recipient_name: selected, body }).select("id").single();
+    if (e) {
+      setError(e.message.includes("GUARDIAN_SUSPENDED")
+        ? "No puedes enviar mensajes porque tienes una suspensión temporal de Guardian."
+        : `No se pudo enviar el mensaje: ${e.message}`);
+      return;
+    }
     setDraft(""); setError("");
+    if (inserted?.id) {
+      void fetch("https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/guardian-moderate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: DEPOF_DB_KEY },
+        body: JSON.stringify({ spaceId, messageId: inserted.id }),
+      }).catch(() => {});
+    }
   }
   async function gather(peer: RTCPeerConnection) {
     if (peer.iceGatheringState === "complete") return;
