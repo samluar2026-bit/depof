@@ -5,6 +5,7 @@ import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
 import { PublishDialog } from "@/components/PublishDialog";
 import { AppInstallDialog } from "@/components/AppInstallDialog";
+import { getAuthEnabled, setAuthEnabled } from "@/lib/depofAuth";
 import { PublishGithubDialog } from "@/components/PublishGithubDialog";
 import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
@@ -13,7 +14,7 @@ import { buildPreview } from "@/lib/preview";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow } from "lucide-react";
+import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -80,6 +81,8 @@ function SpacePage() {
   const [collaboratorChatOpen, setCollaboratorChatOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
+  const [authOn, setAuthOn] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
   const [publishGithubOpen, setPublishGithubOpen] = useState(false);
   const [aiPublishDomain, setAiPublishDomain] = useState<string | null>(null);
   const [secretsOpen, setSecretsOpen] = useState(false);
@@ -191,6 +194,7 @@ function SpacePage() {
     return false;
   };
 
+  useEffect(() => { void getAuthEnabled(id).then(setAuthOn).catch(() => {}); }, [id]);
   if (!ready) return <div className="min-h-screen bg-background" />;
   if (!name) return <div className="p-8">Primero <Link to="/" className="text-primary underline">entra con tu nombre</Link>.</div>;
   if (!space) return <div className="p-8 text-muted-foreground">Cargando…</div>;
@@ -527,6 +531,13 @@ function SpacePage() {
     await load();
   };
   const join = async () => { await supabase.from("members").insert({ space_id: id, user_name: name }); await load(); };
+  const toggleAuth = async () => {
+    if (!canEdit || authBusy) return;
+    setAuthBusy(true);
+    try { setAuthOn(await setAuthEnabled(id, !authOn)); }
+    catch (e) { alert(`No se pudo cambiar depof.auth: ${(e as Error).message}`); }
+    finally { setAuthBusy(false); }
+  };
   const decide = async (m: Member, ok: boolean) => { if (ok) await supabase.from("members").update({ status: "approved" }).eq("id", m.id); else await supabase.from("members").delete().eq("id", m.id); await load(); };
 
   return (
@@ -560,7 +571,8 @@ function SpacePage() {
           <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>
           {canEdit && <><Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishGithubOpen(true)} aria-label="Publicar con servidor"><Github /><span className="hidden sm:inline">Publicar con servidor</span></Button>
-            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button></>}
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button>
+            <Button variant={authOn ? "default" : "outline"} size="icon" className={`shrink-0 ${authOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} disabled={authBusy} onClick={() => void toggleAuth()} title={authOn ? "depof.auth activado en la web publicada (toca para desactivar)" : "Activar depof.auth en la web publicada"} aria-label={authOn ? "Desactivar depof.auth" : "Activar depof.auth"} aria-pressed={authOn}>{authOn ? <ShieldCheck /> : <ShieldOff />}</Button></>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}

@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Download, Share, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Download, Share, ShieldCheck, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { buildPreview } from "@/lib/preview";
+import { currentUser, getAuthEnabled, injectAuth, signIn, signOut, signUp, type DepofAuthUser } from "@/lib/depofAuth";
 
 export const Route = createFileRoute("/p/$domain")({
   head: ({ params }) => ({
@@ -26,15 +27,35 @@ function PublishedPage() {
   const { domain } = Route.useParams();
   const [html, setHtml] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [spaceId, setSpaceId] = useState<string | null>(null);
+  const [authOn, setAuthOn] = useState(false);
+  const [user, setUser] = useState<DepofAuthUser | null>(null);
+  const [checking, setChecking] = useState(true);
   useEffect(() => {
     void (async () => {
       const { data: space } = await supabase.from("spaces").select("id").eq("domain", domain.toLowerCase()).maybeSingle();
       if (!space) { setMissing(true); return; }
-      const { data: files } = await supabase.from("files").select("path, content").eq("space_id", space.id);
+      setSpaceId(space.id);
+      const [{ data: files }, enabled] = await Promise.all([
+        supabase.from("files").select("path, content").eq("space_id", space.id),
+        getAuthEnabled(space.id).catch(() => false),
+      ]);
+      setAuthOn(enabled);
+      if (enabled) setUser(await currentUser(space.id));
+      setChecking(false);
       const list = files ?? [];
       setHtml(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: space.id }));
     })();
   }, [domain]);
+
+  useEffect(() => {
+    if (!spaceId) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.depofAuth === "signout") void signOut(spaceId).then(() => setUser(null));
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [spaceId]);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -46,12 +67,51 @@ function PublishedPage() {
       <div className="space-y-3"><h1 className="font-mono text-2xl font-bold">No existe /p/{domain}</h1><p className="text-muted-foreground">Nadie ha publicado una web con ese dominio todavía.</p><Link to="/" className="text-primary underline">Ir a depof</Link></div>
     </main>
   );
-  if (html === null) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
+  if (html === null || checking) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
+  if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={setUser} />;
   return (
     <>
-      <iframe title={domain} sandbox="allow-scripts allow-forms allow-modals" srcDoc={html} className="fixed inset-0 h-screen w-screen border-0 bg-white" />
+      <iframe key={user?.id ?? "public"} title={domain} sandbox="allow-scripts allow-forms allow-modals" srcDoc={authOn && user ? injectAuth(html, user) : html} className="fixed inset-0 h-screen w-screen border-0 bg-white" />
       <InstallPrompt domain={domain} />
     </>
+  );
+}
+
+function AuthScreen({ domain, spaceId, onDone }: { domain: string; spaceId: string; onDone: (u: DepofAuthUser) => void }) {
+  const [mode, setMode] = useState<"in" | "up">("in");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try { onDone(mode === "in" ? await signIn(spaceId, email, password) : await signUp(spaceId, email, password, name)); }
+    catch (err) { setError((err as Error).message); }
+    finally { setBusy(false); }
+  };
+  const field = "w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary";
+  return (
+    <main className="grid min-h-screen place-items-center bg-muted/40 p-4">
+      <form onSubmit={(e) => void submit(e)} className="w-full max-w-sm space-y-3 rounded-lg border bg-background p-6 shadow-lg">
+        <div className="text-center">
+          <ShieldCheck className="mx-auto mb-2 size-10 text-primary" />
+          <h1 className="font-mono text-lg font-bold">{domain}</h1>
+          <p className="text-sm text-muted-foreground">{mode === "in" ? "Inicia sesión para entrar" : "Crea tu cuenta para entrar"}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1 text-sm">
+          <button type="button" onClick={() => { setMode("in"); setError(""); }} className={`rounded px-2 py-1.5 font-medium ${mode === "in" ? "bg-background shadow" : "text-muted-foreground"}`}>Iniciar sesión</button>
+          <button type="button" onClick={() => { setMode("up"); setError(""); }} className={`rounded px-2 py-1.5 font-medium ${mode === "up" ? "bg-background shadow" : "text-muted-foreground"}`}>Crear cuenta</button>
+        </div>
+        {mode === "up" && <input className={field} placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name" />}
+        <input className={field} type="email" required placeholder="Correo" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+        <input className={field} type="password" required minLength={6} maxLength={72} placeholder="Contraseña (mínimo 6)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <button type="submit" disabled={busy} className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">{busy ? "Un momento…" : mode === "in" ? "Entrar" : "Crear cuenta"}</button>
+        <p className="text-center text-[11px] text-muted-foreground">Protegido con depof.auth</p>
+      </form>
+    </main>
   );
 }
 

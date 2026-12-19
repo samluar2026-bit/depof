@@ -1,0 +1,4 @@
+-- depof.auth (ya aplicado en tu Supabase "Depof", db.gcvxwimitqytrracyjlt.supabase.co).
+-- Cuentas de visitantes por espacio para las webs publicadas. Contraseñas con bcrypt (pgcrypto).
+-- Las tablas de usuarios y sesiones no son accesibles directamente: solo mediante estas funciones.
+-- La migración completa está en el historial de migraciones de Supabase con el nombre "depof_auth".

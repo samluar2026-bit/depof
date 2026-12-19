@@ -1,0 +1,69 @@
+// depof.auth: cuentas de visitantes para las webs publicadas de cada espacio.
+// Vive en tu Supabase "Depof" (tablas depof_auth_*, ver supabase-depof-auth.sql).
+// No se aplica a la vista previa del editor, solo a /p/<dominio>.
+import { createClient } from "@supabase/supabase-js";
+import { DEPOF_DB_KEY } from "@/lib/depofDb";
+
+const authDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-auth-db" },
+});
+
+export type DepofAuthUser = { id: string; email: string; name: string | null; created_at: string };
+type Session = { token: string; user: DepofAuthUser };
+
+const tokenKey = (spaceId: string) => `depof-auth:${spaceId}`;
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await (authDb as any).rpc(fn, args);
+  if (error) throw new Error(error.message || "No se pudo conectar con depof.auth");
+  return data as T;
+}
+
+export async function getAuthEnabled(spaceId: string) {
+  const { data } = await (authDb as any).from("depof_auth_settings").select("enabled").eq("space_id", spaceId).maybeSingle();
+  return !!data?.enabled;
+}
+
+export const setAuthEnabled = (spaceId: string, enabled: boolean) =>
+  rpc<boolean>("depof_auth_set_enabled", { p_space_id: spaceId, p_enabled: enabled });
+
+function keep(spaceId: string, s: Session) {
+  try { localStorage.setItem(tokenKey(spaceId), s.token); } catch { /* sin almacenamiento */ }
+  return s.user;
+}
+
+export async function signUp(spaceId: string, email: string, password: string, name: string) {
+  return keep(spaceId, await rpc<Session>("depof_auth_sign_up", { p_space_id: spaceId, p_email: email, p_password: password, p_name: name }));
+}
+
+export async function signIn(spaceId: string, email: string, password: string) {
+  return keep(spaceId, await rpc<Session>("depof_auth_sign_in", { p_space_id: spaceId, p_email: email, p_password: password }));
+}
+
+export async function currentUser(spaceId: string): Promise<DepofAuthUser | null> {
+  let token: string | null = null;
+  try { token = localStorage.getItem(tokenKey(spaceId)); } catch { /* sin almacenamiento */ }
+  if (!token) return null;
+  const user = await rpc<DepofAuthUser | null>("depof_auth_get_user", { p_space_id: spaceId, p_token: token }).catch(() => null);
+  if (!user) { try { localStorage.removeItem(tokenKey(spaceId)); } catch { /* */ } }
+  return user;
+}
+
+export async function signOut(spaceId: string) {
+  let token: string | null = null;
+  try { token = localStorage.getItem(tokenKey(spaceId)); localStorage.removeItem(tokenKey(spaceId)); } catch { /* */ }
+  if (token) await rpc("depof_auth_sign_out", { p_token: token }).catch(() => {});
+}
+
+// Script que se inyecta en la web publicada: window.depof.auth.user y depof.auth.signOut().
+export function authRuntimeScript(user: DepofAuthUser) {
+  const json = JSON.stringify(user).replace(/</g, "\\u003c");
+  return `<script>(function(){var d=window.depof=window.depof||{};d.auth={enabled:true,user:${json},getUser:function(){return Promise.resolve(this.user)},signOut:function(){parent.postMessage({depofAuth:"signout"},"*")}};})();</script>`;
+}
+
+export function injectAuth(html: string, user: DepofAuthUser) {
+  const script = authRuntimeScript(user);
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + script);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (m) => m + script);
+  return script + html;
+}
