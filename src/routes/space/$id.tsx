@@ -14,7 +14,7 @@ import { buildPreview } from "@/lib/preview";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff } from "lucide-react";
+import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -22,6 +22,7 @@ import { createZip } from "@/lib/zip";
 import { DatabaseDialog } from "@/components/DatabaseDialog";
 import { DEPOF_DB_HOST, spaceDbBytes } from "@/lib/depofDb";
 import { CollaboratorChat } from "@/components/CollaboratorChat";
+import { ReportUsersDialog } from "@/components/ReportUsersDialog";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -79,6 +80,7 @@ function SpacePage() {
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
   const [collaboratorChatOpen, setCollaboratorChatOpen] = useState(false);
+  const [reportUsersOpen, setReportUsersOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
   const [authOn, setAuthOn] = useState(false);
@@ -568,6 +570,7 @@ function SpacePage() {
             <input ref={importInputRef} type="file" multiple className="hidden" onChange={(event) => void importFiles(event.target.files)} />
             <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar archivos"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
           </>}
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setReportUsersOpen(true)}><Flag className="size-4" /><span className="hidden sm:inline">Reportar usuarios</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>
           {canEdit && <><Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishGithubOpen(true)} aria-label="Publicar con servidor"><Github /><span className="hidden sm:inline">Publicar con servidor</span></Button>
@@ -756,6 +759,7 @@ function SpacePage() {
       </footer>
 
       <CollaboratorChat spaceId={id} myName={name} ownerName={space.owner_name} spaceName={space.name} members={members} open={collaboratorChatOpen} onOpen={() => setCollaboratorChatOpen(true)} onClose={() => setCollaboratorChatOpen(false)} />
+      <ReportUsersDialog spaceId={id} myName={name} ownerName={space.owner_name} members={members} open={reportUsersOpen} onClose={() => setReportUsersOpen(false)} />
 
       {full && (
         <div className="fixed inset-0 z-50 flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
