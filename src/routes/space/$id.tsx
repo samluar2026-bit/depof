@@ -14,7 +14,7 @@ import { buildPreview } from "@/lib/preview";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search } from "lucide-react";
+import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -95,9 +95,11 @@ function SpacePage() {
   const [storageFullDismissed, setStorageFullDismissed] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const assetInputRef = useRef<HTMLInputElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [uploadingAsset, setUploadingAsset] = useState(false);
+  const [uploadingAudio, setUploadingAudio] = useState(false);
   const [dbBytes, setDbBytes] = useState(0);
   const refreshDbBytes = () => { void spaceDbBytes(id).then(setDbBytes); };
   // Los datos de la base de datos también cuentan dentro de los 5 GB del espacio.
@@ -398,6 +400,64 @@ function SpacePage() {
     } finally {
       setUploadingAsset(false);
       if (assetInputRef.current) assetInputRef.current.value = "";
+    }
+  };
+
+  const attachAudio = async (file?: File) => {
+    if (!file || !canEdit) return;
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const audioTypes: Record<string, string> = {
+      mp3: "audio/mpeg",
+      wav: "audio/wav",
+      ogg: "audio/ogg",
+      m4a: "audio/mp4",
+    };
+    const mime = audioTypes[extension];
+    if (!mime) {
+      alert("Formato no admitido. Usa MP3, WAV, OGG o M4A.");
+      return;
+    }
+    setUploadingAudio(true);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      const content = `data:${mime};base64,${btoa(binary)}`;
+      const originalName = file.name.normalize("NFKC").split(/[\\/]/).pop() ?? `audio.${extension}`;
+      const safeName = originalName.replace(/[^\\p{L}\\p{N}._-]+/gu, "-").replace(/^\\.+/, "").slice(0, 140)
+        || `audio.${extension}`;
+      const known = new Set(files.map((item) => item.path));
+      let path = `public/assets/${safeName}`;
+      if (known.has(path)) {
+        const dot = safeName.lastIndexOf(".");
+        const stem = dot > 0 ? safeName.slice(0, dot) : safeName;
+        const ext = dot > 0 ? safeName.slice(dot) : "";
+        let copy = 1;
+        while (known.has(`public/assets/${stem} (copia ${copy})${ext}`)) copy++;
+        path = `public/assets/${stem} (copia ${copy})${ext}`;
+      }
+      const folderRows = ["public", "public/assets"]
+        .filter((folderPath) => !known.has(folderPath))
+        .map((folderPath) => ({
+          space_id: id, path: folderPath, is_folder: true, content: "", version_initialized: false,
+        }));
+      const additions = [
+        ...folderRows,
+        { space_id: id, path, is_folder: false, content, version_initialized: true },
+      ];
+      const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
+      if (!fitsInStorage(addedBytes)) return;
+      const { error } = await supabase.from("files").insert(additions);
+      if (error) throw new Error(`No se pudo guardar el audio: ${error.message}`);
+      await load();
+      alert(`Audio guardado en ${path}. Úsalo en tu web con: <audio controls src="/assets/${path.split("/").pop()}"></audio>`);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo guardar el audio.");
+    } finally {
+      setUploadingAudio(false);
+      if (audioInputRef.current) audioInputRef.current.value = "";
     }
   };
 
@@ -735,6 +795,13 @@ function SpacePage() {
                   className="hidden"
                   onChange={(event) => void attachImage(event.target.files?.[0])}
                 />
+                <input
+                  ref={audioInputRef}
+                  type="file"
+                  accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4"
+                  className="hidden"
+                  onChange={(event) => void attachAudio(event.target.files?.[0])}
+                />
                 <div className="flex shrink-0 items-center gap-2 border-t bg-background px-3 py-2">
                   <Button type="button" variant="outline" size="sm" disabled={uploadingAsset} onClick={() => assetInputRef.current?.click()}>
                     <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -743,6 +810,10 @@ function SpacePage() {
                       <path d="M5.5 18c.4-2.4 2.1-3.8 4.5-3.8s4.1 1.4 4.5 3.8" />
                     </svg>
                     {uploadingAsset ? "Guardando imagen…" : "Adjuntar imagen"}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={uploadingAudio} onClick={() => audioInputRef.current?.click()}>
+                    <Music className="size-4" />
+                    {uploadingAudio ? "Guardando audio…" : "Adjuntar audio"}
                   </Button>
                   <span className="min-w-0 truncate text-xs text-muted-foreground">Se guardará en public/assets/ del espacio actual.</span>
                 </div>
