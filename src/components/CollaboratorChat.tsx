@@ -1,0 +1,128 @@
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Phone, PhoneOff, Send, Volume2, X } from "lucide-react";
+
+type Message = { id: string; sender_name: string; recipient_name: string; body: string; created_at: string };
+type CallRow = { id: string; caller_name: string; callee_name: string; status: string; offer: RTCSessionDescriptionInit | null; answer: RTCSessionDescriptionInit | null };
+
+export function CollaboratorChat({ spaceId, myName, members, onClose }: { spaceId: string; myName: string; members: { user_name: string; status: string }[]; onClose: () => void }) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [call, setCall] = useState<CallRow | null>(null);
+  const [callState, setCallState] = useState("idle");
+  const [error, setError] = useState("");
+  const pc = useRef<RTCPeerConnection | null>(null);
+  const audio = useRef<HTMLAudioElement>(null);
+  const peers = [...new Set([...members.filter(m => m.status === "approved").map(m => m.user_name), myName])].filter(n => n !== myName);
+
+  useEffect(() => {
+    let alive = true;
+    const refresh = async () => {
+      const { data } = await (supabase as any).from("collab_messages").select("*").eq("space_id", spaceId).order("created_at", { ascending: true }).limit(200);
+      if (alive && data) setMessages(data);
+      const { data: calls } = await (supabase as any).from("collab_calls").select("*").eq("space_id", spaceId).in("status", ["ringing", "accepted"]).order("updated_at", { ascending: false }).limit(20);
+      if (alive && calls) {
+        const active = calls.find((c: CallRow) => c.caller_name === myName || c.callee_name === myName);
+        if (active) setCall(active);
+        else setCall(null);
+      }
+    };
+    void refresh();
+    const timer = setInterval(() => void refresh(), 1600);
+    return () => { alive = false; clearInterval(timer); void closePeer(); };
+  }, [spaceId, myName]);
+
+  async function closePeer() {
+    pc.current?.getSenders().forEach(s => s.track?.stop());
+    pc.current?.close(); pc.current = null;
+    if (audio.current) audio.current.srcObject = null;
+    setCallState("idle");
+  }
+  async function send() {
+    const body = draft.trim();
+    if (!body || !selected) return;
+    const { error: e } = await (supabase as any).from("collab_messages").insert({ space_id: spaceId, sender_name: myName, recipient_name: selected, body });
+    if (e) { setError("No se pudo enviar. Falta aplicar la migración SQL de chat."); return; }
+    setDraft(""); setError("");
+  }
+  async function gather(peer: RTCPeerConnection) {
+    if (peer.iceGatheringState === "complete") return;
+    await new Promise<void>(resolve => {
+      const timeout = setTimeout(resolve, 9000);
+      peer.addEventListener("icegatheringstatechange", () => {
+        if (peer.iceGatheringState === "complete") { clearTimeout(timeout); resolve(); }
+      });
+    });
+  }
+  async function createPeer(row: CallRow, initiator: boolean) {
+    if (pc.current) return pc.current;
+    const peer = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    pc.current = peer;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(track => peer.addTrack(track, stream));
+    peer.ontrack = event => { if (audio.current) { audio.current.srcObject = event.streams[0]; void audio.current.play().catch(() => {}); } };
+    if (initiator) {
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer); await gather(peer);
+      await (supabase as any).from("collab_calls").update({ offer: peer.localDescription }).eq("id", row.id);
+    } else if (row.offer) {
+      await peer.setRemoteDescription(row.offer);
+      const answer = await peer.createAnswer();
+      await peer.setLocalDescription(answer); await gather(peer);
+      await (supabase as any).from("collab_calls").update({ answer: peer.localDescription, status: "accepted", updated_at: new Date().toISOString() }).eq("id", row.id);
+    }
+    setCallState("active");
+    return peer;
+  }
+  useEffect(() => {
+    if (!call || call.status !== "accepted" || callState === "active") return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const peer = await createPeer(call, call.caller_name === myName);
+        if (call.answer && !peer.currentRemoteDescription) await peer.setRemoteDescription(call.answer);
+        if (!cancelled) setCallState("active");
+      } catch { setError("No se pudo conectar el audio. Revisa el permiso del micrófono y la red."); }
+    })();
+    return () => { cancelled = true; };
+  }, [call?.id, call?.status, call?.offer, call?.answer]);
+  async function startCall(target: string) {
+    setError("");
+    const { data, error: e } = await (supabase as any).from("collab_calls").insert({ space_id: spaceId, caller_name: myName, callee_name: target, status: "ringing" }).select("*").single();
+    if (e || !data) { setError("No se pudo iniciar la llamada."); return; }
+    setCall(data); setSelected(target);
+  }
+  async function answerCall() {
+    if (!call) return;
+    await (supabase as any).from("collab_calls").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", call.id);
+    setCall({ ...call, status: "accepted" });
+    try { await createPeer({ ...call, status: "accepted" }, false); } catch { setError("No se pudo acceder al micrófono."); }
+  }
+  async function hangup() {
+    if (call) await (supabase as any).from("collab_calls").update({ status: "ended", updated_at: new Date().toISOString() }).eq("id", call.id);
+    setCall(null); await closePeer();
+  }
+  const incoming = call?.callee_name === myName && call.status === "ringing";
+  const conversation = selected ? messages.filter(m => (m.sender_name === myName && m.recipient_name === selected) || (m.sender_name === selected && m.recipient_name === myName)) : [];
+  return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-2 sm:p-4">
+    <section className="flex h-[min(760px,94dvh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border bg-background shadow-xl">
+      <header className="flex items-center justify-between border-b p-3"><div><h2 className="font-semibold">Chat colaboradores</h2><p className="text-xs text-muted-foreground">Mensajes y llamadas de audio</p></div><Button size="icon" variant="ghost" onClick={onClose} aria-label="Cerrar"><X /></Button></header>
+      {incoming && <div className="flex items-center justify-between gap-2 border-b bg-primary/10 p-3"><span className="text-sm">{call!.caller_name} te está llamando</span><div className="flex gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}
+      <div className="flex min-h-0 flex-1">
+        <aside className="w-32 shrink-0 overflow-y-auto border-r sm:w-48">{peers.map(n => <button key={n} onClick={() => setSelected(n)} className={\`flex w-full items-center gap-2 border-b p-3 text-left text-sm hover:bg-muted \${selected === n ? "bg-muted" : ""}\`}><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold">{n.slice(0,1).toUpperCase()}</span><span className="truncate">{n}</span></button>)}</aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          {selected ? <><div className="flex items-center justify-between border-b p-2"><b className="truncate text-sm">{selected}</b><Button size="icon" variant="outline" onClick={() => void startCall(selected)} title="Llamar" aria-label="Llamar"><Phone /></Button></div>
+            <div className="flex-1 space-y-2 overflow-y-auto p-3">{conversation.map(m => <div key={m.id} className={\`max-w-[85%] rounded-xl px-3 py-2 text-sm \${m.sender_name === myName ? "ml-auto bg-primary text-primary-foreground" : "bg-muted"}\`}><p className="whitespace-pre-wrap break-words">{m.body}</p><span className="mt-1 block text-[10px] opacity-70">{new Date(m.created_at).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})}</span></div>)}</div>
+            <form className="flex gap-2 border-t p-2" onSubmit={e => { e.preventDefault(); void send(); }}><Input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Escribe un mensaje…" maxLength={2000}/><Button type="submit" size="icon" disabled={!draft.trim()} aria-label="Enviar"><Send /></Button></form>
+          </> : <div className="flex flex-1 items-center justify-center p-4 text-center text-sm text-muted-foreground">Selecciona un colaborador para abrir el chat.</div>}
+        </div>
+      </div>
+      {call && <div className="flex items-center justify-between border-t bg-muted p-3"><span className="text-sm">{callState === "active" ? "Llamada en curso" : incoming ? "Llamada entrante" : "Llamando…"}</span><div className="flex gap-2"><Button size="icon" variant="outline" onClick={() => { if (audio.current) audio.current.muted = !audio.current.muted; }} aria-label="Altavoz"><Volume2 /></Button><Button size="icon" variant="destructive" onClick={() => void hangup()} aria-label="Colgar"><PhoneOff /></Button></div></div>}
+      <audio ref={audio} autoPlay />
+      {error && <p className="border-t p-2 text-xs text-destructive">{error}</p>}
+    </section>
+  </div>;
+}
