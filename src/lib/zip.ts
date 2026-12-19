@@ -26,7 +26,7 @@ export function createZip(entries: ZipEntry[]) {
   let offset = 0;
   for (const entry of entries) {
     const name = encoder.encode(entry.path.replace(/^\/+/, ""));
-    const imageData = !entry.isFolder && /^data:image\\/[a-z0-9.+-]+;base64,/i.test(entry.content)
+    const imageData = !entry.isFolder && /^data:image\/[a-z0-9.+-]+;base64,/i.test(entry.content)
       ? entry.content.slice(entry.content.indexOf(",") + 1)
       : null;
     const data = entry.isFolder ? new Uint8Array() : imageData !== null
