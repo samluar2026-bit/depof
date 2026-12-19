@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { createClient } from "@supabase/supabase-js";
+import { DEPOF_DB_KEY } from "@/lib/depofDb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Phone, PhoneOff, Send, Volume2, X } from "lucide-react";
+
+// El chat y las llamadas viven en tu Supabase "Depof", donde ya existen collab_messages y collab_calls.
+const chatDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-chat" } });
 
 type Message = { id: string; sender_name: string; recipient_name: string; body: string; created_at: string };
 type CallRow = { id: string; caller_name: string; callee_name: string; status: string; offer: RTCSessionDescriptionInit | null; answer: RTCSessionDescriptionInit | null };
@@ -23,9 +27,9 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
   useEffect(() => {
     let alive = true;
     const refresh = async () => {
-      const { data } = await (supabase as any).from("collab_messages").select("*").eq("space_id", spaceId).order("created_at", { ascending: true }).limit(200);
+      const { data } = await (chatDb as any).from("collab_messages").select("*").eq("space_id", spaceId).order("created_at", { ascending: true }).limit(200);
       if (alive && data) setMessages(data);
-      const { data: calls } = await (supabase as any).from("collab_calls").select("*").eq("space_id", spaceId).order("updated_at", { ascending: false }).limit(30);
+      const { data: calls } = await (chatDb as any).from("collab_calls").select("*").eq("space_id", spaceId).order("updated_at", { ascending: false }).limit(30);
       if (alive && calls) {
         const mine = calls.filter((c: CallRow) => c.caller_name === myName || c.callee_name === myName);
         setRecentCalls(mine.slice(0, 8));
@@ -52,8 +56,8 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
   async function send() {
     const body = draft.trim();
     if (!body || !selected) return;
-    const { error: e } = await (supabase as any).from("collab_messages").insert({ space_id: spaceId, sender_name: myName, recipient_name: selected, body });
-    if (e) { setError("No se pudo enviar. Falta aplicar la migración SQL de chat."); return; }
+    const { error: e } = await (chatDb as any).from("collab_messages").insert({ space_id: spaceId, sender_name: myName, recipient_name: selected, body });
+    if (e) { setError(`No se pudo enviar el mensaje: ${e.message}`); return; }
     setDraft(""); setError("");
   }
   async function gather(peer: RTCPeerConnection) {
@@ -85,14 +89,14 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
         const offer = await peer.createOffer();
         await peer.setLocalDescription(offer);
         await gather(peer);
-        await (supabase as any).from("collab_calls").update({ offer: peer.localDescription, updated_at: new Date().toISOString() }).eq("id", row.id);
+        await (chatDb as any).from("collab_calls").update({ offer: peer.localDescription, updated_at: new Date().toISOString() }).eq("id", row.id);
         setCallState("connecting");
       } else if (row.callee_name === myName && row.offer && !peer.currentRemoteDescription) {
         await peer.setRemoteDescription(row.offer);
         const answer = await peer.createAnswer();
         await peer.setLocalDescription(answer);
         await gather(peer);
-        await (supabase as any).from("collab_calls").update({ answer: peer.localDescription, updated_at: new Date().toISOString() }).eq("id", row.id);
+        await (chatDb as any).from("collab_calls").update({ answer: peer.localDescription, updated_at: new Date().toISOString() }).eq("id", row.id);
         setCallState("connecting");
       }
       if (row.caller_name === myName && row.answer && !peer.currentRemoteDescription) {
@@ -107,20 +111,20 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
   }
   async function startCall(target: string) {
     setError("");
-    const { data, error: e } = await (supabase as any).from("collab_calls").insert({ space_id: spaceId, caller_name: myName, callee_name: target, status: "ringing" }).select("*").single();
+    const { data, error: e } = await (chatDb as any).from("collab_calls").insert({ space_id: spaceId, caller_name: myName, callee_name: target, status: "ringing" }).select("*").single();
     if (e || !data) { setError(`No se pudo iniciar la llamada: ${e?.message || "Supabase no devolvió el registro."}${e?.code ? ` (código ${e.code})` : ""}`); return; }
     setCall(data); setSelected(target); setCallState("ringing");
   }
   async function answerCall() {
     if (!call) return;
-    const { error: e } = await (supabase as any).from("collab_calls").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", call.id);
+    const { error: e } = await (chatDb as any).from("collab_calls").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", call.id);
     if (e) { setError("No se pudo aceptar la llamada."); return; }
     setCall({ ...call, status: "accepted" });
     onOpen();
     setCallState("connecting");
   }
   async function hangup() {
-    if (call) await (supabase as any).from("collab_calls").update({ status: "ended", updated_at: new Date().toISOString() }).eq("id", call.id);
+    if (call) await (chatDb as any).from("collab_calls").update({ status: "ended", updated_at: new Date().toISOString() }).eq("id", call.id);
     setCall(null); await closePeer();
   }
   const incoming = call?.callee_name === myName && call.status === "ringing";
