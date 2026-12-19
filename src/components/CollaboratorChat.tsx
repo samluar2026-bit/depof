@@ -138,5 +138,5 @@ export function CollaboratorChat({ spaceId, myName, ownerName, members, open, on
       <audio ref={audio} autoPlay />
       {error && <p className="border-t p-2 text-xs text-destructive">{error}</p>}
     </section>
-  </div>;
+  </div>}</>;
 }
