@@ -7,7 +7,7 @@ import { Phone, PhoneOff, Send, Volume2, X } from "lucide-react";
 type Message = { id: string; sender_name: string; recipient_name: string; body: string; created_at: string };
 type CallRow = { id: string; caller_name: string; callee_name: string; status: string; offer: RTCSessionDescriptionInit | null; answer: RTCSessionDescriptionInit | null };
 
-export function CollaboratorChat({ spaceId, myName, ownerName, members, open, onOpen, onClose }: { spaceId: string; myName: string; ownerName: string; members: { user_name: string; status: string }[]; open: boolean; onOpen: () => void; onClose: () => void }) {
+export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, members, open, onOpen, onClose }: { spaceId: string; myName: string; ownerName: string; spaceName: string; members: { user_name: string; status: string }[]; open: boolean; onOpen: () => void; onClose: () => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
@@ -121,7 +121,7 @@ export function CollaboratorChat({ spaceId, myName, ownerName, members, open, on
   }
   const incoming = call?.callee_name === myName && call.status === "ringing";
   const conversation = selected ? messages.filter(m => (m.sender_name === myName && m.recipient_name === selected) || (m.sender_name === selected && m.recipient_name === myName)) : [];
-  return <>{call && incoming && !open && <div className="fixed inset-x-2 top-3 z-[100] mx-auto flex max-w-xl items-center justify-between gap-2 rounded-xl border bg-background p-3 shadow-lg"><span className="text-sm">{call!.caller_name} te está llamando en el espacio {ownerName}</span><div className="flex shrink-0 gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}{open && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-2 sm:p-4">
+  return <>{call && incoming && !open && <div className="fixed inset-x-2 top-3 z-[100] mx-auto flex max-w-xl items-center justify-between gap-2 rounded-xl border bg-background p-3 shadow-lg"><span className="text-sm">{call!.caller_name} te está llamando en el espacio {spaceName}</span><div className="flex shrink-0 gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}{open && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-2 sm:p-4">
     <section className="flex h-[min(760px,94dvh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border bg-background shadow-xl">
       <header className="flex items-center justify-between border-b p-3"><div><h2 className="font-semibold">Chat colaboradores</h2><p className="text-xs text-muted-foreground">Mensajes y llamadas de audio</p></div><Button size="icon" variant="ghost" onClick={onClose} aria-label="Cerrar"><X /></Button></header>
       {incoming && <div className="flex items-center justify-between gap-2 border-b bg-primary/10 p-3"><span className="text-sm">{call!.caller_name} te está llamando</span><div className="flex gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}
@@ -134,7 +134,7 @@ export function CollaboratorChat({ spaceId, myName, ownerName, members, open, on
           </> : <div className="flex flex-1 items-center justify-center p-4 text-center text-sm text-muted-foreground">Selecciona un colaborador para abrir el chat.</div>}
         </div>
       </div>
-      {call && <div className="flex items-center justify-between border-t bg-muted p-3"><span className="text-sm">{callState === "active" ? "Llamada en curso" : incoming ? "Llamada entrante" : callState === "connecting" ? "Conectando audio…" : "Llamando…"}</span><div className="flex gap-2"><Button size="icon" variant="outline" onClick={() => { if (audio.current) audio.current.muted = !audio.current.muted; }} aria-label="Altavoz"><Volume2 /></Button><Button size="icon" variant="destructive" onClick={() => void hangup()} aria-label="Colgar"><PhoneOff /></Button></div></div>}
+      {call && <div className="flex items-center justify-between border-t bg-muted p-3"><span className="text-sm">{callState === "active" ? "Llamada en curso" : incoming ? "Llamada entrante" : callState === "connecting" ? "Conectando audio…" : "Llamando…"}</span><div className="flex gap-2"><Button size="icon" variant="outline" onClick={() => { if (audio.current) audio.current.muted = !audio.current.muted; }} aria-label="Silenciar o activar el audio recibido" title="Silenciar o activar el audio recibido"><Volume2 /></Button><Button size="icon" variant="destructive" onClick={() => void hangup()} aria-label="Colgar"><PhoneOff /></Button></div></div>}
       <audio ref={audio} autoPlay />
       {error && <p className="border-t p-2 text-xs text-destructive">{error}</p>}
     </section>
