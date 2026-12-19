@@ -16,7 +16,8 @@ Deno.serve(async (req) => {
 
   try {
     const input = await req.json();
-    const { spaceId, keyName = "GROQ_API_KEY", provider = "groq", model, messages, tools, tool_choice } = input ?? {};
+    const { spaceId, provider = "groq", model, messages, tools, tool_choice } = input ?? {};
+    const keyName = input?.keyName ?? (provider === "gemini" ? "GEMINI_API_KEY" : provider === "openai" ? "OPENAI_API_KEY" : "GROQ_API_KEY");
 
     if (typeof spaceId !== "string" || !/^[0-9a-f-]{36}$/i.test(spaceId)) {
       return json({ error: "spaceId no válido" }, 400);
@@ -24,8 +25,8 @@ Deno.serve(async (req) => {
     if (typeof keyName !== "string" || !/^[A-Z][A-Z0-9_]{0,99}$/.test(keyName)) {
       return json({ error: "keyName no válido" }, 400);
     }
-    if (provider !== "groq" && provider !== "openai") {
-      return json({ error: "Proveedor no compatible. Usa groq u openai." }, 400);
+    if (provider !== "groq" && provider !== "openai" && provider !== "gemini") {
+      return json({ error: "Proveedor no compatible. Usa groq, openai o gemini." }, 400);
     }
     if (typeof model !== "string" || !/^[a-zA-Z0-9._:/-]{1,120}$/.test(model)) {
       return json({ error: "model no válido" }, 400);
@@ -87,7 +88,9 @@ Deno.serve(async (req) => {
 
     const endpoint = provider === "groq"
       ? "https://api.groq.com/openai/v1/chat/completions"
-      : "https://api.openai.com/v1/chat/completions";
+      : provider === "gemini"
+        ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+        : "https://api.openai.com/v1/chat/completions";
 
     const upstream = await fetch(endpoint, {
       method: "POST",
