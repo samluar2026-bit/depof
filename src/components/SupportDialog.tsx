@@ -67,31 +67,41 @@ export function SupportDialog({ open, onClose }: { open: boolean; onClose: () =>
   if (!open) return null;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Soporte" className="fixed inset-0 z-50 overflow-y-auto bg-white text-black">
-      <div className="mx-auto flex min-h-full max-w-2xl flex-col px-5 py-6">
-        <div className="flex items-start justify-between gap-4">
-          <h2 className="text-lg font-semibold text-black/80">{selected ? selected.q : DEFAULT_TITLE}</h2>
-          <button onClick={onClose} aria-label="Cerrar" className="shrink-0 rounded-full p-2 text-black hover:bg-black/5">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Soporte"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/65 px-3 py-5 text-foreground backdrop-blur-sm sm:items-center sm:py-8"
+    >
+      <div className="support-dialog-enter relative my-auto flex min-h-[min(680px,calc(100dvh-2.5rem))] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl shadow-black/30">
+        <div className="flex items-start justify-between gap-4 border-b border-border bg-background/70 px-5 py-5 sm:px-7">
+          <div className="min-w-0">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">depof · Centro de ayuda</p>
+            <h2 className="text-lg font-semibold leading-snug text-card-foreground sm:text-xl">{selected ? selected.q : DEFAULT_TITLE}</h2>
+          </div>
+          <button onClick={onClose} aria-label="Cerrar" className="shrink-0 rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
         </div>
 
-        <p className="mt-8 text-2xl font-semibold leading-snug text-black">{selected ? selected.a : DEFAULT_TEXT}</p>
+        <div className="flex-1 px-5 py-6 sm:px-7 sm:py-8">
+          <p className="text-xl font-semibold leading-snug text-card-foreground sm:text-2xl">{selected ? selected.a : DEFAULT_TEXT}</p>
 
-        {selected && (
-          <button onClick={() => setSelected(null)} className="mt-6 self-start rounded-full border border-black/15 px-4 py-2 text-sm font-medium text-black hover:bg-black/5">
-            ← Volver a sugerencias
-          </button>
-        )}
-
-        <h3 className="mt-10 text-sm font-semibold uppercase tracking-wide text-black/50">Sugerencias</h3>
-        <div className="mt-3 flex flex-col gap-2 pb-6">
-          {FAQS.filter((f) => f !== selected).map((f) => (
-            <button key={f.q} onClick={() => { setSelected(f); document.querySelector('[aria-label="Soporte"]')?.scrollTo({ top: 0, behavior: "smooth" }); }}
-              className="rounded-xl border border-black/10 bg-black/[0.03] px-4 py-3 text-left text-[15px] text-black hover:border-black/30">
-              {f.q}
+          {selected && (
+            <button onClick={() => setSelected(null)} className="mt-6 self-start rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+              ← Volver a sugerencias
             </button>
-          ))}
+          )}
+
+          <h3 className="mt-9 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Sugerencias</h3>
+          <div className="mt-3 flex flex-col gap-2 pb-2">
+            {FAQS.filter((f) => f !== selected).map((f) => (
+              <button key={f.q} onClick={() => { setSelected(f); document.querySelector('[aria-label="Soporte"]')?.scrollTo({ top: 0, behavior: "smooth" }); }}
+                className="rounded-xl border border-border bg-background/65 px-4 py-3 text-left text-sm leading-relaxed text-card-foreground transition-colors hover:border-primary/60 hover:bg-accent sm:text-[15px]">
+                {f.q}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>
