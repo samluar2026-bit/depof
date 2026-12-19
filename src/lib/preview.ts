@@ -218,7 +218,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
 function pythonPage(code: string) {
   return `${PREVIEW_STORAGE_SHIM}<style>body{margin:0;background:#0d1117;color:#e6edf3;font:14px monospace}#out{white-space:pre-wrap;padding:16px}.err{color:#ff7b72}</style>
 <div id="out">⏳ Cargando Python…</div>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.29.4/full/pyodide.js"></script>
 <script>
 (async()=>{const out=document.getElementById("out");
 try{const py=await loadPyodide();out.textContent="";
