@@ -19,6 +19,23 @@ export const Route = createFileRoute("/")({
 
 type Space = { id: string; name: string; owner_name: string; created_at: string };
 
+function DepofLogo({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center font-mono font-bold ${className}`} aria-label="depof">
+      <span className="christmas-d relative inline-block">d
+        <svg className="christmas-hat" viewBox="0 0 34 25" aria-hidden="true">
+          <path d="M5.2 16.2C7.1 8.8 12.7 3.5 21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-2.2 4.2H7.2z" fill="#D93636" stroke="#A91F2B" strokeWidth=".8" strokeLinejoin="round"/>
+          <path d="M21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-4.2.9c-3.5-2.4-6.1-6.3-7.1-11.9z" fill="#F05A4A" opacity=".72"/>
+          <path d="M5.2 16.2c5.8-2.1 15.4-2.4 24.8-1.9l-2.2 4.2H7.2z" fill="#F7F4EC" stroke="#D8D2C7" strokeWidth=".8"/>
+          <path d="M7.2 18.3c5.8-1.6 14.9-1.8 21.8-1.2l-1.2 1.4H7.8z" fill="#FFFFFF" opacity=".8"/>
+          <circle cx="30.2" cy="14.1" r="3" fill="#FFFDF7" stroke="#D8D2C7" strokeWidth=".8"/>
+        </svg>
+      </span>
+      <span>epof</span>
+    </span>
+  );
+}
+
 function Index() {
   const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
@@ -38,7 +55,7 @@ function Index() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
         onSubmit={(e) => { e.preventDefault(); if (input.trim()) save(input.trim()); }}>
-        <h1 className="font-mono text-4xl font-bold text-primary">depof</h1>
+        <h1 className="text-4xl font-bold text-primary"><DepofLogo /></h1>
         <p className="mt-2 text-sm text-muted-foreground">Escribe tu nombre para entrar.</p>
         <input aria-label="Tu nombre" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Tu nombre"
           className="mt-6 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
@@ -57,7 +74,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="flex items-center justify-between border-b px-6 py-4">
-        <span className="font-mono text-2xl font-bold text-primary">depof</span>
+        <DepofLogo className="text-2xl text-primary" />
         <div className="flex items-center gap-3 text-sm">
           <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
           <button onClick={() => setSupportOpen(true)} className="flex items-center gap-1.5 rounded-md border px-3 py-1">
