@@ -7,7 +7,7 @@ import { Phone, PhoneOff, Send, Volume2, X } from "lucide-react";
 type Message = { id: string; sender_name: string; recipient_name: string; body: string; created_at: string };
 type CallRow = { id: string; caller_name: string; callee_name: string; status: string; offer: RTCSessionDescriptionInit | null; answer: RTCSessionDescriptionInit | null };
 
-export function CollaboratorChat({ spaceId, myName, members, onClose }: { spaceId: string; myName: string; members: { user_name: string; status: string }[]; onClose: () => void }) {
+export function CollaboratorChat({ spaceId, myName, ownerName, members, open, onOpen, onClose }: { spaceId: string; myName: string; ownerName: string; members: { user_name: string; status: string }[]; open: boolean; onOpen: () => void; onClose: () => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
@@ -26,8 +26,12 @@ export function CollaboratorChat({ spaceId, myName, members, onClose }: { spaceI
       const { data: calls } = await (supabase as any).from("collab_calls").select("*").eq("space_id", spaceId).in("status", ["ringing", "accepted"]).order("updated_at", { ascending: false }).limit(20);
       if (alive && calls) {
         const active = calls.find((c: CallRow) => c.caller_name === myName || c.callee_name === myName);
-        if (active) setCall(active);
-        else setCall(null);
+        if (active) {
+          setCall(active);
+          if (active.status === "accepted") void syncCall(active);
+        } else {
+          setCall(previous => { if (previous) void closePeer(); return null; });
+        }
       }
     };
     void refresh();
@@ -57,49 +61,59 @@ export function CollaboratorChat({ spaceId, myName, members, onClose }: { spaceI
       });
     });
   }
-  async function createPeer(row: CallRow, initiator: boolean) {
-    if (pc.current) return pc.current;
-    const peer = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-    pc.current = peer;
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    stream.getTracks().forEach(track => peer.addTrack(track, stream));
-    peer.ontrack = event => { if (audio.current) { audio.current.srcObject = event.streams[0]; void audio.current.play().catch(() => {}); } };
-    if (initiator) {
-      const offer = await peer.createOffer();
-      await peer.setLocalDescription(offer); await gather(peer);
-      await (supabase as any).from("collab_calls").update({ offer: peer.localDescription }).eq("id", row.id);
-    } else if (row.offer) {
-      await peer.setRemoteDescription(row.offer);
-      const answer = await peer.createAnswer();
-      await peer.setLocalDescription(answer); await gather(peer);
-      await (supabase as any).from("collab_calls").update({ answer: peer.localDescription, status: "accepted", updated_at: new Date().toISOString() }).eq("id", row.id);
+  async function syncCall(row: CallRow) {
+    if (busy.current || row.status !== "accepted") return;
+    busy.current = true;
+    try {
+      let peer = pc.current;
+      if (!peer) {
+        peer = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+        pc.current = peer;
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => peer!.addTrack(track, stream));
+        peer.ontrack = event => { if (audio.current) { audio.current.srcObject = event.streams[0]; void audio.current.play().catch(() => {}); } };
+        peer.onconnectionstatechange = () => {
+          if (peer?.connectionState === "connected") setCallState("active");
+          if (peer?.connectionState === "failed" || peer?.connectionState === "disconnected") setError("La conexión de audio se interrumpió. Puedes colgar e intentar otra vez.");
+        };
+      }
+      if (row.caller_name === myName && !peer.localDescription) {
+        const offer = await peer.createOffer();
+        await peer.setLocalDescription(offer);
+        await gather(peer);
+        await (supabase as any).from("collab_calls").update({ offer: peer.localDescription, updated_at: new Date().toISOString() }).eq("id", row.id);
+        setCallState("connecting");
+      } else if (row.callee_name === myName && row.offer && !peer.currentRemoteDescription) {
+        await peer.setRemoteDescription(row.offer);
+        const answer = await peer.createAnswer();
+        await peer.setLocalDescription(answer);
+        await gather(peer);
+        await (supabase as any).from("collab_calls").update({ answer: peer.localDescription, updated_at: new Date().toISOString() }).eq("id", row.id);
+        setCallState("connecting");
+      }
+      if (row.caller_name === myName && row.answer && !peer.currentRemoteDescription) {
+        await peer.setRemoteDescription(row.answer);
+        setCallState("connecting");
+      }
+    } catch {
+      setError("No se pudo conectar el audio. Revisa el permiso del micrófono y la conexión.");
+    } finally {
+      busy.current = false;
     }
-    setCallState("active");
-    return peer;
   }
-  useEffect(() => {
-    if (!call || call.status !== "accepted" || callState === "active") return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const peer = await createPeer(call, call.caller_name === myName);
-        if (call.answer && !peer.currentRemoteDescription) await peer.setRemoteDescription(call.answer);
-        if (!cancelled) setCallState("active");
-      } catch { setError("No se pudo conectar el audio. Revisa el permiso del micrófono y la red."); }
-    })();
-    return () => { cancelled = true; };
-  }, [call?.id, call?.status, call?.offer, call?.answer]);
   async function startCall(target: string) {
     setError("");
     const { data, error: e } = await (supabase as any).from("collab_calls").insert({ space_id: spaceId, caller_name: myName, callee_name: target, status: "ringing" }).select("*").single();
     if (e || !data) { setError("No se pudo iniciar la llamada."); return; }
-    setCall(data); setSelected(target);
+    setCall(data); setSelected(target); setCallState("ringing");
   }
   async function answerCall() {
     if (!call) return;
-    await (supabase as any).from("collab_calls").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", call.id);
+    const { error: e } = await (supabase as any).from("collab_calls").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", call.id);
+    if (e) { setError("No se pudo aceptar la llamada."); return; }
     setCall({ ...call, status: "accepted" });
-    try { await createPeer({ ...call, status: "accepted" }, false); } catch { setError("No se pudo acceder al micrófono."); }
+    onOpen();
+    setCallState("connecting");
   }
   async function hangup() {
     if (call) await (supabase as any).from("collab_calls").update({ status: "ended", updated_at: new Date().toISOString() }).eq("id", call.id);
@@ -107,7 +121,7 @@ export function CollaboratorChat({ spaceId, myName, members, onClose }: { spaceI
   }
   const incoming = call?.callee_name === myName && call.status === "ringing";
   const conversation = selected ? messages.filter(m => (m.sender_name === myName && m.recipient_name === selected) || (m.sender_name === selected && m.recipient_name === myName)) : [];
-  return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-2 sm:p-4">
+  return <>{call && incoming && !open && <div className="fixed inset-x-2 top-3 z-[100] mx-auto flex max-w-xl items-center justify-between gap-2 rounded-xl border bg-background p-3 shadow-lg"><span className="text-sm">{call!.caller_name} te está llamando en el espacio {ownerName}</span><div className="flex shrink-0 gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}{open && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-2 sm:p-4">
     <section className="flex h-[min(760px,94dvh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border bg-background shadow-xl">
       <header className="flex items-center justify-between border-b p-3"><div><h2 className="font-semibold">Chat colaboradores</h2><p className="text-xs text-muted-foreground">Mensajes y llamadas de audio</p></div><Button size="icon" variant="ghost" onClick={onClose} aria-label="Cerrar"><X /></Button></header>
       {incoming && <div className="flex items-center justify-between gap-2 border-b bg-primary/10 p-3"><span className="text-sm">{call!.caller_name} te está llamando</span><div className="flex gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}
@@ -120,7 +134,7 @@ export function CollaboratorChat({ spaceId, myName, members, onClose }: { spaceI
           </> : <div className="flex flex-1 items-center justify-center p-4 text-center text-sm text-muted-foreground">Selecciona un colaborador para abrir el chat.</div>}
         </div>
       </div>
-      {call && <div className="flex items-center justify-between border-t bg-muted p-3"><span className="text-sm">{callState === "active" ? "Llamada en curso" : incoming ? "Llamada entrante" : "Llamando…"}</span><div className="flex gap-2"><Button size="icon" variant="outline" onClick={() => { if (audio.current) audio.current.muted = !audio.current.muted; }} aria-label="Altavoz"><Volume2 /></Button><Button size="icon" variant="destructive" onClick={() => void hangup()} aria-label="Colgar"><PhoneOff /></Button></div></div>}
+      {call && <div className="flex items-center justify-between border-t bg-muted p-3"><span className="text-sm">{callState === "active" ? "Llamada en curso" : incoming ? "Llamada entrante" : callState === "connecting" ? "Conectando audio…" : "Llamando…"}</span><div className="flex gap-2"><Button size="icon" variant="outline" onClick={() => { if (audio.current) audio.current.muted = !audio.current.muted; }} aria-label="Altavoz"><Volume2 /></Button><Button size="icon" variant="destructive" onClick={() => void hangup()} aria-label="Colgar"><PhoneOff /></Button></div></div>}
       <audio ref={audio} autoPlay />
       {error && <p className="border-t p-2 text-xs text-destructive">{error}</p>}
     </section>
