@@ -16,7 +16,7 @@ export function CollaboratorChat({ spaceId, myName, ownerName, members, open, on
   const [error, setError] = useState("");
   const pc = useRef<RTCPeerConnection | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
-  const peers = [...new Set([...members.filter(m => m.status === "approved").map(m => m.user_name), myName])].filter(n => n !== myName);
+  const peers = [...new Set([ownerName, ...members.filter(m => m.status === "approved").map(m => m.user_name)])].filter(n => n && n !== myName);
 
   useEffect(() => {
     let alive = true;
