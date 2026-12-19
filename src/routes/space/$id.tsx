@@ -20,6 +20,7 @@ import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
 import { createZip } from "@/lib/zip";
 import { DatabaseDialog } from "@/components/DatabaseDialog";
 import { DEPOF_DB_HOST, spaceDbBytes } from "@/lib/depofDb";
+import { CollaboratorChat } from "@/components/CollaboratorChat";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -76,6 +77,7 @@ function SpacePage() {
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
+  const [collaboratorChatOpen, setCollaboratorChatOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
   const [publishGithubOpen, setPublishGithubOpen] = useState(false);
@@ -730,6 +732,7 @@ function SpacePage() {
 
       <footer className="flex shrink-0 items-center gap-2 overflow-x-auto border-t bg-sidebar px-2 py-1.5 text-xs sm:px-4" aria-label="Colaboradores">
         <span className="flex shrink-0 items-center gap-1 font-medium text-muted-foreground"><Users className="size-4" />Colaboradores</span>
+        <Button size="sm" variant="outline" className="shrink-0" onClick={() => setCollaboratorChatOpen(true)}>Chat colaboradores</Button>
         <span className="flex shrink-0 items-center gap-1 rounded-full border bg-background px-2 py-0.5" title="Propietario del espacio"><AiAvatar name={space.owner_name} size={16} /><b>{space.owner_name}</b><span className="text-muted-foreground">· propietario</span></span>
         {collaborators.map((m) => (
           <span key={m.id} className="flex shrink-0 items-center gap-1 rounded-full border bg-background py-0.5 pl-2 pr-1">
@@ -739,6 +742,8 @@ function SpacePage() {
         ))}
         {collaborators.length === 0 && <span className="shrink-0 text-muted-foreground">{isOwner ? "Aún no has invitado a nadie." : "Todavía no hay colaboradores."}</span>}
       </footer>
+
+      {collaboratorChatOpen && <CollaboratorChat spaceId={id} myName={name} members={members} onClose={() => setCollaboratorChatOpen(false)} />}
 
       {full && (
         <div className="fixed inset-0 z-50 flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
