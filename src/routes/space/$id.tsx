@@ -743,7 +743,7 @@ function SpacePage() {
         {collaborators.length === 0 && <span className="shrink-0 text-muted-foreground">{isOwner ? "Aún no has invitado a nadie." : "Todavía no hay colaboradores."}</span>}
       </footer>
 
-      <CollaboratorChat spaceId={id} myName={name} ownerName={space.owner_name} members={members} open={collaboratorChatOpen} onOpen={() => setCollaboratorChatOpen(true)} onClose={() => setCollaboratorChatOpen(false)} />
+      <CollaboratorChat spaceId={id} myName={name} ownerName={space.owner_name} spaceName={space.name} members={members} open={collaboratorChatOpen} onOpen={() => setCollaboratorChatOpen(true)} onClose={() => setCollaboratorChatOpen(false)} />
 
       {full && (
         <div className="fixed inset-0 z-50 flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
