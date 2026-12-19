@@ -12,6 +12,7 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
   const [draft, setDraft] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [call, setCall] = useState<CallRow | null>(null);
+  const [recentCalls, setRecentCalls] = useState<CallRow[]>([]);
   const [callState, setCallState] = useState("idle");
   const [error, setError] = useState("");
   const pc = useRef<RTCPeerConnection | null>(null);
@@ -23,9 +24,11 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
     const refresh = async () => {
       const { data } = await (supabase as any).from("collab_messages").select("*").eq("space_id", spaceId).order("created_at", { ascending: true }).limit(200);
       if (alive && data) setMessages(data);
-      const { data: calls } = await (supabase as any).from("collab_calls").select("*").eq("space_id", spaceId).in("status", ["ringing", "accepted"]).order("updated_at", { ascending: false }).limit(20);
+      const { data: calls } = await (supabase as any).from("collab_calls").select("*").eq("space_id", spaceId).order("updated_at", { ascending: false }).limit(30);
       if (alive && calls) {
-        const active = calls.find((c: CallRow) => c.caller_name === myName || c.callee_name === myName);
+        const mine = calls.filter((c: CallRow) => c.caller_name === myName || c.callee_name === myName);
+        setRecentCalls(mine.slice(0, 8));
+        const active = mine.find((c: CallRow) => c.status === "ringing" || c.status === "accepted");
         if (active) {
           setCall(active);
           if (active.status === "accepted") void syncCall(active);
@@ -126,7 +129,7 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
       <header className="flex items-center justify-between border-b p-3"><div><h2 className="font-semibold">Chat colaboradores</h2><p className="text-xs text-muted-foreground">Mensajes y llamadas de audio</p></div><Button size="icon" variant="ghost" onClick={onClose} aria-label="Cerrar"><X /></Button></header>
       {incoming && <div className="flex items-center justify-between gap-2 border-b bg-primary/10 p-3"><span className="text-sm">{call!.caller_name} te está llamando</span><div className="flex gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}
       <div className="flex min-h-0 flex-1">
-        <aside className="w-32 shrink-0 overflow-y-auto border-r sm:w-48">{peers.map(n => <button key={n} onClick={() => setSelected(n)} className={\`flex w-full items-center gap-2 border-b p-3 text-left text-sm hover:bg-muted \${selected === n ? "bg-muted" : ""}\`}><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold">{n.slice(0,1).toUpperCase()}</span><span className="truncate">{n}</span></button>)}</aside>
+        <aside className="w-32 shrink-0 overflow-y-auto border-r sm:w-48">{peers.map(n => <button key={n} onClick={() => setSelected(n)} className={\`flex w-full items-center gap-2 border-b p-3 text-left text-sm hover:bg-muted \${selected === n ? "bg-muted" : ""}\`}><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold">{n.slice(0,1).toUpperCase()}</span><span className="truncate">{n}</span></button>)}{recentCalls.length > 0 && <div className="border-t p-2"><p className="mb-1 text-[11px] font-semibold text-muted-foreground">Llamadas recientes</p>{recentCalls.map(c => <div key={c.id} className="truncate py-1 text-[11px] text-muted-foreground">{c.caller_name === myName ? c.callee_name : c.caller_name} · {c.status === "accepted" ? "Conectada" : c.status === "ringing" ? "Sin responder" : "Finalizada"}</div>)}</div>}</aside>
         <div className="flex min-w-0 flex-1 flex-col">
           {selected ? <><div className="flex items-center justify-between border-b p-2"><b className="truncate text-sm">{selected}</b><Button size="icon" variant="outline" onClick={() => void startCall(selected)} title="Llamar" aria-label="Llamar"><Phone /></Button></div>
             <div className="flex-1 space-y-2 overflow-y-auto p-3">{conversation.map(m => <div key={m.id} className={\`max-w-[85%] rounded-xl px-3 py-2 text-sm \${m.sender_name === myName ? "ml-auto bg-primary text-primary-foreground" : "bg-muted"}\`}><p className="whitespace-pre-wrap break-words">{m.body}</p><span className="mt-1 block text-[10px] opacity-70">{new Date(m.created_at).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})}</span></div>)}</div>
