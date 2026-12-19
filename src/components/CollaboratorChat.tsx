@@ -108,7 +108,7 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
   async function startCall(target: string) {
     setError("");
     const { data, error: e } = await (supabase as any).from("collab_calls").insert({ space_id: spaceId, caller_name: myName, callee_name: target, status: "ringing" }).select("*").single();
-    if (e || !data) { setError("No se pudo iniciar la llamada."); return; }
+    if (e || !data) { setError(`No se pudo iniciar la llamada: ${e?.message || "Supabase no devolvió el registro."}${e?.code ? ` (código ${e.code})` : ""}`); return; }
     setCall(data); setSelected(target); setCallState("ringing");
   }
   async function answerCall() {
