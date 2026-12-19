@@ -39,6 +39,8 @@ function DepofLogo({ className = "" }: { className?: string }) {
 function Index() {
   const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [checkingName, setCheckingName] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [newSpace, setNewSpace] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
@@ -51,15 +53,47 @@ function Index() {
 
   if (!ready) return <div className="min-h-screen bg-background" />;
 
+  const enterWithName = async () => {
+    const candidate = input.trim();
+    if (!candidate || checkingName) return;
+    setCheckingName(true);
+    setNameError("");
+    try {
+      const [spacesResult, membersResult] = await Promise.all([
+        supabase.from("spaces").select("owner_name"),
+        supabase.from("members").select("user_name"),
+      ]);
+      if (spacesResult.error || membersResult.error) {
+        setNameError("No se pudo comprobar el nombre. Inténtalo de nuevo.");
+        return;
+      }
+      const normalized = candidate.toLocaleLowerCase();
+      const nameExists = [
+        ...(spacesResult.data ?? []).map((row) => row.owner_name),
+        ...(membersResult.data ?? []).map((row) => row.user_name),
+      ].some((existingName) => existingName?.trim().toLocaleLowerCase() === normalized);
+      if (nameExists) {
+        setNameError("Por seguridad, ese nombre ya existe. Intenta con otro.");
+        return;
+      }
+      save(candidate);
+    } catch {
+      setNameError("No se pudo comprobar el nombre. Inténtalo de nuevo.");
+    } finally {
+      setCheckingName(false);
+    }
+  };
+
   if (!name) return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
-        onSubmit={(e) => { e.preventDefault(); if (input.trim()) save(input.trim()); }}>
+        onSubmit={(e) => { e.preventDefault(); void enterWithName(); }}>
         <h1 className="text-4xl font-bold text-primary"><DepofLogo /></h1>
         <p className="mt-2 text-sm text-muted-foreground">Escribe tu nombre para entrar.</p>
-        <input aria-label="Tu nombre" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Tu nombre"
+        <input aria-label="Tu nombre" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Tu nombre"
           className="mt-6 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
-        <button className="mt-4 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Entrar</button>
+        {nameError && <p role="alert" className="mt-2 text-sm text-red-600">{nameError}</p>}
+        <button disabled={checkingName || !input.trim()} className="mt-4 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">{checkingName ? "Comprobando…" : "Entrar"}</button>
       </form>
     </div>
   );
