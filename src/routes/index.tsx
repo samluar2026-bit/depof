@@ -131,16 +131,24 @@ function Index() {
           </p>
           <div className="mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-2.5" aria-label="Asistentes de IA compatibles con conexiones MCP">
             {[
-              "ChatGPT",
-              "Gemini",
-              "Claude",
-              "Cursor",
-              "Copilot",
-              "Perplexity",
-              "Zapia",
+              { name: "ChatGPT", domain: "chatgpt.com" },
+              { name: "Gemini", domain: "gemini.google.com" },
+              { name: "Claude", domain: "claude.ai" },
+              { name: "Cursor", domain: "cursor.com" },
+              { name: "Copilot", domain: "copilot.microsoft.com" },
+              { name: "Perplexity", domain: "perplexity.ai" },
+              { name: "Zapia", domain: "zapia.com" },
             ].map((ai) => (
-              <span key={ai} className="inline-flex min-w-24 items-center justify-center rounded-xl border bg-background px-4 py-3 text-sm font-semibold tracking-tight text-foreground shadow-xs">
-                {ai}
+              <span key={ai.name} className="inline-flex min-w-28 items-center justify-center gap-2 rounded-xl border bg-background px-4 py-3 text-sm font-semibold tracking-tight text-foreground shadow-xs">
+                <img
+                  src={`https://www.google.com/s2/favicons?domain=${ai.domain}&sz=64`}
+                  alt=""
+                  width="24"
+                  height="24"
+                  loading="lazy"
+                  className="h-6 w-6 shrink-0 object-contain"
+                />
+                {ai.name}
               </span>
             ))}
           </div>
