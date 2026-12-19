@@ -14,7 +14,7 @@ import { buildPreview } from "@/lib/preview";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag } from "lucide-react";
+import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search } from "lucide-react";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -70,6 +70,7 @@ function SpacePage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [currentFolderPath, setCurrentFolderPath] = useState("");
+  const [fileSearch, setFileSearch] = useState("");
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
@@ -163,6 +164,12 @@ function SpacePage() {
     const parent = slash >= 0 ? f.path.slice(0, slash) : "";
     return parent === currentFolderPath;
   }), [files, currentFolderPath]);
+  const searchedFiles = useMemo(() => {
+    const query = fileSearch.trim().toLocaleLowerCase();
+    if (!query) return [];
+    return files.filter((file) => displayName(file).toLocaleLowerCase().includes(query) || file.path.toLocaleLowerCase().includes(query));
+  }, [files, fileSearch, renamedNames]);
+  const filesToDisplay = fileSearch.trim() ? searchedFiles : visibleFiles;
   useEffect(() => { setDraft(current?.content ?? ""); }, [currentId]);
 
   const infoDate = infoFile?.updated_at ?? infoFile?.created_at ?? null;
@@ -669,13 +676,19 @@ function SpacePage() {
 
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <aside className="flex w-36 min-h-0 shrink-0 flex-col border-r bg-sidebar sm:w-44 lg:w-60">
+          <div className="shrink-0 px-1 pt-2 sm:px-2">
+            <div className="flex h-9 w-full items-center gap-2 rounded-md border bg-background px-2 text-muted-foreground focus-within:ring-1 focus-within:ring-ring">
+              <Search className="size-4 shrink-0" aria-hidden="true" />
+              <input type="search" value={fileSearch} onChange={(event) => setFileSearch(event.target.value)} placeholder="Buscar archivos y carpetas" aria-label="Buscar archivos y carpetas" className="min-w-0 w-full bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground" />
+            </div>
+          </div>
           <div className="min-h-0 flex-1 overflow-auto p-1 font-mono text-sm sm:p-2">
-            {currentFolderPath && (
+            {!fileSearch.trim() && currentFolderPath && (
               <div className="mb-2 flex justify-end border-b pb-2">
                 <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => { const parent = currentFolderPath.includes("/") ? currentFolderPath.slice(0, currentFolderPath.lastIndexOf("/")) : ""; setCurrentFolderPath(parent); setCurrentId(null); }} title="Salir de la carpeta" aria-label="Salir de la carpeta"><X className="size-4" /></Button>
               </div>
             )}
-            {visibleFiles.map((f) => {
+            {filesToDisplay.map((f) => {
               const label = displayName(f);
               return (
                 <div key={f.id} onContextMenu={(event) => event.preventDefault()} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
@@ -688,7 +701,7 @@ function SpacePage() {
                 </div>
               );
             })}
-            {visibleFiles.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">Esta carpeta está vacía.</p>}
+            {filesToDisplay.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">{fileSearch.trim() ? "No se encontraron coincidencias." : "Esta carpeta está vacía."}</p>}
           </div>
           <div className="shrink-0 border-t px-2 py-1.5 text-xs sm:hidden">
             <div className="flex items-center gap-1 tabular-nums"><HardDrive className="size-3" />{formatFileSize(usedBytes)} / 5 GB</div>
