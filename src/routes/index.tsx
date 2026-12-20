@@ -19,6 +19,19 @@ export const Route = createFileRoute("/")({
 
 type Space = { id: string; name: string; owner_name: string; created_at: string };
 
+const HOME_MESSAGES = [
+  "Ey, ¿necesitas hacer una web? Pues hazla aquí. Tu idea puede empezar hoy.",
+  "¿Tienes una idea en mente, pero no sabes por dónde empezar? Hoy la convertimos en una web.",
+  "Tu propia web está más cerca de lo que piensas. No esperes más: empieza a crearla.",
+  "¿Y si esa idea que tienes se convierte en tu próxima web? Vamos a construirla.",
+  "No necesitas tenerlo todo planeado. Empieza con una idea y dale forma en Depof.",
+  "Una página, un proyecto, una idea enorme. Sea lo que sea, puedes empezar aquí.",
+  "¿Quieres mostrar tu proyecto al mundo? Crea tu espacio y empieza tu web.",
+  "Hoy puede ser el día en que dejes de imaginar tu web y empieces a construirla.",
+  "¿Se te ocurrió algo? Escríbelo, organízalo y conviértelo en un proyecto real.",
+  "Tu creatividad merece un lugar propio. Empieza tu próxima web en Depof.",
+];
+
 function DepofLogo({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center font-mono font-bold ${className}`} aria-label="depof">
@@ -44,6 +57,7 @@ function Index() {
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [newSpace, setNewSpace] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
+  const [homeMessage] = useState(() => HOME_MESSAGES[Math.floor(Math.random() * HOME_MESSAGES.length)]);
 
   const load = async () => {
     const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
@@ -119,6 +133,11 @@ function Index() {
         </div>
       </header>
       <main className="mx-auto max-w-4xl p-6">
+        <section className="mb-6 rounded-2xl border border-primary/20 bg-card p-5 shadow-sm sm:p-6" aria-label="Mensaje de inspiración">
+          <div className="text-xs font-semibold uppercase tracking-wider text-primary">Una idea para hoy</div>
+          <p className="mt-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage}</p>
+          <p className="mt-2 text-sm text-muted-foreground">Empieza con una idea. Depof te da un espacio para construirla.</p>
+        </section>
         <section className="mb-9 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="mcp-announcement-title">
           <div className="mx-auto mb-3 inline-flex items-center rounded-full border border-primary/20 bg-background/80 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
             Novedad en Depof
