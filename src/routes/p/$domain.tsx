@@ -4,7 +4,7 @@ import { Download, LockKeyhole, Share, ShieldCheck, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { buildPreview } from "@/lib/preview";
 import { siteUnlocked, trackVisit, unlockSite } from "@/lib/depofSite";
-import { currentUser, getAuthEnabled, injectAuth, signIn, signOut, signUp, type DepofAuthUser } from "@/lib/depofAuth";
+import { currentUser, finishGoogleSignIn, getAuthEnabled, injectAuth, signIn, signOut, signUp, startGoogleSignIn, type DepofAuthUser } from "@/lib/depofAuth";
 
 export const Route = createFileRoute("/p/$domain")({
   head: ({ params }) => ({
@@ -33,6 +33,7 @@ function PublishedPage() {
   const [user, setUser] = useState<DepofAuthUser | null>(null);
   const [checking, setChecking] = useState(true);
   const [locked, setLocked] = useState(false);
+  const [googleError, setGoogleError] = useState("");
   useEffect(() => {
     void (async () => {
       const { data: space } = await supabase.from("spaces").select("id").eq("domain", domain.toLowerCase()).maybeSingle();
@@ -46,7 +47,11 @@ function PublishedPage() {
       ]);
       setLocked(!unlocked);
       setAuthOn(enabled);
-      if (enabled) setUser(await currentUser(space.id));
+      if (enabled) {
+        let found = await currentUser(space.id);
+        if (!found) found = await finishGoogleSignIn(space.id).catch((err: Error) => { setGoogleError(err.message); return null; });
+        setUser(found);
+      }
       setChecking(false);
       const list = files ?? [];
       setHtml(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: space.id }));
@@ -74,7 +79,7 @@ function PublishedPage() {
   );
   if (html === null || checking) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
   if (locked && spaceId) return <PasswordScreen domain={domain} spaceId={spaceId} onUnlocked={() => setLocked(false)} />;
-  if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={setUser} />;
+  if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={setUser} initialError={googleError} />;
   return (
     <>
       <iframe key={user?.id ?? "public"} title={domain} sandbox="allow-scripts allow-forms allow-modals" srcDoc={authOn && user ? injectAuth(html, user) : html} className="fixed inset-0 h-screen w-screen border-0 bg-white" />
@@ -83,13 +88,31 @@ function PublishedPage() {
   );
 }
 
-function AuthScreen({ domain, spaceId, onDone }: { domain: string; spaceId: string; onDone: (u: DepofAuthUser) => void }) {
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 48 48" className="size-[18px]" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+function AuthScreen({ domain, spaceId, onDone, initialError = "" }: { domain: string; spaceId: string; onDone: (u: DepofAuthUser) => void; initialError?: string }) {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const google = async () => {
+    setGoogleBusy(true); setError("");
+    try { const u = await startGoogleSignIn(spaceId); if (u) onDone(u); else return; }
+    catch (err) { setError((err as Error).message); }
+    setGoogleBusy(false);
+  };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true); setError("");
@@ -110,6 +133,11 @@ function AuthScreen({ domain, spaceId, onDone }: { domain: string; spaceId: stri
           <button type="button" onClick={() => { setMode("in"); setError(""); }} className={`rounded px-2 py-1.5 font-medium ${mode === "in" ? "bg-background shadow" : "text-muted-foreground"}`}>Iniciar sesión</button>
           <button type="button" onClick={() => { setMode("up"); setError(""); }} className={`rounded px-2 py-1.5 font-medium ${mode === "up" ? "bg-background shadow" : "text-muted-foreground"}`}>Crear cuenta</button>
         </div>
+        <button type="button" onClick={() => void google()} disabled={googleBusy || busy} className="flex w-full items-center justify-center gap-3 rounded-md border border-[#dadce0] bg-white px-4 py-2 text-sm font-medium text-[#3c4043] shadow-sm transition-colors hover:bg-[#f8f9fa] disabled:opacity-60">
+          <GoogleIcon />
+          {googleBusy ? "Abriendo Google…" : "Continuar con Google"}
+        </button>
+        <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />o con tu correo<span className="h-px flex-1 bg-border" /></div>
         {mode === "up" && <input className={field} placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name" />}
         <input className={field} type="email" required placeholder="Correo" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
         <input className={field} type="password" required minLength={6} maxLength={72} placeholder="Contraseña (mínimo 6)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />

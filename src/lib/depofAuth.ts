@@ -2,7 +2,9 @@
 // Vive en tu Supabase "Depof" (tablas depof_auth_*, ver supabase-depof-auth.sql).
 // No se aplica a la vista previa del editor, solo a /p/<dominio>.
 import { createClient } from "@supabase/supabase-js";
+import { createLovableAuth } from "@lovable.dev/cloud-auth-js";
 import { DEPOF_DB_KEY } from "@/lib/depofDb";
+import { supabase } from "@/integrations/supabase/client";
 
 const authDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-auth-db" },
@@ -38,6 +40,55 @@ export async function signUp(spaceId: string, email: string, password: string, n
 
 export async function signIn(spaceId: string, email: string, password: string) {
   return keep(spaceId, await rpc<Session>("depof_auth_sign_in", { p_space_id: spaceId, p_email: email, p_password: password }));
+}
+
+// ---- Continuar con Google ----
+// Google real mediante Lovable Cloud de depof. La función depof-auth-google (Supabase "Depof")
+// verifica la sesión de Google en el servidor y abre o crea la cuenta del visitante en depof.auth.
+const GOOGLE_FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-auth-google";
+const googlePendingKey = "depof-auth-google-pending";
+
+async function exchangeGoogle(spaceId: string, accessToken: string) {
+  const res = await fetch(GOOGLE_FN, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ space_id: spaceId, access_token: accessToken }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error || "No se pudo iniciar sesión con Google");
+  return keep(spaceId, data as Session);
+}
+
+// La sesión de Google solo sirve para entrar a depof.auth: no se queda guardada en depof.
+async function dropCloudSession() {
+  await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+}
+
+// Devuelve el usuario si Google responde en esta misma página, o null si la página se redirige a Google.
+export async function startGoogleSignIn(spaceId: string): Promise<DepofAuthUser | null> {
+  try { sessionStorage.setItem(googlePendingKey, spaceId); } catch { /* sin almacenamiento */ }
+  const result = await createLovableAuth().signInWithOAuth("google", {
+    redirect_uri: window.location.origin + window.location.pathname + window.location.search,
+  });
+  if (result.redirected) return null;
+  try { sessionStorage.removeItem(googlePendingKey); } catch { /* */ }
+  if (result.error) throw result.error;
+  try { return await exchangeGoogle(spaceId, result.tokens.access_token); }
+  finally { await dropCloudSession(); }
+}
+
+// Al volver de Google: completa la entrada a depof.auth con la sesión recibida.
+export async function finishGoogleSignIn(spaceId: string): Promise<DepofAuthUser | null> {
+  let pending: string | null = null;
+  try { pending = sessionStorage.getItem(googlePendingKey); } catch { /* */ }
+  if (pending !== spaceId) return null;
+  try { sessionStorage.removeItem(googlePendingKey); } catch { /* */ }
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  if (!token) throw new Error("No se completó el inicio de sesión con Google. Inténtalo de nuevo.");
+  try { return await exchangeGoogle(spaceId, token); }
+  finally { await dropCloudSession(); }
 }
 
 export async function currentUser(spaceId: string): Promise<DepofAuthUser | null> {
