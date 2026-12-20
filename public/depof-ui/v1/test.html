@@ -1,0 +1,45 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba Depof UI 1V</title>
+<script src="depof-ui.js"></script>
+<style>
+  body{margin:0;background:#0b0b10;font-family:system-ui;color:#fff}
+  main{max-width:1100px;margin:0 auto;padding:24px;display:grid;gap:24px}
+  .row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+  .stage{display:flex;flex-wrap:wrap;gap:30px;align-items:flex-end;justify-content:center;padding:20px;border-radius:24px;background:radial-gradient(80% 80% at 50% 0%,#23242e,#0f1016)}
+</style></head><body><main>
+  <depof-hero kicker="Depof UI 1V" light="Textos blancos reales, botones de verdad y animaciones que se sienten." sub="Todo esto es el motor de Depof." dark="tu VIDA · tu vecina · familias">
+    <depof-button color="fire" size="lg" glow confetti sound="success">Empezar ahora</depof-button>
+    <depof-button variant="glass" size="lg">Ver más</depof-button>
+  </depof-hero>
+  <depof-section title="Botones Depof" icon="🔥" glow>
+    <div class="row">
+      <depof-button>Primario</depof-button>
+      <depof-button color="ocean" glow>Con glow</depof-button>
+      <depof-button variant="3d" color="mint" sound="coin">Botón 3D</depof-button>
+      <depof-button variant="neon" color="violet">Neón</depof-button>
+      <depof-button variant="glass">Cristal</depof-button>
+      <depof-button variant="outline" color="rose">Borde</depof-button>
+      <depof-button variant="white">Blanco</depof-button>
+      <depof-button variant="black" pill>Negro</depof-button>
+      <depof-button loading>Cargando</depof-button>
+      <depof-button disabled>Desactivado</depof-button>
+    </div>
+  </depof-section>
+  <div class="grid">
+    <depof-section title="Bloque 2D" icon="🟧"><depof-block mode="2d" color="gold" size="110">2D</depof-block></depof-section>
+    <depof-section title="Bloque 3D (arrástralo)" icon="🧊" color="ocean"><depof-block mode="3d" color="ocean" size="110" spin></depof-block></depof-section>
+    <depof-section title="Bloque 4D (teseracto)" icon="✨" color="violet"><depof-block mode="4d" color="#8b5cf6" size="110"></depof-block></depof-section>
+  </div>
+  <div class="stage">
+    <depof-character animation="idle" color="#ff6a3d" interactive></depof-character>
+    <depof-character animation="dance" color="#3d8bff" skin="light" hair="blonde"></depof-character>
+    <depof-character animation="wave" color="#2fd39a" skin="brown" hair="brown"></depof-character>
+    <depof-character animation="run" color="#ff4f7b" skin="dark" hair="black"></depof-character>
+  </div>
+  <div class="row">
+    <depof-button variant="3d" color="gold" onclick="DepofUI.toast('¡Guardado!','ok')">Toast</depof-button>
+    <depof-button color="rose" onclick="DepofUI.confetti()">Confeti</depof-button>
+    <depof-button variant="neon" color="ocean" onclick="DepofUI.animate(this,'shake')">Sacudir</depof-button>
+  </div>
+</main></body></html>
