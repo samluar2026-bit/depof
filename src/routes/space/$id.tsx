@@ -15,7 +15,7 @@ import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame } from "lucide-react";
+import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
@@ -103,10 +103,12 @@ function SpacePage() {
   const importInputRef = useRef<HTMLInputElement>(null);
   const assetInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [uploadingAsset, setUploadingAsset] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [dbBytes, setDbBytes] = useState(0);
   const refreshDbBytes = () => { void spaceDbBytes(id).then(setDbBytes); };
   // Los datos de la base de datos también cuentan dentro de los 5 GB del espacio.
@@ -478,6 +480,68 @@ function SpacePage() {
     }
   };
 
+  const attachVideo = async (file?: File) => {
+    if (!file || !canEdit) return;
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const videoTypes: Record<string, string> = {
+      mp4: "video/mp4",
+      webm: "video/webm",
+      ogv: "video/ogg",
+      mov: "video/quicktime",
+    };
+    const mime = videoTypes[extension];
+    if (!mime) {
+      alert("Formato no admitido. Usa MP4, WebM, OGV u MOV.");
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      alert("El vídeo debe pesar 50 MB o menos.");
+      return;
+    }
+    setUploadingVideo(true);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      const content = `data:${mime};base64,${btoa(binary)}`;
+      const originalName = file.name.normalize("NFKC").split(/[\\/]/).pop() ?? `video.${extension}`;
+      const safeName = originalName.replace(/[^\\p{L}\\p{N}._-]+/gu, "-").replace(/^\\.+/, "").slice(0, 140)
+        || `video.${extension}`;
+      const known = new Set(files.map((item) => item.path));
+      let path = `public/assets/${safeName}`;
+      if (known.has(path)) {
+        const dot = safeName.lastIndexOf(".");
+        const stem = dot > 0 ? safeName.slice(0, dot) : safeName;
+        const ext = dot > 0 ? safeName.slice(dot) : "";
+        let copy = 1;
+        while (known.has(`public/assets/${stem} (copia ${copy})${ext}`)) copy++;
+        path = `public/assets/${stem} (copia ${copy})${ext}`;
+      }
+      const folderRows = ["public", "public/assets"]
+        .filter((folderPath) => !known.has(folderPath))
+        .map((folderPath) => ({
+          space_id: id, path: folderPath, is_folder: true, content: "", version_initialized: false,
+        }));
+      const additions = [
+        ...folderRows,
+        { space_id: id, path, is_folder: false, content, version_initialized: true },
+      ];
+      const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
+      if (!fitsInStorage(addedBytes)) return;
+      const { error } = await supabase.from("files").insert(additions);
+      if (error) throw new Error(`No se pudo guardar el vídeo: ${error.message}`);
+      await load();
+      alert(`Vídeo guardado en ${path}. Úsalo en tu web con: <video controls playsinline src="/assets/${path.split("/").pop()}"></video>`);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo guardar el vídeo.");
+    } finally {
+      setUploadingVideo(false);
+      if (videoInputRef.current) videoInputRef.current.value = "";
+    }
+  };
+
   const saveFile = async () => {
     if (!current) return;
     if (!fitsInStorage(getContentSize(draft) - getContentSize(current.content))) return;
@@ -831,6 +895,13 @@ function SpacePage() {
                   className="hidden"
                   onChange={(event) => void attachAudio(event.target.files?.[0])}
                 />
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept=".mp4,.webm,.ogv,.mov,video/mp4,video/webm,video/ogg,video/quicktime"
+                  className="hidden"
+                  onChange={(event) => void attachVideo(event.target.files?.[0])}
+                />
                 <div className="flex shrink-0 items-center gap-2 border-t bg-background px-3 py-2">
                   <Button type="button" variant="outline" size="sm" disabled={uploadingAsset} onClick={() => assetInputRef.current?.click()}>
                     <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -844,7 +915,11 @@ function SpacePage() {
                     <Music className="size-4" />
                     {uploadingAudio ? "Guardando audio…" : "Adjuntar audio"}
                   </Button>
-                  <span className="min-w-0 truncate text-xs text-muted-foreground">Se guardará en public/assets/ del espacio actual.</span>
+                  <Button type="button" variant="outline" size="sm" disabled={uploadingVideo} onClick={() => videoInputRef.current?.click()}>
+                    <Video className="size-4" />
+                    {uploadingVideo ? "Guardando vídeo…" : "Adjuntar vídeo"}
+                  </Button>
+                  <span className="min-w-0 truncate text-xs text-muted-foreground">Se guardará en public/assets/ y podrás insertarlo en tu web con la etiqueta de vídeo.</span>
                 </div>
               </>}
             </>
