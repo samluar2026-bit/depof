@@ -412,13 +412,10 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const js = files.filter((f) => f.path.endsWith(".js")).map((f) => f.content).join("\n");
   const hasReact = files.some((f) => isReact(f.path));
   const react = hasReact ? reactBundle(files) : "";
-  const hasShadcn = files.some((file) => isReact(file.path) && /@\/components\/ui\/|@radix-ui\/|class-variance-authority|tailwind-merge|from\s*['"]clsx['"]/.test(file.content));
-  // MUI, Mantine, Chakra UI, Ant Design, HeroUI, Aceternity UI (motion) y cualquier otro paquete npm
-  // se compilan con esbuild y se cargan desde esm.sh.
-  const usesNpmPackages = files.some((file) => isReact(file.path) && !/from\s*['"]preact(?:\/hooks)?['"]/.test(file.content) &&
-    Array.from(file.content.matchAll(/(?:^|\n)\s*import\s[^'"]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g))
-      .some((m) => { const spec = m[1] ?? m[2] ?? ""; return !/^(\.|\/|@\/|react$|react\/|react-dom|lucide-react$)/.test(spec); }));
-  if (hasReact && (hasShadcn || usesNpmPackages)) return shadcnReactPreview(files, css, shim);
+  // Todas las apps React publicadas usan el motor moderno (esbuild + React 19 por defecto).
+  // Preact conserva su motor independiente.
+  const hasPreact = files.some((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
+  if (hasReact && !hasPreact) return shadcnReactPreview(files, css, shim);
   const vueFile = files.find((file) => file.path.endsWith(".vue"));
   const svelteFile = files.find((file) => file.path.endsWith(".svelte"));
   const preactFiles = files.filter((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
