@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { Download, Share, ShieldCheck, X } from "lucide-react";
+import { Download, LockKeyhole, Share, ShieldCheck, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { buildPreview } from "@/lib/preview";
+import { siteUnlocked, trackVisit, unlockSite } from "@/lib/depofSite";
 import { currentUser, getAuthEnabled, injectAuth, signIn, signOut, signUp, type DepofAuthUser } from "@/lib/depofAuth";
 
 export const Route = createFileRoute("/p/$domain")({
@@ -31,15 +32,19 @@ function PublishedPage() {
   const [authOn, setAuthOn] = useState(false);
   const [user, setUser] = useState<DepofAuthUser | null>(null);
   const [checking, setChecking] = useState(true);
+  const [locked, setLocked] = useState(false);
   useEffect(() => {
     void (async () => {
       const { data: space } = await supabase.from("spaces").select("id").eq("domain", domain.toLowerCase()).maybeSingle();
       if (!space) { setMissing(true); return; }
       setSpaceId(space.id);
-      const [{ data: files }, enabled] = await Promise.all([
+      void trackVisit(space.id);
+      const [{ data: files }, enabled, unlocked] = await Promise.all([
         supabase.from("files").select("path, content").eq("space_id", space.id),
         getAuthEnabled(space.id).catch(() => false),
+        siteUnlocked(space.id),
       ]);
+      setLocked(!unlocked);
       setAuthOn(enabled);
       if (enabled) setUser(await currentUser(space.id));
       setChecking(false);
@@ -68,6 +73,7 @@ function PublishedPage() {
     </main>
   );
   if (html === null || checking) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
+  if (locked && spaceId) return <PasswordScreen domain={domain} spaceId={spaceId} onUnlocked={() => setLocked(false)} />;
   if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={setUser} />;
   return (
     <>
@@ -110,6 +116,34 @@ function AuthScreen({ domain, spaceId, onDone }: { domain: string; spaceId: stri
         {error && <p className="text-sm text-destructive">{error}</p>}
         <button type="submit" disabled={busy} className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">{busy ? "Un momento…" : mode === "in" ? "Entrar" : "Crear cuenta"}</button>
         <p className="text-center text-[11px] text-muted-foreground">Protegido con depof.auth</p>
+      </form>
+    </main>
+  );
+}
+
+function PasswordScreen({ domain, spaceId, onUnlocked }: { domain: string; spaceId: string; onUnlocked: () => void }) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try { await unlockSite(spaceId, password); onUnlocked(); }
+    catch (err) { setError((err as Error).message); }
+    finally { setBusy(false); }
+  };
+  return (
+    <main className="grid min-h-screen place-items-center bg-muted/40 p-4">
+      <form onSubmit={(e) => void submit(e)} className="w-full max-w-sm space-y-3 rounded-lg border bg-background p-6 shadow-lg">
+        <div className="text-center">
+          <LockKeyhole className="mx-auto mb-2 size-10 text-primary" />
+          <h1 className="font-mono text-lg font-bold">{domain}</h1>
+          <p className="text-sm text-muted-foreground">Esta web está protegida. Escribe la contraseña para entrar.</p>
+        </div>
+        <input className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary" type="password" required autoFocus placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={72} autoComplete="current-password" />
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <button type="submit" disabled={busy} className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">{busy ? "Comprobando…" : "Entrar"}</button>
+        <p className="text-center text-[11px] text-muted-foreground">Protegido con contraseña de depof</p>
       </form>
     </main>
   );

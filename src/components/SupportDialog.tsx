@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { sendFeedback } from "@/lib/depofSite";
 
 type Faq = { q: string; a: string };
 
@@ -55,10 +56,28 @@ const FAQS: Faq[] = [
 
 export function SupportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [selected, setSelected] = useState<Faq | null>(null);
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [sendError, setSendError] = useState("");
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (sending) return;
+    setSending(true); setSendError("");
+    let userName: string | null = null;
+    try { userName = localStorage.getItem("depof-name"); } catch { /* */ }
+    try {
+      await sendFeedback(userName, selected?.q ?? "Comentario general", message);
+      setSent(true); setMessage("");
+    } catch (err) { setSendError((err as Error).message); }
+    finally { setSending(false); }
+  };
 
   useEffect(() => {
     if (!open) return;
     setSelected(null);
+    setSent(false); setSendError("");
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -92,6 +111,28 @@ export function SupportDialog({ open, onClose }: { open: boolean; onClose: () =>
               ← Volver a sugerencias
             </button>
           )}
+
+          <form onSubmit={(e) => void submit(e)} className="mt-7 rounded-xl border border-border bg-background/65 p-4">
+            <label htmlFor="support-comment" className="text-sm font-semibold text-card-foreground">Envíanos un comentario</label>
+            {sent ? (
+              <div className="mt-2 space-y-3">
+                <p className="text-sm text-green-700">✅ ¡Gracias! Recibimos tu comentario y lo revisaremos pronto.</p>
+                <button type="button" onClick={() => setSent(false)} className="rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-accent">Enviar otro</button>
+              </div>
+            ) : (
+              <>
+                <p className="mt-1 text-xs text-muted-foreground">{selected ? `Sobre: ${selected.q}` : "Cuéntanos qué error tuviste o qué podemos mejorar."}</p>
+                <textarea id="support-comment" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={2000} rows={4} required minLength={3}
+                  placeholder="Ej: mi web publicada se queda en blanco al abrirla en el celular…"
+                  className="mt-3 w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary" />
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <span className="text-xs text-muted-foreground tabular-nums">{message.length}/2000</span>
+                  <button type="submit" disabled={sending || message.trim().length < 3} className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">{sending ? "Enviando…" : "Enviar"}</button>
+                </div>
+                {sendError && <p className="mt-2 text-sm text-destructive">{sendError}</p>}
+              </>
+            )}
+          </form>
 
           <h3 className="mt-9 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Sugerencias</h3>
           <div className="mt-3 flex flex-col gap-2 pb-2">

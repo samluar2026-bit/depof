@@ -14,7 +14,9 @@ import { buildPreview } from "@/lib/preview";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search } from "lucide-react";
+import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3 } from "lucide-react";
+import { SitePasswordDialog } from "@/components/SitePasswordDialog";
+import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -86,6 +88,9 @@ function SpacePage() {
   const [appOpen, setAppOpen] = useState(false);
   const [authOn, setAuthOn] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [passwordOn, setPasswordOn] = useState(false);
+  const [visits, setVisits] = useState<VisitStats | null>(null);
   const [publishGithubOpen, setPublishGithubOpen] = useState(false);
   const [aiPublishDomain, setAiPublishDomain] = useState<string | null>(null);
   const [secretsOpen, setSecretsOpen] = useState(false);
@@ -206,6 +211,16 @@ function SpacePage() {
   };
 
   useEffect(() => { void getAuthEnabled(id).then(setAuthOn).catch(() => {}); }, [id]);
+  useEffect(() => { void sitePasswordEnabled(id).then(setPasswordOn).catch(() => {}); }, [id]);
+  // Visitas de la web publicada: se actualizan cada 15 segundos.
+  const publishedDomain = space?.domain ?? null;
+  useEffect(() => {
+    if (!publishedDomain) { setVisits(null); return; }
+    const refresh = () => { void getVisitStats(id).then(setVisits).catch(() => {}); };
+    refresh();
+    const t = setInterval(refresh, 15000);
+    return () => clearInterval(t);
+  }, [id, publishedDomain]);
   if (!ready) return <div className="min-h-screen bg-background" />;
   if (!name) return <div className="p-8">Primero <Link to="/" className="text-primary underline">entra con tu nombre</Link>.</div>;
   if (!space) return <div className="p-8 text-muted-foreground">Cargando…</div>;
@@ -631,6 +646,14 @@ function SpacePage() {
           <span>{formatFileSize(usedBytes)} / 5 GB</span>
           <span className="h-1.5 w-12 overflow-hidden rounded-full bg-background" aria-hidden="true"><span className={`block h-full ${storageFull ? "bg-destructive" : usedPercent > 80 ? "bg-orange-500" : "bg-primary"}`} style={{ width: `${Math.max(usedPercent, usedBytes > 0 ? 2 : 0)}%` }} /></span>
         </button>
+        {space.domain && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title={`Visitas de /p/${space.domain}: ${visits?.today ?? 0} hoy · ${visits?.total ?? 0} en total`} aria-label={`Visitas de la web publicada: ${visits?.total ?? 0}`}>
+            <BarChart3 className="size-4 text-primary" />
+            <span>{visits === null ? "…" : visits.total} visitas</span>
+            <span className="h-1.5 w-10 overflow-hidden rounded-full bg-background" aria-hidden="true"><span className="block h-full bg-primary" style={{ width: `${visits && visits.total > 0 ? Math.max(8, Math.min(100, (visits.today / visits.total) * 100)) : 0}%` }} /></span>
+            {visits && visits.today > 0 && <span className="text-muted-foreground">+{visits.today} hoy</span>}
+          </span>
+        )}
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
         <div className="ml-auto flex w-full min-w-0 shrink-0 touch-pan-x items-center justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           {canEdit && <>
@@ -642,6 +665,7 @@ function SpacePage() {
           {canEdit && <><Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishGithubOpen(true)} aria-label="Publicar con servidor"><Github /><span className="hidden sm:inline">Publicar con servidor</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button>
+            {isOwner && <Button variant={passwordOn ? "default" : "outline"} size="sm" className={`shrink-0 ${passwordOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} onClick={() => setPasswordOpen(true)} title={passwordOn ? "Tu web publicada pide contraseña" : "Poner contraseña a la web publicada"} aria-label="Contraseña de web"><LockKeyhole /><span className="hidden sm:inline">Contraseña de web</span></Button>}
             <Button variant={authOn ? "default" : "outline"} size="icon" className={`shrink-0 ${authOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} disabled={authBusy} onClick={() => void toggleAuth()} title={authOn ? "depof.auth activado en la web publicada (toca para desactivar)" : "Activar depof.auth en la web publicada"} aria-label={authOn ? "Desactivar depof.auth" : "Activar depof.auth"} aria-pressed={authOn}>{authOn ? <ShieldCheck /> : <ShieldOff />}</Button></>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
@@ -693,6 +717,7 @@ function SpacePage() {
       </Dialog>
       <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} activeFilePath={current?.path ?? ""} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
       <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
+      {passwordOpen && isOwner && <SitePasswordDialog spaceId={id} domain={space.domain} onClose={() => setPasswordOpen(false)} onChanged={setPasswordOn} />}
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
       {publishGithubOpen && <PublishGithubDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishGithubOpen(false)} />}
