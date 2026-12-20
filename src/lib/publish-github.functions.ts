@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { buildPreview, inlinePublicAssets } from "./preview";
+import { authGatePage, serverAuthEnabled, siteHtmlModule } from "./serverAuthGate";
 
 const accessSnapshotSchema = z.object({
   space: z.object({
@@ -24,7 +25,7 @@ const publishSnapshotSchema = accessSnapshotSchema.extend({
 
 type PublishFile = { path: string; content: string };
 
-function prepareNextJsProject(inputFiles: PublishFile[]): PublishFile[] {
+function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null): PublishFile[] {
   const files = inputFiles.map((file) => ({ ...file }));
   const manifestFile = files.find((file) => file.path === "package.json");
   let manifest: Record<string, any> = {};
@@ -35,7 +36,10 @@ function prepareNextJsProject(inputFiles: PublishFile[]): PublishFile[] {
   const hasNextDependency = typeof manifest.dependencies?.next === "string" ||
     typeof manifest.devDependencies?.next === "string";
   const hasNextEntry = files.some((file) => /^(app|src\/app|pages|src\/pages)\/(page|index)\.(tsx|ts|jsx|js)$/.test(file.path));
-  if (hasNextDependency && hasNextEntry) return files;
+  if (hasNextDependency && hasNextEntry) {
+    if (authSpaceId) throw new Error("depof.auth está activado, pero este espacio ya es un proyecto Next.js propio. Por ahora depof.auth con servidor solo funciona en webs con index.html.");
+    return files;
+  }
 
   const entry = files.find((file) => file.path === "index.html");
   if (!entry) {
@@ -59,6 +63,8 @@ function prepareNextJsProject(inputFiles: PublishFile[]): PublishFile[] {
   ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, "");
 
   for (const file of publicFiles) {
+    // Con depof.auth, index.html no queda público: va dentro de la página que pide iniciar sesión.
+    if (authSpaceId && file.path === "index.html") continue;
     const targetPath = file.path.startsWith("public/") ? file.path : `public/${file.path}`;
     generated.push({
       path: targetPath,
@@ -80,7 +86,10 @@ function prepareNextJsProject(inputFiles: PublishFile[]): PublishFile[] {
     path: "app/layout.tsx",
     content: 'import type { Metadata } from "next";\nimport type { ReactNode } from "react";\n\nexport const metadata: Metadata = { title: ' + JSON.stringify("Web publicada desde Depof") + ' };\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return <html lang="es"><body style={{ margin: 0 }}>{children}</body></html>;\n}\n'
   });
-  generated.push({
+  if (authSpaceId) {
+    generated.push({ path: "app/site-html.ts", content: siteHtmlModule(previewHtml) });
+    generated.push({ path: "app/page.tsx", content: authGatePage(authSpaceId) });
+  } else generated.push({
     path: "app/page.tsx",
     content: 'export default function HomePage() {\n  return <main style={{ width: "100%", minHeight: "100vh", overflow: "hidden" }}>\n    <iframe title="Web publicada" src="/index.html" style={{ display: "block", width: "100%", height: "100vh", border: 0 }} />\n  </main>;\n}\n'
   });
@@ -129,7 +138,9 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
         .filter((file) => !(file.path.startsWith("public/assets/") && (file.content ?? "").startsWith("data:image/")))
         .map((file) => ({ path: file.path, content: inlinePublicAssets(file.content ?? "", snapshot.files) }));
       if (!sourceFiles.length) return { error: "Este espacio todavía no tiene archivos para publicar." };
-      const files = prepareNextJsProject(sourceFiles);
+      stage = "comprobar depof.auth";
+      const authOn = await serverAuthEnabled(space.id);
+      const files = prepareNextJsProject(sourceFiles, authOn ? space.id : null);
       if (files.length > 40) return { error: "El proyecto Next.js resultante supera el límite de 40 archivos de publicación." };
       const totalBytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0);
       if (totalBytes > 8 * 1024 * 1024) return { error: "Los archivos superan el límite de 8 MB." };

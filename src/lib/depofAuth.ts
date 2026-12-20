@@ -11,7 +11,7 @@ const authDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB
 });
 
 export type DepofAuthUser = { id: string; email: string; name: string | null; created_at: string };
-type Session = { token: string; user: DepofAuthUser };
+export type Session = { token: string; user: DepofAuthUser };
 
 const tokenKey = (spaceId: string) => `depof-auth:${spaceId}`;
 
@@ -48,7 +48,8 @@ export async function signIn(spaceId: string, email: string, password: string) {
 const GOOGLE_FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-auth-google";
 const googlePendingKey = "depof-auth-google-pending";
 
-async function exchangeGoogle(spaceId: string, accessToken: string) {
+// Canjea la sesión real de Google por una sesión depof.auth del espacio (sin guardarla aquí).
+export async function exchangeGoogleSession(spaceId: string, accessToken: string): Promise<Session> {
   const res = await fetch(GOOGLE_FN, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -56,11 +57,15 @@ async function exchangeGoogle(spaceId: string, accessToken: string) {
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.error || "No se pudo iniciar sesión con Google");
-  return keep(spaceId, data as Session);
+  return data as Session;
+}
+
+async function exchangeGoogle(spaceId: string, accessToken: string) {
+  return keep(spaceId, await exchangeGoogleSession(spaceId, accessToken));
 }
 
 // La sesión de Google solo sirve para entrar a depof.auth: no se queda guardada en depof.
-async function dropCloudSession() {
+export async function dropCloudSession() {
   await supabase.auth.signOut({ scope: "local" }).catch(() => {});
 }
 
