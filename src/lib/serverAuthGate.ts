@@ -107,14 +107,14 @@ export default function DepofAuthGate() {
     window.location.href = DEPOF + "/auth/google?space=" + encodeURIComponent(SPACE_ID) + "&return=" + encodeURIComponent(back);
   };
 
-  if (checking) return <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui, sans-serif", color: "#71717a" }}>Cargando…</main>;
+  if (checking) return <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", fontFamily: "system-ui, sans-serif", color: "#71717a" }}>Cargando…</main>;
 
   if (user) {
-    return <iframe key={user.id} title="Web publicada" srcDoc={withAuth(SITE_HTML, user)} style={{ display: "block", width: "100%", height: "100vh", border: 0 }} />;
+    return <iframe key={user.id} title="Web publicada" srcDoc={withAuth(SITE_HTML, user)} style={{ display: "block", width: "100%", height: "100dvh", border: 0 }} />;
   }
 
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 16, background: "#fafafa", fontFamily: "system-ui, sans-serif" }}>
+    <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 16, background: "#fafafa", fontFamily: "system-ui, sans-serif" }}>
       <form onSubmit={submit} style={{ width: "100%", maxWidth: 360, display: "grid", gap: 12, background: "#fff", border: "1px solid #e4e4e7", borderRadius: 12, padding: 24 }}>
         <h1 style={{ margin: 0, fontSize: 20 }}>{mode === "in" ? "Iniciar sesión" : "Crear cuenta"}</h1>
         <p style={{ margin: 0, fontSize: 13, color: "#71717a" }}>Esta web pide una cuenta para entrar.</p>

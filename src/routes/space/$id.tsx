@@ -11,10 +11,11 @@ import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
+import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3 } from "lucide-react";
+import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
@@ -77,6 +78,7 @@ function SpacePage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
   const [compileOpen, setCompileOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -668,6 +670,7 @@ function SpacePage() {
             {isOwner && <Button variant={passwordOn ? "default" : "outline"} size="sm" className={`shrink-0 ${passwordOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} onClick={() => setPasswordOpen(true)} title={passwordOn ? "Tu web publicada pide contraseña" : "Poner contraseña a la web publicada"} aria-label="Contraseña de web"><LockKeyhole /><span className="hidden sm:inline">Contraseña de web</span></Button>}
             <Button variant={authOn ? "default" : "outline"} size="icon" className={`shrink-0 ${authOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} disabled={authBusy} onClick={() => void toggleAuth()} title={authOn ? "depof.auth activado en la web publicada (toca para desactivar)" : "Activar depof.auth en la web publicada"} aria-label={authOn ? "Desactivar depof.auth" : "Activar depof.auth"} aria-pressed={authOn}>{authOn ? <ShieldCheck /> : <ShieldOff />}</Button></>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setInspectorOpen(true)} title="Depof Inspector: busca errores reales en tu web" aria-label="Depof Inspector"><Flame className="size-4 text-orange-500" /><span className="hidden sm:inline">Depof Inspector</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
@@ -717,6 +720,7 @@ function SpacePage() {
       </Dialog>
       <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} activeFilePath={current?.path ?? ""} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
       <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
+      <DepofInspectorDialog open={inspectorOpen} files={liveFiles} spaceId={id} onClose={() => setInspectorOpen(false)} />
       {passwordOpen && isOwner && <SitePasswordDialog spaceId={id} domain={space.domain} onClose={() => setPasswordOpen(false)} onChanged={setPasswordOn} />}
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}

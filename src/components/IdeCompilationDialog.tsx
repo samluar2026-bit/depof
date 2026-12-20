@@ -60,7 +60,7 @@ function checkBraces(code: string, path: string, errors: string[]) {
   else if (stack.length) errors.push(`${path}: línea ${stack[stack.length - 1].line}: falta cerrar '${stack[stack.length - 1].char}'.`);
 }
 
-async function compileFiles(files: FileItem[]): Promise<Result> {
+export async function compileFiles(files: FileItem[]): Promise<Result> {
   const source = files.filter((file) => !file.is_folder && /\.(js|jsx|ts|tsx|css|html|vue|svelte)$/i.test(file.path));
   const errors: string[] = [];
   const skipped = files.filter((file) => !file.is_folder && !/\.(js|jsx|ts|tsx|css|html|vue|svelte)$/i.test(file.path)).map((file) => file.path);

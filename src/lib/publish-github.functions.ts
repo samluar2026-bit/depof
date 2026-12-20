@@ -25,6 +25,16 @@ const publishSnapshotSchema = accessSnapshotSchema.extend({
 
 type PublishFile = { path: string; content: string };
 
+// Ajuste de pantalla oculto para "Publicar con servidor": deja bajar hasta el final en cualquier
+// pantalla o DPI y agranda un poco (5 %) en tablets. No se ve ningún aviso ni cambia el diseño.
+const SCREEN_FIT = '<style id="depof-screen-fit">html,body{overflow-y:auto!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (min-width:768px) and (max-width:1279px){html{zoom:1.05}}</style>';
+function withScreenFit(html: string) {
+  const viewport = /name=["']viewport["']/i.test(html) ? "" : '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
+  const tags = viewport + SCREEN_FIT;
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + tags);
+  return tags + html;
+}
+
 function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null): PublishFile[] {
   const files = inputFiles.map((file) => ({ ...file }));
   const manifestFile = files.find((file) => file.path === "package.json");
@@ -57,10 +67,10 @@ function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | n
     return true;
   });
 
-  const previewHtml = buildPreview(
+  const previewHtml = withScreenFit(buildPreview(
     files.map((file) => ({ path: file.path, content: file.content })),
     undefined,
-  ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, "");
+  ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, ""));
 
   for (const file of publicFiles) {
     // Con depof.auth, index.html no queda público: va dentro de la página que pide iniciar sesión.
@@ -84,14 +94,14 @@ function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | n
   });
   generated.push({
     path: "app/layout.tsx",
-    content: 'import type { Metadata } from "next";\nimport type { ReactNode } from "react";\n\nexport const metadata: Metadata = { title: ' + JSON.stringify("Web publicada desde Depof") + ' };\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return <html lang="es"><body style={{ margin: 0 }}>{children}</body></html>;\n}\n'
+    content: 'import type { Metadata } from "next";\nimport type { ReactNode } from "react";\n\nexport const metadata: Metadata = { title: ' + JSON.stringify("Web publicada desde Depof") + ' };\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return <html lang="es"><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /></head><body style={{ margin: 0 }}>{children}</body></html>;\n}\n'
   });
   if (authSpaceId) {
     generated.push({ path: "app/site-html.ts", content: siteHtmlModule(previewHtml) });
     generated.push({ path: "app/page.tsx", content: authGatePage(authSpaceId) });
   } else generated.push({
     path: "app/page.tsx",
-    content: 'export default function HomePage() {\n  return <main style={{ width: "100%", minHeight: "100vh", overflow: "hidden" }}>\n    <iframe title="Web publicada" src="/index.html" style={{ display: "block", width: "100%", height: "100vh", border: 0 }} />\n  </main>;\n}\n'
+    content: 'export default function HomePage() {\n  return <main style={{ width: "100%", minHeight: "100dvh", overflow: "hidden" }}>\n    <iframe title="Web publicada" src="/index.html" style={{ display: "block", width: "100%", height: "100dvh", border: 0 }} />\n  </main>;\n}\n'
   });
   generated.push({
     path: "next.config.mjs",
