@@ -114,6 +114,34 @@ export function staticChecks(files: FileItem[]): InspectorIssue[] {
   return issues;
 }
 
+function responsiveRecommendations(files: FileItem[]): string[] {
+  const real = files.filter((f) => !f.is_folder);
+  const html = real.filter((f) => /\\.html?$/i.test(f.path)).map((f) => f.content ?? "").join("\\n");
+  const css = real.filter((f) => /\\.css$/i.test(f.path)).map((f) => f.content ?? "").join("\\n");
+  const components = real.filter((f) => /\\.(?:jsx|tsx|vue|svelte)$/i.test(f.path)).map((f) => f.content ?? "").join("\\n");
+  const out: string[] = [];
+  if (real.some((f) => /\\.html?$/i.test(f.path)) && !/<meta\\s+[^>]*name=["']viewport["']/i.test(html)) {
+    out.push('Añade la etiqueta meta viewport en el head del HTML para que la web use el ancho real de móviles y tablets.');
+  }
+  if ((css || components) && !/@media\\b/i.test(css) && !/\\b(?:sm|md|lg|xl|2xl):/i.test(components)) {
+    out.push('No se detectaron breakpoints responsive. Revisa la distribución en móvil y tablet y adapta columnas cuando falte espacio.');
+  }
+  if (/\\b(?:width|min-width)\\s*:\\s*\\d{3,}px\\b/i.test(css) || /\\b(?:w|min-w)-\\[\\d{3,}px\\]/i.test(components)) {
+    out.push('Se detectaron anchos fijos grandes. Comprueba si pueden sustituirse por max-width, porcentajes, minmax(), clamp() o unidades flexibles.');
+  }
+  if (/\\boverflow-x\\s*:\\s*(?:scroll|auto)\\b/i.test(css) || /\\bwhite-space\\s*:\\s*nowrap\\b/i.test(css) || /\\boverflow-x-(?:auto|scroll)\\b/i.test(components)) {
+    out.push('Revisa tablas, navegación y bloques de texto para evitar desbordamiento horizontal en pantallas estrechas.');
+  }
+  if (/\\bposition\\s*:\\s*fixed\\b/i.test(css) && !/@media\\b/i.test(css)) {
+    out.push('Revisa barras, menús y paneles fijos para que no tapen contenido en pantallas pequeñas.');
+  }
+  if (/<img\\b/i.test(html) && !/\\bloading=["']lazy["']/i.test(html)) {
+    out.push('Considera loading="lazy" para imágenes fuera de la primera pantalla y define sus dimensiones o aspect-ratio.');
+  }
+  if (!out.length) out.push('No se detectaron señales estáticas claras de falta de adaptación. Comprueba visualmente la web en anchos de móvil y tablet; este análisis no sustituye una prueba real.');
+  return out;
+}
+
 function fromCompile(errors: string[]): InspectorIssue[] {
   return errors.map((raw) => {
     const m = raw.match(/^([^:\s][^:]*\.[a-z0-9]+):\s*(.*)$/is);
@@ -281,6 +309,13 @@ export function DepofInspectorDialog({ open, files, spaceId, onClose }: { open: 
                 ))}
               </ul>
             )}
+            <section className="space-y-2 rounded-lg border border-sky-500/30 p-3">
+              <h3 className="text-sm font-semibold">OPTIMIZACIONES PARA MÓVIL Y TABLET</h3>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                {responsiveRecommendations(filesRef.current).map((item, index) => <li key={index}>{item}</li>)}
+              </ul>
+              <p className="text-xs text-muted-foreground">Son recomendaciones automáticas; no se modifica tu código.</p>
+            </section>
             {!errors && <p className="text-sm text-muted-foreground">La web se ejecutó sin errores durante la revisión. Los errores que solo aparecen al tocar botones o rellenar formularios pueden no salir aquí.</p>}
             <Button className="w-full" onClick={onClose}>Cerrar</Button>
           </div>
