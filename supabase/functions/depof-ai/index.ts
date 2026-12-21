@@ -95,6 +95,17 @@ Deno.serve(async (req: Request) => {
       activeFilePath.split("/").some((part) => !part || part === "." || part === ".."))) {
     return json({ error: "La ruta del archivo seleccionado no es válida.", code: "INVALID_ACTIVE_FILE" }, 400);
   }
+  const isSensitiveFilePath = (path: string) => {
+    const name = path.split("/").pop()?.toLowerCase() ?? "";
+    return name === ".env" || name.startsWith(".env.") ||
+      /(^|[-_.])(secret|secrets|credential|credentials|private-key|service-account)([-_.]|$)/i.test(name) ||
+      /\.(pem|key|p12|pfx|keystore)$/i.test(name) ||
+      name === "id_rsa" || name === "id_ed25519";
+  };
+  const redactFileSecrets = (content: string) => content
+    .replace(/((?:api[_-]?key|secret(?:[_-]?key)?|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|authorization)\\s*[:=]\\s*)(["\x27])[^"\x27\\r\\n]*\\2/gi, "$1\"[REDACTED]\"")
+    .replace(/(Bearer\\s+)[A-Za-z0-9._~+/-]{12,}/gi, "$1[REDACTED]");
+
   let fileTotal = 0;
   const safeFiles: Array<{ path: string; content: string }> = [];
   for (const item of (Array.isArray(body.files) ? body.files : [])) {
@@ -106,10 +117,12 @@ Deno.serve(async (req: Request) => {
         typeof content !== "string" || content.length > (path === activeFilePath || /(^|\/)index\.html?$/i.test(path) ? 100_000 : 12_000)) {
       return json({ error: "Un archivo del contexto no tiene una ruta o contenido válido.", code: "INVALID_FILE" }, 400);
     }
+    if (isSensitiveFilePath(path)) continue;
+    const sanitizedContent = redactFileSecrets(content);
     if (safeFiles.length >= 18) continue;
-    fileTotal += content.length;
+    fileTotal += sanitizedContent.length;
     if (fileTotal > 150_000) return json({ error: "El contexto de archivos supera el límite permitido.", code: "FILES_TOO_LARGE" }, 413);
-    safeFiles.push({ path, content });
+    safeFiles.push({ path, content: sanitizedContent });
   }
 
   const latestUserMessage = safeMessages[safeMessages.length - 1]?.content ?? "";
