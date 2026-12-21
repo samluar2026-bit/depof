@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { APIKeysDialog } from "@/components/APIKeysDialog";
 import { ArrowLeft, Check, Copy, Database, KeyRound, Loader2, Plus, Save, Server, Table2, Trash2, X } from "lucide-react";
 import {
-  COLUMN_TYPES, DEPOF_DB_HOST, DbSetupError, NAME_RE, coerce, createTable, deleteRows, deleteTable, insertRows,
+  COLUMN_TYPES, DEPOF_DB_HOST, DbSetupError, NAME_RE, coerce, createTable, dbRuntimeScript, deleteRows, deleteTable, insertRows,
   listRows, listTables, normalizeName, sizeOf, updateRow, updateTableColumns,
   type DbColumn, type DbColumnType, type DbRow, type DbTable,
 } from "@/lib/depofDb";
@@ -77,7 +77,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {status === "ok" && view.kind === "api-key" && (
             <APIKeysDialog spaceId={spaceId} onClose={() => setView({ kind: "list" })} />
           )}
-          {status === "ok" && view.kind === "proxy" && <ProxyPanel />}
+          {status === "ok" && view.kind === "proxy" && <ProxyPanel spaceId={spaceId} />}
           {status === "ok" && view.kind === "create" && canEdit && (
             <CreateTable
               existing={(tables ?? []).map((t) => t.name)}
@@ -148,18 +148,22 @@ function TableList({ tables, canEdit, onOpen, onCreate, onApiKey, onProxy }: { t
 }
 
 
-function ProxyPanel() {
+function ProxyPanel({ spaceId }: { spaceId: string }) {
   const [copied, setCopied] = useState(false);
   const appOrigin = typeof window === "undefined" ? "https://depof.lovable.app" : window.location.origin;
   const proxyEndpoint = `${appOrigin}/api/public/proxy`;
-  const proxyCode = `const DEPOF_PROXY = ${JSON.stringify(proxyEndpoint)};
+  const proxyCode = `// Proxy HTTP/HTTPS de Depof
+const DEPOF_PROXY = ${JSON.stringify(proxyEndpoint)};
 
 async function depofFetch(destinationUrl, options = {}) {
   const proxyUrl = new URL(DEPOF_PROXY);
   proxyUrl.searchParams.set("url", destinationUrl);
-
   return fetch(proxyUrl.toString(), options);
-}`; 
+}
+
+// Base de datos del espacio actual de Depof
+// Incluye depof.db.list, add, update y remove.
+` + dbRuntimeScript(spaceId);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(proxyCode);
