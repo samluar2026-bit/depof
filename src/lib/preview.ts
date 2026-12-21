@@ -1,4 +1,5 @@
 import { dbRuntimeScript } from "./depofDb";
+import { isModuleFile, kitHead, kitModules, kitStart, usesKit } from "./appKit";
 
 export type PreviewFile = { path: string; content: string };
 export type PreviewOptions = { spaceId?: string };
@@ -394,7 +395,7 @@ function interfaceLibraryTags(html: string, files: PreviewFile[]) {
     tags.push('<script src="https://cdn.tailwindcss.com"></script>');
   }
   // Depof UI 1V: motor propio de Depof (botones, textos, bloques 2D/3D/4D, personajes, iconos, IA y animaciones).
-  if (/<depof-[a-z-]+\b|\bDepofUI\.|\bdata-dui(?:-[a-z]+)?=/.test(source) && !/depof-ui\/v1\/depof-ui\.js/.test(source)) {
+  if (/<depof-(?!(?:list|outlet)\b)[a-z-]+\b|\bDepofUI\.|\bdata-dui(?:-[a-z]+)?=/.test(source) && !/depof-ui\/v1\/depof-ui\.js/.test(source)) {
     tags.push('<script src="https://depof.lovable.app/depof-ui/v1/depof-ui.js"></script>');
   }
   if (/pico(?:\.min)?\.css/i.test(source) || /data-theme="light"|data-theme="dark"/.test(source)) {
@@ -408,12 +409,15 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   files = files.map((file) => ({ ...file, content: inlinePublicAssets(file.content, files) }));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
-  const shim = PREVIEW_STORAGE_SHIM + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
+  const baseShim = PREVIEW_STORAGE_SHIM + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
+  // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
+  const kit = usesKit(files);
+  const shim = kit ? baseShim + kitHead(files, options.spaceId, "react") + kitStart("react") : baseShim;
   const get = (p: string) => files.find((f) => f.path === p)?.content;
   if (current?.path.endsWith(".py")) return pythonPage(current.content);
   const html = get("index.html") ?? (current?.path.endsWith(".html") ? current.content : undefined);
   const css = files.filter((f) => f.path.endsWith(".css")).map((f) => f.content).join("\n");
-  const js = files.filter((f) => f.path.endsWith(".js")).map((f) => f.content).join("\n");
+  const js = files.filter((f) => f.path.endsWith(".js") && !(kit && isModuleFile(f.path))).map((f) => f.content).join("\n");
   const hasReact = files.some((f) => isReact(f.path));
   const react = hasReact ? reactBundle(files) : "";
   // Todas las apps React publicadas usan el motor moderno (esbuild + React 19 por defecto).
@@ -432,6 +436,11 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (svelteFile) return componentPreview("svelte", svelteFile.content, css, shim);
   if (html !== undefined) {
     const body = hasReact && !/id=["']root["']/.test(html) ? html + '<div id="root"></div>' : html;
+    if (kit) {
+      // Webs grandes: varias páginas, componentes y módulos aislados sobre el mismo index.html.
+      const pageSources = files.filter((f) => /\.html?$/i.test(f.path)).map((f) => f.content).join("\n");
+      return `${baseShim}${kitHead(files, options.spaceId, "html")}${interfaceLibraryTags(body + pageSources, files)}<style>${css}</style>${body}<script>${escScript(js)}</script>${kitModules(files)}${kitStart("html")}${react}`;
+    }
     return `${shim}${interfaceLibraryTags(body, files)}<style>${css}</style>${body}<script>${escScript(js)}</script>${react}`;
   }
   if (hasReact) return `${shim}<style>${css}</style><div id="root"></div>${react}`;

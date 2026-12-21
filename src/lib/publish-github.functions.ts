@@ -35,7 +35,7 @@ function withScreenFit(html: string) {
   return tags + html;
 }
 
-function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null): PublishFile[] {
+function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string): PublishFile[] {
   const files = inputFiles.map((file) => ({ ...file }));
   const manifestFile = files.find((file) => file.path === "package.json");
   let manifest: Record<string, any> = {};
@@ -70,6 +70,7 @@ function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | n
   const previewHtml = withScreenFit(buildPreview(
     files.map((file) => ({ path: file.path, content: file.content })),
     undefined,
+    spaceId ? { spaceId } : undefined,
   ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, ""));
 
   for (const file of publicFiles) {
@@ -150,7 +151,7 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       if (!sourceFiles.length) return { error: "Este espacio todavía no tiene archivos para publicar." };
       stage = "comprobar depof.auth";
       const authOn = await serverAuthEnabled(space.id);
-      const files = prepareNextJsProject(sourceFiles, authOn ? space.id : null);
+      const files = prepareNextJsProject(sourceFiles, authOn ? space.id : null, space.id);
       if (files.length > 40) return { error: "El proyecto Next.js resultante supera el límite de 40 archivos de publicación." };
       const totalBytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0);
       if (totalBytes > 8 * 1024 * 1024) return { error: "Los archivos superan el límite de 8 MB." };

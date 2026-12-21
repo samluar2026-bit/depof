@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { compileFiles } from "@/components/IdeCompilationDialog";
 import { buildPreview } from "@/lib/preview";
+import { kitIssues } from "@/lib/appKit";
 
 type FileItem = { path: string; content: string; is_folder?: boolean };
 type Severity = "error" | "aviso";
@@ -15,6 +16,7 @@ export type InspectorIssue = { severity: Severity; kind: string; file?: string |
 const STEPS = [
   "Sintaxis de HTML, CSS, JavaScript, JSX y TypeScript",
   "Archivos e imports que faltan",
+  "Páginas, rutas, componentes y flujos",
   "Imágenes, estilos y scripts rotos",
   "Ejecutando tu web: errores de JavaScript",
   "Peticiones de red (fetch, POST, GET…) que fallan",
@@ -111,6 +113,8 @@ export function staticChecks(files: FileItem[]): InspectorIssue[] {
       }
     }
   }
+  // Depof App Kit: rutas, componentes, flujos e integraciones.
+  issues.push(...kitIssues(real.map((f) => ({ path: f.path, content: f.content ?? "" }))));
   return issues;
 }
 
