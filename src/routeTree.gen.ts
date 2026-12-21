@@ -14,7 +14,16990 @@ import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
-import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.$'
+import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+  ApiPublicProxyRoute: typeof ApiPublicProxyRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+  ApiPublicProxyRoute: ApiPublicProxyRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+    | '/api/public/proxy'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: {
+      id: '/api/public/pwa/  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+    | '/api/public/proxy'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+      path: '/api/public/pwa/  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+    | '/api/public/proxy'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+      fullPath: '/api/public/pwa/  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+    | '/api/public/proxy'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/proxy': {
+      id: '/api/public/proxy'
+      path: '/api/public/proxy'
+      fullPath: '/api/public/proxy'
+      preLoaderRoute: typeof ApiPublicProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+    | '/api/public/proxy'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+: typeof ApiPublicPwaSplatRoute
+  '/api/public/proxy': typeof ApiPublicProxyRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  path: '/api/public/pwa/
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthGoogleRoute = AuthGoogleRouteImport.update({
+  id: '/auth/google',
+  path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PDomainRoute = PDomainRouteImport.update({
+  id: '/p/$domain',
+  path: '/p/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaceIdRoute = SpaceIdRouteImport.update({
+  id: '/space/$id',
+  path: '/space/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
+  id: '/api/public/groq/$',
+  path: '/api/public/groq/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
+  id: '/api/public/pwa/$',
+  path: '/api/public/pwa/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+,
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
+  id: '/api/public/proxy',
+  path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/auth/google': typeof AuthGoogleRoute
+  '/p/$domain': typeof PDomainRoute
+  '/space/$id': typeof SpaceIdRoute
+  '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth/google'
+    | '/p/$domain'
+    | '/space/$id'
+    | '/api/public/groq/$'
+    | '/api/public/pwa/$'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthGoogleRoute: typeof AuthGoogleRoute
+  PDomainRoute: typeof PDomainRoute
+  SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/google': {
+      id: '/auth/google'
+      path: '/auth/google'
+      fullPath: '/auth/google'
+      preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$domain': {
+      id: '/p/$domain'
+      path: '/p/$domain'
+      fullPath: '/p/$domain'
+      preLoaderRoute: typeof PDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/space/$id': {
+      id: '/space/$id'
+      path: '/space/$id'
+      fullPath: '/space/$id'
+      preLoaderRoute: typeof SpaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/groq/$': {
+      id: '/api/public/groq/$'
+      path: '/api/public/groq/$'
+      fullPath: '/api/public/groq/$'
+      preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pwa/$': {
+      id: '/api/public/pwa/$'
+      path: '/api/public/pwa/$'
+      fullPath: '/api/public/pwa/$'
+      preLoaderRoute: typeof ApiPublicPwaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthGoogleRoute: AuthGoogleRoute,
+  PDomainRoute: PDomainRoute,
+  SpaceIdRoute: SpaceIdRoute,
+  ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
+
+import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
