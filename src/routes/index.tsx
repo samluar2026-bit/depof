@@ -130,6 +130,9 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <div className="depof-snowfall" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, i) => <span key={i} className="depof-snowfall__flake" />)}
+      </div>
       <header className="flex items-center justify-between border-b px-6 py-4">
         <DepofLogo className="text-2xl text-primary" />
         <div className="flex items-center gap-3 text-sm">
