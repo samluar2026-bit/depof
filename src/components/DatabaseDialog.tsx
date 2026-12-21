@@ -150,7 +150,8 @@ function TableList({ tables, canEdit, onOpen, onCreate, onApiKey, onProxy }: { t
 
 function ProxyPanel({ spaceId }: { spaceId: string }) {
   const [copied, setCopied] = useState(false);
-  const endpoint = `${window.location.origin}/api/public/proxy?space_id=${encodeURIComponent(spaceId)}&url=`;
+  const appOrigin = typeof window === "undefined" ? "https://depof.lovable.app" : window.location.origin;
+  const endpoint = `${appOrigin}/api/public/proxy?space_id=${encodeURIComponent(spaceId)}&url=`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(endpoint);
