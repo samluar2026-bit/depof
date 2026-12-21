@@ -77,7 +77,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {status === "ok" && view.kind === "api-key" && (
             <APIKeysDialog spaceId={spaceId} onClose={() => setView({ kind: "list" })} />
           )}
-          {status === "ok" && view.kind === "proxy" && <ProxyPanel spaceId={spaceId} />}
+          {status === "ok" && view.kind === "proxy" && <ProxyPanel />}
           {status === "ok" && view.kind === "create" && canEdit && (
             <CreateTable
               existing={(tables ?? []).map((t) => t.name)}
@@ -148,16 +148,14 @@ function TableList({ tables, canEdit, onOpen, onCreate, onApiKey, onProxy }: { t
 }
 
 
-function ProxyPanel({ spaceId }: { spaceId: string }) {
+function ProxyPanel() {
   const [copied, setCopied] = useState(false);
   const appOrigin = typeof window === "undefined" ? "https://depof.lovable.app" : window.location.origin;
   const proxyEndpoint = `${appOrigin}/api/public/proxy`;
   const proxyCode = `const DEPOF_PROXY = ${JSON.stringify(proxyEndpoint)};
-const DEPOF_SPACE_ID = ${JSON.stringify(spaceId)};
 
 async function depofFetch(destinationUrl, options = {}) {
   const proxyUrl = new URL(DEPOF_PROXY);
-  proxyUrl.searchParams.set("space_id", DEPOF_SPACE_ID);
   proxyUrl.searchParams.set("url", destinationUrl);
 
   return fetch(proxyUrl.toString(), options);
