@@ -224,6 +224,7 @@ Deno.serve(async (req: Request) => {
     let providerUsed = "Gemini";
     let finalProposal: { answer: string; publish: { domain: string } | null } = { answer: "", publish: null };
     let stoppedAtFileLimit = false;
+    let stoppedAtRoundLimit = false;
 
     const structuredResponseFormat = requestPayload.response_format;
     for (let round = 0; round < maxAgentRounds; round++) {
@@ -357,7 +358,7 @@ Deno.serve(async (req: Request) => {
         }
       }
   
-        requestPayload.response_format = structuredResponseFormat;
+      requestPayload.response_format = structuredResponseFormat;
       let roundProposal: any;
       try {
         roundProposal = JSON.parse(answer);
@@ -382,6 +383,9 @@ Deno.serve(async (req: Request) => {
       }
 
       if (stoppedAtFileLimit || finalProposal.publish || roundProposal.continue !== true || round === maxAgentRounds - 1) {
+        if (!stoppedAtFileLimit && !finalProposal.publish && roundProposal.continue === true && round === maxAgentRounds - 1) {
+          stoppedAtRoundLimit = true;
+        }
         break;
       }
 
@@ -405,6 +409,9 @@ Deno.serve(async (req: Request) => {
 
     if (stoppedAtFileLimit) {
       finalProposal.answer += " La tarea necesita más de 8 archivos distintos; he detenido la ejecución para no superar el límite seguro de cambios de Depof.";
+    }
+    if (stoppedAtRoundLimit) {
+      finalProposal.answer += " He alcanzado el máximo de 3 etapas automáticas; la tarea puede necesitar una continuación adicional.";
     }
     answer = JSON.stringify({
       answer: finalProposal.answer,
