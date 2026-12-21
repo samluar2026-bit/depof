@@ -252,7 +252,7 @@ Deno.serve(async (req: Request) => {
                 responseMimeType: "application/json",
                 responseJsonSchema: (requestPayload.response_format as { json_schema?: { schema?: unknown } })?.json_schema?.schema,
                 maxOutputTokens: 5000,
-                thinkingConfig: { thinkingLevel: "LOW" },
+                thinkingConfig: { thinkingLevel: "MINIMAL" },
               },
             }),
           });
