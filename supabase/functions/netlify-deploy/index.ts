@@ -224,6 +224,7 @@ Deno.serve(async (req) => {
         }, action, stage);
       } catch (error) {
         if (!(error instanceof NetlifyApiError) || (error.status !== 422 && error.status !== 409)) throw error;
+        let accountsChecked = 0;
         stage = "buscar el sitio existente entre los sitios propios";
         const sitesEndpoint = `/sites?name=${encodeURIComponent(siteName)}&filter=all&per_page=100`;
         const existingSites = await netlifyRequest(sitesEndpoint, token, {}, action, stage);
@@ -246,6 +247,7 @@ Deno.serve(async (req) => {
             );
           }
 
+          accountsChecked = accounts.length;
           for (const account of accounts) {
             if (typeof account?.slug !== "string" || !account.slug) continue;
             stage = `buscar el sitio existente en el equipo ${account.slug}`;
@@ -273,7 +275,7 @@ Deno.serve(async (req) => {
               httpStatus: 409,
               statusText: "Conflict",
               originalMessage: "No se encontró un sitio con el nombre exacto entre los sitios propios ni los equipos accesibles.",
-              responseBody: JSON.stringify({ requestedName: siteName, matchingSiteFound: false, accountsChecked: accounts.length }),
+              responseBody: JSON.stringify({ requestedName: siteName, matchingSiteFound: false, accountsChecked }),
             }),
           );
         }
