@@ -7,6 +7,7 @@ import { PublishDialog } from "@/components/PublishDialog";
 import { AppInstallDialog } from "@/components/AppInstallDialog";
 import { getAuthEnabled, setAuthEnabled } from "@/lib/depofAuth";
 import { PublishGithubDialog } from "@/components/PublishGithubDialog";
+import { PublishNetlifyDialog } from "@/components/PublishNetlifyDialog";
 import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { hasSecret } from "@/lib/secrets.functions";
@@ -16,7 +17,7 @@ import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
@@ -118,6 +119,7 @@ function SpacePage() {
   const [passwordOn, setPasswordOn] = useState(false);
   const [visits, setVisits] = useState<VisitStats | null>(null);
   const [publishGithubOpen, setPublishGithubOpen] = useState(false);
+  const [publishNetlifyOpen, setPublishNetlifyOpen] = useState(false);
   const [aiPublishDomain, setAiPublishDomain] = useState<string | null>(null);
   const [secretsOpen, setSecretsOpen] = useState(false);
   const [secretSaved, setSecretSaved] = useState(true);
@@ -790,6 +792,7 @@ function SpacePage() {
           <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>
           {canEdit && <><Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishGithubOpen(true)} aria-label="Publicar con servidor"><Github /><span className="hidden sm:inline">Publicar con servidor</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishNetlifyOpen(true)} aria-label="Publicar en Netlify"><CloudUpload /><span className="hidden sm:inline">Netlify</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button>
             {isOwner && <Button variant={passwordOn ? "default" : "outline"} size="sm" className={`shrink-0 ${passwordOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} onClick={() => setPasswordOpen(true)} title={passwordOn ? "Tu web publicada pide contraseña" : "Poner contraseña a la web publicada"} aria-label="Contraseña de web"><LockKeyhole /><span className="hidden sm:inline">Contraseña de web</span></Button>}
             <Button variant={authOn ? "default" : "outline"} size="icon" className={`shrink-0 ${authOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} disabled={authBusy} onClick={() => void toggleAuth()} title={authOn ? "depof.auth activado en la web publicada (toca para desactivar)" : "Activar depof.auth en la web publicada"} aria-label={authOn ? "Desactivar depof.auth" : "Activar depof.auth"} aria-pressed={authOn}>{authOn ? <ShieldCheck /> : <ShieldOff />}</Button></>}
@@ -850,6 +853,7 @@ function SpacePage() {
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
       {publishGithubOpen && <PublishGithubDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishGithubOpen(false)} />}
+      {publishNetlifyOpen && <PublishNetlifyDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishNetlifyOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
         <DialogContent>
           <DialogHeader>
