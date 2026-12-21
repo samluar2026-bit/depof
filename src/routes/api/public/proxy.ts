@@ -38,6 +38,25 @@ function isPublicIpv4(address: string): boolean {
   return true;
 }
 
+function isPublicIpv6(address: string): boolean {
+  const normalized = address.toLowerCase().split("%")[0];
+  const firstGroup = Number.parseInt(normalized.split(":")[0], 16);
+
+  // Only accept globally routable unicast space (2000::/3).
+  if (!Number.isInteger(firstGroup) || firstGroup < 0x2000 || firstGroup > 0x3fff) return false;
+
+  // Exclude documentation, transition, benchmarking, and special-purpose ranges.
+  if (
+    normalized.startsWith("2001:db8:") ||
+    normalized.startsWith("2001:0:") ||
+    normalized.startsWith("2001:2:") ||
+    normalized.startsWith("2001:10:") ||
+    normalized.startsWith("2002:")
+  ) return false;
+
+  return true;
+}
+
 async function validateTarget(rawUrl: string): Promise<URL> {
   let target: URL;
   try {
@@ -71,7 +90,13 @@ async function validateTarget(rawUrl: string): Promise<URL> {
     } catch {
       throw new Error("No se pudo resolver el dominio de destino.");
     }
-    if (!addresses.length || addresses.some((entry) => isIP(entry.address) !== 4 || !isPublicIpv4(entry.address))) {
+    const hasNonPublicAddress = addresses.some((entry) => {
+      const version = isIP(entry.address);
+      if (version === 4) return !isPublicIpv4(entry.address);
+      if (version === 6) return !isPublicIpv6(entry.address);
+      return true;
+    });
+    if (!addresses.length || hasNonPublicAddress) {
       throw new Error("El dominio resuelve a una dirección no pública.");
     }
   }
@@ -186,7 +211,7 @@ async function proxy(request: Request): Promise<Response> {
     return new Response(noBodyStatus ? null : responseBody, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Error al conectar con el destino.";
-    const status = message.includes("supera") ? 413 : message.includes("válida") || message.includes("permit") || message.includes("puertos") || message.includes("privadas") || message.includes("IPv6") ? 400 : 502;
+    const status = message.includes("supera") ? 413 : message.includes("válida") || message.includes("permit") || message.includes("puertos") || message.includes("privadas") || message.includes("IPv6") || message.includes("no pública") ? 400 : 502;
     return jsonError(message, status);
   } finally {
     clearTimeout(timeout);
