@@ -31,7 +31,6 @@ function DfofPage() {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [spaceId, setSpaceId] = useState("");
-  const [spaceName, setSpaceName] = useState("");
   const [spaceOptions, setSpaceOptions] = useState<{ id: string; name: string; hasKey: boolean }[]>([]);
   const [apiKeySaved, setApiKeySaved] = useState(false);
   const [spaceLoading, setSpaceLoading] = useState(true);
@@ -92,7 +91,6 @@ function DfofPage() {
         ?? checkedSpaces[0];
 
       setSpaceId(selected.id);
-      setSpaceName(selected.name);
       setApiKeySaved(selected.hasKey);
       if (!selected.hasKey) {
         setSpaceError("No se encontró GROQ_API_KEY en tus espacios. Selecciona el espacio donde guardaste la clave o guárdala desde Base de datos → API Key.");
@@ -102,7 +100,7 @@ function DfofPage() {
 
     void resolveSpace();
     return () => { active = false; };
-  }, [name, ready, checkApiKey]);
+  }, [name, ready]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -211,7 +209,6 @@ function DfofPage() {
                         const selected = spaceOptions.find((space) => space.id === event.target.value);
                         if (!selected) return;
                         setSpaceId(selected.id);
-                        setSpaceName(selected.name);
                         setApiKeySaved(selected.hasKey);
                         setError("");
                         setSpaceError(selected.hasKey ? "" : "Este espacio no tiene GROQ_API_KEY guardada.");
