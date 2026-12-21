@@ -150,54 +150,31 @@ function Index() {
           <p className="mt-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage}</p>
           <p className="mt-2 text-sm text-muted-foreground">Empieza con una idea. Depof te da un espacio para construirla.</p>
         </section>
-        <section className="mb-9 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="mcp-announcement-title">
-          <div className="mx-auto mb-3 inline-flex items-center rounded-full border border-primary/20 bg-background/80 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
-            Novedad en Depof
+        <Link to="/dfof" className="group mb-9 block overflow-hidden rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/15 via-card to-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-400/60 hover:shadow-lg sm:p-8">
+          <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
+            <div className="dfof-mascot-stage shrink-0" aria-hidden="true">
+              <svg className="dfof-mascot" viewBox="0 0 150 150" role="img">
+                <ellipse cx="75" cy="137" rx="38" ry="7" fill="#16a34a" opacity=".15"/>
+                <g className="dfof-mascot-arms" stroke="#159447" strokeWidth="11" strokeLinecap="round" fill="none">
+                  <path d="M31 79 13 58"/><path d="M119 79 137 58"/>
+                </g>
+                <circle cx="75" cy="69" r="53" fill="#39d66b" stroke="#159447" strokeWidth="4"/>
+                <ellipse cx="56" cy="61" rx="5.5" ry="8" fill="#10251a"/>
+                <ellipse cx="94" cy="61" rx="5.5" ry="8" fill="#10251a"/>
+                <path d="M53 83 Q75 108 97 83" fill="none" stroke="#e83f54" strokeWidth="7" strokeLinecap="round"/>
+                <g className="dfof-mascot-feet" stroke="#159447" strokeWidth="10" strokeLinecap="round">
+                  <path d="M59 119 53 132"/><path d="M91 119 97 132"/>
+                </g>
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-400">Nuevo agente autónomo</div>
+              <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Hoy presentamos DFOF</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">Un agente diseñado para trabajar contigo, organizar tareas y ayudarte a llevar tus proyectos adelante.</p>
+              <span className="mt-5 inline-flex items-center rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors group-hover:bg-emerald-600">Conocer DFOF <span className="ml-2" aria-hidden="true">→</span></span>
+            </div>
           </div>
-          <h1 id="mcp-announcement-title" className="text-2xl font-bold tracking-tight sm:text-3xl">
-            ¡Hemos incorporado conexiones MCP a Depof!
-          </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-            Conecta hoy tu primera IA y trabaja con tus espacios de Depof desde tus asistentes favoritos.
-          </p>
-          <div className="mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-2.5" aria-label="Asistentes de IA compatibles con conexiones MCP">
-            {[
-              { name: "ChatGPT", domain: "chatgpt.com" },
-              { name: "Gemini", domain: "gemini.google.com" },
-              { name: "Claude", domain: "claude.ai" },
-              { name: "Cursor", domain: "cursor.com" },
-              { name: "Copilot", domain: "copilot.microsoft.com" },
-              { name: "Perplexity", domain: "perplexity.ai" },
-              { name: "Zapia", domain: "zapia.com" },
-            ].map((ai) => (
-              <span key={ai.name} className="inline-flex min-w-28 items-center justify-center gap-2 rounded-xl border bg-background px-4 py-3 text-sm font-semibold tracking-tight text-foreground shadow-xs">
-                <img
-                  src={`https://www.google.com/s2/favicons?domain=${ai.domain}&sz=64`}
-                  alt=""
-                  width="24"
-                  height="24"
-                  loading="lazy"
-                  className="h-6 w-6 shrink-0 object-contain"
-                />
-                {ai.name}
-              </span>
-            ))}
-          </div>
-          <p className="mt-5 text-sm text-muted-foreground">
-            Empieza a conectar tus herramientas y descubre nuevas formas de trabajar.
-          </p>
-          <a
-            href="https://depofmcp.lovable.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Abrir Depof MCP
-            <svg className="ml-2 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M7 17 17 7M7 7h10v10" />
-            </svg>
-          </a>
-        </section>
+        </Link>
         <h2 className="text-xl font-semibold">Crea tu espacio</h2>
         <div className="mt-3 flex gap-2">
           <input aria-label="Nombre del espacio" value={newSpace} onChange={(e) => setNewSpace(e.target.value)} placeholder="Nombre de tu espacio"
