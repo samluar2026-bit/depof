@@ -393,8 +393,8 @@ function interfaceLibraryTags(html: string, files: PreviewFile[]) {
   if (/\b(?:prose|md:|lg:|sm:|flex-col|items-center|justify-center|rounded-xl|bg-slate-|bg-blue-|bg-indigo-|text-gray-|text-blue-|shadow-lg|grid-cols-)\b/.test(source) || /tailwind(?:css)?/i.test(source)) {
     tags.push('<script src="https://cdn.tailwindcss.com"></script>');
   }
-  // Depof UI 1V: motor propio de Depof (botones, textos, bloques 2D/3D/4D y personajes).
-  if (/<depof-(?:button|hero|section|block|character)\b|\bDepofUI\./.test(source) && !/depof-ui\/v1\/depof-ui\.js/.test(source)) {
+  // Depof UI 1V: motor propio de Depof (botones, textos, bloques 2D/3D/4D, personajes, iconos, IA y animaciones).
+  if (/<depof-[a-z-]+\b|\bDepofUI\.|\bdata-dui(?:-[a-z]+)?=/.test(source) && !/depof-ui\/v1\/depof-ui\.js/.test(source)) {
     tags.push('<script src="https://depof.lovable.app/depof-ui/v1/depof-ui.js"></script>');
   }
   if (/pico(?:\.min)?\.css/i.test(source) || /data-theme="light"|data-theme="dark"/.test(source)) {

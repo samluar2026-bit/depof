@@ -1,6 +1,7 @@
 /*!
  * Depof UI 1V — motor de interfaz de Depof
- * Botones reales, textos, apartados, sonidos, bloques 2D/3D/4D y personajes animados.
+ * Botones reales, textos, apartados, sonidos, bloques 2D/3D/4D, personajes animados,
+ * iconos profesionales, interfaces de IA y animaciones naturales.
  * Uso: <script src="https://depof.lovable.app/depof-ui/v1/depof-ui.js"></script>
  */
 (function () {
@@ -570,6 +571,606 @@
   DepofCharacter.animations = ["idle", "wave", "dance", "jump", "run", "celebrate"];
   define("depof-character", DepofCharacter);
 
+  /* ================================================================== */
+  /* INTERFACES DE IA                                                    */
+  /* ================================================================== */
+  function hexRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ""); if (!m) return "120,100,255"; var n = parseInt(m[1], 16); return (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255); }
+  function escHtml(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  /* ================================================================== */
+  /* ICONOS PROFESIONALES  <depof-icon name variant color size animate> */
+  /* ================================================================== */
+  var SPARK = "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z";
+  var CHAT = "M21 12a8.5 8.5 0 0 1-12.3 7.6L3.5 21l1.4-4.6A8.5 8.5 0 1 1 21 12z";
+  var ICONS = {
+    /* IA */
+    "sparkles": [SPARK, "M19 2.5v4M17 4.5h4", "M5 16.5v4M3 18.5h4"],
+    "ai": ["r:3,3,18,18,5", "M7.5 16l2.5-8 2.5 8M8.4 13.5h3.2", "M16 8v8"],
+    "brain": ["M9.5 2.5A2.5 2.5 0 0 0 7 5v.3A3 3 0 0 0 4.5 9a3 3 0 0 0 .6 4.8A3 3 0 0 0 7 18.5a3 3 0 0 0 5 1.6V5a2.5 2.5 0 0 0-2.5-2.5z", "M14.5 2.5A2.5 2.5 0 0 1 17 5v.3A3 3 0 0 1 19.5 9a3 3 0 0 1-.6 4.8 3 3 0 0 1-1.9 4.7 3 3 0 0 1-5 1.6", "M7 9.5h2M17 9.5h-2M8 14h2M16 14h-2"],
+    "chip": ["r:5,5,14,14,2.5", "r:9,9,6,6,1", "M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"],
+    "robot": ["r:4,8,16,12,4", "M12 4.5V8", "f:12,3.2,1.5", "f:9,13.5,1.4", "f:15,13.5,1.4", "M9.5 17h5", "M2 12.5v3M22 12.5v3"],
+    "wand": ["M4 20L15 9", "M13.5 7.5l3 3", "M18 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z", "M9 3.5v2M8 4.5h2", "M20 13.5v2M19 14.5h2"],
+    "bolt": ["M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"],
+    "ai-chat": [CHAT, "M12 8l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"],
+    "chat": [CHAT, "M8 10.5h8M8 14h5"],
+    "mic": ["r:9,2.5,6,12,3", "M5 11a7 7 0 0 0 14 0", "M12 18v3.5M8.5 21.5h7"],
+    "voice": ["M3 10.5v3M7 7v10M11 3.5v17M15 8v8M19 6v12M23 10.5v3"],
+    "eye": ["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "c:12,12,3"],
+    "atom": ["f:12,12,1.6", "e:12,12,10,4,0", "e:12,12,10,4,60", "e:12,12,10,4,120"],
+    "network": ["c:12,4.5,2", "c:4.5,19,2", "c:19.5,19,2", "c:12,13,2.2", "M12 6.5v4.3M10.2 14.3L6.2 17.7M13.8 14.3l4 3.4M6.5 19h11"],
+    "agent": ["c:10,8,4", "M3 21a7 7 0 0 1 14 0", "M19 2.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"],
+    "prompt": ["r:2.5,4,19,16,3.5", "M7 9.5l3 2.5-3 2.5M12.5 15h4.5"],
+    "code": ["M8.5 6l-6 6 6 6M15.5 6l6 6-6 6", "M13.5 4l-3 16"],
+    "image-ai": ["r:3,3,18,18,4", "c:9,9,2", "M21 15.5l-5-5L4.5 21", "M18 3v0"],
+    "ai-search": ["c:10.5,10.5,7", "M21 21l-5.5-5.5", "M10.5 7l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"],
+    "translate": ["M3 5h9M7.5 3v2M5 5c.5 3.5 3 6.5 7 8M11 5c-.5 3.5-3 6.5-7 8.5", "M13 21l4-9 4 9M14.4 18h5.2"],
+    "layers": ["M12 2.5l9.5 5-9.5 5-9.5-5z", "M2.5 12l9.5 5 9.5-5", "M2.5 16.5l9.5 5 9.5-5"],
+    "cube": ["M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z", "M3.5 7.3l8.5 4.9 8.5-4.9M12 12.2v9.3"],
+    "target": ["c:12,12,9.5", "c:12,12,6", "f:12,12,2.4"],
+    /* general */
+    "home": ["M3 11l9-8 9 8", "M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"],
+    "search": ["c:11,11,7", "M20.5 20.5l-4.5-4.5"],
+    "user": ["c:12,8,4", "M4 21a8 8 0 0 1 16 0"],
+    "users": ["c:9,8,4", "M2 21a7 7 0 0 1 14 0", "M16 4.2a4 4 0 0 1 0 7.6", "M18 14.4a6.5 6.5 0 0 1 4 6.6"],
+    "heart": ["M12 20.5s-8.5-5.3-8.5-11.2A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 5.9-8.5 11.2-8.5 11.2z"],
+    "star": ["M12 2.8l2.85 5.9 6.5.9-4.7 4.55 1.15 6.45L12 17.5l-5.8 3.1 1.15-6.45L2.65 9.6l6.5-.9z"],
+    "bell": ["M6 8.5a6 6 0 0 1 12 0c0 6.5 2.8 8.5 2.8 8.5H3.2S6 15 6 8.5z", "M10 20.5a2.2 2.2 0 0 0 4 0"],
+    "settings": ["M4 6h9M18 6h2M4 12h3M12 12h8M4 18h11M19.5 18h.5", "c:15.5,6,2.2", "c:9.5,12,2.2", "c:17.3,18,2.2"],
+    "mail": ["r:2.5,5,19,14,3", "M3.5 7.5l8.5 6 8.5-6"],
+    "camera": ["M4 7.5h3l2-3h6l2 3h3a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 4 7.5z", "c:12,13.5,3.6"],
+    "image": ["r:3,3,18,18,4", "c:9,9,2", "M21 15.5l-5-5L4.5 21"],
+    "music": ["M9 18V5.5l12-2.5v13", "c:6,18,3", "c:18,16,3"],
+    "play": ["M7.5 4.8v14.4a1 1 0 0 0 1.5.9l11.5-7.2a1 1 0 0 0 0-1.8L9 3.9a1 1 0 0 0-1.5.9z"],
+    "pause": ["r:6,4.5,4,15,1.5", "r:14,4.5,4,15,1.5"],
+    "cart": ["M2.5 3h2.2l2.5 12.3a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 1.9-1.5L21.2 7.5H5.6", "f:9.5,20.8,1.4", "f:17.5,20.8,1.4"],
+    "bag": ["M5 7.5h14l-1.2 12.1a1.5 1.5 0 0 1-1.5 1.4H7.7a1.5 1.5 0 0 1-1.5-1.4z", "M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"],
+    "card": ["r:2,5,20,14,3", "M2 10h20M6 15h4"],
+    "lock": ["r:4,10.5,16,10.5,3", "M8 10.5V7a4 4 0 0 1 8 0v3.5", "f:12,15.5,1.4"],
+    "shield": ["M12 21.5s8-3.8 8-10V5.2L12 2.5 4 5.2v6.3c0 6.2 8 10 8 10z", "M8.8 12l2.2 2.2 4.3-4.4"],
+    "cloud": ["M17.5 19.5a4.5 4.5 0 0 0 .6-9 6.2 6.2 0 0 0-12 1.6A3.8 3.8 0 0 0 6.5 19.5z"],
+    "upload": ["M12 15V3.5M7 8.5l5-5 5 5", "M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"],
+    "download": ["M12 3.5V15M7 10l5 5 5-5", "M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"],
+    "trash": ["M3.5 6.5h17M9 6.5V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", "M6 6.5l.9 13.1A1.5 1.5 0 0 0 8.4 21h7.2a1.5 1.5 0 0 0 1.5-1.4L18 6.5", "M10 11v5.5M14 11v5.5"],
+    "edit": ["M4 20h4.2L19.5 8.7a2.1 2.1 0 0 0 0-3l-1.2-1.2a2.1 2.1 0 0 0-3 0L4 15.8z", "M13.8 6l4.2 4.2"],
+    "check": ["M4.5 12.5l5 5L19.5 7"],
+    "x": ["M6.5 6.5l11 11M17.5 6.5l-11 11"],
+    "plus": ["M12 5v14M5 12h14"],
+    "arrow-right": ["M4.5 12h15M13.5 6l6 6-6 6"],
+    "send": ["M21.5 2.5L10.5 13.5", "M21.5 2.5l-6.8 19-4.2-8-8-4.2z"],
+    "globe": ["c:12,12,9.5", "M2.5 12h19", "M12 2.5c3.2 3 3.2 16 0 19-3.2-3-3.2-16 0-19z"],
+    "pin": ["M12 21.5s7-6.3 7-11.5a7 7 0 0 0-14 0c0 5.2 7 11.5 7 11.5z", "c:12,10,2.6"],
+    "calendar": ["r:3,4.5,18,16.5,3.5", "M3 10h18M8 2.5v4M16 2.5v4", "f:8,14.5,1.1", "f:12,14.5,1.1", "f:16,14.5,1.1"],
+    "clock": ["c:12,12,9.5", "M12 7v5l3.2 2"],
+    "phone": ["M5 3h3.5l2 5-2.5 1.6a11 11 0 0 0 6.4 6.4L16 13.5l5 2V19a2 2 0 0 1-2.1 2A17 17 0 0 1 3 5.1 2 2 0 0 1 5 3z"],
+    "video": ["r:2,6,14,12,3.5", "M16 10.2l5.2-3v9.6l-5.2-3"],
+    "folder": ["M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"],
+    "file": ["M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z", "M14 2.5V8h5.5", "M8.5 13h7M8.5 17h4.5"],
+    "chart": ["M3 3v18h18", "M7 15l4-4.5 3 3L20 7", "M16 7h4v4"],
+    "bars": ["r:4.5,11,3.5,9,1.2", "r:10.25,4,3.5,16,1.2", "r:16,8,3.5,12,1.2"],
+    "rocket": ["M5.2 15.3c-1.6 1.4-2.2 5.5-2.2 5.5s4.1-.6 5.5-2.2", "M9 15l-3-3c1.2-4.6 4.6-8.4 10.8-9.3.8-.1 2.5-.2 2.5-.2s-.1 1.7-.2 2.5C18.3 11.2 14.6 14.6 9 15z", "c:15,9,1.7", "M6 12l-2.5-.5L6 8.5h3.5M12 18l.5 2.5 3-2.5v-3.5"],
+    "fire": ["M12 21.5c3.9 0 7-2.8 7-6.8 0-4.2-3.1-6.6-4.2-10.2-2 1.9-3 3.9-3 6-1.4-.9-2.4-2.4-2.6-4C6.6 9 5 11.9 5 14.7c0 4 3.1 6.8 7 6.8z", "M12 21.5c-1.7 0-3-1.2-3-2.9 0-1.6 1.5-2.7 3-4.9 1.5 2.2 3 3.3 3 4.9 0 1.7-1.3 2.9-3 2.9z"],
+    "sun": ["c:12,12,4.2", "M12 2v2.3M12 19.7V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.3M19.7 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"],
+    "moon": ["M20.5 14.3A8.7 8.7 0 1 1 9.7 3.5a7 7 0 0 0 10.8 10.8z"],
+    "gift": ["r:3,8,18,4.5,1.2", "M4.5 12.5V20a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-7.5M12 8v13", "M12 8S10.6 3 8 3a2.5 2.5 0 0 0 0 5M12 8s1.4-5 4-5a2.5 2.5 0 0 1 0 5"],
+    "crown": ["M3 8l4.6 4.2L12 5l4.4 7.2L21 8l-1.8 10.5H4.8z", "M5 21.5h14"],
+    "trophy": ["M7 3.5h10V9a5 5 0 0 1-10 0z", "M7 5.5H4.2A3 3 0 0 0 7 10M17 5.5h2.8A3 3 0 0 1 17 10", "M12 14v3.5M8 21h8M9 17.5h6v3.5H9z"],
+    "game": ["M6.5 7.5h11a4.5 4.5 0 0 1 4.5 4.5v1.2a3.8 3.8 0 0 1-6.9 2.2l-.8-1.1h-4.6l-.8 1.1A3.8 3.8 0 0 1 2 13.2V12a4.5 4.5 0 0 1 4.5-4.5z", "M7.5 10.2v3.6M5.7 12h3.6", "f:15.5,11,1", "f:17.8,13.2,1"],
+    "palette": ["M12 21.5a9.5 9.5 0 1 1 9.5-9.5c0 2.4-1.9 3.9-4.3 3.9H15a2 2 0 0 0-1.5 3.3 1.5 1.5 0 0 1-1.5 2.3z", "f:7.5,11,1.3", "f:10,7,1.3", "f:15,7,1.3", "f:17.5,11,1.3"],
+    "bookmark": ["M6 4a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 4v17l-6-4-6 4z"],
+    "link": ["M10 14a4.8 4.8 0 0 0 6.8 0l3-3a4.8 4.8 0 0 0-6.8-6.8l-1.1 1.1", "M14 10a4.8 4.8 0 0 0-6.8 0l-3 3a4.8 4.8 0 0 0 6.8 6.8l1.1-1.1"],
+    "share": ["c:18,5,2.8", "c:6,12,2.8", "c:18,19,2.8", "M8.5 13.4l7 4.2M15.5 6.4l-7 4.2"],
+    "wifi": ["M2 8.6a15 15 0 0 1 20 0M5.2 12.1a10.4 10.4 0 0 1 13.6 0M8.6 15.6a5.5 5.5 0 0 1 6.8 0", "f:12,19.2,1.3"],
+    "leaf": ["M11 20A7 7 0 0 1 4 13c0-6 5-9 16-9 0 11-3 16-9 16z", "M4 20.5c2.8-4.8 6.8-8 11-10"],
+    "drop": ["M12 2.5S5 10 5 14.5a7 7 0 0 0 14 0C19 10 12 2.5 12 2.5z", "M9 15a3 3 0 0 0 3 3"],
+    "coffee": ["M4 8.5h13v5.5a5.5 5.5 0 0 1-5.5 5.5h-2A5.5 5.5 0 0 1 4 14z", "M17 10.5h1.5a2.5 2.5 0 0 1 0 5H17", "M8 2.5v3M12 2.5v3", "M3 22h15"],
+    "refresh": ["M20.5 12a8.5 8.5 0 0 1-14.8 5.7L3.5 15.5", "M3.5 12a8.5 8.5 0 0 1 14.8-5.7l2.2 2.2", "M20.5 3.5v5h-5M3.5 20.5v-5h5"],
+    "menu": ["M4 6.5h16M4 12h16M4 17.5h16"],
+    "copy": ["r:8,8,13,13,3", "M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"],
+    "info": ["c:12,12,9.5", "M12 11v5.5", "f:12,7.6,1.3"],
+    "alert": ["M10.3 3.8L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z", "M12 9v4.5", "f:12,17,1.2"]
+  };
+  var ICON_TONES = { ai: ["#a78bfa", "#3d6bff", "120,100,255"] };
+  function iconTone(c) {
+    if (!c || c === "ai") return ICON_TONES.ai;
+    if (COLORS[c]) return COLORS[c];
+    return [c, shade(c, -.3), hexRgb(c)];
+  }
+  function glyph(name, extra) {
+    var parts = ICONS[name] || ICONS.sparkles;
+    return parts.map(function (p) {
+      var k = p.slice(0, 2), v = p.slice(2).split(",").map(Number);
+      if (k === "c:") return "<circle cx=\"" + v[0] + "\" cy=\"" + v[1] + "\" r=\"" + v[2] + "\"" + (extra || "") + "/>";
+      if (k === "f:") return "<circle cx=\"" + v[0] + "\" cy=\"" + v[1] + "\" r=\"" + v[2] + "\" fill=\"currentColor\" stroke=\"none\"/>";
+      if (k === "r:") return "<rect x=\"" + v[0] + "\" y=\"" + v[1] + "\" width=\"" + v[2] + "\" height=\"" + v[3] + "\" rx=\"" + (v[4] || 0) + "\"" + (extra || "") + "/>";
+      if (k === "e:") return "<ellipse cx=\"" + v[0] + "\" cy=\"" + v[1] + "\" rx=\"" + v[2] + "\" ry=\"" + v[3] + "\" transform=\"rotate(" + v[4] + " " + v[0] + " " + v[1] + ")\"/>";
+      return "<path d=\"" + p + "\"" + (extra || "") + "/>";
+    }).join("");
+  }
+  var uid = 0;
+  /** Devuelve el SVG de un icono como texto. variant: line | duo | gradient */
+  function iconSVG(name, opts) {
+    opts = opts || {};
+    var sw = opts.stroke || 1.8, t = iconTone(opts.color), id = "dg" + (++uid);
+    var variant = opts.variant || "line";
+    var stroke = variant === "gradient" ? "url(#" + id + ")" : "currentColor";
+    var defs = variant === "gradient" ? "<defs><linearGradient id=\"" + id + "\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"" + shade(t[0], .2) + "\"/><stop offset=\"1\" stop-color=\"" + t[1] + "\"/></linearGradient></defs>" : "";
+    var duo = variant === "duo" ? "<g fill=\"" + t[0] + "\" fill-opacity=\".22\" stroke=\"none\">" + glyph(name) + "</g>" : "";
+    return "<svg viewBox=\"0 0 24 24\" width=\"" + (opts.size || 24) + "\" height=\"" + (opts.size || 24) + "\" fill=\"none\" stroke=\"" + stroke + "\" stroke-width=\"" + sw + "\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"" + (variant === "duo" ? " style=\"color:" + t[1] + "\"" : variant === "gradient" ? " style=\"color:" + t[1] + "\"" : "") + ">" + defs + duo + glyph(name) + "</svg>";
+  }
+  var ICON_CSS = [
+    ":host{display:inline-grid;place-items:center;vertical-align:middle;--s:48px;line-height:0}",
+    ".i{width:var(--s);height:var(--s);display:grid;place-items:center;position:relative;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}",
+    ".i svg{width:100%;height:100%;overflow:visible}",
+    /* glass: azulejo brillante tipo app */
+    ".glass,.glow,.soft{border-radius:calc(var(--s)*.28)}",
+    ".glass{background:linear-gradient(150deg,var(--a) 0%,var(--b) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.2),0 calc(var(--s)*.18) calc(var(--s)*.4) calc(var(--s)*-.12) rgba(var(--rgb),.7);color:#fff}",
+    ".glass::before{content:'';position:absolute;inset:1px;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 48%);pointer-events:none}",
+    ".glass::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);pointer-events:none}",
+    ".glass svg,.glow svg,.soft svg{width:56%;height:56%;position:relative;z-index:1}",
+    ".glass svg{filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.25))}",
+    /* glow: neón sobre oscuro */
+    ".glow{background:radial-gradient(120% 120% at 30% 20%,#1d1e2b,#0b0b12);box-shadow:inset 0 0 0 1px rgba(var(--rgb),.45),0 0 calc(var(--s)*.4) rgba(var(--rgb),.35);color:var(--a)}",
+    ".glow svg{filter:drop-shadow(0 0 4px rgba(var(--rgb),.9))}",
+    /* soft: pastilla suave */
+    ".soft{background:rgba(var(--rgb),.14);box-shadow:inset 0 0 0 1px rgba(var(--rgb),.22);color:var(--b)}",
+    ".line,.duo,.gradient{color:currentColor}",
+    ":host(:hover) .i{transform:translateY(-3px) scale(1.06) rotate(-3deg)}",
+    ":host([animate=none]:hover) .i{transform:none}",
+    ".pulse{animation:ip 2s ease-in-out infinite}@keyframes ip{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}",
+    ".spin svg{animation:is 2.4s linear infinite}@keyframes is{to{transform:rotate(360deg)}}",
+    ".float{animation:if 3s ease-in-out infinite}@keyframes if{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}",
+    ".beat{animation:ib 1.2s ease-in-out infinite}@keyframes ib{0%,100%{transform:scale(1)}15%{transform:scale(1.16)}30%{transform:scale(1)}45%{transform:scale(1.1)}}",
+    ".wiggle{animation:iw 1.6s ease-in-out infinite}@keyframes iw{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-10deg)}80%{transform:rotate(10deg)}90%{transform:rotate(-5deg)}}",
+    ".shine::before{background:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.55) 45%,rgba(255,255,255,0) 60%) ,linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 48%);background-size:250% 100%,100% 100%;animation:ish 3s ease-in-out infinite}",
+    "@keyframes ish{0%{background-position:150% 0,0 0}60%,100%{background-position:-100% 0,0 0}}",
+    "@media (prefers-reduced-motion: reduce){.i,.i svg{animation:none!important;transition:none}}"
+  ].join("");
+  class DepofIcon extends HTMLElement {
+    static get observedAttributes() { return ["name", "variant", "color", "size", "animate"]; }
+    connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }); this.render(); }
+    attributeChangedCallback() { if (this.shadowRoot) this.render(); }
+    render() {
+      var variant = attr(this, "variant", "glass"), t = iconTone(this.getAttribute("color"));
+      var size = parseInt(attr(this, "size", "48"), 10) || 48;
+      var anim = attr(this, "animate", "");
+      var svg = iconSVG(attr(this, "name", "sparkles"), { variant: /line|duo|gradient/.test(variant) ? variant : "line", color: this.getAttribute("color"), stroke: variant === "glass" ? 2.1 : 1.8 });
+      this.style.setProperty("--s", size + "px");
+      this.shadowRoot.innerHTML = "<style>" + ICON_CSS + "</style><span part=\"icon\" class=\"i " + variant + " " + anim + "\" style=\"--a:" + t[0] + ";--b:" + t[1] + ";--rgb:" + t[2] + "\">" + svg + "</span>";
+      if (!this.hasAttribute("aria-label")) this.setAttribute("aria-hidden", "true");
+    }
+  }
+  define("depof-icon", DepofIcon);
+  /* ---- <depof-ai-orb state="idle|listening|thinking|speaking"> ---- */
+  var ORB_CSS = [
+    ":host{display:inline-block;--s:180px;--rgb:139,92,246}",
+    ".o{position:relative;width:var(--s);height:var(--s);border-radius:50%;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}",
+    ".o::before{content:'';position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--rgb),.45),transparent);filter:blur(10px);opacity:.8;animation:halo 4s ease-in-out infinite;z-index:-1}",
+    "@keyframes halo{0%,100%{transform:scale(.92);opacity:.6}50%{transform:scale(1.05);opacity:.95}}",
+    "canvas{width:100%;height:100%;border-radius:50%;display:block}",
+    ".gloss{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(60% 45% at 35% 22%,rgba(255,255,255,.55),rgba(255,255,255,0) 60%),radial-gradient(80% 80% at 50% 110%,rgba(0,0,0,.35),transparent 60%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 -10px 30px rgba(0,0,0,.25)}",
+    ".ring{position:absolute;inset:-6%;border-radius:50%;opacity:0;transition:opacity .4s;background:conic-gradient(from 0deg,transparent 0 60%,rgba(255,255,255,.9) 80%,transparent 100%);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:spin 1.1s linear infinite}",
+    ".thinking .ring{opacity:1}@keyframes spin{to{transform:rotate(360deg)}}",
+    ".listening{transform:scale(1.04)}.speaking{transform:scale(1.02)}",
+    "@media (prefers-reduced-motion: reduce){.o::before,.ring{animation:none}}"
+  ].join("");
+  class DepofAiOrb extends HTMLElement {
+    static get observedAttributes() { return ["state"]; }
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      var size = parseInt(attr(this, "size", "180"), 10) || 180;
+      var cols = attr(this, "colors", "#8b5cf6,#3d8bff,#2fd39a,#ff4f7b").split(",").map(function (c) { return c.trim(); });
+      this.style.setProperty("--s", size + "px"); this.style.setProperty("--rgb", hexRgb(cols[0]));
+      var root = this.attachShadow({ mode: "open" });
+      root.innerHTML = "<style>" + ORB_CSS + "</style><div class=\"o\" part=\"orb\"><canvas></canvas><div class=\"ring\"></div><div class=\"gloss\"></div></div>";
+      this._o = root.querySelector(".o"); this.level = 0;
+      var cv = root.querySelector("canvas"), g = cv.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2), self = this;
+      cv.width = cv.height = Math.round(size * dpr); g.scale(dpr, dpr);
+      var R = size / 2, t = Math.random() * 10, last = performance.now(), amp = 0;
+      this._apply();
+      function frame(now) {
+        if (!self.isConnected) return;
+        var dt = Math.min(0.05, (now - last) / 1000); last = now;
+        var st = self.getAttribute("state") || "idle";
+        var speed = { idle: .45, listening: 1, thinking: 2.4, speaking: 1.5 }[st] || .45;
+        var target = st === "speaking" ? .5 + .5 * Math.abs(Math.sin(now / 160)) * (0.6 + Math.random() * .4) : st === "listening" ? (self.level || .3) : st === "thinking" ? .35 : .12;
+        amp += (target - amp) * .12;
+        if (!reduced) t += dt * speed;
+        g.clearRect(0, 0, size, size);
+        g.save(); g.beginPath(); g.arc(R, R, R, 0, 7); g.clip();
+        var base = g.createRadialGradient(R, R * .8, 0, R, R, R);
+        base.addColorStop(0, "#3a2a78"); base.addColorStop(1, "#120d2c");
+        g.fillStyle = base; g.fillRect(0, 0, size, size);
+        g.globalCompositeOperation = "screen";
+        for (var i = 0; i < cols.length; i++) {
+          var a = t * (.55 + i * .21) + i * 1.9;
+          var dist = R * (.28 + .2 * Math.sin(t * .7 + i * 1.3)) * (1 + amp * .4);
+          var x = R + Math.cos(a) * dist, y = R + Math.sin(a * 1.13) * dist;
+          var rad = R * (.7 + .14 * Math.sin(t * 1.4 + i * 2.1) + amp * .25);
+          var gr = g.createRadialGradient(x, y, 0, x, y, rad);
+          gr.addColorStop(0, cols[i] + "d0"); gr.addColorStop(.5, cols[i] + "60"); gr.addColorStop(1, cols[i] + "00");
+          g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+        }
+        g.globalCompositeOperation = "source-over";
+        if (st === "speaking" || st === "listening") {
+          g.strokeStyle = "rgba(255,255,255," + (.35 + amp * .4) + ")"; g.lineWidth = 2;
+          for (var k = 0; k < 3; k++) {
+            g.beginPath();
+            for (var px = 0; px <= size; px += 3) {
+              var yy = R + Math.sin(px / size * Math.PI * (2 + k) + t * (3 + k)) * R * .22 * amp * Math.sin(px / size * Math.PI);
+              px ? g.lineTo(px, yy) : g.moveTo(px, yy);
+            }
+            g.stroke();
+          }
+        }
+        g.restore();
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+    attributeChangedCallback() { this._apply(); }
+    _apply() { if (this._o) this._o.className = "o " + (this.getAttribute("state") || "idle"); }
+    setState(s) { this.setAttribute("state", s); }
+  }
+  define("depof-ai-orb", DepofAiOrb);
+
+  /* ---- <depof-ai-thinking text="Pensando"> ---- */
+  class DepofAiThinking extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      var root = this.attachShadow({ mode: "open" });
+      root.innerHTML = "<style>:host{display:inline-flex}" +
+        ".w{display:inline-flex;align-items:center;gap:10px;font:500 14px/1 var(--dui-font,system-ui);color:inherit}" +
+        ".dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:linear-gradient(180deg,#a78bfa,#3d8bff);animation:b 1.2s ease-in-out infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}" +
+        "@keyframes b{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}" +
+        ".t{background:linear-gradient(90deg,rgba(150,150,170,.75) 0%,#fff 50%,rgba(150,150,170,.75) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:s 1.8s linear infinite}" +
+        "@keyframes s{from{background-position:100% 0}to{background-position:-100% 0}}</style>" +
+        "<span class=\"w\" part=\"thinking\"><span class=\"dots\"><i></i><i></i><i></i></span><span class=\"t\"></span></span>";
+      root.querySelector(".t").textContent = attr(this, "text", "Pensando…");
+    }
+  }
+  define("depof-ai-thinking", DepofAiThinking);
+
+  /* ---- <depof-ai-prompt placeholder> caja de prompt con borde vivo ---- */
+  var PROMPT_CSS = [
+    ":host{display:block;font-family:var(--dui-font,'Inter',system-ui,sans-serif)}",
+    ".box{position:relative;border-radius:22px;padding:1.5px;background:rgba(255,255,255,.1);isolation:isolate}",
+    ".box::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--a,0deg),#8b5cf6,#3d8bff,#2fd39a,#ffc23d,#ff4f7b,#8b5cf6);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.35;transition:opacity .4s;animation:rot 6s linear infinite;z-index:-1}",
+    ".box::after{content:'';position:absolute;inset:8px;border-radius:inherit;background:conic-gradient(from var(--a,0deg),#8b5cf6,#3d8bff,#2fd39a,#ff4f7b,#8b5cf6);filter:blur(22px);opacity:0;transition:opacity .4s;z-index:-2;animation:rot 6s linear infinite}",
+    ".box.on::before{opacity:1}.box.on::after{opacity:.45}",
+    "@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes rot{to{--a:360deg}}",
+    ".in{display:flex;align-items:flex-end;gap:10px;background:#111219;border-radius:21px;padding:10px 10px 10px 16px}",
+    ":host([theme=light]) .in{background:#fff}",
+    ".lead{display:grid;place-items:center;color:#a78bfa;height:40px}",
+    "textarea{all:unset;flex:1;min-height:24px;max-height:180px;padding:8px 0;font-size:15px;line-height:1.5;color:#f4f4f7;white-space:pre-wrap;overflow-y:auto}",
+    ":host([theme=light]) textarea{color:#0b0b0e}",
+    "textarea::placeholder{color:rgba(160,160,180,.8)}",
+    ".send{all:unset;flex:none;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(150deg,#a78bfa,#3d6bff);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 18px -6px rgba(110,90,255,.8);transition:transform .2s cubic-bezier(.3,1.6,.5,1),opacity .2s}",
+    ".send:hover{transform:translateY(-1px) scale(1.05)}.send:active{transform:scale(.94)}.send[disabled]{opacity:.35;pointer-events:none}",
+    ".send svg{width:19px;height:19px}",
+    "@media (prefers-reduced-motion: reduce){.box::before,.box::after{animation:none}}"
+  ].join("");
+  class DepofAiPrompt extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      var root = this.attachShadow({ mode: "open" }), self = this;
+      root.innerHTML = "<style>" + PROMPT_CSS + "</style><div class=\"box\" part=\"prompt\"><div class=\"in\"><span class=\"lead\">" + iconSVG("sparkles", { size: 20 }) + "</span><textarea rows=\"1\"></textarea><button class=\"send\" type=\"button\" aria-label=\"Enviar\" disabled>" + iconSVG("arrow-right", { size: 19, stroke: 2.2 }) + "</button></div></div>";
+      var ta = root.querySelector("textarea"), btn = root.querySelector(".send"), box = root.querySelector(".box");
+      ta.placeholder = attr(this, "placeholder", "Pregunta lo que quieras…");
+      this._ta = ta;
+      var fit = function () { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 180) + "px"; btn.disabled = !ta.value.trim(); };
+      ta.addEventListener("input", fit);
+      ta.addEventListener("focus", function () { box.classList.add("on"); });
+      ta.addEventListener("blur", function () { box.classList.remove("on"); });
+      var submit = function () {
+        var v = ta.value.trim(); if (!v) return;
+        sound.play("pop");
+        self.dispatchEvent(new CustomEvent("submit", { detail: { text: v }, bubbles: true, composed: true }));
+        ta.value = ""; fit();
+      };
+      ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } });
+      btn.addEventListener("click", submit);
+    }
+    get value() { return this._ta ? this._ta.value : ""; }
+    set value(v) { if (this._ta) { this._ta.value = v; this._ta.dispatchEvent(new Event("input")); } }
+    focus() { if (this._ta) this._ta.focus(); }
+  }
+  define("depof-ai-prompt", DepofAiPrompt);
+
+  /* ---- <depof-ai-chat> chat de IA completo ---- */
+  var CHAT_CSS = [
+    ":host{display:block;font-family:var(--dui-font,'Inter',system-ui,sans-serif);--h:600px}",
+    ".c{height:var(--h);display:flex;flex-direction:column;border-radius:26px;overflow:hidden;color:#f4f4f7;background:radial-gradient(120% 60% at 50% -10%,rgba(139,92,246,.18),transparent 60%),#0d0e14;border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 80px -30px rgba(0,0,0,.7)}",
+    ":host([theme=light]) .c{color:#0b0b0e;background:radial-gradient(120% 60% at 50% -10%,rgba(139,92,246,.12),transparent 60%),#fafafc;border-color:rgba(0,0,0,.06);box-shadow:0 30px 80px -40px rgba(30,20,80,.35)}",
+    ".hd{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid rgba(127,127,127,.14);backdrop-filter:blur(12px)}",
+    ".hd b{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em}.hd small{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.65;margin-top:2px}",
+    ".hd small i{width:7px;height:7px;border-radius:50%;background:#2fd39a;box-shadow:0 0 8px #2fd39a}",
+    ".list{flex:1;overflow-y:auto;padding:22px 18px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}",
+    ".empty{margin:auto;text-align:center;display:grid;justify-items:center;gap:14px;animation:in .7s cubic-bezier(.2,.9,.2,1) both}",
+    ".empty h2{margin:6px 0 0;font-size:24px;font-weight:800;letter-spacing:-.03em}.empty p{margin:0;opacity:.6;font-size:14px}",
+    ".m{display:flex;gap:10px;max-width:86%;animation:in .5s cubic-bezier(.2,.9,.2,1) both}",
+    "@keyframes in{from{opacity:0;transform:translateY(10px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}",
+    ".m.u{align-self:flex-end;flex-direction:row-reverse}",
+    ".av{flex:none;width:30px;height:30px}",
+    ".b{padding:11px 15px;border-radius:18px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}",
+    ".u .b{color:#fff;background:linear-gradient(150deg,#8b5cf6,#3d6bff);border-bottom-right-radius:6px;box-shadow:0 8px 24px -10px rgba(100,80,255,.7)}",
+    ".a .b{background:rgba(127,127,140,.12);border:1px solid rgba(127,127,140,.14);border-bottom-left-radius:6px}",
+    ".w{opacity:0;animation:w .35s ease forwards}@keyframes w{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}",
+    ".chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 18px 12px}",
+    ".chip{all:unset;cursor:pointer;font-size:13px;padding:8px 13px;border-radius:999px;background:rgba(127,127,140,.12);border:1px solid rgba(127,127,140,.18);transition:background .2s,transform .2s}",
+    ".chip:hover{background:rgba(139,92,246,.2);transform:translateY(-1px)}",
+    ".ft{padding:0 14px 14px}",
+    "@media (prefers-reduced-motion: reduce){.m,.w,.empty{animation:none;opacity:1}}"
+  ].join("");
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  class DepofAiChat extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      var root = this.attachShadow({ mode: "open" }), self = this;
+      if (this.getAttribute("height")) this.style.setProperty("--h", this.getAttribute("height"));
+      var light = this.getAttribute("theme") === "light" ? " theme=\"light\"" : "";
+      root.innerHTML = "<style>" + CHAT_CSS + "</style><div class=\"c\" part=\"chat\">" +
+        "<div class=\"hd\"><depof-ai-orb size=\"38\" class=\"horb\"></depof-ai-orb><div><b></b><small><i></i><span>En línea</span></small></div></div>" +
+        "<div class=\"list\"><div class=\"empty\"><depof-ai-orb size=\"96\"></depof-ai-orb><h2></h2><p></p></div></div>" +
+        "<div class=\"chips\"></div><div class=\"ft\"><depof-ai-prompt" + light + "></depof-ai-prompt></div></div>";
+      root.querySelector(".hd b").textContent = attr(this, "title", "Depof IA");
+      root.querySelector(".empty h2").textContent = attr(this, "greeting", "¿En qué te ayudo hoy?");
+      root.querySelector(".empty p").textContent = attr(this, "subtitle", "Escribe una pregunta o elige una idea.");
+      this._list = root.querySelector(".list"); this._orb = root.querySelector(".horb"); this._chips = root.querySelector(".chips");
+      this._prompt = root.querySelector("depof-ai-prompt");
+      this._prompt.setAttribute("placeholder", attr(this, "placeholder", "Pregunta lo que quieras…"));
+      attr(this, "suggestions", "").split("|").filter(Boolean).forEach(function (s) {
+        var c = document.createElement("button"); c.className = "chip"; c.textContent = s.trim();
+        c.addEventListener("click", function () { self.send(s.trim()); });
+        self._chips.appendChild(c);
+      });
+      this._prompt.addEventListener("submit", function (e) { e.stopPropagation(); self.send(e.detail.text); });
+    }
+    _clearEmpty() { var e = this._list.querySelector(".empty"); if (e) e.remove(); this._chips.style.display = "none"; }
+    _scroll() { this._list.scrollTop = this._list.scrollHeight; }
+    addMessage(role, text) {
+      this._clearEmpty();
+      var m = document.createElement("div"); m.className = "m " + (role === "user" ? "u" : "a");
+      m.innerHTML = (role === "user" ? "" : "<depof-ai-orb class=\"av\" size=\"30\"></depof-ai-orb>") + "<div class=\"b\"></div>";
+      var b = m.querySelector(".b"); if (text) b.textContent = text;
+      this._list.appendChild(m); this._scroll();
+      return b;
+    }
+    async stream(text) {
+      var b = this.addMessage("assistant", "");
+      this._orb.setState("speaking");
+      var words = String(text).split(/(\s+)/);
+      for (var i = 0; i < words.length; i++) {
+        if (/^\s+$/.test(words[i])) { b.appendChild(document.createTextNode(words[i])); continue; }
+        var s = document.createElement("span"); s.className = "w"; s.textContent = words[i]; b.appendChild(s);
+        this._scroll(); await sleep(reduced ? 0 : 28 + Math.random() * 40);
+      }
+      this._orb.setState("idle");
+      return b;
+    }
+    async send(text) {
+      if (!text || this._busy) return;
+      this._busy = true;
+      this.addMessage("user", text);
+      this.dispatchEvent(new CustomEvent("message", { detail: { text: text }, bubbles: true, composed: true }));
+      var think = document.createElement("div"); think.className = "m a";
+      think.innerHTML = "<depof-ai-orb class=\"av\" size=\"30\" state=\"thinking\"></depof-ai-orb><div class=\"b\"><depof-ai-thinking></depof-ai-thinking></div>";
+      this._list.appendChild(think); this._scroll(); this._orb.setState("thinking");
+      var reply;
+      try {
+        reply = typeof this.onMessage === "function" ? await this.onMessage(text, this) : (await sleep(900), "Soy la IA de demostración de Depof UI 1V. Conecta tu propia IA con chat.onMessage = async (texto) => 'respuesta'. Me preguntaste: «" + text + "».");
+      } catch (err) { reply = "Hubo un error: " + (err && err.message || err); }
+      think.remove();
+      if (reply != null && reply !== false) await this.stream(String(reply));
+      sound.play("pop");
+      this._busy = false;
+    }
+  }
+  define("depof-ai-chat", DepofAiChat);
+  /* ================================================================== */
+  /* ANIMACIONES NATURALES PARA COSAS                                    */
+  /* ================================================================== */
+  var MOTION_CSS = [
+    "[data-dui]{transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1),filter .9s cubic-bezier(.2,.8,.2,1);transition-delay:var(--dui-d,0ms)}",
+    "[data-dui]:not(.dui-in){opacity:0}",
+    "[data-dui=fade-up]:not(.dui-in){transform:translateY(28px)}",
+    "[data-dui=fade-down]:not(.dui-in){transform:translateY(-28px)}",
+    "[data-dui=slide-left]:not(.dui-in){transform:translateX(-40px)}",
+    "[data-dui=slide-right]:not(.dui-in){transform:translateX(40px)}",
+    "[data-dui=zoom]:not(.dui-in){transform:scale(.92)}",
+    "[data-dui=blur-in]:not(.dui-in){filter:blur(12px);transform:scale(1.03)}",
+    "[data-dui=flip]:not(.dui-in){transform:perspective(800px) rotateX(18deg) translateY(20px)}",
+    "[data-dui=rise]:not(.dui-in){transform:translateY(60px) scale(.97);filter:blur(4px)}",
+    "@media (prefers-reduced-motion: reduce){[data-dui]{transition:none!important;opacity:1!important;transform:none!important;filter:none!important}}"
+  ].join("\n");
+  styleEl.textContent += "\n" + MOTION_CSS;
+
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("dui-in"); if (!e.target.hasAttribute("data-dui-repeat")) io.unobserve(e.target); } else if (e.target.hasAttribute("data-dui-repeat")) e.target.classList.remove("dui-in"); });
+  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }) : null;
+  function scanMotion(rootNode) {
+    var scope = rootNode && rootNode.querySelectorAll ? rootNode : document;
+    scope.querySelectorAll("[data-dui-stagger]").forEach(function (p) {
+      var step = parseInt(p.getAttribute("data-dui-stagger"), 10) || 90, kind = p.getAttribute("data-dui-type") || "fade-up";
+      Array.prototype.forEach.call(p.children, function (ch, i) { if (!ch.hasAttribute("data-dui")) ch.setAttribute("data-dui", kind); ch.style.setProperty("--dui-d", i * step + "ms"); });
+    });
+    scope.querySelectorAll("[data-dui]").forEach(function (el) {
+      if (el._duiSeen) return; el._duiSeen = true;
+      var d = el.getAttribute("data-dui-delay"); if (d) el.style.setProperty("--dui-d", parseInt(d, 10) + "ms");
+      if (io && !reduced) io.observe(el); else el.classList.add("dui-in");
+    });
+    scope.querySelectorAll("[data-dui-magnetic]").forEach(function (el) { if (!el._duiMag) magnetic(el, parseFloat(el.getAttribute("data-dui-magnetic")) || 0.3); });
+    parallaxEls = Array.prototype.slice.call(document.querySelectorAll("[data-dui-parallax]"));
+  }
+  var parallaxEls = [], ticking = false;
+  function onScroll() {
+    if (ticking || reduced) return; ticking = true;
+    requestAnimationFrame(function () {
+      parallaxEls.forEach(function (el) {
+        var r = el.getBoundingClientRect(), k = parseFloat(el.getAttribute("data-dui-parallax")) || .15;
+        var off = (r.top + r.height / 2 - innerHeight / 2) * -k;
+        el.style.transform = "translate3d(0," + off.toFixed(1) + "px,0)";
+      });
+      ticking = false;
+    });
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+  function magnetic(el, strength) {
+    if (typeof el === "string") el = document.querySelector(el);
+    if (!el || reduced) return; el._duiMag = true; strength = strength || .3;
+    el.style.transition = (el.style.transition ? el.style.transition + "," : "") + "transform .45s cubic-bezier(.2,.9,.2,1)";
+    el.addEventListener("pointermove", function (e) { var r = el.getBoundingClientRect(); el.style.transform = "translate(" + (e.clientX - r.left - r.width / 2) * strength + "px," + (e.clientY - r.top - r.height / 2) * strength + "px)"; });
+    el.addEventListener("pointerleave", function () { el.style.transform = ""; });
+  }
+  function startMotion() {
+    scanMotion(document);
+    if ("MutationObserver" in window) new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.hasAttribute("data-dui") || n.hasAttribute("data-dui-magnetic") || n.hasAttribute("data-dui-parallax")) n = n.parentNode || n; scanMotion(n); } }); }); }).observe(document.documentElement, { childList: true, subtree: true });
+    onScroll();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startMotion); else startMotion();
+
+  /* ---- <depof-aurora> fondo vivo ---- */
+  class DepofAurora extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      var cols = attr(this, "colors", "#8b5cf6,#3d8bff,#2fd39a,#ff6a3d").split(",").map(function (c) { return c.trim(); });
+      var fixed = flag(this, "fixed");
+      var root = this.attachShadow({ mode: "open" });
+      var blobs = cols.map(function (c, i) {
+        return "<i style=\"background:radial-gradient(closest-side," + c + ",transparent);left:" + [5, 55, 25, 65][i % 4] + "%;top:" + [0, 10, 45, 50][i % 4] + "%;animation-duration:" + (18 + i * 5) + "s;animation-delay:-" + i * 3 + "s\"></i>";
+      }).join("");
+      root.innerHTML = "<style>:host{position:" + (fixed ? "fixed" : "absolute") + ";inset:0;z-index:" + attr(this, "z", "-1") + ";pointer-events:none;overflow:hidden;display:block;background:" + attr(this, "base", "#07070c") + "}" +
+        "i{position:absolute;width:60%;height:70%;border-radius:50%;filter:blur(60px);opacity:" + attr(this, "intensity", ".55") + ";mix-blend-mode:screen;animation:m 20s ease-in-out infinite alternate}" +
+        "@keyframes m{0%{transform:translate(0,0) scale(1) rotate(0)}33%{transform:translate(12%,8%) scale(1.15) rotate(40deg)}66%{transform:translate(-10%,14%) scale(.9) rotate(-30deg)}100%{transform:translate(6%,-10%) scale(1.08) rotate(20deg)}}" +
+        ".grain{position:absolute;inset:0;opacity:.06;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")}" +
+        "@media (prefers-reduced-motion: reduce){i{animation:none}}</style>" + blobs + "<div class=\"grain\"></div>";
+    }
+  }
+  define("depof-aurora", DepofAurora);
+
+  /* ---- <depof-counter to="1200" prefix suffix duration> ---- */
+  class DepofCounter extends HTMLElement {
+    connectedCallback() {
+      if (this._ready) return; this._ready = true;
+      var self = this, to = parseFloat(attr(this, "to", "100")), from = parseFloat(attr(this, "from", "0"));
+      var dur = parseInt(attr(this, "duration", "1800"), 10), dec = (String(to).split(".")[1] || "").length;
+      var fmt = function (v) { return attr(self, "prefix", "") + v.toLocaleString("es", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + attr(self, "suffix", ""); };
+      this.textContent = fmt(from); this.style.fontVariantNumeric = "tabular-nums";
+      var run = function () {
+        var t0 = performance.now();
+        (function step(now) { var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4); self.textContent = fmt(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); })(t0);
+      };
+      if (reduced || !("IntersectionObserver" in window)) { this.textContent = fmt(to); return; }
+      var ob = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { ob.disconnect(); run(); } }, { threshold: .4 });
+      ob.observe(this);
+    }
+  }
+  define("depof-counter", DepofCounter);
+
+  /* ---- <depof-typewriter words="Diseña|Crea|Lanza"> ---- */
+  class DepofTypewriter extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      var root = this.attachShadow({ mode: "open" }), self = this;
+      root.innerHTML = "<style>:host{display:inline}.c{display:inline-block;width:.08em;height:1em;margin-left:.06em;vertical-align:-.12em;background:currentColor;border-radius:2px;animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}</style><span class=\"t\" part=\"text\"></span><span class=\"c\"></span>";
+      var t = root.querySelector(".t"), words = attr(this, "words", "Diseña|Crea|Lanza").split("|"), speed = parseInt(attr(this, "speed", "70"), 10);
+      if (reduced) { t.textContent = words[0]; return; }
+      var w = 0, i = 0, del = false;
+      (function tick() {
+        if (!self.isConnected) return;
+        var word = words[w]; i += del ? -1 : 1; t.textContent = word.slice(0, i);
+        var wait = del ? speed / 2 : speed;
+        if (!del && i === word.length) { del = true; wait = 1500; }
+        else if (del && i === 0) { del = false; w = (w + 1) % words.length; wait = 350; }
+        setTimeout(tick, wait);
+      })();
+    }
+  }
+  define("depof-typewriter", DepofTypewriter);
+
+  /* ---- <depof-marquee speed="30"> cinta infinita ---- */
+  class DepofMarquee extends HTMLElement {
+    connectedCallback() {
+      if (this._ready) return;
+      if (document.readyState === "loading") { var me = this; document.addEventListener("DOMContentLoaded", function () { me.connectedCallback(); }, { once: true }); return; }
+      this._ready = true;
+      var sp = parseFloat(attr(this, "speed", "30")), html = this.innerHTML;
+      this.style.cssText += ";display:block;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)";
+      this.innerHTML = "<div style=\"display:flex;width:max-content;gap:" + attr(this, "gap", "48px") + ";animation:dui-mq " + sp + "s linear infinite" + (flag(this, "reverse") ? " reverse" : "") + "\"><div style=\"display:flex;gap:inherit;align-items:center\">" + html + "</div><div aria-hidden=\"true\" style=\"display:flex;gap:inherit;align-items:center\">" + html + "</div></div>";
+      if (!document.getElementById("dui-mq")) { var s = document.createElement("style"); s.id = "dui-mq"; s.textContent = "@keyframes dui-mq{to{transform:translateX(calc(-50% - " + attr(this, "gap", "48px") + "/2))}}depof-marquee:hover>div{animation-play-state:paused}@media (prefers-reduced-motion: reduce){depof-marquee>div{animation:none!important}}"; document.head.appendChild(s); }
+    }
+  }
+  define("depof-marquee", DepofMarquee);
+
+  /* ---- <depof-skeleton lines="3"> carga elegante ---- */
+  class DepofSkeleton extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      var n = parseInt(attr(this, "lines", "3"), 10), root = this.attachShadow({ mode: "open" }), rows = "";
+      for (var i = 0; i < n; i++) rows += "<i style=\"width:" + (i === n - 1 ? 60 : 100 - i * 6) + "%\"></i>";
+      root.innerHTML = "<style>:host{display:block}.s{display:grid;gap:10px}i{display:block;height:" + attr(this, "height", "14px") + ";border-radius:8px;background:linear-gradient(90deg,rgba(127,127,140,.14) 25%,rgba(127,127,140,.32) 50%,rgba(127,127,140,.14) 75%);background-size:300% 100%;animation:sk 1.6s ease-in-out infinite}@keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}" + (flag(this, "avatar") ? ".a{width:48px;height:48px;border-radius:50%;margin-bottom:6px}" : "") + "</style><div class=\"s\" part=\"skeleton\">" + (flag(this, "avatar") ? "<i class=\"a\"></i>" : "") + rows + "</div>";
+    }
+  }
+  define("depof-skeleton", DepofSkeleton);
+
+  /* ---- <depof-gradient-text> texto con degradado vivo ---- */
+  class DepofGradientText extends HTMLElement {
+    connectedCallback() {
+      if (this._ready) return; this._ready = true;
+      var cols = attr(this, "colors", "#a78bfa,#3d8bff,#2fd39a,#a78bfa");
+      this.style.cssText += ";display:inline;background:linear-gradient(90deg," + cols + ");background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent" + (reduced ? "" : ";animation:dui-gt 6s ease-in-out infinite alternate");
+      if (!document.getElementById("dui-gt")) { var s = document.createElement("style"); s.id = "dui-gt"; s.textContent = "@keyframes dui-gt{from{background-position:0% 50%}to{background-position:100% 50%}}"; document.head.appendChild(s); }
+    }
+  }
+  define("depof-gradient-text", DepofGradientText);
+
+  /* ================================================================== */
+  /* DISEÑO PROFESIONAL                                                  */
+  /* ================================================================== */
+  /* ---- <depof-navbar brand="Depof"> ---- */
+  class DepofNavbar extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      var root = this.attachShadow({ mode: "open" }), self = this;
+      root.innerHTML = "<style>:host{display:block;position:sticky;top:12px;z-index:50;font-family:var(--dui-font,'Inter',system-ui,sans-serif)}" +
+        "nav{margin:0 auto;max-width:var(--w,1100px);display:flex;align-items:center;gap:18px;padding:10px 12px 10px 18px;border-radius:18px;color:#fff;background:rgba(18,18,26,.55);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 40px -12px rgba(0,0,0,.5);transition:background .3s,box-shadow .3s}" +
+        ":host([theme=light]) nav{color:#0b0b0e;background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.06)}" +
+        ":host(.scrolled) nav{background:rgba(14,14,20,.82)}:host([theme=light].scrolled) nav{background:rgba(255,255,255,.9)}" +
+        ".brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:17px}" +
+        ".links{display:flex;gap:4px;margin-left:12px;flex:1}::slotted(a){color:inherit;text-decoration:none;opacity:.75;font-size:14px;font-weight:500;padding:8px 12px;border-radius:10px;transition:opacity .2s,background .2s}::slotted(a:hover){opacity:1;background:rgba(127,127,140,.14)}" +
+        ".act{display:flex;gap:8px;align-items:center}@media (max-width:720px){.links{display:none}.act{margin-left:auto}}</style>" +
+        "<nav part=\"nav\"><span class=\"brand\"><depof-icon name=\"" + attr(this, "icon", "fire") + "\" color=\"" + attr(this, "color", "fire") + "\" size=\"30\" animate=\"none\"></depof-icon><span class=\"bn\"></span></span><span class=\"links\"><slot></slot></span><span class=\"act\"><slot name=\"actions\"></slot></span></nav>";
+      root.querySelector(".bn").textContent = attr(this, "brand", "Depof");
+      addEventListener("scroll", function () { self.classList.toggle("scrolled", scrollY > 20); }, { passive: true });
+    }
+  }
+  define("depof-navbar", DepofNavbar);
+
+  /* ---- <depof-feature icon title color> tarjeta de característica ---- */
+  class DepofFeature extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      var t = iconTone(this.getAttribute("color")), root = this.attachShadow({ mode: "open" });
+      root.innerHTML = "<style>:host{display:block;font-family:var(--dui-font,'Inter',system-ui,sans-serif);--rgb:" + t[2] + "}" +
+        ".f{position:relative;height:100%;box-sizing:border-box;padding:26px;border-radius:24px;color:#f4f4f7;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),#111219;border:1px solid rgba(255,255,255,.08);overflow:hidden;transition:transform .5s cubic-bezier(.2,.9,.2,1),border-color .4s,box-shadow .5s}" +
+        ":host([theme=light]) .f{color:#0b0b0e;background:#fff;border-color:rgba(0,0,0,.06);box-shadow:0 20px 50px -30px rgba(20,20,60,.3)}" +
+        ".f::before{content:'';position:absolute;inset:0;background:radial-gradient(380px circle at var(--mx,50%) var(--my,0%),rgba(var(--rgb),.18),transparent 55%);opacity:0;transition:opacity .4s}" +
+        ".f:hover{transform:translateY(-6px);border-color:rgba(var(--rgb),.4);box-shadow:0 30px 60px -30px rgba(var(--rgb),.55)}.f:hover::before{opacity:1}" +
+        "h3{position:relative;margin:18px 0 8px;font-size:19px;font-weight:700;letter-spacing:-.02em}p{position:relative;margin:0;font-size:15px;line-height:1.6;opacity:.7}depof-icon{position:relative}</style>" +
+        "<div class=\"f\" part=\"feature\"><depof-icon size=\"52\"></depof-icon><h3></h3><p><slot></slot></p></div>";
+      var ic = root.querySelector("depof-icon"); ic.setAttribute("name", attr(this, "icon", "sparkles")); ic.setAttribute("color", attr(this, "color", "ai")); ic.setAttribute("variant", attr(this, "variant", "glass"));
+      var ttl = attr(this, "title", ""); this.removeAttribute("title"); root.querySelector("h3").textContent = ttl;
+      var f = root.querySelector(".f");
+      f.addEventListener("pointermove", function (e) { var r = f.getBoundingClientRect(); f.style.setProperty("--mx", e.clientX - r.left + "px"); f.style.setProperty("--my", e.clientY - r.top + "px"); });
+    }
+  }
+  define("depof-feature", DepofFeature);
+
+  var EXTRA_API = {
+    icon: iconSVG,
+    icons: Object.keys(ICONS),
+    magnetic: magnetic,
+    reveal: scanMotion
+  };
   /* ------------------------------------------------------------------ */
   /* API pública                                                         */
   /* ------------------------------------------------------------------ */
@@ -583,9 +1184,10 @@
     animations: Object.keys(ANIMS),
     characters: DepofCharacter.animations,
     info: function () {
-      return "Depof UI " + VERSION + " · <depof-button> <depof-hero> <depof-section> <depof-block mode=2d|3d|4d> <depof-character>";
+      return "Depof UI " + VERSION + " · " + Object.keys(ICONS).length + " iconos · <depof-button> <depof-hero> <depof-section> <depof-block> <depof-character> <depof-icon> <depof-ai-orb> <depof-ai-chat> <depof-ai-prompt> <depof-ai-thinking> <depof-aurora> <depof-counter> <depof-typewriter> <depof-marquee> <depof-skeleton> <depof-gradient-text> <depof-navbar> <depof-feature>";
     }
   };
+  Object.assign(window.DepofUI, EXTRA_API);
   if (window.depof) window.depof.ui = window.DepofUI;
   try { console.info("%cDepof UI " + VERSION + " listo 🔥", "color:#ff6a3d;font-weight:700"); } catch (e) {}
 })();

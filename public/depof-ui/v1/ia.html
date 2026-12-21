@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Depof UI 1V · Diseño de IA</title>
+<script src="depof-ui.js"></script>
+<style>
+  body{margin:0;color:#f4f4f7;font-family:'Inter',system-ui,sans-serif;background:#07070c}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 22px}
+  header{position:relative;text-align:center;padding:110px 0 70px;display:grid;justify-items:center;gap:22px}
+  h1{margin:0;font-size:clamp(40px,7vw,84px);line-height:1;letter-spacing:-.045em;font-weight:900;max-width:14ch}
+  .lead{margin:0;max-width:52ch;font-size:18px;line-height:1.6;color:rgba(255,255,255,.7)}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+  .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:60px 0}
+  .stat{padding:22px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .stat b{display:block;font-size:40px;font-weight:800;letter-spacing:-.03em}.stat span{opacity:.6;font-size:14px}
+  section{margin:80px 0}
+  h2{font-size:clamp(28px,4vw,44px);letter-spacing:-.035em;margin:0 0 24px;font-weight:800}
+  .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:18px;justify-items:center}
+  .icons figure{margin:0;display:grid;justify-items:center;gap:8px;font-size:11px;opacity:.85}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+  @media(max-width:860px){.split{grid-template-columns:1fr}}
+  .brands{opacity:.55;font-weight:800;font-size:22px;letter-spacing:-.02em}
+</style>
+</head>
+<body>
+<depof-aurora fixed></depof-aurora>
+<depof-navbar brand="Depof IA" icon="sparkles" color="ai">
+  <a href="#">Producto</a><a href="#">Iconos</a><a href="#">Precios</a>
+  <depof-button slot="actions" size="sm" color="violet" glow>Probar gratis</depof-button>
+</depof-navbar>
+
+<div class="wrap">
+  <header>
+    <depof-ai-orb size="150" state="idle" id="orb" data-dui="zoom"></depof-ai-orb>
+    <span class="pill" data-dui="fade-up"><depof-icon name="sparkles" variant="line" size="16" animate="none"></depof-icon> Nuevo · Depof UI 1V</span>
+    <h1 data-dui="blur-in" data-dui-delay="100"><depof-typewriter words="Diseña|Crea|Lanza"></depof-typewriter> con <depof-gradient-text>inteligencia</depof-gradient-text></h1>
+    <p class="lead" data-dui="fade-up" data-dui-delay="200">Interfaces de IA hermosas, iconos profesionales y animaciones naturales, listas para tus webs en Depof.</p>
+    <div class="row" data-dui="fade-up" data-dui-delay="300">
+      <depof-button size="lg" color="violet" glow data-dui-magnetic="0.25" onclick="DepofUI.confetti()">Empezar ahora</depof-button>
+      <depof-button size="lg" variant="glass">Ver demo</depof-button>
+    </div>
+    <div class="row" data-dui="fade-up" data-dui-delay="400">
+      <depof-button size="sm" variant="ghost" onclick="orb.setState('listening')">🎙 Escuchar</depof-button>
+      <depof-button size="sm" variant="ghost" onclick="orb.setState('thinking')">💭 Pensar</depof-button>
+      <depof-button size="sm" variant="ghost" onclick="orb.setState('speaking')">🔊 Hablar</depof-button>
+      <depof-button size="sm" variant="ghost" onclick="orb.setState('idle')">😌 Reposo</depof-button>
+    </div>
+  </header>
+
+  <depof-marquee speed="28"><span class="brands">Depof</span><span class="brands">Familias</span><span class="brands">Vecinos</span><span class="brands">Creadores</span><span class="brands">Estudios</span><span class="brands">Escuelas</span></depof-marquee>
+
+  <div class="stats" data-dui-stagger="120">
+    <div class="stat"><b><depof-counter to="12500" suffix="+"></depof-counter></b><span>webs creadas</span></div>
+    <div class="stat"><b><depof-counter to="99.9" suffix="%"></depof-counter></b><span>disponibilidad</span></div>
+    <div class="stat"><b><depof-counter to="80" suffix="+"></depof-counter></b><span>iconos profesionales</span></div>
+    <div class="stat"><b><depof-counter to="4.9" suffix=" ★"></depof-counter></b><span>valoración</span></div>
+  </div>
+
+  <section>
+    <h2 data-dui="fade-up">Hecho para la era de la IA</h2>
+    <div class="grid" data-dui-stagger="100">
+      <depof-feature icon="brain" color="violet" title="Piensa contigo">Respuestas que fluyen palabra a palabra, con estados de pensamiento reales.</depof-feature>
+      <depof-feature icon="mic" color="rose" title="Habla y escucha">Una esfera viva que reacciona cuando escuchas, piensas o hablas.</depof-feature>
+      <depof-feature icon="image-ai" color="ocean" title="Crea imágenes">Iconos y tarjetas listas para herramientas de imagen con IA.</depof-feature>
+      <depof-feature icon="shield" color="mint" title="Seguro">Diseños claros que generan confianza desde el primer vistazo.</depof-feature>
+    </div>
+  </section>
+
+  <section class="split">
+    <div data-dui="slide-left">
+      <h2>Un chat de IA precioso, en una línea</h2>
+      <p class="lead" style="text-align:left">Escribe en el chat. Conecta tu propia IA con <code>chat.onMessage</code>.</p>
+      <div style="margin-top:20px"><depof-skeleton lines="3" avatar></depof-skeleton></div>
+    </div>
+    <depof-ai-chat id="chat" data-dui="slide-right" height="520px" suggestions="Ideas para mi web|Escribe un eslogan|¿Qué es Depof?"></depof-ai-chat>
+  </section>
+
+  <section>
+    <h2 data-dui="fade-up">Iconos que llaman la atención</h2>
+    <div class="icons" id="icons"></div>
+  </section>
+</div>
+<script>
+  const box = document.getElementById('icons');
+  const tones = ['ai','violet','ocean','mint','gold','fire','rose'];
+  DepofUI.icons.forEach((n, i) => {
+    const f = document.createElement('figure');
+    f.setAttribute('data-dui', 'zoom'); f.style.setProperty('--dui-d', (i % 12) * 35 + 'ms');
+    f.innerHTML = `<depof-icon name="${n}" color="${tones[i % tones.length]}" size="56"></depof-icon><figcaption>${n}</figcaption>`;
+    box.appendChild(f);
+  });
+  document.getElementById('chat').onMessage = async (texto) => {
+    await new Promise(r => setTimeout(r, 900));
+    return 'Me encanta la idea. Para «' + texto + '» te propongo un diseño limpio con una cabecera grande, iconos brillantes y animaciones suaves al bajar.';
+  };
+</script>
+</body>
+</html>
