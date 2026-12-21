@@ -1,6 +1,8 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { createFileRoute } from "@tanstack/react-router";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -122,39 +124,36 @@ async function readLimitedResponse(response: Response): Promise<Uint8Array> {
 }
 
 async function proxy(request: Request): Promise<Response> {
-  const incomingUrl = new URL(request.url);
-  const spaceId = incomingUrl.searchParams.get("space_id");
-  const targetValue = incomingUrl.searchParams.get("url");
-  if (!spaceId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(spaceId)) {
-    return jsonError("Falta un space_id válido.", 400);
-  }
+  const targetValue = new URL(request.url).searchParams.get("url");
   if (!targetValue) return jsonError("Falta el parámetro url con el destino HTTP/HTTPS.", 400);
 
   const method = request.method.toUpperCase();
   if (!ALLOWED_METHODS.has(method)) return jsonError("Método HTTP no permitido.", 405);
 
-  // Base OFICIAL de Depof (Lovable Cloud): aquí están los espacios reales y space_proxies.
-  const db = await import("@/lib/officialDb.server")
-    .then(({ getOfficialDb }) => getOfficialDb())
-    .catch(() => null);
-  if (!db) return jsonError("El proxy no tiene acceso a la base oficial de Depof.", 500);
+  // El proxy es independiente de los espacios: requiere una sesión válida de Depof.
+  const authHeader = request.headers.get("authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    return jsonError("Se requiere una sesión válida de Depof.", 401);
+  }
 
-  const { data: space, error: spaceError } = await db
-    .from("spaces")
-    .select("id")
-    .eq("id", spaceId)
-    .maybeSingle();
-  if (spaceError) return jsonError("No se pudo validar el espacio.", 500);
-  if (!space) return jsonError("El espacio no existe.", 404);
+  const token = authHeader.slice("Bearer ".length).trim();
+  const supabaseUrl = process.env["SUPABASE_URL"];
+  const supabaseKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!supabaseUrl || !supabaseKey) {
+    return jsonError("La autenticación del proxy no está configurada.", 500);
+  }
+  if (token.split(".").length !== 3) {
+    return jsonError("La sesión no es válida.", 401);
+  }
 
-  const { data: proxyConfig, error } = await db
-    .from("space_proxies" as never)
-    .select("enabled")
-    .eq("space_id", spaceId)
-    .maybeSingle() as unknown as { data: { enabled: boolean } | null; error: { message: string } | null };
-
-  if (error) return jsonError("No se pudo consultar la configuración del proxy.", 500);
-  if (!proxyConfig?.enabled) return jsonError("Este espacio no tiene el proxy habilitado.", 403);
+  const supabase = createClient<Database>(supabaseUrl, supabaseKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+  if (claimsError || !claimsData?.claims?.sub) {
+    return jsonError("La sesión ha caducado o no es válida.", 401);
+  }
 
   let body: Uint8Array | undefined;
   try {
