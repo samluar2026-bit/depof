@@ -15,7 +15,7 @@ import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame } from "lucide-react";
+import { Github, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
@@ -656,6 +656,42 @@ function SpacePage() {
       return updated;
     });
   };
+  const duplicateFile = async (file: FileRow) => {
+    if (!canEdit || file.is_folder) return;
+    const slash = file.path.lastIndexOf("/");
+    const parent = slash >= 0 ? file.path.slice(0, slash + 1) : "";
+    const filename = slash >= 0 ? file.path.slice(slash + 1) : file.path;
+    const dot = filename.lastIndexOf(".");
+    const stem = dot > 0 ? filename.slice(0, dot) : filename;
+    const extension = dot > 0 ? filename.slice(dot) : "";
+    let copy = 1;
+    let path = "";
+    do {
+      const suffix = ` (copia ${copy++})`;
+      const maxStemLength = 180 - parent.length - suffix.length - extension.length;
+      if (maxStemLength < 1) {
+        alert("La ruta es demasiado larga para duplicar este archivo.");
+        return;
+      }
+      path = `${parent}${stem.slice(0, maxStemLength)}${suffix}${extension}`;
+    } while (files.some((other) => other.path === path));
+    if (!fitsInStorage(getContentSize(file.content))) return;
+    const { data, error } = await supabase.from("files").insert({
+      space_id: id,
+      path,
+      is_folder: false,
+      content: file.content ?? "",
+      version_initialized: true,
+    }).select("id").single();
+    if (error || !data) {
+      alert(`No se pudo duplicar el archivo: ${error?.message ?? "Error desconocido"}`);
+      return;
+    }
+    await load();
+    if (slash >= 0) setCurrentFolderPath(file.path.slice(0, slash));
+    setCurrentId(data.id);
+    setDraft(file.content ?? "");
+  };
   const del = async (f: FileRow) => {
     const descendants = f.is_folder ? files.filter((item) => item.path.startsWith(`${f.path}/`)) : [];
     const toDelete = [f, ...descendants];
@@ -850,6 +886,7 @@ function SpacePage() {
                     else setCurrentId(f.id);
                   }}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
                   {canEdit && <Button variant="ghost" size="icon" onClick={() => rename(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Renombrar ${label}`} aria-label={`Renombrar ${label}`}><Pencil className="size-3" /></Button>}
+                  {canEdit && !f.is_folder && <Button variant="ghost" size="icon" onClick={() => void duplicateFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Duplicar ${label}`} aria-label={`Duplicar ${label}`}><Copy className="size-3" /></Button>}
                   {canEdit && <Button variant="ghost" size="icon" onClick={() => del(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Borrar ${f.path}`} aria-label={`Borrar ${f.path}`}><Trash2 className="size-3" /></Button>}
                 </div>
               );
