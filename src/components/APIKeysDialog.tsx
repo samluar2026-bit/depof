@@ -34,7 +34,9 @@ export function APIKeysDialog({ spaceId, onClose }: { spaceId: string; onClose: 
     }
   };
 
-  const example = `// Llama al proxy de Depof. La API Key nunca se envía al navegador.
+  const example = `// Proxy de IA de Depof: admite texto e imágenes (image_url).
+// Usa un modelo de Groq compatible con visión para analizar imágenes.
+// La API Key permanece guardada en el servidor.
 const response = await fetch("https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-ai-proxy", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -42,12 +44,27 @@ const response = await fetch("https://gcvxwimitqytrracyjlt.supabase.co/functions
     spaceId: "${spaceId}",
     keyName: "${name.trim() || "GROQ_API_KEY"}",
     provider: "groq",
-    model: "openai/gpt-oss-20b",
-    messages: [{ role: "user", content: "Hola" }]
+    model: "TU_MODELO_GROQ_COMPATIBLE_CON_VISION",
+    messages: [{
+      role: "user",
+      content: [
+        { type: "text", text: "Describe lo que aparece en esta imagen." },
+        {
+          type: "image_url",
+          image_url: {
+            url: "https://example.com/imagen.jpg",
+            detail: "auto"
+          }
+        }
+      ]
+    }]
   })
 });
 const data = await response.json();
-console.log(data.choices?.[0]?.message?.content);`;
+if (!response.ok) throw new Error(data.error?.message || data.error || "Error del proxy");
+console.log(data.choices?.[0]?.message?.content);
+
+// Para mensajes solo de texto, content también puede ser una cadena normal.`;
 
   const toolsExample = "// Proxy independiente para herramientas (tools).\n// Este ejemplo ejecuta la herramienta en tu web y devuelve el resultado al modelo.\nconst TOOLS_PROXY_URL = \"https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-tools-proxy\";\nconst TOOLS_CONFIG = {\n  spaceId: \"__SPACE_ID__\",\n  keyName: \"__KEY_NAME__\",\n  provider: \"groq\",\n  model: \"openai/gpt-oss-20b\"\n};\n\nconst tools = [{\n  type: \"function\",\n  function: {\n    name: \"sum_numbers\",\n    description: \"Suma dos números\",\n    parameters: {\n      type: \"object\",\n      properties: {\n        a: { type: \"number\" },\n        b: { type: \"number\" }\n      },\n      required: [\"a\", \"b\"],\n      additionalProperties: false\n    }\n  }\n}];\n\nasync function sendMessageWithTools(text) {\n  const messages = [{ role: \"user\", content: text }];\n\n  for (let step = 0; step < 4; step++) {\n    const response = await fetch(TOOLS_PROXY_URL, {\n      method: \"POST\",\n      headers: { \"Content-Type\": \"application/json\" },\n      body: JSON.stringify({\n        ...TOOLS_CONFIG,\n        messages,\n        tools,\n        tool_choice: \"auto\"\n      })\n    });\n\n    const data = await response.json();\n    if (!response.ok) throw new Error(data.error || \"Error del proxy de tools\");\n\n    const message = data.choices?.[0]?.message;\n    if (!message) throw new Error(\"La IA no devolvió un mensaje válido\");\n\n    if (!message.tool_calls?.length) {\n      return message.content || \"La IA no devolvió texto.\";\n    }\n\n    messages.push(message);\n\n    for (const call of message.tool_calls) {\n      const args = JSON.parse(call.function.arguments || \"{}\");\n      let result;\n\n      if (call.function.name === \"sum_numbers\") {\n        if (typeof args.a !== \"number\" || typeof args.b !== \"number\") {\n          throw new Error(\"Argumentos no válidos para sum_numbers\");\n        }\n        result = { result: args.a + args.b };\n      } else {\n        throw new Error(\"Herramienta no permitida: \" + call.function.name);\n      }\n\n      messages.push({\n        role: \"tool\",\n        tool_call_id: call.id,\n        content: JSON.stringify(result)\n      });\n    }\n  }\n\n  throw new Error(\"Se alcanzó el límite de pasos de herramientas\");\n}"
     .replaceAll("__SPACE_ID__", spaceId)
