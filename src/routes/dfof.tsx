@@ -1,10 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useUserName } from "@/lib/user";
 
 export const Route = createFileRoute("/dfof")({
   head: () => ({ meta: [{ title: "DFOF — agente de trabajo | depof" }, { name: "description", content: "Conoce el agente autónomo de trabajo de Depof." }] }),
   component: DfofPage,
 });
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+const AI_PROXY_URL = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-ai-proxy";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
+const MODEL = "openai/gpt-oss-20b";
 
 const capabilities = [
   { title: "Organizar tareas", detail: "Convertir objetivos en pasos claros y ordenados." },
@@ -16,7 +25,134 @@ const capabilities = [
 ];
 
 function DfofPage() {
+  const { name, ready } = useUserName();
   const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [spaceId, setSpaceId] = useState("");
+  const [spaceName, setSpaceName] = useState("");
+  const [spaceLoading, setSpaceLoading] = useState(true);
+  const [spaceError, setSpaceError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!name) {
+      setSpaceLoading(false);
+      setSpaceError("Inicia sesión en Depof para usar DFOF.");
+      return;
+    }
+
+    let active = true;
+    const resolveSpace = async () => {
+      setSpaceLoading(true);
+      setSpaceError("");
+      const requestedId = new URLSearchParams(window.location.search).get("spaceId");
+      if (requestedId && /^[0-9a-f-]{36}$/i.test(requestedId)) {
+        const { data, error: lookupError } = await supabase
+          .from("spaces")
+          .select("id, name")
+          .eq("id", requestedId)
+          .eq("owner_name", name)
+          .maybeSingle();
+        if (!active) return;
+        if (lookupError || !data) {
+          setSpaceError("No se pudo encontrar ese espacio de tu cuenta.");
+        } else {
+          setSpaceId(data.id);
+          setSpaceName(data.name);
+        }
+        setSpaceLoading(false);
+        return;
+      }
+
+      const { data, error: lookupError } = await supabase
+        .from("spaces")
+        .select("id, name")
+        .eq("owner_name", name)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!active) return;
+      if (lookupError) {
+        setSpaceError("No se pudo cargar tu espacio de Depof.");
+      } else if (!data) {
+        setSpaceError("Primero crea un espacio en Depof para conectar la API Key.");
+      } else {
+        setSpaceId(data.id);
+        setSpaceName(data.name);
+      }
+      setSpaceLoading(false);
+    };
+
+    void resolveSpace();
+    return () => { active = false; };
+  }, [name, ready]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, loading]);
+
+  const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = message.trim();
+    if (!value || loading || !spaceId) return;
+
+    const nextMessages: ChatMessage[] = [...messages, { role: "user", content: value }];
+    setMessages(nextMessages);
+    setMessage("");
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch(AI_PROXY_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({
+          spaceId,
+          provider: "groq",
+          keyName: "GROQ_API_KEY",
+          model: MODEL,
+          messages: [
+            {
+              role: "system",
+              content: "Eres DFOF, el agente de trabajo de Depof. Responde en español, con claridad y de forma directa. Ayuda a organizar tareas, analizar información, planificar proyectos y explicar código. No afirmes que ejecutaste acciones, modificaste archivos o verificaste resultados si no tienes herramientas para hacerlo. Si una tarea requiere acceso a un espacio o herramienta que no tienes, dilo claramente y explica qué falta.",
+            },
+            ...nextMessages.slice(-12),
+          ],
+          max_tokens: 1200,
+          temperature: 0.4,
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(typeof data?.error === "string" ? data.error : `El proxy respondió con el estado ${response.status}.`);
+      }
+      const answer = data?.choices?.[0]?.message?.content;
+      if (typeof answer !== "string" || !answer.trim()) {
+        throw new Error("El modelo no devolvió una respuesta.");
+      }
+      setMessages((current) => [...current, { role: "assistant", content: answer.trim() }]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo conectar con DFOF.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  };
+
   return (
     <main className="min-h-screen bg-background text-foreground">
       <header className="flex h-16 items-center border-b px-4 sm:px-7">
@@ -30,13 +166,13 @@ function DfofPage() {
 
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className="flex min-h-[calc(100vh-4rem)] flex-col border-b lg:border-b-0 lg:border-r">
-          <div className="flex-1 px-5 py-10 sm:px-10 sm:py-14">
+          <div className="flex-1 px-5 py-8 sm:px-10 sm:py-10">
             <div className="mx-auto max-w-2xl">
-              
               <p className="text-sm font-semibold text-emerald-400">Tu espacio de trabajo</p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Trabajar con DFOF</h1>
               <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">Un agente pensado para ayudarte a avanzar. Cuéntale qué quieres conseguir y podrá organizar el trabajo, analizarlo y preparar los siguientes pasos.</p>
-              <div className="mt-9 rounded-2xl border bg-card p-5 shadow-sm">
+
+              <div className="mt-7 rounded-2xl border bg-card p-5 shadow-sm">
                 <div className="text-sm font-semibold">¿Qué puedes hacer con DFOF?</div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   {capabilities.map(({ title, detail }) => (
@@ -47,21 +183,66 @@ function DfofPage() {
                   ))}
                 </div>
               </div>
-              <div className="mt-5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm leading-6 text-muted-foreground">
-                <span className="font-semibold text-foreground">Primera versión de DFOF.</span> Esta pantalla presenta sus capacidades. La conexión con el modelo y la ejecución autónoma se añadirán en una siguiente fase.
+
+              <div className="mt-7 overflow-hidden rounded-2xl border bg-card shadow-sm">
+                <div className="border-b px-4 py-3">
+                  <h2 className="text-sm font-semibold">Conversación con DFOF</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {spaceLoading ? "Conectando con tu espacio…" : spaceName ? `Espacio: ${spaceName}` : "Espacio no conectado"}
+                  </p>
+                </div>
+                <div className="max-h-[52vh] min-h-52 space-y-4 overflow-y-auto p-4" aria-live="polite">
+                  {messages.length === 0 && (
+                    <div className="max-w-[90%] rounded-xl border bg-background px-4 py-3 text-sm leading-6">
+                      Soy DFOF. Cuéntame qué necesitas organizar, analizar o resolver.
+                    </div>
+                  )}
+                  {messages.map((item, index) => (
+                    <div key={index} className={item.role === "user"
+                      ? "ml-auto max-w-[90%] rounded-xl bg-emerald-600 px-4 py-3 text-sm leading-6 text-white"
+                      : "mr-auto max-w-[90%] rounded-xl border bg-background px-4 py-3 text-sm leading-6"}>
+                      <p className="whitespace-pre-wrap break-words">{item.content}</p>
+                    </div>
+                  ))}
+                  {loading && (
+                    <div className="mr-auto rounded-xl border bg-background px-4 py-3 text-sm text-muted-foreground">
+                      DFOF está preparando una respuesta…
+                    </div>
+                  )}
+                  <div ref={bottomRef} />
+                </div>
+                {(spaceError || error) && (
+                  <div className="mx-4 mb-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">
+                    {error || spaceError}
+                  </div>
+                )}
+                <form onSubmit={(event) => void sendMessage(event)} className="border-t bg-card/60 p-3">
+                  <div className="flex items-end gap-2 rounded-xl border bg-background p-2">
+                    <textarea
+                      value={message}
+                      onChange={(event) => setMessage(event.target.value)}
+                      onKeyDown={handleKeyDown}
+                      rows={2}
+                      placeholder="Escribe un mensaje para DFOF…"
+                      className="max-h-36 min-h-11 flex-1 resize-y bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
+                      aria-label="Mensaje para DFOF"
+                      disabled={spaceLoading || !spaceId || loading}
+                    />
+                    <button
+                      type="submit"
+                      disabled={!message.trim() || !spaceId || spaceLoading || loading}
+                      className="shrink-0 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {loading ? "Enviando…" : "Enviar"}
+                    </button>
+                  </div>
+                  <p className="mt-2 text-center text-xs text-muted-foreground">Enter para enviar · Shift + Enter para nueva línea</p>
+                </form>
               </div>
             </div>
           </div>
-          <form className="border-t bg-card/60 p-4 sm:p-6" onSubmit={(event) => event.preventDefault()}>
-            <div className="mx-auto flex max-w-2xl items-end gap-2 rounded-2xl border bg-background p-2 shadow-sm">
-              <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={1} placeholder="Describe el trabajo que quieres hacer..." className="max-h-36 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm outline-none placeholder:text-muted-foreground" aria-label="Mensaje para DFOF" />
-              <button type="submit" disabled={!message.trim()} aria-label="Enviar mensaje (próximamente)" title="La conexión estará disponible próximamente" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500 text-white opacity-60 disabled:cursor-not-allowed">
-                Enviar
-              </button>
-            </div>
-            <p className="mx-auto mt-2 max-w-2xl text-center text-xs text-muted-foreground">El chat estará conectado al agente en la siguiente fase.</p>
-          </form>
         </section>
+
         <aside className="hidden p-6 lg:block">
           <div className="rounded-2xl border bg-card p-5">
             <div className="text-sm font-semibold">DFOF puede ayudarte a</div>
