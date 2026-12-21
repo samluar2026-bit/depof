@@ -151,7 +151,6 @@ function TableList({ tables, canEdit, onOpen, onCreate, onApiKey, onProxy }: { t
 function ProxyPanel({ spaceId }: { spaceId: string }) {
   const [copied, setCopied] = useState(false);
   const appOrigin = typeof window === "undefined" ? "https://depof.lovable.app" : window.location.origin;
-  const appOrigin = typeof window === "undefined" ? "https://depof.lovable.app" : window.location.origin;
   const proxyEndpoint = `${appOrigin}/api/public/proxy`;
   const proxyCode = `const DEPOF_PROXY = ${JSON.stringify(proxyEndpoint)};
 const DEPOF_SPACE_ID = ${JSON.stringify(spaceId)};
@@ -180,7 +179,7 @@ async function depofFetch(destinationUrl, options = {}) {
         <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded bg-muted p-3 text-xs leading-relaxed">{proxyCode}</pre>
         <Button className="mt-3 w-full" onClick={() => void copy()}>{copied ? <Check /> : <Copy />}{copied ? "Código copiado" : "Copiar código completo"}</Button>
       </div>
-      <p className="text-xs text-muted-foreground">Añade al final la URL de destino codificada. El endpoint solo admite destinos HTTP/HTTPS públicos y aplica límites de tamaño y tiempo.</p>
+      <p className="text-xs text-muted-foreground">La función acepta cualquier URL de destino HTTP/HTTPS público y opciones normales de fetch.</p>
     </div>
   );
 }
