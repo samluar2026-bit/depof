@@ -96,7 +96,7 @@ console.log(data.choices?.[0]?.message?.content);
               <div className="flex items-center gap-2 text-base font-semibold"><Check className="size-5 text-green-600" />Completado</div>
               <p>Ahora configúralo en tus archivos donde quieras.</p>
               <div className="space-y-2 rounded-md bg-muted p-3">
-                <p className="font-medium">Ejemplo de configuración</p>
+                <p className="font-medium">Proxy de IA (texto e imágenes)</p>
                 <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs">{example}</pre>
                 <Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(example)}><Copy className="size-4" />Copiar ejemplo</Button>
               </div>
