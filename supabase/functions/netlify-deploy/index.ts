@@ -224,8 +224,29 @@ Deno.serve(async (req) => {
         }, action, stage);
       } catch (error) {
         if (!(error instanceof NetlifyApiError) || (error.status !== 422 && error.status !== 409)) throw error;
-        stage = "buscar el sitio existente después de que Netlify indicó que el nombre ya existe";
-        site = await netlifyRequest(`/sites/${encodeURIComponent(siteName)}`, token, {}, action, stage);
+        stage = "buscar el sitio existente por nombre en los sitios accesibles de la cuenta";
+        const sitesEndpoint = `/sites?name=${encodeURIComponent(siteName)}&filter=all&per_page=100`;
+        const existingSites = await netlifyRequest(sitesEndpoint, token, {}, action, stage);
+        site = Array.isArray(existingSites)
+          ? existingSites.find((candidate: any) => candidate?.name === siteName && typeof candidate?.id === "string")
+          : undefined;
+
+        if (!site) {
+          throw new NetlifyApiError(
+            "Netlify indicó que el nombre ya existe, pero no se encontró ningún sitio con ese nombre entre los sitios accesibles por este token. Comprueba si el sitio pertenece a otro equipo o cuenta.",
+            409,
+            makeDiagnostic({
+              action,
+              stage,
+              endpoint: `https://api.netlify.com/api/v1${sitesEndpoint}`,
+              method: "GET",
+              httpStatus: 409,
+              statusText: "Conflict",
+              originalMessage: "El sitio no aparece en la lista de sitios accesibles por el token.",
+              responseBody: JSON.stringify({ requestedName: siteName, matchingSiteFound: false }),
+            }),
+          );
+        }
       }
 
       stage = "validar la respuesta de creación o búsqueda del sitio";
