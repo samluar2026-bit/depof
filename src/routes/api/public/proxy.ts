@@ -133,8 +133,21 @@ async function proxy(request: Request): Promise<Response> {
   const method = request.method.toUpperCase();
   if (!ALLOWED_METHODS.has(method)) return jsonError("Método HTTP no permitido.", 405);
 
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: proxyConfig, error } = await supabaseAdmin
+  // Base OFICIAL de Depof (Lovable Cloud): aquí están los espacios reales y space_proxies.
+  const db = await import("@/lib/officialDb.server")
+    .then(({ getOfficialDb }) => getOfficialDb())
+    .catch(() => null);
+  if (!db) return jsonError("El proxy no tiene acceso a la base oficial de Depof.", 500);
+
+  const { data: space, error: spaceError } = await db
+    .from("spaces")
+    .select("id")
+    .eq("id", spaceId)
+    .maybeSingle();
+  if (spaceError) return jsonError("No se pudo validar el espacio.", 500);
+  if (!space) return jsonError("El espacio no existe.", 404);
+
+  const { data: proxyConfig, error } = await db
     .from("space_proxies" as never)
     .select("enabled")
     .eq("space_id", spaceId)
