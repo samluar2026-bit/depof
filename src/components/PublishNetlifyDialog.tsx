@@ -159,7 +159,7 @@ export function PublishNetlifyDialog({ spaceId, spaceName, userName, onClose }: 
                     <div className="flex items-center justify-between gap-2">
                       <p className="flex items-center gap-1 text-xs font-medium"><FileText className="size-3.5" />Detalles técnicos del error</p>
                       <Button type="button" size="sm" variant="outline" onClick={() => void copyError()}>
-                        {copiedError ? <><Check className="size-3.5" />Copiado</> : <><Copy className="size-3.5" />Copiar todo}
+                        {copiedError ? <><Check className="size-3.5" />Copiado</> : <><Copy className="size-3.5" />Copiar todo</>}
                       </Button>
                     </div>
                     <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-2 text-[11px] leading-relaxed">{JSON.stringify(errorDetails, null, 2)}</pre>
