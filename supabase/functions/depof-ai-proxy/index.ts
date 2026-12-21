@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
 
   try {
     const input = await req.json();
-    const { spaceId, provider = "groq", model, messages, tools, tool_choice } = input ?? {};
+    const { spaceId, provider = "groq", model, messages, tools, tool_choice, response_format } = input ?? {};
     const keyName = input?.keyName ?? (provider === "gemini" ? "GEMINI_API_KEY" : provider === "openai" ? "OPENAI_API_KEY" : "GROQ_API_KEY");
 
     if (typeof spaceId !== "string" || !/^[0-9a-f-]{36}$/i.test(spaceId)) {
@@ -98,6 +98,12 @@ Deno.serve(async (req) => {
         !(typeof tool_choice === "string" || (tool_choice && typeof tool_choice === "object" && !Array.isArray(tool_choice)))) {
       return json({ error: "tool_choice no válido" }, 400);
     }
+    if (response_format !== undefined &&
+        (!response_format || typeof response_format !== "object" || Array.isArray(response_format) ||
+          !["json_object", "json_schema", "text"].includes(response_format.type) ||
+          JSON.stringify(response_format).length > 30000)) {
+      return json({ error: "response_format no válido" }, 400);
+    }
 
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -137,6 +143,7 @@ Deno.serve(async (req) => {
           : {}),
         ...(tools !== undefined ? { tools } : {}),
         ...(tool_choice !== undefined ? { tool_choice } : {}),
+        ...(response_format !== undefined ? { response_format } : {}),
       }),
       signal: AbortSignal.timeout(60000),
     });
