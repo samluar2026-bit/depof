@@ -269,25 +269,63 @@ export const publishSpaceToNetlify = createServerFn({ method: "POST" })
     snapshot: publishSnapshotSchema,
   }).parse(input))
   .handler(async ({ data }) => {
-    if (!canPublish(data.snapshot, data.spaceId, data.userName)) {
-      return { error: "No tienes permiso para publicar este espacio." };
-    }
-    const sourceFiles = data.snapshot.files
-      .filter((file) => !file.is_folder)
-      .map((file) => ({ path: file.path, content: inlinePublicAssets(file.content ?? "", data.snapshot.files) }));
-    if (!sourceFiles.some((file) => file.path === "index.html")) {
-      return { error: "Este espacio necesita un archivo index.html para publicarse en Netlify." };
-    }
-    const html = buildPreview(sourceFiles, sourceFiles.find((file) => file.path === "index.html"), { spaceId: data.spaceId });
-    const { serviceKey, supabaseUrl } = (await import("@/integrations/supabase/client.server")).getSupabaseServerConfig();
-    const response = await fetch(`${supabaseUrl}/functions/v1/netlify-deploy`, {
+    const timestamp = new Date().toISOString();
+    const baseDiagnostic = {
+      service: "Depof / Supabase",
+      origin: "src/lib/publish-github.functions.ts",
+      action: "deploy",
+      endpoint: "Supabase Edge Function: /functions/v1/netlify-deploy",
       method: "POST",
-      headers: { "Content-Type": "application/json", apikey: serviceKey },
-      body: JSON.stringify({ action: "deploy", siteName: data.siteName, html }),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) return { error: result?.error || `Netlify respondió HTTP ${response.status}.` };
-    return { siteId: result.siteId as string, deployId: result.deployId as string, url: result.url as string };
+      timestamp,
+    };
+    try {
+      if (!canPublish(data.snapshot, data.spaceId, data.userName)) {
+        return {
+          error: "No tienes permiso para publicar este espacio.",
+          diagnostics: { ...baseDiagnostic, stage: "validar permisos del espacio", httpStatus: 403, originalMessage: "El usuario no es propietario ni miembro aprobado." },
+        };
+      }
+      const sourceFiles = data.snapshot.files
+        .filter((file) => !file.is_folder)
+        .map((file) => ({ path: file.path, content: inlinePublicAssets(file.content ?? "", data.snapshot.files) }));
+      if (!sourceFiles.some((file) => file.path === "index.html")) {
+        return {
+          error: "Este espacio necesita un archivo index.html para publicarse en Netlify.",
+          diagnostics: { ...baseDiagnostic, stage: "validar archivos del espacio", httpStatus: 400, originalMessage: "No se encontró index.html en el snapshot." },
+        };
+      }
+      const html = buildPreview(sourceFiles, sourceFiles.find((file) => file.path === "index.html"), { spaceId: data.spaceId });
+      const { serviceKey, supabaseUrl } = (await import("@/integrations/supabase/client.server")).getSupabaseServerConfig();
+      const endpoint = `${supabaseUrl}/functions/v1/netlify-deploy`;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: serviceKey },
+        body: JSON.stringify({ action: "deploy", siteName: data.siteName, html }),
+      });
+      const responseText = await response.text();
+      let result: Record<string, any> = {};
+      try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+      if (!response.ok) {
+        return {
+          error: typeof result.error === "string" ? result.error : responseText.slice(0, 1200) || `Supabase respondió HTTP ${response.status}.`,
+          diagnostics: result.diagnostics ?? {
+            ...baseDiagnostic,
+            stage: "invocar la Edge Function netlify-deploy",
+            endpoint,
+            httpStatus: response.status,
+            statusText: response.statusText,
+            originalMessage: responseText.slice(0, 3000) || "La respuesta llegó vacía.",
+          },
+        };
+      }
+      return { siteId: result.siteId as string, deployId: result.deployId as string, url: result.url as string };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        error: message,
+        diagnostics: { ...baseDiagnostic, stage: "preparar o enviar la solicitud de publicación", httpStatus: null, originalMessage: message },
+      };
+    }
   });
 
 export const getNetlifyDeploymentStatus = createServerFn({ method: "POST" })
@@ -299,15 +337,57 @@ export const getNetlifyDeploymentStatus = createServerFn({ method: "POST" })
     snapshot: accessSnapshotSchema,
   }).parse(input))
   .handler(async ({ data }) => {
-    if (!canPublish(data.snapshot, data.spaceId, data.userName)) return { error: "No tienes permiso para consultar esta publicación." };
-    const { getSupabaseServerConfig } = await import("@/integrations/supabase/client.server");
-    const { serviceKey, supabaseUrl } = getSupabaseServerConfig();
-    const response = await fetch(`${supabaseUrl}/functions/v1/netlify-deploy`, {
+    const timestamp = new Date().toISOString();
+    const baseDiagnostic = {
+      service: "Depof / Supabase",
+      origin: "src/lib/publish-github.functions.ts",
+      action: "status",
+      endpoint: "Supabase Edge Function: /functions/v1/netlify-deploy",
       method: "POST",
-      headers: { "Content-Type": "application/json", apikey: serviceKey },
-      body: JSON.stringify({ action: "status", siteId: data.siteId, deployId: data.deployId }),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) return { error: result?.error || `No se pudo consultar Netlify (HTTP ${response.status}).` };
-    return { state: result.state as string, url: result.url as string | undefined, errorMessage: result.errorMessage as string | undefined };
+      timestamp,
+    };
+    try {
+      if (!canPublish(data.snapshot, data.spaceId, data.userName)) {
+        return {
+          error: "No tienes permiso para consultar esta publicación.",
+          diagnostics: { ...baseDiagnostic, stage: "validar permisos del espacio", httpStatus: 403, originalMessage: "El usuario no es propietario ni miembro aprobado." },
+        };
+      }
+      const { getSupabaseServerConfig } = await import("@/integrations/supabase/client.server");
+      const { serviceKey, supabaseUrl } = getSupabaseServerConfig();
+      const endpoint = `${supabaseUrl}/functions/v1/netlify-deploy`;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: serviceKey },
+        body: JSON.stringify({ action: "status", siteId: data.siteId, deployId: data.deployId }),
+      });
+      const responseText = await response.text();
+      let result: Record<string, any> = {};
+      try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+      if (!response.ok) {
+        return {
+          error: typeof result.error === "string" ? result.error : responseText.slice(0, 1200) || `No se pudo consultar Netlify (HTTP ${response.status}).`,
+          diagnostics: result.diagnostics ?? {
+            ...baseDiagnostic,
+            stage: "consultar el estado mediante la Edge Function netlify-deploy",
+            endpoint,
+            httpStatus: response.status,
+            statusText: response.statusText,
+            originalMessage: responseText.slice(0, 3000) || "La respuesta llegó vacía.",
+          },
+        };
+      }
+      return {
+        state: result.state as string,
+        url: result.url as string | undefined,
+        errorMessage: result.errorMessage as string | undefined,
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        error: message,
+        diagnostics: { ...baseDiagnostic, stage: "preparar o enviar la consulta de estado", httpStatus: null, originalMessage: message },
+      };
+    }
   });
+
