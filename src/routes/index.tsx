@@ -153,17 +153,33 @@ function Index() {
         <Link to="/dfof" className="group mb-9 block overflow-hidden rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/15 via-card to-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-400/60 hover:shadow-lg sm:p-8">
           <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
             <div className="dfof-mascot-stage shrink-0" aria-hidden="true">
-              <svg className="dfof-mascot" viewBox="0 0 150 150" role="img">
-                <ellipse cx="75" cy="137" rx="38" ry="7" fill="#16a34a" opacity=".15"/>
-                <g className="dfof-mascot-arms" stroke="#159447" strokeWidth="11" strokeLinecap="round" fill="none">
-                  <path d="M31 79 13 58"/><path d="M119 79 137 58"/>
-                </g>
-                <circle cx="75" cy="69" r="53" fill="#39d66b" stroke="#159447" strokeWidth="4"/>
-                <ellipse cx="56" cy="61" rx="5.5" ry="8" fill="#10251a"/>
-                <ellipse cx="94" cy="61" rx="5.5" ry="8" fill="#10251a"/>
-                <path d="M53 83 Q75 108 97 83" fill="none" stroke="#e83f54" strokeWidth="7" strokeLinecap="round"/>
-                <g className="dfof-mascot-feet" stroke="#159447" strokeWidth="10" strokeLinecap="round">
-                  <path d="M59 119 53 132"/><path d="M91 119 97 132"/>
+              <svg className="dfof-mascot" viewBox="0 0 160 160" role="img">
+                <defs>
+                  <radialGradient id="dfof-face-green" cx="34%" cy="24%" r="78%">
+                    <stop offset="0%" stopColor="#8BFFAA"/>
+                    <stop offset="58%" stopColor="#43E879"/>
+                    <stop offset="100%" stopColor="#20B957"/>
+                  </radialGradient>
+                  <linearGradient id="dfof-smile" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#FF6575"/>
+                    <stop offset="100%" stopColor="#E52F50"/>
+                  </linearGradient>
+                  <filter id="dfof-face-shadow" x="-30%" y="-30%" width="160%" height="170%">
+                    <feDropShadow dx="0" dy="7" stdDeviation="6" floodColor="#087A38" floodOpacity=".2"/>
+                  </filter>
+                </defs>
+                <g filter="url(#dfof-face-shadow)">
+                  <path d="M80 13C43 13 16 40 16 78c0 38 27 68 64 68s64-30 64-68C144 40 117 13 80 13Z" fill="url(#dfof-face-green)" stroke="#159447" strokeWidth="3.5"/>
+                  <path d="M35 48c9-17 25-26 43-28" fill="none" stroke="#C4FFD2" strokeWidth="5" strokeLinecap="round" opacity=".65"/>
+                  <ellipse cx="56" cy="70" rx="8.5" ry="12" fill="#10251A"/>
+                  <ellipse cx="104" cy="70" rx="8.5" ry="12" fill="#10251A"/>
+                  <circle cx="59" cy="66" r="2.8" fill="#FFFFFF"/>
+                  <circle cx="107" cy="66" r="2.8" fill="#FFFFFF"/>
+                  <path d="M43 55q12-9 23-2M94 53q11-7 23 2" fill="none" stroke="#167A3E" strokeWidth="4" strokeLinecap="round"/>
+                  <ellipse cx="39" cy="91" rx="10" ry="5.5" fill="#FF8290" opacity=".38"/>
+                  <ellipse cx="121" cy="91" rx="10" ry="5.5" fill="#FF8290" opacity=".38"/>
+                  <path d="M51 91c7 14 18 21 29 21s22-7 29-21c-8 5-18 7-29 7s-21-2-29-7Z" fill="url(#dfof-smile)"/>
+                  <path d="M58 96q22 12 44 0" fill="none" stroke="#FFB1B9" strokeWidth="3" strokeLinecap="round" opacity=".8"/>
                 </g>
               </svg>
             </div>
