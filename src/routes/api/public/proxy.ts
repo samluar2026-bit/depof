@@ -65,9 +65,9 @@ async function validateTarget(rawUrl: string): Promise<URL> {
   } else if (ipVersion === 6) {
     throw new Error("Las direcciones IPv6 directas no están habilitadas en este proxy.");
   } else {
-    let addresses: Awaited<ReturnType<typeof lookup>>[];
+    let addresses: Array<{ address: string; family: number }>;
     try {
-      addresses = await lookup(hostname, { all: true, verbatim: true }) as unknown as Awaited<ReturnType<typeof lookup>>[];
+      addresses = await lookup(hostname, { all: true, verbatim: true });
     } catch {
       throw new Error("No se pudo resolver el dominio de destino.");
     }
@@ -189,7 +189,8 @@ async function proxy(request: Request): Promise<Response> {
     }
 
     if (!upstream) return jsonError("No se recibió respuesta del destino.", 502);
-    const responseBody = method === "HEAD" ? new Uint8Array() : await readLimitedResponse(upstream);
+    const noBodyStatus = method === "HEAD" || [204, 205, 304].includes(upstream.status);
+    const responseBody = noBodyStatus ? new Uint8Array() : await readLimitedResponse(upstream);
     const responseHeaders = new Headers(corsHeaders);
     for (const name of ["content-type", "cache-control", "etag", "last-modified"]) {
       const value = upstream.headers.get(name);
@@ -197,7 +198,7 @@ async function proxy(request: Request): Promise<Response> {
     }
     responseHeaders.set("Content-Length", String(responseBody.byteLength));
 
-    return new Response(responseBody, { status: upstream.status, headers: responseHeaders });
+    return new Response(noBodyStatus ? null : responseBody, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Error al conectar con el destino.";
     const status = message.includes("supera") ? 413 : message.includes("válida") || message.includes("permit") || message.includes("puertos") || message.includes("privadas") || message.includes("IPv6") ? 400 : 502;
