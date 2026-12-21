@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { hasApiKey } from "@/lib/secrets.functions";
 import type { FormEvent, KeyboardEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
@@ -30,7 +32,10 @@ function DfofPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [spaceId, setSpaceId] = useState("");
   const [spaceName, setSpaceName] = useState("");
+  const [spaceOptions, setSpaceOptions] = useState<{ id: string; name: string; hasKey: boolean }[]>([]);
+  const [apiKeySaved, setApiKeySaved] = useState(false);
   const [spaceLoading, setSpaceLoading] = useState(true);
+  const checkApiKey = useServerFn(hasApiKey);
   const [spaceError, setSpaceError] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -49,46 +54,55 @@ function DfofPage() {
       setSpaceLoading(true);
       setSpaceError("");
       const requestedId = new URLSearchParams(window.location.search).get("spaceId");
-      if (requestedId && /^[0-9a-f-]{36}$/i.test(requestedId)) {
-        const { data, error: lookupError } = await supabase
-          .from("spaces")
-          .select("id, name")
-          .eq("id", requestedId)
-          .eq("owner_name", name)
-          .maybeSingle();
-        if (!active) return;
-        if (lookupError || !data) {
-          setSpaceError("No se pudo encontrar ese espacio de tu cuenta.");
-        } else {
-          setSpaceId(data.id);
-          setSpaceName(data.name);
-        }
-        setSpaceLoading(false);
-        return;
-      }
-
       const { data, error: lookupError } = await supabase
         .from("spaces")
         .select("id, name")
         .eq("owner_name", name)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .order("created_at", { ascending: false });
+
       if (!active) return;
       if (lookupError) {
-        setSpaceError("No se pudo cargar tu espacio de Depof.");
-      } else if (!data) {
+        setSpaceError("No se pudieron cargar tus espacios de Depof.");
+        setSpaceLoading(false);
+        return;
+      }
+
+      const ownedSpaces = data ?? [];
+      if (!ownedSpaces.length) {
         setSpaceError("Primero crea un espacio en Depof para conectar la API Key.");
-      } else {
-        setSpaceId(data.id);
-        setSpaceName(data.name);
+        setSpaceLoading(false);
+        return;
+      }
+
+      const checkedSpaces = await Promise.all(ownedSpaces.map(async (space) => {
+        try {
+          const result = await checkApiKey({ data: { spaceId: space.id, owner: name, name: "GROQ_API_KEY" } });
+          return { ...space, hasKey: result.saved };
+        } catch {
+          return { ...space, hasKey: false };
+        }
+      }));
+      if (!active) return;
+
+      setSpaceOptions(checkedSpaces);
+      const requested = requestedId ? checkedSpaces.find((space) => space.id === requestedId) : undefined;
+      const selected = (requested?.hasKey ? requested : undefined)
+        ?? checkedSpaces.find((space) => space.hasKey)
+        ?? requested
+        ?? checkedSpaces[0];
+
+      setSpaceId(selected.id);
+      setSpaceName(selected.name);
+      setApiKeySaved(selected.hasKey);
+      if (!selected.hasKey) {
+        setSpaceError("No se encontró GROQ_API_KEY en tus espacios. Selecciona el espacio donde guardaste la clave o guárdala desde Base de datos → API Key.");
       }
       setSpaceLoading(false);
     };
 
     void resolveSpace();
     return () => { active = false; };
-  }, [name, ready]);
+  }, [name, ready, checkApiKey]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -97,7 +111,7 @@ function DfofPage() {
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = message.trim();
-    if (!value || loading || !spaceId) return;
+    if (!value || loading || !spaceId || !apiKeySaved) return;
 
     const nextMessages: ChatMessage[] = [...messages, { role: "user", content: value }];
     setMessages(nextMessages);
@@ -187,9 +201,28 @@ function DfofPage() {
               <div className="mt-7 overflow-hidden rounded-2xl border bg-card shadow-sm">
                 <div className="border-b px-4 py-3">
                   <h2 className="text-sm font-semibold">Conversación con DFOF</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {spaceLoading ? "Conectando con tu espacio…" : spaceName ? `Espacio: ${spaceName}` : "Espacio no conectado"}
-                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <label htmlFor="dfof-space" className="text-xs text-muted-foreground">Espacio:</label>
+                    <select
+                      id="dfof-space"
+                      value={spaceId}
+                      disabled={spaceLoading || loading}
+                      onChange={(event) => {
+                        const selected = spaceOptions.find((space) => space.id === event.target.value);
+                        if (!selected) return;
+                        setSpaceId(selected.id);
+                        setSpaceName(selected.name);
+                        setApiKeySaved(selected.hasKey);
+                        setError("");
+                        setSpaceError(selected.hasKey ? "" : "Este espacio no tiene GROQ_API_KEY guardada.");
+                      }}
+                      className="max-w-full rounded-md border bg-background px-2 py-1 text-xs"
+                    >
+                      {spaceOptions.map((space) => (
+                        <option key={space.id} value={space.id}>{space.name}{space.hasKey ? " · API Key lista" : " · Sin API Key"}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <div className="max-h-[52vh] min-h-52 space-y-4 overflow-y-auto p-4" aria-live="polite">
                   {messages.length === 0 && (
@@ -226,11 +259,11 @@ function DfofPage() {
                       placeholder="Escribe un mensaje para DFOF…"
                       className="max-h-36 min-h-11 flex-1 resize-y bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
                       aria-label="Mensaje para DFOF"
-                      disabled={spaceLoading || !spaceId || loading}
+                      disabled={spaceLoading || !spaceId || !apiKeySaved || loading}
                     />
                     <button
                       type="submit"
-                      disabled={!message.trim() || !spaceId || spaceLoading || loading}
+                      disabled={!message.trim() || !spaceId || !apiKeySaved || spaceLoading || loading}
                       className="shrink-0 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {loading ? "Enviando…" : "Enviar"}
