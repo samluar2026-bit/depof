@@ -224,7 +224,7 @@ Deno.serve(async (req) => {
         }, action, stage);
       } catch (error) {
         if (!(error instanceof NetlifyApiError) || (error.status !== 422 && error.status !== 409)) throw error;
-        stage = "buscar el sitio existente por nombre en los sitios accesibles de la cuenta";
+        stage = "buscar el sitio existente entre los sitios propios";
         const sitesEndpoint = `/sites?name=${encodeURIComponent(siteName)}&filter=all&per_page=100`;
         const existingSites = await netlifyRequest(sitesEndpoint, token, {}, action, stage);
         site = Array.isArray(existingSites)
@@ -232,18 +232,48 @@ Deno.serve(async (req) => {
           : undefined;
 
         if (!site) {
+          stage = "obtener los equipos accesibles de la cuenta de Netlify";
+          const accounts = await netlifyRequest("/accounts", token, {}, action, stage);
+          if (!Array.isArray(accounts)) {
+            throw new NetlifyApiError(
+              "Netlify no devolvió una lista válida de equipos.",
+              502,
+              makeDiagnostic({
+                action, stage, endpoint: "https://api.netlify.com/api/v1/accounts",
+                method: "GET", httpStatus: 502,
+                originalMessage: "La respuesta de /accounts no es una lista.",
+              }),
+            );
+          }
+
+          for (const account of accounts) {
+            if (typeof account?.slug !== "string" || !account.slug) continue;
+            stage = `buscar el sitio existente en el equipo ${account.slug}`;
+            const accountSitesEndpoint = `/${encodeURIComponent(account.slug)}/sites?name=${encodeURIComponent(siteName)}&per_page=100&page=1`;
+            const accountSites = await netlifyRequest(accountSitesEndpoint, token, {}, action, stage);
+            const match = Array.isArray(accountSites)
+              ? accountSites.find((candidate: any) => candidate?.name === siteName && typeof candidate?.id === "string")
+              : undefined;
+            if (match) {
+              site = match;
+              break;
+            }
+          }
+        }
+
+        if (!site) {
           throw new NetlifyApiError(
-            "Netlify indicó que el nombre ya existe, pero no se encontró ningún sitio con ese nombre entre los sitios accesibles por este token. Comprueba si el sitio pertenece a otro equipo o cuenta.",
+            "Netlify indicó que el nombre ya existe, pero no se encontró en los sitios propios ni en los equipos accesibles por este token. Puede estar reservado o pertenecer a otra cuenta.",
             409,
             makeDiagnostic({
               action,
-              stage,
-              endpoint: `https://api.netlify.com/api/v1${sitesEndpoint}`,
+              stage: "finalizar la búsqueda del sitio existente",
+              endpoint: "https://api.netlify.com/api/v1/accounts y rutas de sitios por equipo",
               method: "GET",
               httpStatus: 409,
               statusText: "Conflict",
-              originalMessage: "El sitio no aparece en la lista de sitios accesibles por el token.",
-              responseBody: JSON.stringify({ requestedName: siteName, matchingSiteFound: false }),
+              originalMessage: "No se encontró un sitio con el nombre exacto entre los sitios propios ni los equipos accesibles.",
+              responseBody: JSON.stringify({ requestedName: siteName, matchingSiteFound: false, accountsChecked: accounts.length }),
             }),
           );
         }
