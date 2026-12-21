@@ -152,9 +152,10 @@ function ProxyPanel({ spaceId }: { spaceId: string }) {
   const [copied, setCopied] = useState(false);
   const appOrigin = typeof window === "undefined" ? "https://depof.lovable.app" : window.location.origin;
   const endpoint = `${appOrigin}/api/public/proxy?space_id=${encodeURIComponent(spaceId)}&url=`;
+  const exampleCode = `const DEPOF_PROXY = ${JSON.stringify(endpoint)};\n\nasync function depofFetch(url, options = {}) {\n  const proxyUrl = DEPOF_PROXY + encodeURIComponent(url);\n  return fetch(proxyUrl, options);\n}\n\n// Ejemplo de uso\nconst response = await depofFetch("https://example.com");\nconst content = await response.text();\nconsole.log(content);`;
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(endpoint);
+      await navigator.clipboard.writeText(exampleCode);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -165,9 +166,9 @@ function ProxyPanel({ spaceId }: { spaceId: string }) {
   return (
     <div className="space-y-3">
       <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
-        <div className="mb-2 flex items-center gap-2 font-medium"><Server className="size-4 text-primary" />Endpoint del proxy</div>
-        <code className="block break-all rounded bg-muted p-3 text-xs leading-relaxed">{endpoint}[URL_DESTINO_CODIFICADA]</code>
-        <Button className="mt-3 w-full" onClick={() => void copy()}>{copied ? <Check /> : <Copy />}{copied ? "Copiado" : "Copiar proxy"}</Button>
+        <div className="mb-2 flex items-center gap-2 font-medium"><Server className="size-4 text-primary" />Código completo del proxy</div>
+        <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded bg-muted p-3 text-xs leading-relaxed">{exampleCode}</pre>
+        <Button className="mt-3 w-full" onClick={() => void copy()}>{copied ? <Check /> : <Copy />}{copied ? "Código copiado" : "Copiar código completo"}</Button>
       </div>
       <p className="text-xs text-muted-foreground">Añade al final la URL de destino codificada. El endpoint solo admite destinos HTTP/HTTPS públicos y aplica límites de tamaño y tiempo.</p>
     </div>
