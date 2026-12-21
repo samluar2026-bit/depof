@@ -150,47 +150,6 @@ function Index() {
           <p className="mt-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage}</p>
           <p className="mt-2 text-sm text-muted-foreground">Empieza con una idea. Depof te da un espacio para construirla.</p>
         </section>
-        <Link to="/dfof" className="group mb-9 block overflow-hidden rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/15 via-card to-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-400/60 hover:shadow-lg sm:p-8">
-          <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
-            <div className="dfof-mascot-stage shrink-0" aria-hidden="true">
-              <svg className="h-full w-full" viewBox="0 0 160 160" role="img">
-                <defs>
-                  <radialGradient id="dfof-face-green" cx="34%" cy="24%" r="78%">
-                    <stop offset="0%" stopColor="#8BFFAA"/>
-                    <stop offset="58%" stopColor="#43E879"/>
-                    <stop offset="100%" stopColor="#20B957"/>
-                  </radialGradient>
-                  <linearGradient id="dfof-smile" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#FF6575"/>
-                    <stop offset="100%" stopColor="#E52F50"/>
-                  </linearGradient>
-                  <filter id="dfof-face-shadow" x="-30%" y="-30%" width="160%" height="170%">
-                    <feDropShadow dx="0" dy="7" stdDeviation="6" floodColor="#087A38" floodOpacity=".2"/>
-                  </filter>
-                </defs>
-                <g filter="url(#dfof-face-shadow)">
-                  <path d="M80 13C43 13 16 40 16 78c0 38 27 68 64 68s64-30 64-68C144 40 117 13 80 13Z" fill="url(#dfof-face-green)" stroke="#159447" strokeWidth="3.5"/>
-                  <path d="M35 48c9-17 25-26 43-28" fill="none" stroke="#C4FFD2" strokeWidth="5" strokeLinecap="round" opacity=".65"/>
-                  <ellipse cx="56" cy="70" rx="8.5" ry="12" fill="#10251A"/>
-                  <ellipse cx="104" cy="70" rx="8.5" ry="12" fill="#10251A"/>
-                  <circle cx="59" cy="66" r="2.8" fill="#FFFFFF"/>
-                  <circle cx="107" cy="66" r="2.8" fill="#FFFFFF"/>
-                  <path d="M43 55q12-9 23-2M94 53q11-7 23 2" fill="none" stroke="#167A3E" strokeWidth="4" strokeLinecap="round"/>
-                  <ellipse cx="39" cy="91" rx="10" ry="5.5" fill="#FF8290" opacity=".38"/>
-                  <ellipse cx="121" cy="91" rx="10" ry="5.5" fill="#FF8290" opacity=".38"/>
-                  <path d="M51 91c7 14 18 21 29 21s22-7 29-21c-8 5-18 7-29 7s-21-2-29-7Z" fill="url(#dfof-smile)"/>
-                  <path d="M58 96q22 12 44 0" fill="none" stroke="#FFB1B9" strokeWidth="3" strokeLinecap="round" opacity=".8"/>
-                </g>
-              </svg>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-400">Nuevo agente autónomo</div>
-              <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Hoy presentamos DFOF</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">Un agente diseñado para trabajar contigo, organizar tareas y ayudarte a llevar tus proyectos adelante.</p>
-              <span className="mt-5 inline-flex items-center rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors group-hover:bg-emerald-600">Conocer DFOF <span className="ml-2" aria-hidden="true">→</span></span>
-            </div>
-          </div>
-        </Link>
         <section className="mb-9 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="mcp-announcement-title">
           <div className="mx-auto mb-3 inline-flex items-center rounded-full border border-primary/20 bg-background/80 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
             Novedad en Depof
