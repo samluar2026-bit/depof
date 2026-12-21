@@ -103,8 +103,8 @@ Deno.serve(async (req: Request) => {
       name === "id_rsa" || name === "id_ed25519";
   };
   const redactFileSecrets = (content: string) => content
-    .replace(/((?:api[_-]?key|secret(?:[_-]?key)?|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|authorization)\\s*[:=]\\s*)(["\x27])[^"\x27\\r\\n]*\\2/gi, "$1\"[REDACTED]\"")
-    .replace(/(Bearer\\s+)[A-Za-z0-9._~+/-]{12,}/gi, "$1[REDACTED]");
+    .replace(/((?:api[_-]?key|secret(?:[_-]?key)?|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|authorization)\s*[:=]\s*)(["\x27])[^"\x27\r\n]*\2/gi, "$1\"[REDACTED]\"")
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+/-]{12,}/gi, "$1[REDACTED]");
 
   let fileTotal = 0;
   const safeFiles: Array<{ path: string; content: string }> = [];
