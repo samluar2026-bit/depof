@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { APIKeysDialog } from "@/components/APIKeysDialog";
-import { ArrowLeft, Database, KeyRound, Loader2, Plus, Save, Table2, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, Copy, Database, KeyRound, Loader2, Plus, Save, Server, Table2, Trash2, X } from "lucide-react";
 import {
   COLUMN_TYPES, DEPOF_DB_HOST, DbSetupError, NAME_RE, coerce, createTable, deleteRows, deleteTable, insertRows,
   listRows, listTables, normalizeName, sizeOf, updateRow, updateTableColumns,
@@ -24,7 +24,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
   const [tables, setTables] = useState<DbTable[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "setup" | "error">("loading");
   const [error, setError] = useState("");
-  const [view, setView] = useState<{ kind: "list" } | { kind: "create" } | { kind: "api-key" } | { kind: "table"; table: DbTable }>({ kind: "list" });
+  const [view, setView] = useState<{ kind: "list" } | { kind: "create" } | { kind: "api-key" } | { kind: "proxy" } | { kind: "table"; table: DbTable }>({ kind: "list" });
 
   const refresh = async () => {
     try {
@@ -46,7 +46,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {view.kind !== "list" && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setView({ kind: "list" })} aria-label="Volver"><ArrowLeft /></Button>}
           <Database className="size-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <h2 id="db-title" className="truncate font-semibold">{view.kind === "table" ? view.table.name : view.kind === "create" ? "Crear tabla" : view.kind === "api-key" ? "API Key" : "Base de datos"}</h2>
+            <h2 id="db-title" className="truncate font-semibold">{view.kind === "table" ? view.table.name : view.kind === "create" ? "Crear tabla" : view.kind === "api-key" ? "API Key" : view.kind === "proxy" ? "Proxy Server" : "Base de datos"}</h2>
             <p className="flex items-center gap-1.5 truncate font-mono text-xs text-muted-foreground">
               <span className={`inline-block size-2 shrink-0 rounded-full ${status === "ok" ? "bg-green-500" : status === "loading" ? "bg-muted-foreground" : "bg-destructive"}`} />
               {DEPOF_DB_HOST}
@@ -72,11 +72,12 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
             </div>
           )}
           {status === "ok" && tables && view.kind === "list" && (
-            <TableList tables={tables} canEdit={canEdit} onOpen={(table) => setView({ kind: "table", table })} onCreate={() => setView({ kind: "create" })} onApiKey={() => setView({ kind: "api-key" })} />
+            <TableList tables={tables} canEdit={canEdit} onOpen={(table) => setView({ kind: "table", table })} onCreate={() => setView({ kind: "create" })} onApiKey={() => setView({ kind: "api-key" })} onProxy={() => setView({ kind: "proxy" })} />
           )}
           {status === "ok" && view.kind === "api-key" && (
             <APIKeysDialog spaceId={spaceId} onClose={() => setView({ kind: "list" })} />
           )}
+          {status === "ok" && view.kind === "proxy" && <ProxyPanel spaceId={spaceId} />}
           {status === "ok" && view.kind === "create" && canEdit && (
             <CreateTable
               existing={(tables ?? []).map((t) => t.name)}
@@ -110,11 +111,12 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
   );
 }
 
-function TableList({ tables, canEdit, onOpen, onCreate, onApiKey }: { tables: DbTable[]; canEdit: boolean; onOpen: (t: DbTable) => void; onCreate: () => void; onApiKey: () => void }) {
+function TableList({ tables, canEdit, onOpen, onCreate, onApiKey, onProxy }: { tables: DbTable[]; canEdit: boolean; onOpen: (t: DbTable) => void; onCreate: () => void; onApiKey: () => void; onProxy: () => void }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">✅ Conectado. Los datos son reales y compartidos: el dueño, los colaboradores y tu web publicada ven lo mismo.</p>
       {canEdit && <button type="button" onClick={onApiKey} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><KeyRound className="size-6" /></span><span><b className="block">API Key</b><span className="text-sm text-muted-foreground">Guarda una clave para este espacio</span></span></button>}
+      {canEdit && <button type="button" onClick={onProxy} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Server className="size-6" /></span><span><b className="block">Proxy Server</b><span className="text-sm text-muted-foreground">Copia el endpoint para conectar webs externas</span></span><Copy className="ml-auto size-4 text-muted-foreground" /></button>}
       {canEdit && (
         <button type="button" onClick={onCreate} className="flex w-full items-center gap-3 rounded-lg border-2 border-dashed border-primary/50 p-4 text-left hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary">
           <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Table2 className="size-6" /></span>
@@ -141,6 +143,32 @@ function TableList({ tables, canEdit, onOpen, onCreate, onApiKey }: { tables: Db
         <p>await depof.db.update("mensajes", id, {"{"} texto: "editado" {"}"})</p>
         <p>await depof.db.remove("mensajes", id)</p>
       </div>
+    </div>
+  );
+}
+
+
+function ProxyPanel({ spaceId }: { spaceId: string }) {
+  const [copied, setCopied] = useState(false);
+  const endpoint = `${window.location.origin}/api/public/proxy?space_id=${encodeURIComponent(spaceId)}&url=`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(endpoint);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
+        <div className="mb-2 flex items-center gap-2 font-medium"><Server className="size-4 text-primary" />Endpoint del proxy</div>
+        <code className="block break-all rounded bg-muted p-3 text-xs leading-relaxed">{endpoint}[URL_DESTINO_CODIFICADA]</code>
+        <Button className="mt-3 w-full" onClick={() => void copy()}>{copied ? <Check /> : <Copy />}{copied ? "Copiado" : "Copiar proxy"}</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">Añade al final la URL de destino codificada. El endpoint solo admite destinos HTTP/HTTPS públicos y aplica límites de tamaño y tiempo.</p>
     </div>
   );
 }
