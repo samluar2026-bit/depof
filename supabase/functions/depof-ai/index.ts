@@ -376,7 +376,7 @@ Deno.serve(async (req: Request) => {
           stoppedAtFileLimit = true;
           break;
         }
-        const originalFileExists = safeFiles.some((file) => file.path === change.path);
+        const originalFileExists = safeFileManifest.includes(change.path);
         const action = previous?.action ?? (originalFileExists ? "update" : change.action);
         accumulatedChanges.set(change.path, { action, path: change.path, content: change.content });
         virtualFiles.set(change.path, change.content);
