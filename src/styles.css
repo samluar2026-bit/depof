@@ -232,26 +232,3 @@
 @media (prefers-reduced-motion: reduce) {
   .depof-snowfall { display: none; }
 }
-
-/* DFOF: personaje del anuncio de inicio. Movimiento continuo y suave de 2 segundos. */
-.dfof-mascot-stage { width: 142px; height: 142px; display: grid; place-items: center; }
-.dfof-mascot { width: 100%; height: 100%; overflow: visible; transform-origin: 50% 80%; animation: dfof-dance 2s ease-in-out infinite; }
-.dfof-mascot-arms { transform-origin: 75px 70px; animation: dfof-arms 2s ease-in-out infinite; }
-.dfof-mascot-feet { transform-origin: 75px 120px; animation: dfof-feet 2s ease-in-out infinite; }
-@keyframes dfof-dance {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  25% { transform: translateY(-7px) rotate(3deg); }
-  50% { transform: translateY(0) rotate(-3deg); }
-  75% { transform: translateY(-7px) rotate(3deg); }
-}
-@keyframes dfof-arms {
-  0%, 100% { transform: rotate(-8deg); }
-  50% { transform: rotate(8deg); }
-}
-@keyframes dfof-feet {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dfof-mascot, .dfof-mascot-arms, .dfof-mascot-feet { animation: none; }
-}
