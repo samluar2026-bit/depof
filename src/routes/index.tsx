@@ -153,7 +153,7 @@ function Index() {
         <Link to="/dfof" className="group mb-9 block overflow-hidden rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-400/15 via-card to-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-400/60 hover:shadow-lg sm:p-8">
           <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
             <div className="dfof-mascot-stage shrink-0" aria-hidden="true">
-              <svg className="dfof-mascot" viewBox="0 0 160 160" role="img">
+              <svg className="h-full w-full" viewBox="0 0 160 160" role="img">
                 <defs>
                   <radialGradient id="dfof-face-green" cx="34%" cy="24%" r="78%">
                     <stop offset="0%" stopColor="#8BFFAA"/>
