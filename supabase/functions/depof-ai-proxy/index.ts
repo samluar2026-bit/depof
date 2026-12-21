@@ -35,12 +35,41 @@ Deno.serve(async (req) => {
       return json({ error: "messages debe contener entre 1 y 30 mensajes" }, 400);
     }
 
+    const isValidContent = (content: unknown): boolean => {
+      if (typeof content === "string") return content.length <= 20000;
+      if (content === null) return true;
+      if (!Array.isArray(content) || content.length < 1 || content.length > 16) return false;
+
+      return content.every((part) => {
+        if (!part || typeof part !== "object" || Array.isArray(part)) return false;
+        if (part.type === "text") {
+          return typeof part.text === "string" && part.text.length <= 20000;
+        }
+        if (part.type === "image_url") {
+          const imageUrl = typeof part.image_url === "string"
+            ? part.image_url
+            : part.image_url && typeof part.image_url === "object" &&
+                !Array.isArray(part.image_url)
+              ? part.image_url.url
+              : null;
+          const validUrl = typeof imageUrl === "string" &&
+            imageUrl.length <= 7_000_000 &&
+            (/^https:\/\//i.test(imageUrl) ||
+              /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/]+=*$/i.test(imageUrl));
+          const detail = typeof part.image_url === "object" && part.image_url !== null
+            ? part.image_url.detail
+            : undefined;
+          return validUrl && (detail === undefined || ["auto", "low", "high"].includes(detail));
+        }
+        return false;
+      });
+    };
+
     let totalChars = 0;
     for (const message of messages) {
       if (!message || typeof message !== "object" ||
           !["system", "user", "assistant", "tool"].includes(message.role) ||
-          !(typeof message.content === "string" || message.content === null) ||
-          (message.content?.length ?? 0) > 20000) {
+          !isValidContent(message.content)) {
         return json({ error: "Formato de messages no válido" }, 400);
       }
       if (message.role === "tool" && typeof message.tool_call_id !== "string") {
@@ -49,10 +78,10 @@ Deno.serve(async (req) => {
       if (message.tool_calls !== undefined && !Array.isArray(message.tool_calls)) {
         return json({ error: "tool_calls debe ser un arreglo" }, 400);
       }
-      totalChars += message.content?.length ?? 0;
+      totalChars += message.content === null ? 0 : JSON.stringify(message.content).length;
       totalChars += message.tool_calls ? JSON.stringify(message.tool_calls).length : 0;
     }
-    if (totalChars > 60000) return json({ error: "La solicitud es demasiado grande" }, 413);
+    if (totalChars > 8_000_000) return json({ error: "La solicitud es demasiado grande" }, 413);
 
     if (tools !== undefined) {
       if (!Array.isArray(tools) || tools.length > 32 ||
