@@ -225,10 +225,11 @@ Deno.serve(async (req: Request) => {
     let finalProposal: { answer: string; publish: { domain: string } | null } = { answer: "", publish: null };
     let stoppedAtFileLimit = false;
 
+    const structuredResponseFormat = requestPayload.response_format;
     for (let round = 0; round < maxAgentRounds; round++) {
-      let providerData = {} as any;
-      let answer = "";
-      let providerUsed = "Gemini";
+      providerData = {} as any;
+      answer = "";
+      providerUsed = "Gemini";
       let geminiFailureStatus = 0;
       let geminiFailureMessage = "";
   
@@ -356,7 +357,8 @@ Deno.serve(async (req: Request) => {
         }
       }
   
-        let roundProposal: any;
+        requestPayload.response_format = structuredResponseFormat;
+      let roundProposal: any;
       try {
         roundProposal = JSON.parse(answer);
       } catch {
