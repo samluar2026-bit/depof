@@ -114,7 +114,7 @@ export async function signOut(spaceId: string) {
 // Script que se inyecta en la web publicada: window.depof.auth.user y depof.auth.signOut().
 export function authRuntimeScript(user: DepofAuthUser) {
   const json = JSON.stringify(user).replace(/</g, "\\u003c");
-  return `<script>(function(){var d=window.depof=window.depof||{};d.auth={enabled:true,user:${json},getUser:function(){return Promise.resolve(this.user)},signOut:function(){parent.postMessage({depofAuth:"signout"},"*")}};})();</script>`;
+  return `<script>(function(){var d=window.depof=window.depof||{};d.auth={enabled:true,user:${json},getUser:function(){return Promise.resolve(this.user)},signOut:function(){if(typeof window.__depofAuthSignOut==="function")return window.__depofAuthSignOut();parent.postMessage({depofAuth:"signout"},"*")}};})();</script>`;
 }
 
 export function injectAuth(html: string, user: DepofAuthUser) {

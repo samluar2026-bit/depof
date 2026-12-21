@@ -11,6 +11,7 @@ import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { hasSecret } from "@/lib/secrets.functions";
 import { buildPreview } from "@/lib/preview";
+import { showRealPage } from "@/lib/realPage";
 import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
@@ -36,8 +37,31 @@ export const Route = createFileRoute("/space/$id")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  component: SpacePage,
+  component: SpaceRoute,
 });
+
+// /space/{id}?vista=real abre la vista previa real: la web guardada del espacio como página completa, sin iframe.
+function SpaceRoute() {
+  const [real, setReal] = useState<boolean | null>(null);
+  useEffect(() => { setReal(new URLSearchParams(window.location.search).get("vista") === "real"); }, []);
+  if (real === null) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
+  return real ? <RealPreview /> : <SpacePage />;
+}
+
+function RealPreview() {
+  const { id } = Route.useParams();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    void (async () => {
+      const { data, error: err } = await supabase.from("files").select("path, content, is_folder").eq("space_id", id).order("path");
+      if (err) { setError(err.message); return; }
+      const list = (data ?? []).filter((f) => !f.is_folder).map((f) => ({ path: f.path, content: f.content ?? "" }));
+      if (!list.length) { setError("Este espacio todavía no tiene archivos."); return; }
+      showRealPage(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: id }));
+    })();
+  }, [id]);
+  return <main className="grid min-h-screen place-items-center p-6 text-center font-mono text-muted-foreground">{error || "Cargando vista previa real…"}</main>;
+}
 
 type FileVersion = { id: string; content: string; created_at: string };
 type FileRow = { id: string; path: string; is_folder: boolean; content: string; created_at?: string | null; updated_at?: string | null; versions?: unknown; version_initialized?: boolean };
@@ -775,6 +799,7 @@ function SpacePage() {
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
           <Button size="icon" className="shrink-0" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
+          <Button asChild variant="outline" size="sm" className="shrink-0" title="Abre la web guardada como página real, sin iframe"><a href={`/space/${id}?vista=real`} target="_blank" rel="noopener"><Globe className="size-4" /><span className="hidden sm:inline">Vista real</span></a></Button>
         </div>
       </header>
       {storageFullOpen && (

@@ -4,6 +4,7 @@ import { Download, LockKeyhole, Share, ShieldCheck, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { buildPreview } from "@/lib/preview";
 import { siteUnlocked, trackVisit, unlockSite } from "@/lib/depofSite";
+import { showRealPage } from "@/lib/realPage";
 import { currentUser, finishGoogleSignIn, getAuthEnabled, injectAuth, signIn, signOut, signUp, startGoogleSignIn, type DepofAuthUser } from "@/lib/depofAuth";
 
 export const Route = createFileRoute("/p/$domain")({
@@ -80,12 +81,16 @@ function PublishedPage() {
   if (html === null || checking) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
   if (locked && spaceId) return <PasswordScreen domain={domain} spaceId={spaceId} onUnlocked={() => setLocked(false)} />;
   if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={setUser} initialError={googleError} />;
-  return (
-    <>
-      <iframe key={user?.id ?? "public"} title={domain} sandbox="allow-scripts allow-forms allow-modals" srcDoc={authOn && user ? injectAuth(html, user) : html} className="fixed inset-0 h-screen w-screen border-0 bg-white" />
-      <InstallPrompt domain={domain} />
-    </>
-  );
+  return <RealSite html={authOn && user ? injectAuth(html, user) : html} spaceId={spaceId} />;
+}
+
+// Página real: la web publicada reemplaza la página entera (sin iframe), en el origen de depof.
+function RealSite({ html, spaceId }: { html: string; spaceId: string | null }) {
+  useEffect(() => {
+    if (spaceId) (window as any).__depofAuthSignOut = () => signOut(spaceId).finally(() => location.reload());
+    showRealPage(html);
+  }, [html, spaceId]);
+  return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
 }
 
 function GoogleIcon() {

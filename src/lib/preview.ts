@@ -17,8 +17,13 @@ export function inlinePublicAssets(content: string, files: PreviewFile[]) {
   return result;
 }
 
-const PREVIEW_STORAGE_SHIM = `<script>
+// Almacenamiento de las webs: en la página real usa el localStorage real con un prefijo por espacio
+// (persistente y sin pisar las claves de depof); en el iframe sandbox de la vista previa, memoria.
+function previewStorageShim(spaceId?: string) {
+  const prefix = JSON.stringify(spaceId ? `depof-site:${spaceId}:` : "").replace(/</g, "\\u003c");
+  return `<script>
 (() => {
+  const prefix = ${prefix};
   const createMemoryStorage = () => {
     const values = new Map();
     return {
@@ -33,21 +38,36 @@ const PREVIEW_STORAGE_SHIM = `<script>
       clear() { values.clear(); },
     };
   };
-
+  const createPrefixedStorage = (real) => {
+    const keys = () => {
+      const out = [];
+      for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.startsWith(prefix)) out.push(k.slice(prefix.length)); }
+      return out;
+    };
+    return {
+      get length() { return keys().length; },
+      key(index) { return keys()[index] ?? null; },
+      getItem(key) { return real.getItem(prefix + String(key)); },
+      setItem(key, value) { real.setItem(prefix + String(key), String(value)); },
+      removeItem(key) { real.removeItem(prefix + String(key)); },
+      clear() { keys().forEach((k) => real.removeItem(prefix + k)); },
+    };
+  };
+  let local = null, session = null;
+  if (prefix) {
+    try { local = createPrefixedStorage(window.localStorage); session = createPrefixedStorage(window.sessionStorage); local.length; }
+    catch { local = null; session = null; }
+  }
   try {
-    Object.defineProperty(window, "localStorage", {
-      configurable: true,
-      value: createMemoryStorage(),
-    });
-    Object.defineProperty(window, "sessionStorage", {
-      configurable: true,
-      value: createMemoryStorage(),
-    });
+    Object.defineProperty(window, "localStorage", { configurable: true, value: local || createMemoryStorage() });
+    Object.defineProperty(window, "sessionStorage", { configurable: true, value: session || createMemoryStorage() });
   } catch (error) {
     console.error("Depof preview storage could not be initialized", error);
   }
 })();
 </script>`;
+}
+const PREVIEW_STORAGE_SHIM = previewStorageShim();
 
 const escScript = (s: string) => s.replace(/<\/script/gi, "<\\/script");
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -409,7 +429,7 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   files = files.map((file) => ({ ...file, content: inlinePublicAssets(file.content, files) }));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
-  const baseShim = PREVIEW_STORAGE_SHIM + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
+  const baseShim = previewStorageShim(options.spaceId) + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
   // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
   const kit = usesKit(files);
   const shim = kit ? baseShim + kitHead(files, options.spaceId, "react") + kitStart("react") : baseShim;
