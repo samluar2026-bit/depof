@@ -1,8 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -129,31 +127,6 @@ async function proxy(request: Request): Promise<Response> {
 
   const method = request.method.toUpperCase();
   if (!ALLOWED_METHODS.has(method)) return jsonError("Método HTTP no permitido.", 405);
-
-  // El proxy es independiente de los espacios: requiere una sesión válida de Depof.
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return jsonError("Se requiere una sesión válida de Depof.", 401);
-  }
-
-  const token = authHeader.slice("Bearer ".length).trim();
-  const supabaseUrl = process.env["SUPABASE_URL"];
-  const supabaseKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!supabaseUrl || !supabaseKey) {
-    return jsonError("La autenticación del proxy no está configurada.", 500);
-  }
-  if (token.split(".").length !== 3) {
-    return jsonError("La sesión no es válida.", 401);
-  }
-
-  const supabase = createClient<Database>(supabaseUrl, supabaseKey, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-  });
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
-  if (claimsError || !claimsData?.claims?.sub) {
-    return jsonError("La sesión ha caducado o no es válida.", 401);
-  }
 
   let body: Uint8Array | undefined;
   try {
