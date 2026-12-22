@@ -137,16 +137,25 @@ export async function runDef(input: {
       }
       if (status === 429 && data?.daily) {
         const reset = data?.limits?.resetRequests;
+        const waitSeconds = parseReset(reset);
         const s: DefStep = {
           id: uid(),
           kind: "wait",
-          title: "Esperando cuota del modelo",
+          title: reset ? `Esperando cuota del modelo (${reset})` : "Esperando cuota del modelo",
           icon: "reloj",
-          status: "paused",
+          status: waitSeconds && waitSeconds > 0 ? "running" : "paused",
           startedAt: Date.now(),
-          detail: reset ? `La cuota diaria se restablece en ${reset}` : "La cuota diaria está agotada. Espera a que se restablezca.",
+          detail: waitSeconds && waitSeconds > 0
+            ? `La cuota diaria se restablece en ${reset}. Reintentaré automáticamente cuando termine la espera.`
+            : "Groq no indicó el tiempo exacto de restablecimiento; no puedo calcular una espera fiable.",
         };
         emit(s);
+        if (!waitSeconds || waitSeconds <= 0) {
+          return { text: "", paused: false, error: data?.error || "La cuota diaria está agotada y Groq no indicó cuándo se restablece.", tokens };
+        }
+        await sleep(waitSeconds * 1000, signal);
+        finish(s, "done", "Tiempo de restablecimiento cumplido, comprobando la cuota");
+        continue;
       }
       if (status === 413 && data?.code === "TOO_LARGE" && tooLargeRetries < 3) {
         tooLargeRetries++;
