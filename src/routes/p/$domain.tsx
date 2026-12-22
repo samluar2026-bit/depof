@@ -4,6 +4,7 @@ import { Download, LockKeyhole, Share, ShieldCheck, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { buildPreview } from "@/lib/preview";
 import { siteUnlocked, trackVisit, unlockSite } from "@/lib/depofSite";
+import { applySeoToDocument, listSpaceSeo, type SpaceSeo } from "@/lib/depofSeo";
 import { showRealPage } from "@/lib/realPage";
 import { currentUser, finishGoogleSignIn, getAuthEnabled, injectAuth, signIn, signOut, signUp, startGoogleSignIn, type DepofAuthUser } from "@/lib/depofAuth";
 
@@ -35,17 +36,20 @@ function PublishedPage() {
   const [checking, setChecking] = useState(true);
   const [locked, setLocked] = useState(false);
   const [googleError, setGoogleError] = useState("");
+  const [seo, setSeo] = useState<SpaceSeo | null>(null);
   useEffect(() => {
     void (async () => {
       const { data: space } = await supabase.from("spaces").select("id").eq("domain", domain.toLowerCase()).maybeSingle();
       if (!space) { setMissing(true); return; }
       setSpaceId(space.id);
       void trackVisit(space.id);
-      const [{ data: files }, enabled, unlocked] = await Promise.all([
+      const [{ data: files }, enabled, unlocked, seoList] = await Promise.all([
         supabase.from("files").select("path, content").eq("space_id", space.id),
         getAuthEnabled(space.id).catch(() => false),
         siteUnlocked(space.id),
+        listSpaceSeo(space.id).catch(() => [] as SpaceSeo[]),
       ]);
+      setSeo(seoList[0] ?? null);
       setLocked(!unlocked);
       setAuthOn(enabled);
       if (enabled) {
@@ -81,15 +85,17 @@ function PublishedPage() {
   if (html === null || checking) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
   if (locked && spaceId) return <PasswordScreen domain={domain} spaceId={spaceId} onUnlocked={() => setLocked(false)} />;
   if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={setUser} initialError={googleError} />;
-  return <RealSite html={authOn && user ? injectAuth(html, user) : html} spaceId={spaceId} />;
+  return <RealSite html={authOn && user ? injectAuth(html, user) : html} spaceId={spaceId} seo={seo} />;
 }
 
 // Página real: la web publicada reemplaza la página entera (sin iframe), en el origen de depof.
-function RealSite({ html, spaceId }: { html: string; spaceId: string | null }) {
+function RealSite({ html, spaceId, seo }: { html: string; spaceId: string | null; seo: SpaceSeo | null }) {
   useEffect(() => {
     if (spaceId) (window as any).__depofAuthSignOut = () => signOut(spaceId).finally(() => location.reload());
     showRealPage(html);
-  }, [html, spaceId]);
+    // El SEO del espacio (botón SEO) pone el título, la descripción y la imagen al compartir.
+    if (seo) applySeoToDocument(seo);
+  }, [html, spaceId, seo]);
   return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
 }
 

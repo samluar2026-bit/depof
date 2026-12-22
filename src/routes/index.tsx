@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { AiAvatar } from "@/components/AiAvatar";
 import { SupportDialog } from "@/components/SupportDialog";
+import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 
 // Primer archivo de cada espacio nuevo: guía de webs. También se crea la carpeta «save».
 const STARTER_README = "# Guías de webs\n\nBienvenido a tu espacio de depof. Aquí tienes una guía rápida para crear tu web.\n\n## Archivos principales\n- `index.html`: la página de inicio de tu web. Edítalo para cambiar lo que se ve.\n- `style.css`: los estilos (colores, tamaños, fuentes). Enlázalo con `<link rel=\"stylesheet\" href=\"style.css\">`.\n- `script.js`: la lógica de la web. Enlázalo con `<script src=\"script.js\"></script>`.\n- `save/`: carpeta para guardar archivos de tus webs (copias, imágenes, versiones, recursos).\n\n## Formatos que puedes usar\n- HTML, CSS y JavaScript\n- React (`.jsx` / `.tsx`), Vue (`.vue`), Svelte (`.svelte`) y Preact\n- Python (`.py`) en el navegador\n- Next.js (con `package.json` y la carpeta `pages/` o `app/`)\n\n## Consejos\n1. Empieza por `index.html` y mira la vista previa.\n2. Usa la IA de depof para pedir cambios y revisa antes de aceptarlos.\n3. Guarda copias importantes en la carpeta `save/`.\n4. Cuando esté lista, pulsa **Publicar** para tener tu enlace.\n5. Invita colaboradores si quieres trabajar en equipo.\n\n## Guías útiles\n- HTML: https://developer.mozilla.org/es/docs/Web/HTML\n- CSS: https://developer.mozilla.org/es/docs/Web/CSS\n- JavaScript: https://developer.mozilla.org/es/docs/Web/JavaScript\n- React: https://es.react.dev/learn\n- Next.js: https://nextjs.org/docs\n";
@@ -58,6 +59,7 @@ function Index() {
   const [nameError, setNameError] = useState("");
   const [checkingName, setCheckingName] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
+  const [seoBySpace, setSeoBySpace] = useState<Record<string, SpaceSeo>>({});
   const [newSpace, setNewSpace] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
   const [homeMessage] = useState(() => HOME_MESSAGES[Math.floor(Math.random() * HOME_MESSAGES.length)]);
@@ -65,6 +67,7 @@ function Index() {
   const load = async () => {
     const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
     setSpaces(data ?? []);
+    void latestSeoFor((data ?? []).map((row) => row.id)).then(setSeoBySpace).catch(() => {});
   };
   useEffect(() => { if (name) void load(); }, [name]);
 
@@ -210,6 +213,16 @@ function Index() {
             <Link key={s.id} to="/space/$id" params={{ id: s.id }} className="rounded-lg border bg-card p-4 hover:border-primary">
               <div className="font-mono font-semibold">{s.name}</div>
               <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
+              {(() => { const seo = seoBySpace[s.id]; return seo && (
+                <div className="mt-3 flex gap-3 border-t pt-3">
+                  {seo.images[0] && <img src={seo.images[0]} alt="" loading="lazy" className="size-16 shrink-0 rounded-md object-cover" />}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{seo.title}</p>
+                    {seo.description && <p className="line-clamp-2 text-xs text-muted-foreground">{seo.description}</p>}
+                    {seo.images.length > 1 && <div className="mt-1.5 flex gap-1">{seo.images.slice(1).map((src, i) => <img key={i} src={src} alt="" loading="lazy" className="size-7 rounded object-cover" />)}</div>}
+                  </div>
+                </div>
+              ); })()}
             </Link>
           ))}
           {spaces.length === 0 && <p className="text-muted-foreground">Aún no hay espacios.</p>}
