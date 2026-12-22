@@ -14,6 +14,7 @@ import { Route as DefRouteImport } from './routes/def'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
+import { Route as ApiPublicLicensesRouteImport } from './routes/api/public/licenses'
 import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
 import { Route as ApiPublicTerminalRouteImport } from './routes/api/public/terminal'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
@@ -44,6 +45,11 @@ const SpaceIdRoute = SpaceIdRouteImport.update({
   path: '/space/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLicensesRoute = ApiPublicLicensesRouteImport.update({
+  id: '/api/public/licenses',
+  path: '/api/public/licenses',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
   id: '/api/public/proxy',
   path: '/api/public/proxy',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
+    | '/api/public/licenses'
     | '/api/public/proxy'
     | '/api/public/terminal'
     | '/api/public/groq/$'
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
+    | '/api/public/licenses'
     | '/api/public/proxy'
     | '/api/public/terminal'
     | '/api/public/groq/$'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
+    | '/api/public/licenses'
     | '/api/public/proxy'
     | '/api/public/terminal'
     | '/api/public/groq/$'
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   AuthGoogleRoute: typeof AuthGoogleRoute
   PDomainRoute: typeof PDomainRoute
   SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicLicensesRoute: typeof ApiPublicLicensesRoute
   ApiPublicProxyRoute: typeof ApiPublicProxyRoute
   ApiPublicTerminalRoute: typeof ApiPublicTerminalRoute
   ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpaceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/licenses': {
+      id: '/api/public/licenses'
+      path: '/api/public/licenses'
+      fullPath: '/api/public/licenses'
+      preLoaderRoute: typeof ApiPublicLicensesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/proxy': {
       id: '/api/public/proxy'
       path: '/api/public/proxy'
@@ -221,6 +241,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthGoogleRoute: AuthGoogleRoute,
   PDomainRoute: PDomainRoute,
   SpaceIdRoute: SpaceIdRoute,
+  ApiPublicLicensesRoute: ApiPublicLicensesRoute,
   ApiPublicProxyRoute: ApiPublicProxyRoute,
   ApiPublicTerminalRoute: ApiPublicTerminalRoute,
   ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,

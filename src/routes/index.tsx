@@ -6,6 +6,8 @@ import { AiAvatar } from "@/components/AiAvatar";
 import { SupportDialog } from "@/components/SupportDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace } from "@/lib/starterSpace";
+import { LicensesDialog } from "@/components/LicensesDialog";
+import { ScrollText } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -61,6 +63,7 @@ function Index() {
   const [seoBySpace, setSeoBySpace] = useState<Record<string, SpaceSeo>>({});
   const [newSpace, setNewSpace] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
+  const [licensesOpen, setLicensesOpen] = useState(false);
   const [homeMessage] = useState(() => HOME_MESSAGES[Math.floor(Math.random() * HOME_MESSAGES.length)]);
 
   const load = async () => {
@@ -132,6 +135,10 @@ function Index() {
         <DepofLogo className="text-2xl text-primary" />
         <div className="flex items-center gap-3 text-sm">
           <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
+          <button onClick={() => setLicensesOpen(true)} className="flex items-center gap-1.5 rounded-md border px-3 py-1" aria-label="Depof Licenses">
+            <ScrollText className="size-[15px]" aria-hidden="true" />
+            <span className="hidden sm:inline">Depof Licenses</span>
+          </button>
           <button onClick={() => setSupportOpen(true)} className="flex items-center gap-1.5 rounded-md border px-3 py-1">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
             Soporte
@@ -240,6 +247,7 @@ function Index() {
         </div>
       </main>
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
+      <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
     </div>
   );
 }

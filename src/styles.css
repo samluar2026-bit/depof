@@ -263,3 +263,10 @@
 @media (prefers-reduced-motion: reduce) {
   .def-msg-in, .def-step-in, .def-fade-in, .def-card-in, .def-float, .def-avatar-work, .def-hero__logo, .def-hero__glow, .def-icon-pulse { animation: none; }
 }
+
+/* Depof Licenses: aviso de permiso */
+@keyframes depof-license-drop { 0% { opacity: 0; transform: translateY(-120%) scale(.96); } 70% { opacity: 1; transform: translateY(6%) scale(1.01); } 100% { opacity: 1; transform: none; } }
+@keyframes depof-license-ring { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-14deg); } 30% { transform: rotate(12deg); } 45% { transform: rotate(-8deg); } 60% { transform: rotate(4deg); } }
+.depof-license-alert { animation: depof-license-drop .55s cubic-bezier(.2,.9,.3,1.2) both; }
+.depof-license-alert__icon { animation: depof-license-ring 1.2s ease-in-out .5s 2; }
+@media (prefers-reduced-motion: reduce) { .depof-license-alert, .depof-license-alert__icon { animation: none; } }
