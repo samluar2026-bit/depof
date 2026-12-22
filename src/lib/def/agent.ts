@@ -4,7 +4,7 @@ import { runTool, type Args, type AuthRequest, type ToolCtx } from "@/lib/def/to
 export const DEF_URL = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-def";
 const APIKEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
 export const DEF_MAX_STEPS = 80;
-const BASE_TOKENS = 512;
+const BASE_TOKENS = 4096;
 
 export type StepStatus = "running" | "done" | "error" | "paused" | "denied";
 export type DefStep = {
@@ -154,10 +154,14 @@ export async function runDef(input: {
       on.tokens(tokens);
 
       const msg = data.message as { content: string; reasoning: string; tool_calls: ToolCall[] };
-      if (data.finish_reason === "length" && !(msg.tool_calls?.length) && maxTokens < 6000) {
-        // Se quedó sin espacio: repetimos este paso con más tokens.
-        maxTokens = maxTokens < 3000 ? 3000 : 6000;
-        continue;
+      if (data.finish_reason === "length") {
+        // Una respuesta truncada nunca debe ejecutar llamadas a herramientas.
+        // Repetimos el mismo paso con más espacio hasta el límite admitido por el servidor.
+        if (maxTokens < 16384) {
+          maxTokens = Math.min(16384, maxTokens * 2);
+          continue;
+        }
+        return { text: "", paused: false, error: "La respuesta quedó incompleta incluso con el máximo de tokens. No ejecuté los cambios parciales.", tokens };
       }
       maxTokens = BASE_TOKENS;
 
