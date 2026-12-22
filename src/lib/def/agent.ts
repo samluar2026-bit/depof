@@ -135,6 +135,19 @@ export async function runDef(input: {
         finish(s, "done", "Cuota recuperada, sigo");
         continue;
       }
+      if (status === 429 && data?.daily) {
+        const reset = data?.limits?.resetRequests;
+        const s: DefStep = {
+          id: uid(),
+          kind: "wait",
+          title: "Esperando cuota del modelo",
+          icon: "reloj",
+          status: "paused",
+          startedAt: Date.now(),
+          detail: reset ? `La cuota diaria se restablece en ${reset}` : "La cuota diaria está agotada. Espera a que se restablezca.",
+        };
+        emit(s);
+      }
       if (status === 413 && data?.code === "TOO_LARGE" && tooLargeRetries < 3) {
         tooLargeRetries++;
         maxTokens = Math.max(256, Math.floor(maxTokens / 2));
