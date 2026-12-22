@@ -24,7 +24,7 @@ const sid = { espacio_id: { type: "string", description: "ID del espacio (UUID) 
 const ruta = { ruta: { type: "string", description: "Ruta relativa del archivo, ej: index.html o css/style.css" } };
 
 const TOOLS = [
-  fn("listar_espacios", "Lista espacios de Depof con su id, nombre, dueño, dominio publicado y si el usuario puede editarlos. No necesita autorización.", { filtro: { type: "string", enum: ["mios", "todos"] }, buscar: { type: "string", description: "Texto opcional para filtrar por nombre." } }, ["filtro"]),
+  fn("listar_espacios", "Lista espacios de Depof con su id, nombre de la web/proyecto, dueño, slug de publicación (si existe) y si el usuario puede editarlos. El nombre de la web y el slug publicado son datos distintos. No necesita autorización.", { filtro: { type: "string", enum: ["mios", "todos"] }, buscar: { type: "string", description: "Texto opcional para filtrar por nombre." } }, ["filtro"]),
   fn("crear_espacio", "Crea un espacio nuevo del usuario con index.html, readme.md y carpeta save. No necesita autorización.", { nombre: { type: "string" } }, ["nombre"]),
   fn("solicitar_autorizacion", "Muestra al usuario una tarjeta de autorización y bloquea el chat hasta que acepte o rechace. Obligatorio ANTES de: ver/editar archivos de un espacio (tipo acceso_espacio, una vez por espacio), eliminar archivos (tipo eliminar) y publicar (tipo publicar).", {
     ...sid,
@@ -40,7 +40,7 @@ const TOOLS = [
   fn("crear_carpeta", "Crea una carpeta. Requiere acceso_espacio y permiso de edición.", { ...sid, ...ruta }, ["espacio_id", "ruta"]),
   fn("renombrar_archivo", "Renombra o mueve un archivo o carpeta. Requiere acceso_espacio y permiso de edición.", { ...sid, ...ruta, nueva_ruta: { type: "string" } }, ["espacio_id", "ruta", "nueva_ruta"]),
   fn("eliminar_archivo", "Elimina un archivo o carpeta (con su contenido). Requiere autorización tipo eliminar.", { ...sid, ...ruta }, ["espacio_id", "ruta"]),
-  fn("publicar_espacio", "Publica la web del espacio en /p/<dominio>. Requiere autorización tipo publicar.", { ...sid, dominio: { type: "string", description: "Slug corto: letras, números y guiones." } }, ["espacio_id", "dominio"]),
+  fn("publicar_espacio", "Publica la web del espacio en /p/<slug>. El parámetro técnico se llama dominio, pero su valor es únicamente el slug de la URL pública (por ejemplo, mi-portafolio), no el nombre ni el título de la web. Requiere autorización tipo publicar.", { ...sid, dominio: { type: "string", description: "Slug de la URL pública: solo letras, números y guiones. No es el nombre, título ni contenido de la web." } }, ["espacio_id", "dominio"]),
   fn("configurar_seo", "Guarda el SEO del espacio (título y descripción para buscadores y tarjetas). Requiere acceso_espacio y permiso de edición.", { ...sid, titulo: { type: "string", description: "Máx 70 caracteres" }, descripcion: { type: "string", description: "Máx 300 caracteres" } }, ["espacio_id", "titulo", "descripcion"]),
   fn("leer_tiempo_trabajado", "Devuelve cuántos segundos llevas trabajando en esta petición.", {}),
 ];
@@ -77,7 +77,9 @@ CONOCIMIENTO VERIFICADO DE LA INTERFAZ DE DEPOF:
 - La ruta "/" es la pantalla de inicio. En su encabezado existe el botón "Salir"; ese botón cierra la sesión/nombre local, no es el botón para volver desde Def.
 - En la pantalla de Def, la flecha superior izquierda tiene la etiqueta accesible "Volver al inicio" y lleva a "/".
 - En el inicio existe la sección "Crea tu espacio" con el botón "Crear espacio", y una sección "Espacios públicos" con tarjetas de espacios. Al tocar una tarjeta se abre "/space/<id>".
-- La ruta "/def" abre el chat de Def. Las rutas de publicación pública usan "/p/<dominio>".
+- La ruta "/def" abre el chat de Def. Las rutas de publicación pública usan "/p/<slug>". El segmento después de "/p/" es el slug de la URL, no el nombre o título de la web. Una web puede tener cualquier nombre o título independiente de ese slug.
+- No confundas el nombre del espacio, el título visible de la web y el slug de publicación: son datos diferentes. Usa el nombre para identificar el proyecto y el slug solo para construir o comprobar su dirección pública. No inventes que el nombre de la web debe coincidir con el slug.
+- Si el usuario pregunta si una URL concreta es la suya, comprueba el slug publicado del espacio con listar_espacios y compáralo con la URL. Si coincide, confirma que esa es la dirección registrada para ese espacio; no afirmes que acabas de publicarla. Si no puedes verificarlo con los datos disponibles, dilo claramente.
 - Herramientas disponibles para trabajar con espacios: listar_espacios, crear_espacio, solicitar_autorizacion, listar_archivos, leer_archivo, buscar_en_archivos, reemplazar_en_archivo, escribir_archivo, crear_carpeta, renombrar_archivo, eliminar_archivo, publicar_espacio y configurar_seo. Usa sus resultados reales; no finjas poder pulsar la interfaz del usuario ni acceder a controles que estas herramientas no exponen.
 - Explica solo funciones, botones y rutas que estén verificadas aquí o por los resultados de las herramientas. Si no conoces un detalle, dilo claramente en vez de inventarlo. El diseño y los nombres de controles pueden cambiar; no des instrucciones absolutas sobre elementos que no hayas verificado.
 
