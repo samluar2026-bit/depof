@@ -66,90 +66,11 @@ CÓMO TRABAJAS:
 }
 
 
-function geminiSchema(schema: any): any {
-  if (!schema || typeof schema !== "object") return schema;
-  const out: Record<string, unknown> = { ...schema };
-  if (typeof out.type === "string") out.type = out.type.toUpperCase();
-  if (out.properties && typeof out.properties === "object") {
-    const props: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(out.properties as Record<string, unknown>)) props[k] = geminiSchema(v);
-    out.properties = props;
-  }
-  if (out.items) out.items = geminiSchema(out.items);
-  delete out.additionalProperties;
-  return out;
-}
-
-async function callGemini(key: string, body: any, userName: string, nowText: string, maxTokens: number) {
-  const toolNames = new Map<string, string>();
-  const contents: any[] = [];
-  for (const m of body.messages as any[]) {
-    if (m.role === "user") contents.push({ role: "user", parts: [{ text: m.content }] });
-    else if (m.role === "assistant") {
-      const parts: any[] = [];
-      if (m.content) parts.push({ text: m.content });
-      for (const c of m.tool_calls ?? []) {
-        let args: any = {};
-        try { args = JSON.parse(c.function.arguments || "{}"); } catch { args = {}; }
-        toolNames.set(c.id, c.function.name);
-        parts.push({ functionCall: { name: c.function.name, args } });
-      }
-      if (parts.length) contents.push({ role: "model", parts });
-    } else if (m.role === "tool") {
-      const name = toolNames.get(m.tool_call_id);
-      if (name) {
-        let response: any = {};
-        try { response = JSON.parse(m.content || "{}"); } catch { response = { result: m.content }; }
-        contents.push({ role: "user", parts: [{ functionResponse: { name, response } }] });
-      }
-    }
-  }
-  const tools = body.final === true ? undefined : [{
-    functionDeclarations: TOOLS.map((t: any) => ({
-      name: t.function.name,
-      description: t.function.description,
-      parameters: geminiSchema(t.function.parameters),
-    })),
-  }];
-  const request: Record<string, unknown> = {
-    systemInstruction: { parts: [{ text: systemPrompt({ userName, now: nowText }) }] },
-    contents,
-    generationConfig: { temperature: 0.6, maxOutputTokens: Math.max(256, Math.min(8192, maxTokens)) },
-  };
-  if (tools) request.tools = tools;
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify(request),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) return { ok: false, status: response.status, message: String(data?.error?.message ?? "Gemini no pudo responder.").slice(0, 300) };
-  const parts = data?.candidates?.[0]?.content?.parts ?? [];
-  const text = parts.filter((p: any) => typeof p.text === "string").map((p: any) => p.text).join("");
-  const calls = parts.filter((p: any) => p.functionCall?.name).map((p: any, i: number) => ({
-    id: "gemini_" + Date.now() + "_" + i,
-    type: "function",
-    function: { name: p.functionCall.name, arguments: JSON.stringify(p.functionCall.args ?? {}) },
-  }));
-  return {
-    ok: true,
-    data: {
-      model: "gemini-2.5-flash",
-      finish_reason: data?.candidates?.[0]?.finishReason === "MAX_TOKENS" ? "length" : calls.length ? "tool_calls" : "stop",
-      message: { content: text, reasoning: "", tool_calls: calls },
-      usage: { total_tokens: Number(data?.usageMetadata?.totalTokenCount) || 0 },
-      limits: null,
-      fallback: "gemini-2.5-flash",
-    },
-  };
-}
-
 const rate = new Map<string, { at: number; n: number }>();
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   const key = Deno.env.get("GROQ_API_KEY");
-  const geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (req.method === "GET") {
     if (!key) return json({ configured: false, model: MODEL }, 503);
     const r = await fetch(`${GROQ}/models`, { headers: { Authorization: `Bearer ${key}` } });
@@ -227,12 +148,8 @@ Deno.serve(async (req) => {
     const err = await r.json().catch(() => null);
     const status = r.status;
     const upstream = String(err?.error?.message ?? "");
-    if ((status === 413 || status === 429 || /request too large/i.test(upstream)) && geminiKey) {
-      const fallback = await callGemini(geminiKey, body, userName, nowText, maxTokens);
-      if (fallback.ok) return json(fallback.data);
-    }
     if (status === 413 || /request too large/i.test(upstream)) {
-      return json({ error: geminiKey ? "Groq agotó su cuota y Gemini tampoco pudo completar la petición." : "Groq agotó su cuota. Configura GEMINI_API_KEY en Supabase para activar el modelo de respaldo.", code: "TOO_LARGE", limits }, 413);
+      return json({ error: "La petición es demasiado grande para la cuota por minuto del modelo.", code: "TOO_LARGE", limits }, 413);
     }
     const message = status === 429 ? "Se acabó la cuota del modelo por ahora. Espera a que se restablezca (ー_ー)!!"
       : status === 401 || status === 403 ? "Groq rechazó la clave GROQ_API_KEY guardada en Depof."
