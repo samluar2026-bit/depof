@@ -41,9 +41,52 @@ function Rich({ text }: { text: string }) {
     <div className="space-y-2 text-[15px] leading-7 text-white/90">
       {parts.map((part, i) => i % 2 === 1
         ? <pre key={i} className="overflow-x-auto rounded-xl border border-white/10 bg-black/50 p-3 font-mono text-xs leading-5 text-white/85">{part.trim()}</pre>
-        : <p key={i} className="whitespace-pre-wrap break-words">{inline(part.trim())}</p>)}
+        : <RichText key={i} text={part.trim()} />)}
     </div>
   );
+}
+
+function RichText({ text }: { text: string }) {
+  const lines = text.split("\n");
+  const blocks: ReactNode[] = [];
+  const cells = (line: string) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+  const isTableRow = (line: string) => line.includes("|");
+  const isSeparator = (line: string) => cells(line).length > 0 && cells(line).every((cell) => /^:?-{3,}:?$/.test(cell));
+  let i = 0;
+  while (i < lines.length) {
+    if (i + 1 < lines.length && isTableRow(lines[i]) && isTableRow(lines[i + 1]) && isSeparator(lines[i + 1])) {
+      const headers = cells(lines[i]);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && isTableRow(lines[i]) && lines[i].trim()) {
+        rows.push(cells(lines[i]));
+        i++;
+      }
+      blocks.push(
+        <div key={blocks.length} className="my-3 max-w-full overflow-x-auto rounded-xl border border-white/10">
+          <table className="w-full min-w-max border-collapse text-left text-sm">
+            <thead className="bg-white/[0.07]">
+              <tr>{headers.map((cell, j) => <th key={j} className="border-b border-white/10 px-3 py-2 font-semibold text-white">{inline(cell)}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((row, j) => <tr key={j} className="even:bg-white/[0.035]">
+                {headers.map((_, k) => <td key={k} className="border-b border-white/5 px-3 py-2 align-top text-white/80">{inline(row[k] ?? "")}</td>)}
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+    if (!lines[i].trim()) { i++; continue; }
+    const paragraph: string[] = [];
+    while (i < lines.length && lines[i].trim() && !(i + 1 < lines.length && isTableRow(lines[i]) && isTableRow(lines[i + 1]) && isSeparator(lines[i + 1]))) {
+      paragraph.push(lines[i]);
+      i++;
+    }
+    blocks.push(<p key={blocks.length} className="whitespace-pre-wrap break-words">{inline(paragraph.join("\n"))}</p>);
+  }
+  return <>{blocks}</>;
 }
 function inline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((t, i) =>
