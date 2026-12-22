@@ -1101,7 +1101,7 @@ function SpacePage() {
                   className="hidden"
                   onChange={(event) => void attachVideo(event.target.files?.[0])}
                 />
-                <div className="flex shrink-0 items-center gap-2 border-t bg-background px-3 py-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-background px-3 py-2">
                   <Button type="button" variant="outline" size="sm" disabled={uploadingAsset} onClick={() => assetInputRef.current?.click()}>
                     <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <rect x="3" y="3" width="18" height="18" rx="3" />
@@ -1114,7 +1114,7 @@ function SpacePage() {
                     <Music className="size-4" />
                     {uploadingAudio ? "Guardando audio…" : "Adjuntar audio"}
                   </Button>
-                  <Button type="button" variant="outline" size="sm" disabled={!draft || !canEdit} onClick={() => void clearFile()} title="Limpiar todo el código de este archivo">
+                  <Button type="button" variant="outline" size="sm" className="shrink-0" disabled={!draft || !canEdit} onClick={() => void clearFile()} title="Limpiar todo el código de este archivo">
                     <Eraser className="size-4" />
                     Limpiar
                   </Button>
