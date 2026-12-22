@@ -232,3 +232,34 @@
 @media (prefers-reduced-motion: reduce) {
   .depof-snowfall { display: none; }
 }
+
+/* ===== Def, el agente de Depof ===== */
+@keyframes def-fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes def-card { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes def-spin { to { transform: rotate(360deg); } }
+@keyframes def-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes def-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes def-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes def-bob { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes def-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+@keyframes def-glow { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.08); } }
+.def-msg-in { animation: def-fade-up .45s cubic-bezier(.2,.8,.2,1) both; }
+.def-step-in { animation: def-fade-up .35s cubic-bezier(.2,.8,.2,1) both; }
+.def-fade-in { animation: def-fade-up .5s ease-out both; }
+.def-card-in { animation: def-card .4s cubic-bezier(.2,.9,.25,1) both; }
+.def-spin { display: inline-block; animation: def-spin .8s linear infinite; }
+.def-gear { animation: def-spin 2.4s linear infinite; }
+.def-icon-pulse { animation: def-pulse 1.4s ease-in-out infinite; }
+.def-float { animation: def-float 4s ease-in-out infinite; }
+.def-avatar-work { animation: def-bob 1.6s ease-in-out infinite; }
+.def-dots::after { content: ""; animation: def-dots 1.4s steps(1) infinite; }
+.def-shimmer {
+  background: linear-gradient(90deg, rgba(255,255,255,.55) 0%, #fde047 25%, rgba(255,255,255,.55) 50%, rgba(255,255,255,.55) 100%);
+  background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: def-shimmer 2.2s linear infinite;
+}
+.def-hero__glow { position: absolute; left: 50%; top: -40px; width: 340px; height: 220px; margin-left: -170px; border-radius: 9999px; background: radial-gradient(closest-side, rgba(250,204,21,.28), transparent); filter: blur(10px); animation: def-glow 5s ease-in-out infinite; pointer-events: none; }
+.def-hero__logo { animation: def-float 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .def-msg-in, .def-step-in, .def-fade-in, .def-card-in, .def-float, .def-avatar-work, .def-hero__logo, .def-hero__glow, .def-icon-pulse { animation: none; }
+}

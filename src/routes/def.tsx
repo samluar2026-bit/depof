@@ -1,0 +1,340 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useUserName } from "@/lib/user";
+import { DefIcon } from "@/lib/def/icons";
+import { getModelStatus, parseReset, runDef, type DefLimits, type DefStep } from "@/lib/def/agent";
+import type { AuthRequest } from "@/lib/def/tools";
+
+export const Route = createFileRoute("/def")({
+  head: () => ({ meta: [
+    { title: "Def — tu agente de Depof" },
+    { name: "description", content: "Def revisa, crea, edita y publica tus espacios de Depof contigo." },
+    { property: "og:title", content: "Def — tu agente de Depof" },
+    { property: "og:description", content: "Def revisa, crea, edita y publica tus espacios de Depof contigo." },
+  ] }),
+  component: DefPage,
+});
+
+type DefMessage = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  steps?: DefStep[];
+  status?: "working" | "done" | "paused" | "error";
+  startedAt?: number;
+  seconds?: number;
+  tokens?: number;
+};
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const SUGGESTIONS = [
+  "Lista mis espacios",
+  "Revisa los archivos de mi espacio y dime si hay errores",
+  "Crea un espacio nuevo llamado Mi portafolio",
+  "Ponle un buen SEO a mi web",
+];
+const KIND_LABEL: Record<AuthRequest["kind"], string> = { acceso_espacio: "Ver y editar archivos", eliminar: "Eliminar archivos", publicar: "Publicar la web" };
+
+function Rich({ text }: { text: string }) {
+  const parts = text.split(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g);
+  return (
+    <div className="space-y-2 text-[15px] leading-7 text-white/90">
+      {parts.map((part, i) => i % 2 === 1
+        ? <pre key={i} className="overflow-x-auto rounded-xl border border-white/10 bg-black/50 p-3 font-mono text-xs leading-5 text-white/85">{part.trim()}</pre>
+        : <p key={i} className="whitespace-pre-wrap break-words">{inline(part.trim())}</p>)}
+    </div>
+  );
+}
+function inline(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((t, i) =>
+    t.startsWith("**") && t.endsWith("**") ? <strong key={i} className="font-semibold text-white">{t.slice(2, -2)}</strong>
+    : t.startsWith("`") && t.endsWith("`") ? <code key={i} className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[13px] text-yellow-200">{t.slice(1, -1)}</code>
+    : t);
+}
+
+function useNow(active: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (!active) return; const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [active]);
+  return now;
+}
+
+function StatusDot({ status }: { status: DefStep["status"] }) {
+  if (status === "running") return <span className="def-spin size-4 rounded-full border-2 border-yellow-300/30 border-t-yellow-300" aria-label="En curso" />;
+  if (status === "done") return <svg viewBox="0 0 24 24" className="size-4 text-emerald-400" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-label="Hecho"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
+  if (status === "paused") return <svg viewBox="0 0 24 24" className="size-4 text-sky-300" fill="currentColor" aria-label="Pausado"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>;
+  return <svg viewBox="0 0 24 24" className="size-4 text-rose-400" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-label={status === "denied" ? "Rechazado" : "Error"}><path d="M6 6l12 12M18 6 6 18" /></svg>;
+}
+
+function StepRow({ step }: { step: DefStep }) {
+  const [open, setOpen] = useState(false);
+  const thinking = step.kind === "thinking";
+  if (step.kind === "note") {
+    return (
+      <li className="def-step-in flex gap-3 py-1.5">
+        <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-white/5"><DefIcon name={step.icon} size={16} /></span>
+        <p className={`whitespace-pre-wrap text-sm leading-6 ${step.status === "paused" ? "font-semibold text-sky-300" : "text-white/70"}`}>{inline(step.title)}</p>
+      </li>
+    );
+  }
+  return (
+    <li className={`def-step-in rounded-xl ${step.kind === "auth" ? "border border-yellow-300/25 bg-yellow-300/[0.06]" : ""}`}>
+      <button type="button" disabled={!thinking} onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-start gap-3 rounded-xl px-1 py-2 text-left ${thinking ? "cursor-pointer hover:bg-white/[0.04]" : "cursor-default"}`}>
+        <span className={`grid size-7 shrink-0 place-items-center rounded-lg bg-white/5 ${step.status === "running" ? "def-icon-pulse" : ""}`}><DefIcon name={step.icon} size={17} /></span>
+        <span className="min-w-0 flex-1">
+          <span className={`block text-sm font-medium ${step.status === "running" ? "def-shimmer" : "text-white/90"}`}>{step.title}</span>
+          {step.detail && <span className="mt-0.5 block break-words text-xs text-white/50">{step.detail}</span>}
+          {thinking && !open && <span className="mt-0.5 block truncate text-xs text-white/40">{step.text?.slice(0, 140)}</span>}
+        </span>
+        {thinking
+          ? <svg viewBox="0 0 24 24" className={`mt-1 size-4 shrink-0 text-white/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m6 9 6 6 6-6" /></svg>
+          : <span className="mt-1.5 shrink-0"><StatusDot status={step.status} /></span>}
+      </button>
+      {thinking && (
+        <div className={`grid transition-all duration-300 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+          <div className="overflow-hidden">
+            <p className="mx-1 mb-2 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-fuchsia-300/15 bg-fuchsia-300/[0.05] p-3 font-mono text-xs leading-5 text-white/65">{step.text}</p>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function WorkIcon({ spinning }: { spinning: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`size-4 ${spinning ? "def-gear" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </svg>
+  );
+}
+
+function AssistantMessage({ msg, now }: { msg: DefMessage; now: number }) {
+  const working = msg.status === "working";
+  const [open, setOpen] = useState(working);
+  useEffect(() => { setOpen(working); }, [working]);
+  const steps = msg.steps ?? [];
+  const seconds = working ? Math.max(0, Math.floor((now - (msg.startedAt ?? now)) / 1000)) : msg.seconds ?? 0;
+  const toolCount = steps.filter((s) => s.kind === "tool" || s.kind === "auth").length;
+  return (
+    <div className="def-msg-in flex gap-3">
+      <img src="/def/def-icon-128.png" alt="" className={`mt-0.5 size-8 shrink-0 rounded-full ${working ? "def-avatar-work" : ""}`} />
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold text-yellow-300">Def</div>
+        {(steps.length > 0 || working) && (
+          <div className="mt-2 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+            <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-white/70 hover:bg-white/[0.03]">
+              <span className={working ? "text-yellow-300" : "text-white/50"}><WorkIcon spinning={working} /></span>
+              <span className={working ? "def-shimmer font-medium" : ""}>{working ? `Trabajando ${seconds}s` : `${msg.status === "paused" ? "Se pausó a los" : "Trabajó"} ${seconds}s`}</span>
+              <span className="text-white/35">· {toolCount} paso{toolCount === 1 ? "" : "s"}{msg.tokens ? ` · ${msg.tokens.toLocaleString("es")} tokens` : ""}</span>
+              <svg viewBox="0 0 24 24" className={`ml-auto size-4 text-white/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <div className={`grid transition-all duration-500 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+              <div className="overflow-hidden">
+                <ol className="space-y-0.5 border-t border-white/5 px-3 py-2">
+                  {steps.map((s) => <StepRow key={s.id} step={s} />)}
+                  {working && steps.length === 0 && <li className="def-shimmer px-1 py-2 text-sm">Pensando por dónde empezar…</li>}
+                </ol>
+              </div>
+            </div>
+          </div>
+        )}
+        {msg.text && <div className="def-fade-in mt-3"><Rich text={msg.text} /></div>}
+        {msg.status === "error" && <p className="mt-2 text-xs text-rose-300/80">No se completó el trabajo.</p>}
+      </div>
+    </div>
+  );
+}
+
+function QuotaBar({ limits }: { limits: DefLimits | null }) {
+  if (!limits) return <p className="text-xs text-white/40">La cuota real del modelo aparece después de tu primer mensaje.</p>;
+  const bar = (label: string, rem: number | null, lim: number | null, reset: string | null) => {
+    if (rem === null || !lim) return null;
+    const pct = Math.max(0, Math.min(100, (rem / lim) * 100));
+    const r = parseReset(reset);
+    return (
+      <div className="min-w-0 flex-1">
+        <div className="flex justify-between gap-2 text-[11px] text-white/55"><span>{label}</span><span className="font-mono">{rem.toLocaleString("es")} / {lim.toLocaleString("es")}</span></div>
+        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full transition-all duration-700 ${pct < 20 ? "bg-rose-400" : pct < 50 ? "bg-amber-300" : "bg-emerald-400"}`} style={{ width: `${pct}%` }} /></div>
+        {r !== null && <div className="mt-0.5 text-[10px] text-white/35">se renueva en {r < 90 ? `${Math.ceil(r)} s` : `${Math.ceil(r / 60)} min`}</div>}
+      </div>
+    );
+  };
+  return (
+    <div className="flex gap-4">
+      {bar("Tokens por minuto", limits.remainingTokens, limits.limitTokens, limits.resetTokens)}
+      {bar("Peticiones por día", limits.remainingRequests, limits.limitRequests, limits.resetRequests)}
+    </div>
+  );
+}
+
+function DefPage() {
+  const { name, ready } = useUserName();
+  const storageKey = name ? `depof:def:chat:${name}` : "";
+  const [messages, setMessages] = useState<DefMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [working, setWorking] = useState(false);
+  const [auth, setAuth] = useState<{ req: AuthRequest; resolve: (ok: boolean) => void } | null>(null);
+  const [limits, setLimits] = useState<DefLimits | null>(null);
+  const [model, setModel] = useState<{ ok: boolean; text: string } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const grantsRef = useRef(new Set<string>());
+  const endRef = useRef<HTMLDivElement>(null);
+  const now = useNow(working);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      if (Array.isArray(saved)) setMessages(saved.map((m: DefMessage) => (m.status === "working" ? { ...m, status: "paused" } : m)));
+      const l = JSON.parse(localStorage.getItem("depof:def:limits") || "null");
+      if (l) setLimits(l);
+    } catch { /* historial dañado: empezamos de cero */ }
+  }, [storageKey]);
+  useEffect(() => { if (storageKey && !working) try { localStorage.setItem(storageKey, JSON.stringify(messages.slice(-60))); } catch { /* sin espacio */ } }, [messages, storageKey, working]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, auth]);
+  useEffect(() => {
+    void getModelStatus().then((s) => setModel(s.configured && s.keyValid !== false && s.available !== false ? { ok: true, text: s.model } : { ok: false, text: !s.configured ? "Falta GROQ_API_KEY" : "El modelo Qwen no está disponible" })).catch(() => setModel({ ok: false, text: "Sin conexión con Def" }));
+  }, []);
+
+  const history = useMemo(() => messages.filter((m) => m.text && m.status !== "error").map((m) => ({ role: m.role, content: m.text })), [messages]);
+
+  const send = async (text: string) => {
+    const prompt = text.trim();
+    if (!prompt || working || !name) return;
+    setInput("");
+    const startedAt = Date.now();
+    const aid = uid();
+    setMessages((list) => [...list, { id: uid(), role: "user", text: prompt }, { id: aid, role: "assistant", text: "", steps: [], status: "working", startedAt }]);
+    setWorking(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const patch = (fn: (m: DefMessage) => DefMessage) => setMessages((list) => list.map((m) => (m.id === aid ? fn(m) : m)));
+    const result = await runDef({
+      userName: name, history, prompt, grants: grantsRef.current, startedAt, signal: controller.signal,
+      on: {
+        step: (step) => patch((m) => { const steps = m.steps ?? []; const i = steps.findIndex((s) => s.id === step.id); return { ...m, steps: i >= 0 ? steps.map((s) => (s.id === step.id ? step : s)) : [...steps, step] }; }),
+        limits: (l) => { setLimits(l); try { localStorage.setItem("depof:def:limits", JSON.stringify(l)); } catch { /* */ } },
+        tokens: (t) => patch((m) => ({ ...m, tokens: t })),
+      },
+      authorize: (req) => new Promise<boolean>((resolve) => {
+        const onAbort = () => { setAuth(null); resolve(false); };
+        controller.signal.addEventListener("abort", onAbort, { once: true });
+        setAuth({ req, resolve: (ok) => { controller.signal.removeEventListener("abort", onAbort); setAuth(null); resolve(ok); } });
+      }),
+    });
+    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    patch((m) => ({
+      ...m,
+      text: result.error ? `Uy, algo falló (>_<) ${result.error}` : result.text,
+      status: result.error ? "error" : result.paused ? "paused" : "done",
+      seconds, tokens: result.tokens,
+    }));
+    setAuth(null);
+    setWorking(false);
+    abortRef.current = null;
+  };
+
+  const stop = () => abortRef.current?.abort();
+  const reset = () => { if (working) return; setMessages([]); grantsRef.current.clear(); };
+
+  if (!ready) return <div className="min-h-screen bg-[#0b0c10]" />;
+  if (!name) return (
+    <div className="grid min-h-screen place-items-center bg-[#0b0c10] p-6 text-center text-white">
+      <div className="def-fade-in">
+        <img src="/def/def-logo.png" alt="Def" className="mx-auto size-24" />
+        <h1 className="mt-4 text-2xl font-bold">Primero entra en Depof</h1>
+        <p className="mt-2 text-white/60">Def trabaja con tu nombre de Depof para saber cuáles son tus espacios.</p>
+        <Link to="/" className="mt-5 inline-flex rounded-xl bg-yellow-400 px-5 py-2.5 font-bold text-black">Ir al inicio</Link>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-dvh flex-col bg-[#0b0c10] text-white">
+      <header className="shrink-0 border-b border-white/10 bg-[#0b0c10]/90 px-4 py-3 backdrop-blur sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center gap-3">
+          <Link to="/" className="rounded-lg p-1.5 text-white/60 hover:bg-white/5 hover:text-white" aria-label="Volver al inicio">
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+          </Link>
+          <img src="/def/def-icon-128.png" alt="" className="size-9 rounded-full" />
+          <div className="min-w-0">
+            <div className="font-bold leading-tight">Def</div>
+            <div className="flex items-center gap-1.5 text-xs text-white/50">
+              <span className={`size-1.5 rounded-full ${model?.ok ? "bg-emerald-400" : model ? "bg-rose-400" : "bg-white/30"}`} />
+              <span className="truncate">{model ? (model.ok ? `Agente de Depof · ${model.text}` : model.text) : "Conectando…"}</span>
+            </div>
+          </div>
+          <button type="button" onClick={reset} disabled={working} className="ml-auto rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 disabled:opacity-40">Nueva conversación</button>
+        </div>
+        <div className="mx-auto mt-3 max-w-3xl"><QuotaBar limits={limits} /></div>
+      </header>
+
+      <main className="flex-1 overflow-y-auto px-4 sm:px-6">
+        <div className="mx-auto max-w-3xl space-y-7 py-6">
+          {messages.length === 0 && (
+            <div className="def-fade-in pt-10 text-center">
+              <img src="/def/def-logo.png" alt="Def" className="def-float mx-auto size-24 drop-shadow-[0_12px_40px_rgba(250,204,21,0.35)]" />
+              <h1 className="mt-5 text-3xl font-bold text-white">¿Qué construimos hoy, {name}?</h1>
+              <p className="mx-auto mt-2 max-w-md text-white/55">Soy Def. Reviso tus espacios, creo espacios nuevos, edito, renombro y publico tus archivos. Antes de tocar algo importante te pido permiso (¬‿¬)</p>
+              <div className="mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-2">
+                {SUGGESTIONS.map((s) => <button key={s} type="button" onClick={() => void send(s)} className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-sm text-white/75 transition hover:-translate-y-0.5 hover:border-yellow-300/40 hover:text-white">{s}</button>)}
+              </div>
+            </div>
+          )}
+          {messages.map((m) => m.role === "user"
+            ? <div key={m.id} className="def-msg-in flex justify-end"><p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-white/10 px-4 py-2.5 text-[15px] leading-7 text-white">{m.text}</p></div>
+            : <AssistantMessage key={m.id} msg={m} now={now} />)}
+          <div ref={endRef} />
+        </div>
+      </main>
+
+      <footer className="shrink-0 px-4 pb-4 sm:px-6">
+        <div className="mx-auto max-w-3xl">
+          {auth ? (
+            <div key={`auth-${auth.req.kind}-${auth.req.spaceId}`} className="def-card-in rounded-2xl border border-yellow-300/30 bg-gradient-to-b from-yellow-300/[0.10] to-white/[0.02] p-4 shadow-[0_10px_40px_rgba(250,204,21,0.12)]">
+              <div className="flex items-start gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-yellow-300/15"><DefIcon name={auth.req.icon} size={26} /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-yellow-300/80">Def te pide autorización · {KIND_LABEL[auth.req.kind]}</div>
+                  <h2 className="mt-0.5 font-bold text-white">{auth.req.title}</h2>
+                  {auth.req.message && <p className="mt-1 text-sm leading-6 text-white/70">{auth.req.message}</p>}
+                  <p className="mt-1 text-xs text-white/45">Espacio: <span className="font-mono text-white/70">{auth.req.spaceName}</span></p>
+                </div>
+              </div>
+              <div className="mt-4 flex gap-2">
+                <button type="button" onClick={() => auth.resolve(false)} className="flex-1 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-white/80 hover:bg-white/5">Rechazar</button>
+                <button type="button" onClick={() => auth.resolve(true)} className="flex-1 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-yellow-300">Autorizar</button>
+              </div>
+              <button type="button" onClick={stop} className="mx-auto mt-2 flex items-center gap-1.5 text-xs text-white/45 hover:text-white/80">
+                <svg viewBox="0 0 24 24" className="size-3" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5" /></svg>Detener el trabajo
+              </button>
+            </div>
+          ) : working ? (
+            <div key="working" className="def-card-in flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
+              <img src="/def/def-icon-128.png" alt="" className="def-avatar-work size-8 rounded-full" />
+              <div className="min-w-0 flex-1">
+                <div className="def-shimmer text-sm font-semibold">Def está trabajando<span className="def-dots" /></div>
+                <div className="text-xs text-white/45">El chat se desbloquea cuando termine.</div>
+              </div>
+              <button type="button" onClick={stop} className="flex items-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/5">
+                <svg viewBox="0 0 24 24" className="size-3.5" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5" /></svg>Detener
+              </button>
+            </div>
+          ) : (
+            <form key="composer" onSubmit={(e) => { e.preventDefault(); void send(input); }} className="def-card-in flex items-end gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-2 focus-within:border-yellow-300/40">
+              <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1} placeholder="Pídele algo a Def…" aria-label="Mensaje para Def"
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }}
+                className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] text-white outline-none placeholder:text-white/35" />
+              <button type="submit" disabled={!input.trim()} aria-label="Enviar" className="grid size-11 shrink-0 place-items-center rounded-xl bg-yellow-400 text-black transition hover:bg-yellow-300 disabled:opacity-30">
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+              </button>
+            </form>
+          )}
+          <p className="mt-2 text-center text-[11px] text-white/30">Def usa Qwen 3.8 de Groq. Puede equivocarse: revisa los cambios importantes.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

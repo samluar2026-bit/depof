@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DefRouteImport } from './routes/def'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
@@ -21,6 +22,11 @@ import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.$
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DefRoute = DefRouteImport.update({
+  id: '/def',
+  path: '/def',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthGoogleRoute = AuthGoogleRouteImport.update({
@@ -61,6 +67,7 @@ const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
@@ -82,6 +90,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/def'
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
@@ -104,6 +114,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/def'
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
@@ -114,6 +125,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/def'
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
@@ -125,6 +137,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DefRoute: typeof DefRoute
   AuthGoogleRoute: typeof AuthGoogleRoute
   PDomainRoute: typeof PDomainRoute
   SpaceIdRoute: typeof SpaceIdRoute
@@ -141,6 +154,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/def': {
+      id: '/def'
+      path: '/def'
+      fullPath: '/def'
+      preLoaderRoute: typeof DefRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/google': {
@@ -197,6 +217,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DefRoute: DefRoute,
   AuthGoogleRoute: AuthGoogleRoute,
   PDomainRoute: PDomainRoute,
   SpaceIdRoute: SpaceIdRoute,

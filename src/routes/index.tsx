@@ -5,9 +5,8 @@ import { useUserName } from "@/lib/user";
 import { AiAvatar } from "@/components/AiAvatar";
 import { SupportDialog } from "@/components/SupportDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
+import { createStarterSpace } from "@/lib/starterSpace";
 
-// Primer archivo de cada espacio nuevo: guía de webs. También se crea la carpeta «save».
-const STARTER_README = "# Guías de webs\n\nBienvenido a tu espacio de depof. Aquí tienes una guía rápida para crear tu web.\n\n## Archivos principales\n- `index.html`: la página de inicio de tu web. Edítalo para cambiar lo que se ve.\n- `style.css`: los estilos (colores, tamaños, fuentes). Enlázalo con `<link rel=\"stylesheet\" href=\"style.css\">`.\n- `script.js`: la lógica de la web. Enlázalo con `<script src=\"script.js\"></script>`.\n- `save/`: carpeta para guardar archivos de tus webs (copias, imágenes, versiones, recursos).\n\n## Formatos que puedes usar\n- HTML, CSS y JavaScript\n- React (`.jsx` / `.tsx`), Vue (`.vue`), Svelte (`.svelte`) y Preact\n- Python (`.py`) en el navegador\n- Next.js (con `package.json` y la carpeta `pages/` o `app/`)\n\n## Consejos\n1. Empieza por `index.html` y mira la vista previa.\n2. Usa la IA de depof para pedir cambios y revisa antes de aceptarlos.\n3. Guarda copias importantes en la carpeta `save/`.\n4. Cuando esté lista, pulsa **Publicar** para tener tu enlace.\n5. Invita colaboradores si quieres trabajar en equipo.\n\n## Guías útiles\n- HTML: https://developer.mozilla.org/es/docs/Web/HTML\n- CSS: https://developer.mozilla.org/es/docs/Web/CSS\n- JavaScript: https://developer.mozilla.org/es/docs/Web/JavaScript\n- React: https://es.react.dev/learn\n- Next.js: https://nextjs.org/docs\n";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -120,14 +119,7 @@ function Index() {
 
   const create = async () => {
     if (!newSpace.trim()) return;
-    const { data } = await supabase.from("spaces").insert({ name: newSpace.trim(), owner_name: name }).select().single();
-    if (data) {
-      await supabase.from("files").insert([
-        { space_id: data.id, path: "index.html", content: "<h1>Hola desde " + data.name + "</h1>\n<p>Edita este archivo.</p>" },
-        { space_id: data.id, path: "readme.md", content: STARTER_README },
-      ]);
-      await supabase.from("files").insert({ space_id: data.id, path: "save", is_folder: true, version_initialized: false });
-    }
+    try { await createStarterSpace(newSpace.trim(), name); } catch { /* El listado se recarga igualmente. */ }
     setNewSpace(""); void load();
   };
 
@@ -148,6 +140,25 @@ function Index() {
         </div>
       </header>
       <main className="mx-auto max-w-4xl p-6">
+        <section className="def-hero relative mb-6 overflow-hidden rounded-3xl border border-yellow-400/25 bg-[radial-gradient(120%_140%_at_50%_0%,rgba(250,204,21,0.16),transparent_60%)] bg-card p-6 text-center shadow-sm sm:p-9" aria-labelledby="def-announcement-title">
+          <div className="def-hero__glow" aria-hidden="true" />
+          <img src="/def/def-logo.png" alt="Def, el agente de Depof" width="112" height="112" className="def-hero__logo relative mx-auto size-24 drop-shadow-[0_10px_30px_rgba(250,204,21,0.35)] sm:size-28" />
+          <div className="relative mx-auto mt-4 inline-flex items-center rounded-full border border-yellow-400/30 bg-background/70 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-yellow-300">
+            Nuevo agente
+          </div>
+          <h2 id="def-announcement-title" className="relative mt-3 text-2xl font-bold tracking-tight text-white sm:text-4xl">
+            ¡Hemos hecho a Def, tu agente de Depof!
+          </h2>
+          <p className="relative mx-auto mt-3 max-w-2xl text-sm leading-6 text-white/75 sm:text-base">
+            Def trabaja contigo con más desarrollo: revisa tus espacios, crea espacios nuevos, edita, renombra y publica tus archivos, siempre pidiéndote autorización antes de tocar algo importante.
+          </p>
+          <Link to="/def" className="def-hero__enter relative mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-yellow-400 px-6 py-3 text-sm font-bold text-black shadow-[0_8px_30px_rgba(250,204,21,0.35)] transition-transform hover:-translate-y-0.5 hover:bg-yellow-300 active:translate-y-0">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><path d="m10 17 5-5-5-5" /><path d="M15 12H3" />
+            </svg>
+            Entrar
+          </Link>
+        </section>
         <section className="mb-6 rounded-2xl border border-primary/20 bg-card p-5 shadow-sm sm:p-6" aria-label="Mensaje de inspiración">
           <div className="text-xs font-semibold uppercase tracking-wider text-primary">Una idea para hoy</div>
           <p className="mt-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage}</p>

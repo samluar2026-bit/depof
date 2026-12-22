@@ -1,0 +1,204 @@
+// Bucle de trabajo de Def: el modelo decide los pasos, la web ejecuta las herramientas.
+import { runTool, type Args, type AuthRequest, type ToolCtx } from "@/lib/def/tools";
+
+export const DEF_URL = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-def";
+const APIKEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
+export const DEF_MAX_STEPS = 80;
+const BASE_TOKENS = 1030;
+
+export type StepStatus = "running" | "done" | "error" | "paused" | "denied";
+export type DefStep = {
+  id: string;
+  kind: "thinking" | "tool" | "auth" | "note" | "wait";
+  title: string;
+  icon: string;
+  status: StepStatus;
+  detail?: string;
+  text?: string;
+  startedAt: number;
+  endedAt?: number;
+};
+export type DefLimits = {
+  limitRequests: number | null; remainingRequests: number | null;
+  limitTokens: number | null; remainingTokens: number | null;
+  resetRequests: string | null; resetTokens: string | null; retryAfter?: number | null;
+};
+type ChatMsg = { role: "user" | "assistant" | "tool"; content: string; tool_calls?: ToolCall[]; tool_call_id?: string };
+type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
+
+export type RunEvents = {
+  step: (step: DefStep) => void;
+  limits: (limits: DefLimits) => void;
+  tokens: (total: number) => void;
+};
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+class Paused extends Error { constructor() { super("paused"); } }
+
+function sleep(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal.aborted) return reject(new Paused());
+    const t = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => { clearTimeout(t); reject(new Paused()); }, { once: true });
+  });
+}
+
+// "14m24s", "44.9s", "2h1m" → segundos
+export function parseReset(value: string | null | undefined): number | null {
+  if (!value) return null;
+  let total = 0; let found = false;
+  for (const m of value.matchAll(/([\d.]+)\s*(ms|h|m|s)/g)) {
+    found = true;
+    const n = Number(m[1]);
+    total += m[2] === "h" ? n * 3600 : m[2] === "m" ? n * 60 : m[2] === "ms" ? n / 1000 : n;
+  }
+  return found ? total : null;
+}
+
+// Recorta resultados viejos para no gastar la cuota de tokens por minuto.
+function compact(messages: ChatMsg[], keepFull: number) {
+  let seen = 0;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]!;
+    if (m.role !== "tool") continue;
+    seen++;
+    if (seen > keepFull && m.content.length > 400) m.content = m.content.slice(0, 380) + "…(resultado antiguo recortado)";
+  }
+  for (let i = 0; i < messages.length - 6; i++) {
+    const m = messages[i]!;
+    if (m.role === "assistant" && m.tool_calls) {
+      for (const c of m.tool_calls) if (c.function.arguments.length > 1500) c.function.arguments = JSON.stringify({ nota: "argumentos largos recortados", ...pickSmall(c.function.arguments) });
+    }
+  }
+}
+function pickSmall(raw: string) {
+  try { const o = JSON.parse(raw); const out: Record<string, unknown> = {}; for (const [k, v] of Object.entries(o)) if (typeof v !== "string" || v.length < 200) out[k] = v; return out; } catch { return {}; }
+}
+
+async function callModel(messages: ChatMsg[], opts: { userName: string; maxTokens: number; final?: boolean; signal: AbortSignal }) {
+  const response = await fetch(DEF_URL, {
+    method: "POST",
+    signal: opts.signal,
+    headers: { "Content-Type": "application/json", apikey: APIKEY },
+    body: JSON.stringify({ messages, userName: opts.userName, now: new Date().toLocaleString("es"), maxTokens: opts.maxTokens, final: opts.final === true }),
+  });
+  const data = await response.json().catch(() => ({ error: "Respuesta no válida del servidor" }));
+  return { status: response.status, data };
+}
+
+export async function getModelStatus(): Promise<{ configured: boolean; keyValid?: boolean; model: string; available?: boolean }> {
+  const r = await fetch(DEF_URL, { headers: { apikey: APIKEY } });
+  return r.json();
+}
+
+export async function runDef(input: {
+  userName: string;
+  history: { role: "user" | "assistant"; content: string }[];
+  prompt: string;
+  grants: Set<string>;
+  startedAt: number;
+  signal: AbortSignal;
+  on: RunEvents;
+  authorize: (req: AuthRequest) => Promise<boolean>;
+}): Promise<{ text: string; paused: boolean; error?: string; tokens: number }> {
+  const { on, signal } = input;
+  // Borrar y publicar se autorizan de nuevo en cada petición; el acceso al espacio se recuerda.
+  for (const g of [...input.grants]) if (!g.startsWith("acceso_espacio:")) input.grants.delete(g);
+  const messages: ChatMsg[] = [...input.history.slice(-12), { role: "user", content: input.prompt }];
+  const ctx: ToolCtx = { userName: input.userName, startedAt: input.startedAt, grants: input.grants, authorize: input.authorize };
+  let tokens = 0;
+  let steps = 0;
+  let current: DefStep | null = null;
+  const emit = (s: DefStep) => { if (s.status === "running") current = s; on.step({ ...s }); };
+  const finish = (s: DefStep, status: StepStatus, detail?: string) => { s.status = status; s.endedAt = Date.now(); if (detail !== undefined) s.detail = detail; emit(s); if (current?.id === s.id) current = null; };
+
+  try {
+    let maxTokens = BASE_TOKENS;
+    let tooLargeRetries = 0;
+    let toolFails = 0;
+    let finalMode = false;
+    while (true) {
+      if (signal.aborted) throw new Paused();
+      const { status, data } = await callModel(messages, { userName: input.userName, maxTokens, final: finalMode, signal });
+      if (data?.limits) on.limits(data.limits);
+
+      if (status === 429 && !data?.daily) {
+        const wait = Math.ceil(Math.min(90, Math.max(2, Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens) || 20)));
+        const s: DefStep = { id: uid(), kind: "wait", title: `Esperando cuota del modelo (${wait}s)`, icon: "reloj", status: "running", startedAt: Date.now() };
+        emit(s);
+        await sleep(wait * 1000, signal);
+        finish(s, "done", "Cuota recuperada, sigo");
+        continue;
+      }
+      if (status === 413 && data?.code === "TOO_LARGE" && tooLargeRetries < 3) {
+        tooLargeRetries++;
+        compact(messages, Math.max(0, 2 - tooLargeRetries));
+        if (tooLargeRetries >= 2) await sleep(15000, signal);
+        continue;
+      }
+      if (status !== 200) return { text: "", paused: false, error: data?.error || `Error ${status}`, tokens };
+      if (data.toolUseFailed) {
+        if (++toolFails > 3) return { text: "", paused: false, error: "El modelo no logró llamar bien a las herramientas.", tokens };
+        messages.push({ role: "user", content: "(Sistema) Tu última llamada a herramienta tenía un formato inválido. Inténtalo de nuevo con JSON válido." });
+        continue;
+      }
+      tooLargeRetries = 0;
+      tokens += Number(data.usage?.total_tokens) || 0;
+      on.tokens(tokens);
+
+      const msg = data.message as { content: string; reasoning: string; tool_calls: ToolCall[] };
+      if (data.finish_reason === "length" && !(msg.tool_calls?.length) && maxTokens < 6000) {
+        // Se quedó sin espacio: repetimos este paso con más tokens.
+        maxTokens = maxTokens < 3000 ? 3000 : 6000;
+        continue;
+      }
+      maxTokens = BASE_TOKENS;
+
+      if (msg.reasoning?.trim()) {
+        const s: DefStep = { id: uid(), kind: "thinking", title: "Pensamiento", icon: "cerebro", status: "done", text: msg.reasoning.trim(), startedAt: Date.now(), endedAt: Date.now() };
+        emit(s);
+      }
+      const calls = (msg.tool_calls ?? []).slice(0, 8);
+      if (!calls.length) return { text: (msg.content || "").trim() || "Listo (•‿•)", paused: false, tokens };
+
+      if (msg.content?.trim()) emit({ id: uid(), kind: "note", title: msg.content.trim(), icon: "rayo", status: "done", startedAt: Date.now(), endedAt: Date.now() });
+      messages.push({ role: "assistant", content: msg.content || "", tool_calls: calls });
+
+      for (const call of calls) {
+        if (signal.aborted) throw new Paused();
+        let args: Args = {};
+        try { args = JSON.parse(call.function.arguments || "{}"); } catch { /* argumentos inválidos */ }
+        const isAuth = call.function.name === "solicitar_autorizacion";
+        const s: DefStep = {
+          id: uid(), kind: isAuth ? "auth" : "tool",
+          title: isAuth ? "Def te ha dado una tarjeta de autorización" : (typeof args.titulo_paso === "string" && args.titulo_paso.trim()) || call.function.name.replace(/_/g, " "),
+          icon: (typeof args.icono === "string" && args.icono) || (isAuth ? "escudo" : "herramienta"),
+          status: "running", startedAt: Date.now(),
+        };
+        emit(s);
+        steps++;
+        const out = await runTool(call.function.name, args, ctx);
+        if (signal.aborted && isAuth) throw new Paused();
+        finish(s, out.denied ? "denied" : out.ok ? "done" : "error", out.summary);
+        let content = JSON.stringify(out.result);
+        if (content.length > 12000) content = content.slice(0, 12000) + "…";
+        messages.push({ role: "tool", tool_call_id: call.id, content });
+      }
+      compact(messages, 4);
+      if (steps >= DEF_MAX_STEPS && !finalMode) {
+        finalMode = true;
+        messages.push({ role: "user", content: "(Sistema) Llegaste al máximo de 80 pasos. Da ya tu respuesta final con lo que hiciste y lo que falta." });
+      }
+    }
+  } catch (error) {
+    const aborted = error instanceof Paused || (error instanceof DOMException && error.name === "AbortError") || signal.aborted;
+    if (aborted) {
+      const last = current as DefStep | null;
+      if (last) { last.title = "Se pausó"; last.icon = "reloj"; finish(last, "paused"); }
+      else emit({ id: uid(), kind: "note", title: "Se pausó", icon: "reloj", status: "paused", startedAt: Date.now(), endedAt: Date.now() });
+      return { text: "Vale, me detengo aquí (・_・;) Lo que ya hice se queda guardado. Cuando quieras, dime y sigo.", paused: true, tokens };
+    }
+    return { text: "", paused: false, error: error instanceof Error ? error.message : "Error desconocido", tokens };
+  }
+}
