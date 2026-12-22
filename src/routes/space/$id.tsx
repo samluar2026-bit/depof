@@ -17,7 +17,7 @@ import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { TerminalDialog } from "@/components/TerminalDialog";
@@ -30,6 +30,9 @@ import { DatabaseDialog } from "@/components/DatabaseDialog";
 import { DEPOF_DB_HOST, spaceDbBytes } from "@/lib/depofDb";
 import { CollaboratorChat } from "@/components/CollaboratorChat";
 import { ReportUsersDialog } from "@/components/ReportUsersDialog";
+import { ProToolsDialog } from "@/components/pro/ProToolsDialog";
+import { logActivity } from "@/lib/depofMeta";
+import { isNetworkError, queueChange, readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -113,6 +116,9 @@ function SpacePage() {
   const [dbOpen, setDbOpen] = useState(false);
   const [collaboratorChatOpen, setCollaboratorChatOpen] = useState(false);
   const [reportUsersOpen, setReportUsersOpen] = useState(false);
+  const [proOpen, setProOpen] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [pendingOffline, setPendingOffline] = useState(0);
   const [publishOpen, setPublishOpen] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
@@ -190,12 +196,46 @@ function SpacePage() {
     ]);
     let localLogo: string | null = null;
     try { localLogo = localStorage.getItem(`depof:space-logo:${id}`); } catch { /* Local storage may be unavailable. */ }
+    // Modo sin conexión: si no hay red, usamos la copia guardada en este dispositivo.
+    if (s.error || f.error) {
+      const snap = await readSnapshot(id);
+      if (snap) {
+        const queue = await readQueue(id);
+        const cachedFiles = (snap.files as FileRow[]).map((file) => { const change = queue.find((q) => q.fileId === file.id); return change ? { ...file, content: change.content } : file; });
+        setSpace({ ...(snap.space as Space), logo_url: localLogo }); setFiles(cachedFiles); setMembers((snap.members as Member[]) ?? []);
+        setOffline(true); setPendingOffline(queue.length);
+        return;
+      }
+    }
     setSpace(s.data ? { ...s.data, logo_url: localLogo } : null); setFiles(f.data ?? []); setMembers(m.data ?? []);
+    if (s.data && f.data) { setOffline(false); void saveSnapshot(id, { space: s.data, files: f.data, members: m.data ?? [] }); }
   };
+  // Sube los cambios guardados sin conexión cuando vuelve internet.
+  const flushOffline = async () => {
+    const queue = await readQueue(id);
+    if (!queue.length) { setPendingOffline(0); return; }
+    const left = [];
+    for (const change of queue) {
+      const { error } = await supabase.rpc("save_file_version", { p_file_id: change.fileId, p_space_id: id, p_content: change.content });
+      if (error) left.push(change); else void logActivity(id, name ?? "", "sincronizó un cambio hecho sin conexión", change.path);
+    }
+    await writeQueue(id, left);
+    setPendingOffline(left.length);
+    await load();
+  };
+  useEffect(() => {
+    const goOnline = () => { void flushOffline(); };
+    const goOffline = () => setOffline(true);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    void readQueue(id).then((q) => { setPendingOffline(q.length); if (q.length && navigator.onLine) void flushOffline(); });
+    return () => { window.removeEventListener("online", goOnline); window.removeEventListener("offline", goOffline); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, name]);
   useEffect(() => { void load(); const t = setInterval(() => { void supabase.from("members").select("*").eq("space_id", id).then((r) => setMembers(r.data ?? [])); }, 4000); return () => clearInterval(t); }, [id]);
   // Refresca los archivos para que todos vean en vivo cuánto espacio compartido se ha gastado.
   useEffect(() => {
-    const t = setInterval(() => { void supabase.from("files").select("*").eq("space_id", id).order("path").then((r) => { if (r.data) setFiles(r.data); }); }, 10000);
+    const t = setInterval(() => { if (!navigator.onLine) return; void readQueue(id).then((q) => { if (q.length) return; void supabase.from("files").select("*").eq("space_id", id).order("path").then((r) => { if (r.data) setFiles(r.data); }); }); }, 10000);
     return () => clearInterval(t);
   }, [id]);
 
@@ -295,6 +335,7 @@ function SpacePage() {
     const path = currentFolderPath ? `${currentFolderPath}/${name}` : name;
     const { data, error } = await supabase.from("files").insert({ space_id: id, path, is_folder: folder, version_initialized: !folder }).select().single();
     if (error) { alert("No se pudo crear. Comprueba si ya existe un archivo o carpeta con ese nombre."); return; }
+    void logActivity(id, name, folder ? "creó la carpeta" : "creó", path);
     await load();
     if (data && folder) setCurrentFolderPath(data.path);
     if (data && !folder) setCurrentId(data.id);
@@ -382,6 +423,7 @@ function SpacePage() {
       }
       const { error } = await supabase.from("files").insert(additions);
       if (error) throw new Error(`No se pudieron importar los archivos: ${error.message}`);
+      void logActivity(id, name, "importó", undefined, `${additions.filter((item) => !item.is_folder).length} archivos`);
       await load();
       alert(`Importación completada: ${additions.filter((item) => !item.is_folder).length} archivos y ${additions.filter((item) => item.is_folder).length} carpetas.${duplicated ? ` Se conservaron ${duplicated} nombres repetidos con el sufijo (copia).` : ""}${skipped ? ` Se omitieron ${skipped} archivos binarios o rutas no válidas.` : ""}`);
     } catch (error) {
@@ -442,6 +484,7 @@ function SpacePage() {
       if (!fitsInStorage(addedBytes)) return;
       const { error } = await supabase.from("files").insert(additions);
       if (error) throw new Error(`No se pudo guardar la imagen: ${error.message}`);
+      void logActivity(id, name, "adjuntó la imagen", path);
       await load();
       alert(`Imagen guardada en ${path}. Úsala en tu web con: <img src="/assets/${path.split("/").pop()}" alt="Imagen">`);
     } catch (error) {
@@ -575,12 +618,20 @@ function SpacePage() {
   const saveFile = async () => {
     if (!current) return;
     if (!fitsInStorage(getContentSize(draft) - getContentSize(current.content))) return;
+    const saveOfflineChange = async () => {
+      const count = await queueChange(id, { fileId: current.id, path: current.path, content: draft, at: new Date().toISOString() });
+      setFiles((list) => list.map((file) => (file.id === current.id ? { ...file, content: draft } : file)));
+      setPendingOffline(count); setOffline(true);
+    };
+    if (!navigator.onLine) { await saveOfflineChange(); return; }
     const { error } = await supabase.rpc("save_file_version", {
       p_file_id: current.id,
       p_space_id: id,
       p_content: draft,
     });
+    if (error && isNetworkError(error.message)) { await saveOfflineChange(); return; }
     if (error) { alert(`No se pudo guardar el archivo: ${error.message}`); return; }
+    void logActivity(id, name, "editó", current.path);
     await load();
   };
   const restoreVersion = async (version: FileVersion) => {
@@ -593,6 +644,7 @@ function SpacePage() {
       p_content: version.content,
     });
     if (error) { alert(`No se pudo restaurar la versión: ${error.message}`); return; }
+    void logActivity(id, name, "restauró una versión de", current.path);
     setDraft(version.content);
     await load();
     setHistoryOpen(false);
@@ -655,6 +707,7 @@ function SpacePage() {
         }
       }
     }
+    for (const change of prepared) void logActivity(id, name, change.action === "update" ? "editó con Depof AI" : "creó con Depof AI", change.path);
     await load();
     if (selectedFileId && selectedPath && selectedContent !== null) {
       const slash = selectedPath.lastIndexOf("/");
@@ -717,6 +770,7 @@ function SpacePage() {
       alert(`No se pudo duplicar el archivo: ${error?.message ?? "Error desconocido"}`);
       return;
     }
+    void logActivity(id, name, "duplicó", file.path, path);
     await load();
     if (slash >= 0) setCurrentFolderPath(file.path.slice(0, slash));
     setCurrentId(data.id);
@@ -732,6 +786,7 @@ function SpacePage() {
     const ids = toDelete.map((item) => item.id);
     const { error } = await supabase.from("files").delete().in("id", ids);
     if (error) { alert("No se pudo borrar. Inténtalo de nuevo."); return; }
+    void logActivity(id, name, f.is_folder ? "borró la carpeta" : "borró", f.path);
     if (currentId && ids.includes(currentId)) setCurrentId(null);
     if (currentFolderPath === f.path || currentFolderPath.startsWith(`${f.path}/`)) {
       setCurrentFolderPath(f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "");
@@ -804,6 +859,7 @@ function SpacePage() {
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setInspectorOpen(true)} title="Depof Inspector: busca errores reales en tu web" aria-label="Depof Inspector"><Flame className="size-4 text-orange-500" /><span className="hidden sm:inline">Depof Inspector</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProOpen(true)} title="Herramientas Pro: Marketplace, multiventana, tareas, diagramas y más" aria-label="Herramientas Pro"><LayoutGrid className="size-4 text-primary" /><span className="hidden sm:inline">Pro</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTerminalOpen(true)} title="Terminal de comandos bash con node y npm" aria-label="Terminal"><SquareTerminal className="size-4" /><span className="hidden sm:inline">Terminal</span></Button>
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
@@ -826,6 +882,18 @@ function SpacePage() {
           </div>
         </div>
       )}
+      {offline && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-orange-500/40 bg-orange-500/10 px-3 py-1 text-xs" role="status">
+          <WifiOff className="size-4 text-orange-500" />
+          <span>Sin conexión: ves la copia guardada en este dispositivo. Lo que guardes se subirá al volver internet{pendingOffline ? ` (${pendingOffline} pendiente${pendingOffline === 1 ? "" : "s"})` : ""}.</span>
+        </div>
+      )}
+      {proOpen && <ProToolsDialog onClose={() => setProOpen(false)} ctx={{
+        spaceId: id, spaceName: space.name, ownerName: space.owner_name, userName: name, canEdit, isOwner, domain: space.domain,
+        files: liveFiles, members, offline, pendingOffline, reload: load,
+        openInspector: () => setInspectorOpen(true),
+        saveOfflineCopy: async () => { await saveSnapshot(id, { space, files, members }); },
+      }} />}
       {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
