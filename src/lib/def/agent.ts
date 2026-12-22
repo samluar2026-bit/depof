@@ -139,7 +139,8 @@ export async function runDef(input: {
         tooLargeRetries++;
         maxTokens = Math.max(256, Math.floor(maxTokens / 2));
         compact(messages, Math.max(0, 2 - tooLargeRetries));
-        if (tooLargeRetries >= 2) await sleep(3000, signal);
+        const wait = Math.ceil(Math.min(90, Math.max(2, Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens) || 20)));
+        await sleep(wait * 1000, signal);
         continue;
       }
       if (status !== 200) return { text: "", paused: false, error: data?.error || `Error ${status}`, tokens };
