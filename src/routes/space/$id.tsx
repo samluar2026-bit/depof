@@ -17,7 +17,7 @@ import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2 } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2 } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { TerminalDialog } from "@/components/TerminalDialog";
@@ -626,6 +626,34 @@ function SpacePage() {
     }
   };
 
+  const clearFile = async () => {
+    if (!current || !canEdit || !draft) return;
+    if (!confirm(`¿Eliminar todo el código de "${current.path}"? El archivo seguirá existiendo y el contenido anterior quedará en el historial.`)) return;
+    if (!navigator.onLine) {
+      const count = await queueChange(id, { fileId: current.id, path: current.path, content: "", at: new Date().toISOString() });
+      setDraft("");
+      setFiles((list) => list.map((file) => (file.id === current.id ? { ...file, content: "" } : file)));
+      setPendingOffline(count); setOffline(true);
+      return;
+    }
+    const { error } = await supabase.rpc("save_file_version", {
+      p_file_id: current.id,
+      p_space_id: id,
+      p_content: "",
+    });
+    if (error && isNetworkError(error.message)) {
+      const count = await queueChange(id, { fileId: current.id, path: current.path, content: "", at: new Date().toISOString() });
+      setDraft("");
+      setFiles((list) => list.map((file) => (file.id === current.id ? { ...file, content: "" } : file)));
+      setPendingOffline(count); setOffline(true);
+      return;
+    }
+    if (error) { alert(`No se pudo limpiar el archivo: ${error.message}`); return; }
+    setDraft("");
+    void logActivity(id, name, "limpió", current.path);
+    await load();
+  };
+
   const saveFile = async () => {
     if (!current) return;
     if (!fitsInStorage(getContentSize(draft) - getContentSize(current.content))) return;
@@ -1085,6 +1113,10 @@ function SpacePage() {
                   <Button type="button" variant="outline" size="sm" disabled={uploadingAudio} onClick={() => audioInputRef.current?.click()}>
                     <Music className="size-4" />
                     {uploadingAudio ? "Guardando audio…" : "Adjuntar audio"}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={!draft || !canEdit} onClick={() => void clearFile()} title="Limpiar todo el código de este archivo">
+                    <Eraser className="size-4" />
+                    Limpiar
                   </Button>
                   <Button type="button" variant="outline" size="sm" disabled={uploadingVideo} onClick={() => videoInputRef.current?.click()}>
                     <Video className="size-4" />
