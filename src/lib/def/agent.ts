@@ -4,7 +4,7 @@ import { runTool, type Args, type AuthRequest, type ToolCtx } from "@/lib/def/to
 export const DEF_URL = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-def";
 const APIKEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
 export const DEF_MAX_STEPS = 80;
-const BASE_TOKENS = 1030;
+const BASE_TOKENS = 512;
 
 export type StepStatus = "running" | "done" | "error" | "paused" | "denied";
 export type DefStep = {
@@ -65,10 +65,13 @@ function compact(messages: ChatMsg[], keepFull: number) {
     seen++;
     if (seen > keepFull && m.content.length > 400) m.content = m.content.slice(0, 380) + "…(resultado antiguo recortado)";
   }
-  for (let i = 0; i < messages.length - 6; i++) {
+  for (let i = 0; i < messages.length - 2; i++) {
     const m = messages[i]!;
+    if ((m.role === "user" || m.role === "assistant") && !m.tool_calls && m.content.length > 500) {
+      m.content = m.content.slice(0, 480) + "…(mensaje anterior resumido)";
+    }
     if (m.role === "assistant" && m.tool_calls) {
-      for (const c of m.tool_calls) if (c.function.arguments.length > 1500) c.function.arguments = JSON.stringify({ nota: "argumentos largos recortados", ...pickSmall(c.function.arguments) });
+      for (const c of m.tool_calls) if (c.function.arguments.length > 1000) c.function.arguments = JSON.stringify({ nota: "argumentos largos recortados", ...pickSmall(c.function.arguments) });
     }
   }
 }
@@ -105,7 +108,8 @@ export async function runDef(input: {
   const { on, signal } = input;
   // Borrar y publicar se autorizan de nuevo en cada petición; el acceso al espacio se recuerda.
   for (const g of [...input.grants]) if (!g.startsWith("acceso_espacio:")) input.grants.delete(g);
-  const messages: ChatMsg[] = [...input.history.slice(-12), { role: "user", content: input.prompt }];
+  const recentHistory = input.history.slice(-6).map((m) => ({ ...m, content: m.content.slice(-1200) }));
+  const messages: ChatMsg[] = [...recentHistory, { role: "user", content: input.prompt.slice(0, 4000) }];
   const ctx: ToolCtx = { userName: input.userName, startedAt: input.startedAt, grants: input.grants, authorize: input.authorize };
   let tokens = 0;
   let steps = 0;
@@ -133,8 +137,9 @@ export async function runDef(input: {
       }
       if (status === 413 && data?.code === "TOO_LARGE" && tooLargeRetries < 3) {
         tooLargeRetries++;
+        maxTokens = Math.max(256, Math.floor(maxTokens / 2));
         compact(messages, Math.max(0, 2 - tooLargeRetries));
-        if (tooLargeRetries >= 2) await sleep(15000, signal);
+        if (tooLargeRetries >= 2) await sleep(3000, signal);
         continue;
       }
       if (status !== 200) return { text: "", paused: false, error: data?.error || `Error ${status}`, tokens };
