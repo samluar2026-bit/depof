@@ -17,7 +17,7 @@ import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2 } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { TerminalDialog } from "@/components/TerminalDialog";
@@ -27,6 +27,7 @@ import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
 import { createZip } from "@/lib/zip";
 import { DatabaseDialog } from "@/components/DatabaseDialog";
+import { ImportUrlDialog } from "@/components/ImportUrlDialog";
 import { DEPOF_DB_HOST, spaceDbBytes } from "@/lib/depofDb";
 import { CollaboratorChat } from "@/components/CollaboratorChat";
 import { ReportUsersDialog } from "@/components/ReportUsersDialog";
@@ -142,6 +143,16 @@ function SpacePage() {
   const videoInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+  const [importUrlOpen, setImportUrlOpen] = useState(false);
+  // Avisos de la última importación por URL: archivos que la vista previa no puede ejecutar.
+  const [urlImportNotice, setUrlImportNotice] = useState<{ url: string; warnings: string[] } | null>(null);
+  useEffect(() => {
+    try { const saved = localStorage.getItem(`depof:url-import-warnings:${id}`); setUrlImportNotice(saved ? JSON.parse(saved) : null); } catch { setUrlImportNotice(null); }
+  }, [id]);
+  const saveUrlImportNotice = (notice: { url: string; warnings: string[] } | null) => {
+    setUrlImportNotice(notice);
+    try { if (notice) localStorage.setItem(`depof:url-import-warnings:${id}`, JSON.stringify(notice)); else localStorage.removeItem(`depof:url-import-warnings:${id}`); } catch { /* Sin almacenamiento local, el aviso dura esta sesión. */ }
+  };
   const [uploadingAsset, setUploadingAsset] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
@@ -846,6 +857,7 @@ function SpacePage() {
           {canEdit && <>
             <input ref={importInputRef} type="file" multiple className="hidden" onChange={(event) => void importFiles(event.target.files)} />
             <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar archivos"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setImportUrlOpen(true)} title="Importar archivos de una web por su URL" aria-label="Importar archivos por URL"><Link2 /><span className="hidden sm:inline">Importar archivos por URL</span></Button>
           </>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setReportUsersOpen(true)}><Flag className="size-4" /><span className="hidden sm:inline">Reportar usuarios</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>
@@ -882,6 +894,23 @@ function SpacePage() {
           </div>
         </div>
       )}
+      {urlImportNotice && urlImportNotice.warnings.length > 0 && (
+        <div className="flex shrink-0 items-start gap-2 border-b border-orange-500/40 bg-orange-500/10 px-3 py-2 text-xs" role="alert">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-orange-500" />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Algunos archivos importados de {(() => { try { return new URL(urlImportNotice.url).hostname; } catch { return urlImportNotice.url; } })()} no se pueden ejecutar en la vista previa. Revísalos para no dejar la web malograda si los necesita sí o sí:</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">{urlImportNotice.warnings.map((warning) => <li key={warning} className="break-words">{warning}</li>)}</ul>
+          </div>
+          <button className="shrink-0 text-muted-foreground hover:text-foreground" onClick={() => saveUrlImportNotice(null)} aria-label="Cerrar aviso"><X className="size-4" /></button>
+        </div>
+      )}
+      {importUrlOpen && canEdit && <ImportUrlDialog spaceId={id} files={files} fitsInStorage={fitsInStorage} onClose={() => setImportUrlOpen(false)} onImported={async (result) => {
+        saveUrlImportNotice(result.warnings.length ? { url: result.url, warnings: result.warnings } : null);
+        void logActivity(id, name, "importó por URL", result.path, result.url);
+        await load();
+        const imported = (await supabase.from("files").select("id").eq("space_id", id).eq("path", result.path).maybeSingle()).data;
+        if (imported) setCurrentId(imported.id);
+      }} />}
       {offline && (
         <div className="flex shrink-0 items-center gap-2 border-b border-orange-500/40 bg-orange-500/10 px-3 py-1 text-xs" role="status">
           <WifiOff className="size-4 text-orange-500" />
