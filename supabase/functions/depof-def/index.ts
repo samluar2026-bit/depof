@@ -138,7 +138,14 @@ Deno.serve(async (req) => {
   const now = Date.now();
   const b = rate.get(ip);
   if (!b || now - b.at > 60_000) rate.set(ip, { at: now, n: 1 });
-  else if (++b.n > 90) return json({ error: "Def va demasiado rápido. Espera un minuto (>_<)", code: "RATE_LIMIT" }, 429);
+  else if (++b.n > 90) {
+    const retryAfter = Math.max(1, Math.ceil((60_000 - (now - b.at)) / 1000));
+    return json({
+      error: "Def alcanzó el límite temporal de solicitudes. Reintentaré cuando termine la ventana.",
+      code: "RATE_LIMIT",
+      limits: { retryAfter, resetTokens: null, resetRequests: null },
+    }, 429);
+  }
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "JSON no válido" }, 400); }
