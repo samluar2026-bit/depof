@@ -442,12 +442,12 @@ function AdvancedDesigner() {
     <div className="space-y-3 p-3 text-xs">
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate font-mono text-sm font-semibold text-[#7cb2ff]">{selected.label}</p>
+          <p className="truncate font-mono text-sm font-semibold text-primary">{selected.label}</p>
           <button type="button" onClick={() => setSelected(null)} className="rounded p-1 text-white/60 hover:bg-white/10" aria-label="Quitar selección"><X className="size-4" /></button>
         </div>
         <div className="flex flex-wrap gap-1">
           {selected.crumbs.slice(-5).map((crumb, index, all) => (
-            <button key={crumb.selector} type="button" onClick={() => setSelected({ ...selected, selector: crumb.selector, label: crumb.label, crumbs: selected.crumbs.slice(0, selected.crumbs.length - (all.length - 1 - index)) })} className={`rounded px-1.5 py-0.5 font-mono ${index === all.length - 1 ? "bg-[#146EF5] text-white" : "bg-white/10 text-white/70 hover:bg-white/20"}`}>{crumb.label}</button>
+            <button key={crumb.selector} type="button" onClick={() => setSelected({ ...selected, selector: crumb.selector, label: crumb.label, crumbs: selected.crumbs.slice(0, selected.crumbs.length - (all.length - 1 - index)) })} className={`rounded px-1.5 py-0.5 font-mono ${index === all.length - 1 ? "bg-primary text-white" : "bg-white/10 text-white/70 hover:bg-white/20"}`}>{crumb.label}</button>
           ))}
         </div>
         <div className="flex items-center gap-1 pt-1">
@@ -470,7 +470,7 @@ function AdvancedDesigner() {
           {section.id === "layout" && (
             <div className="mt-2 flex flex-wrap gap-1">
               {[["Fila flex", { display: "flex", "flex-direction": "row", "align-items": "center", gap: "16px" }], ["Columna flex", { display: "flex", "flex-direction": "column", gap: "16px" }], ["Centrar todo", { display: "flex", "justify-content": "center", "align-items": "center" }], ["Grid 3 col.", { display: "grid", "grid-template-columns": "repeat(3, 1fr)", gap: "24px" }], ["Grid adaptable", { display: "grid", "grid-template-columns": "repeat(auto-fit, minmax(220px, 1fr))", gap: "24px" }]].map(([label, patch]) => (
-                <button key={label as string} type="button" disabled={!canEdit} onClick={() => applyProps(patch as StyleProps, true)} className="rounded bg-white/10 px-2 py-1 text-white/80 hover:bg-[#146EF5] hover:text-white disabled:opacity-40">{label as string}</button>
+                <button key={label as string} type="button" disabled={!canEdit} onClick={() => applyProps(patch as StyleProps, true)} className="rounded bg-white/10 px-2 py-1 text-white/80 hover:bg-primary hover:text-white disabled:opacity-40">{label as string}</button>
               ))}
             </div>
           )}
@@ -480,7 +480,7 @@ function AdvancedDesigner() {
       <Section title="Animaciones" defaultOpen>
         <div className="grid grid-cols-2 gap-2">
           <label className="col-span-2 space-y-1"><span className="text-white/60">Preset</span>
-            <select disabled={!canEdit} value="" onChange={(e) => usePreset(e.target.value)} className="h-8 w-full rounded border border-white/15 bg-[#2b2b2b] px-2 text-white">
+            <select disabled={!canEdit} value="" onChange={(e) => usePreset(e.target.value)} className="h-8 w-full rounded border border-white/15 bg-card px-2 text-white">
               <option value="">Añadir animación…</option>
               {Object.keys(ANIMATION_PRESETS).map((n) => <option key={n} value={n}>{n.replace("dp-", "")}</option>)}
             </select>
@@ -490,7 +490,7 @@ function AdvancedDesigner() {
             <PropField key={field.prop} field={field} value={props[field.prop] ?? ""} hint={hoverState ? "" : computed[field.prop] ?? ""} disabled={!canEdit} onFocus={snapshot} onChange={(v) => applyProps({ [field.prop]: v }, false)} />
           ))}
         </div>
-        <button type="button" onClick={playAnimation} className="mt-2 inline-flex items-center gap-1 rounded bg-[#146EF5] px-2.5 py-1 font-medium text-white hover:bg-[#0f5ad1]"><Play className="size-3" />Reproducir</button>
+        <button type="button" onClick={playAnimation} className="mt-2 inline-flex items-center gap-1 rounded bg-primary px-2.5 py-1 font-medium text-white hover:bg-primary/90"><Play className="size-3" />Reproducir</button>
         <KeyframesEditor data={data} disabled={!canEdit} onChange={(keyframes) => commit({ ...dataRef.current, keyframes }, true)} />
       </Section>
     </div>
@@ -508,9 +508,9 @@ function AdvancedDesigner() {
   );
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#1e1e1e] text-white">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background text-white">
       {/* Barra superior */}
-      <header className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-white/10 bg-[#2b2b2b] px-2 py-1.5">
+      <header className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-white/10 bg-card px-2 py-1.5">
         <Link to="/space/$id" params={{ id: spaceId }} onClick={(e) => { if (dirty && !confirm("Tienes cambios sin guardar. ¿Salir igualmente?")) e.preventDefault(); }} className="inline-flex size-8 shrink-0 items-center justify-center rounded hover:bg-white/10" aria-label="Volver al espacio"><ArrowLeft className="size-4" /></Link>
         <WebflowIcon className="size-5 shrink-0" />
         <div className="mr-1 min-w-0 shrink">
@@ -519,17 +519,17 @@ function AdvancedDesigner() {
         </div>
         <div className="mx-auto flex shrink-0 items-center rounded-md bg-black/30 p-0.5">
           {BREAKPOINTS.map((b) => { const Icon = BP_ICON[b.id]; return (
-            <button key={b.id} type="button" onClick={() => setBp(b.id)} className={`inline-flex h-7 items-center gap-1 rounded px-2 text-xs transition-colors ${bp === b.id ? "bg-[#146EF5] text-white" : "text-white/70 hover:bg-white/10"}`} title={`${b.label} (${b.width}px)`} aria-pressed={bp === b.id}><Icon className="size-4" /><span className="hidden md:inline">{b.label}</span></button>
+            <button key={b.id} type="button" onClick={() => setBp(b.id)} className={`inline-flex h-7 items-center gap-1 rounded px-2 text-xs transition-colors ${bp === b.id ? "bg-primary text-white" : "text-white/70 hover:bg-white/10"}`} title={`${b.label} (${b.width}px)`} aria-pressed={bp === b.id}><Icon className="size-4" /><span className="hidden md:inline">{b.label}</span></button>
           ); })}
         </div>
         <button type="button" onClick={undo} disabled={!past.length} className="inline-flex size-8 shrink-0 items-center justify-center rounded hover:bg-white/10 disabled:opacity-30" aria-label="Deshacer" title="Deshacer (Ctrl+Z)"><Undo2 className="size-4" /></button>
         <button type="button" onClick={redo} disabled={!future.length} className="inline-flex size-8 shrink-0 items-center justify-center rounded hover:bg-white/10 disabled:opacity-30" aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)"><Redo2 className="size-4" /></button>
         <button type="button" onClick={() => setShowCss((v) => !v)} className={`inline-flex size-8 shrink-0 items-center justify-center rounded hover:bg-white/10 ${showCss ? "bg-white/15" : ""}`} aria-label="Ver CSS generado" title="Ver CSS generado"><Code2 className="size-4" /></button>
-        {canEdit && <button type="button" onClick={() => void save()} disabled={saving || !dirty} className="inline-flex h-8 shrink-0 items-center gap-1 rounded bg-[#146EF5] px-3 text-sm font-medium text-white hover:bg-[#0f5ad1] disabled:opacity-50"><Save className="size-4" />{saving ? "Guardando…" : dirty ? "Guardar" : "Guardado"}</button>}
+        {canEdit && <button type="button" onClick={() => void save()} disabled={saving || !dirty} className="inline-flex h-8 shrink-0 items-center gap-1 rounded bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"><Save className="size-4" />{saving ? "Guardando…" : dirty ? "Guardar" : "Guardado"}</button>}
       </header>
 
       {/* Barra de vista */}
-      <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 bg-[#252525] px-2 py-1 text-xs">
+      <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 bg-muted px-2 py-1 text-xs">
         <ViewTab active={view === "design"} onClick={() => setView("design")} icon={<PenTool className="size-3.5" />} label="Diseño" />
         {nextProject && <ViewTab active={view === "next"} onClick={() => { setView("next"); setNextFiles(buildNextFiles()); }} icon={<Cpu className="size-3.5" />} label="Next.js compilado" />}
         <ViewTab active={view === "deployed"} onClick={() => setView("deployed")} icon={<Globe className="size-3.5" />} label="Desplegada" />
@@ -547,25 +547,25 @@ function AdvancedDesigner() {
         {canEdit && view === "design" && <button type="button" onClick={() => setPanelOpen((v) => !v)} className="ml-auto inline-flex h-7 shrink-0 items-center gap-1 rounded px-2 text-white/80 hover:bg-white/10 lg:hidden"><SlidersHorizontal className="size-3.5" />Estilos</button>}
       </div>
 
-      {notice && <div className="flex shrink-0 items-center gap-2 bg-[#146EF5]/20 px-3 py-1.5 text-xs text-[#b9d3ff]"><span className="flex-1">{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso"><X className="size-3.5" /></button></div>}
+      {notice && <div className="flex shrink-0 items-center gap-2 bg-primary/20 px-3 py-1.5 text-xs text-primary-foreground"><span className="flex-1">{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso"><X className="size-3.5" /></button></div>}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Lienzo */}
-        <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden bg-[#1a1a1a] p-2">
+        <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden bg-background p-2">
           <div className="relative mx-auto h-full" style={{ width: W * scale }}>
             <div className="absolute left-0 top-0 overflow-hidden bg-white shadow-2xl" style={{ width: W, height: (size.h - 16) / scale, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
               {view === "design" && <>
                 <iframe key={`${frameKey}-${srcDoc.length}`} ref={frameRef} title="Lienzo del Advanced Designer" srcDoc={srcDoc} onLoad={onFrameLoad} className="block h-full w-full border-0" />
                 <div className="pointer-events-none absolute inset-0">
-                  {mode === "select" && hoverBox && <div className="absolute border border-dashed border-[#146EF5]/70" style={{ left: hoverBox.x, top: hoverBox.y, width: hoverBox.w, height: hoverBox.h }} />}
+                  {mode === "select" && hoverBox && <div className="absolute border border-dashed border-primary/70" style={{ left: hoverBox.x, top: hoverBox.y, width: hoverBox.w, height: hoverBox.h }} />}
                   {box && (
-                    <div className="absolute border-2 border-[#146EF5]" style={{ left: box.x, top: box.y, width: box.w, height: box.h, borderWidth: 2 / scale }}>
-                      <span className="absolute left-0 whitespace-nowrap bg-[#146EF5] px-1 font-mono text-white" style={{ top: -18 / scale, fontSize: 11 / scale, lineHeight: `${16 / scale}px` }}>{selected?.label} {Math.round(box.w)}×{Math.round(box.h)}</span>
+                    <div className="absolute border-2 border-primary" style={{ left: box.x, top: box.y, width: box.w, height: box.h, borderWidth: 2 / scale }}>
+                      <span className="absolute left-0 whitespace-nowrap bg-primary px-1 font-mono text-white" style={{ top: -18 / scale, fontSize: 11 / scale, lineHeight: `${16 / scale}px` }}>{selected?.label} {Math.round(box.w)}×{Math.round(box.h)}</span>
                       {canEdit && <>
-                        <button type="button" onPointerDown={(e) => startDrag("move", e)} className="pointer-events-auto absolute flex cursor-move touch-none items-center justify-center rounded-full bg-[#146EF5] text-white shadow" style={{ left: -12 / scale, top: -12 / scale, width: 24 / scale, height: 24 / scale }} aria-label="Mover"><Move style={{ width: 14 / scale, height: 14 / scale }} /></button>
-                        <span onPointerDown={(e) => startDrag("resize-x", e)} className="pointer-events-auto absolute top-1/2 cursor-ew-resize touch-none rounded-sm border border-[#146EF5] bg-white" style={{ right: -6 / scale, width: 12 / scale, height: 12 / scale, marginTop: -6 / scale }} />
-                        <span onPointerDown={(e) => startDrag("resize-y", e)} className="pointer-events-auto absolute left-1/2 cursor-ns-resize touch-none rounded-sm border border-[#146EF5] bg-white" style={{ bottom: -6 / scale, width: 12 / scale, height: 12 / scale, marginLeft: -6 / scale }} />
-                        <span onPointerDown={(e) => startDrag("resize", e)} className="pointer-events-auto absolute cursor-nwse-resize touch-none rounded-sm border border-[#146EF5] bg-white" style={{ right: -7 / scale, bottom: -7 / scale, width: 14 / scale, height: 14 / scale }} />
+                        <button type="button" onPointerDown={(e) => startDrag("move", e)} className="pointer-events-auto absolute flex cursor-move touch-none items-center justify-center rounded-full bg-primary text-white shadow" style={{ left: -12 / scale, top: -12 / scale, width: 24 / scale, height: 24 / scale }} aria-label="Mover"><Move style={{ width: 14 / scale, height: 14 / scale }} /></button>
+                        <span onPointerDown={(e) => startDrag("resize-x", e)} className="pointer-events-auto absolute top-1/2 cursor-ew-resize touch-none rounded-sm border border-primary bg-white" style={{ right: -6 / scale, width: 12 / scale, height: 12 / scale, marginTop: -6 / scale }} />
+                        <span onPointerDown={(e) => startDrag("resize-y", e)} className="pointer-events-auto absolute left-1/2 cursor-ns-resize touch-none rounded-sm border border-primary bg-white" style={{ bottom: -6 / scale, width: 12 / scale, height: 12 / scale, marginLeft: -6 / scale }} />
+                        <span onPointerDown={(e) => startDrag("resize", e)} className="pointer-events-auto absolute cursor-nwse-resize touch-none rounded-sm border border-primary bg-white" style={{ right: -7 / scale, bottom: -7 / scale, width: 14 / scale, height: 14 / scale }} />
                       </>}
                     </div>
                   )}
@@ -586,7 +586,7 @@ function AdvancedDesigner() {
         </div>
 
         {/* Panel de estilos: lateral en PC, hoja inferior en móvil */}
-        <aside className={`${panelOpen ? "flex" : "hidden"} max-h-[48vh] min-h-0 shrink-0 flex-col overflow-y-auto border-t border-white/10 bg-[#2b2b2b] lg:flex lg:max-h-none lg:w-80 lg:border-l lg:border-t-0`}>
+        <aside className={`${panelOpen ? "flex" : "hidden"} max-h-[48vh] min-h-0 shrink-0 flex-col overflow-y-auto border-t border-white/10 bg-card lg:flex lg:max-h-none lg:w-80 lg:border-l lg:border-t-0`}>
           {panel}
         </aside>
       </div>
@@ -596,19 +596,19 @@ function AdvancedDesigner() {
 
 function CenterMessage({ title, text }: { title: string; text?: string }) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#1e1e1e] p-6 text-center text-white">
+    <main className="grid min-h-dvh place-items-center bg-background p-6 text-center text-white">
       <div className="space-y-3">
         <WebflowIcon className="mx-auto size-10" />
         <h1 className="text-xl font-semibold">{title}</h1>
         {text && <p className="text-sm text-white/60">{text}</p>}
-        <Link to="/" className="inline-block text-sm text-[#7cb2ff] underline">Ir a Depof</Link>
+        <Link to="/" className="inline-block text-sm text-primary underline">Ir a Depof</Link>
       </div>
     </main>
   );
 }
 
 function ViewTab({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: ReactNode; label: string }) {
-  return <button type="button" onClick={onClick} className={`inline-flex h-7 shrink-0 items-center gap-1 rounded px-2 transition-colors ${active ? "bg-[#146EF5] text-white" : "text-white/70 hover:bg-white/10"}`}>{icon}{label}</button>;
+  return <button type="button" onClick={onClick} className={`inline-flex h-7 shrink-0 items-center gap-1 rounded px-2 transition-colors ${active ? "bg-primary text-white" : "text-white/70 hover:bg-white/10"}`}>{icon}{label}</button>;
 }
 
 function Section({ title, children, defaultOpen = false }: { title: string; children: ReactNode; defaultOpen?: boolean }) {
@@ -625,7 +625,7 @@ function PropField({ field, value, hint, disabled, onChange, onFocus, wide }: { 
   const colorValue = /^#[0-9a-f]{6}$/i.test(value) ? value : rgbToHex(hint) ?? "#000000";
   return (
     <label className={`min-w-0 space-y-1 ${wide ? "col-span-2" : ""}`}>
-      <span className={`block truncate ${value ? "text-[#7cb2ff]" : "text-white/55"}`} title={field.prop}>{field.label}</span>
+      <span className={`block truncate ${value ? "text-primary" : "text-white/55"}`} title={field.prop}>{field.label}</span>
       <span className="flex gap-1">
         {field.color && <input type="color" disabled={disabled} value={colorValue} onFocus={onFocus} onChange={(e) => onChange(e.target.value)} className="h-8 w-8 shrink-0 cursor-pointer rounded border border-white/15 bg-transparent p-0.5" aria-label={`${field.label} (selector de color)`} />}
         <input
@@ -635,7 +635,7 @@ function PropField({ field, value, hint, disabled, onChange, onFocus, wide }: { 
           placeholder={hint && hint !== "none" && hint.length < 40 ? hint : hint ? hint.slice(0, 38) + "…" : ""}
           onFocus={onFocus}
           onChange={(e) => onChange(e.target.value)}
-          className={`h-8 w-full min-w-0 rounded border bg-[#1e1e1e] px-2 font-mono text-[11px] text-white placeholder:text-white/30 focus:border-[#146EF5] focus:outline-none disabled:opacity-60 ${value ? "border-[#146EF5]/60" : "border-white/15"}`}
+          className={`h-8 w-full min-w-0 rounded border bg-background px-2 font-mono text-[11px] text-white placeholder:text-white/30 focus:border-primary focus:outline-none disabled:opacity-60 ${value ? "border-primary/60" : "border-white/15"}`}
         />
       </span>
       {listId && <datalist id={listId}>{field.options!.map((o) => <option key={o} value={o} />)}</datalist>}
@@ -668,12 +668,12 @@ function KeyframesEditor({ data, disabled, onChange }: { data: DesignerData; dis
       <summary className="cursor-pointer px-2 py-1.5 text-white/70">Keyframes avanzados ({names.length})</summary>
       <div className="space-y-2 p-2">
         <div className="flex gap-1">
-          <input value={newName} disabled={disabled} onChange={(e) => setNewName(e.target.value.replace(/\s+/g, "-"))} placeholder="nombre-animacion" className="h-7 min-w-0 flex-1 rounded border border-white/15 bg-[#1e1e1e] px-2 font-mono text-white" />
+          <input value={newName} disabled={disabled} onChange={(e) => setNewName(e.target.value.replace(/\s+/g, "-"))} placeholder="nombre-animacion" className="h-7 min-w-0 flex-1 rounded border border-white/15 bg-background px-2 font-mono text-white" />
           <button type="button" disabled={disabled || !validName(newName.trim())} onClick={create} className="inline-flex items-center gap-1 rounded bg-white/10 px-2 hover:bg-white/20 disabled:opacity-40"><Plus className="size-3" />Crear</button>
         </div>
         {names.length > 0 && (
           <div className="flex gap-1">
-            <select value={active} onChange={(e) => setActive(e.target.value)} className="h-7 min-w-0 flex-1 rounded border border-white/15 bg-[#2b2b2b] px-2 text-white">{names.map((n) => <option key={n} value={n}>{n}</option>)}</select>
+            <select value={active} onChange={(e) => setActive(e.target.value)} className="h-7 min-w-0 flex-1 rounded border border-white/15 bg-card px-2 text-white">{names.map((n) => <option key={n} value={n}>{n}</option>)}</select>
             <button type="button" disabled={disabled || !active} onClick={() => { const { [active]: _removed, ...rest } = data.keyframes; onChange(rest); }} className="rounded bg-white/10 px-2 text-red-300 hover:bg-red-500/20 disabled:opacity-40" aria-label="Borrar keyframes"><Trash2 className="size-3.5" /></button>
           </div>
         )}
@@ -694,11 +694,11 @@ function StepEditor({ step, disabled, onChange, onRemove }: { step: { offset: nu
   return (
     <div className="space-y-1 rounded bg-black/25 p-1.5">
       <div className="flex items-center gap-1">
-        <input type="number" min={0} max={100} disabled={disabled} value={step.offset} onChange={(e) => onChange({ ...step, offset: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} className="h-7 w-16 rounded border border-white/15 bg-[#1e1e1e] px-2 font-mono text-white" aria-label="Porcentaje del paso" />
+        <input type="number" min={0} max={100} disabled={disabled} value={step.offset} onChange={(e) => onChange({ ...step, offset: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} className="h-7 w-16 rounded border border-white/15 bg-background px-2 font-mono text-white" aria-label="Porcentaje del paso" />
         <span className="text-white/50">%</span>
         <button type="button" disabled={disabled} onClick={onRemove} className="ml-auto rounded p-1 text-red-300 hover:bg-red-500/20 disabled:opacity-40" aria-label="Quitar paso"><Trash2 className="size-3.5" /></button>
       </div>
-      <textarea value={text} disabled={disabled} rows={2} onChange={(e) => setText(e.target.value)} onBlur={() => onChange({ ...step, props: parseDeclarations(text) })} placeholder="transform: rotate(10deg); opacity: 0.5" className="w-full rounded border border-white/15 bg-[#1e1e1e] px-2 py-1 font-mono text-[11px] text-white" />
+      <textarea value={text} disabled={disabled} rows={2} onChange={(e) => setText(e.target.value)} onBlur={() => onChange({ ...step, props: parseDeclarations(text) })} placeholder="transform: rotate(10deg); opacity: 0.5" className="w-full rounded border border-white/15 bg-background px-2 py-1 font-mono text-[11px] text-white" />
     </div>
   );
 }
