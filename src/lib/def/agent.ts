@@ -176,7 +176,7 @@ export async function runDef(input: {
         };
         emit(s);
         await sleep(wait * 1000, signal);
-        finish(s, "done", "Contexto reducido; reintentando la consulta");
+        finish(s, "done");
         continue;
       }
       if (status !== 200) return { text: "", paused: false, error: data?.error || `Error ${status}`, tokens };
