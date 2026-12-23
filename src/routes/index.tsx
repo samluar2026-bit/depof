@@ -14,6 +14,8 @@ import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { getLocalWebVersion } from "@/lib/localWebVersion";
+import { Network } from "lucide-react";
+import { DepofGatewayDialog } from "@/components/DepofGatewayDialog";
 
 
 export const Route = createFileRoute("/")({
@@ -72,6 +74,7 @@ function Index() {
   const [licensesOpen, setLicensesOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
   const [topOpen, setTopOpen] = useState(false);
+  const [gatewayOpen, setGatewayOpen] = useState(false);
   const christmasGiftDismissKey = name ? `depof:christmas-gift-dismissed:${name.toLocaleLowerCase()}` : "";
   const [christmasGiftOpen, setChristmasGiftOpen] = useState(() =>
     typeof window !== "undefined" && (!christmasGiftDismissKey || localStorage.getItem(christmasGiftDismissKey) !== "1")
@@ -167,6 +170,10 @@ function Index() {
         <DepofLogo className="text-2xl text-primary" />
         <div className="flex items-center gap-3 text-sm">
           <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
+          <button onClick={() => setGatewayOpen(true)} className="flex items-center gap-1.5 rounded-md border border-emerald-500/40 px-3 py-1 text-emerald-500" aria-label="Gateway">
+            <Network className="size-[15px]" aria-hidden="true" />
+            <span className="hidden sm:inline">Gateway</span>
+          </button>
           <button onClick={() => setPlansOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Planes">
             <Crown className="size-[15px]" aria-hidden="true" />
             <span className="hidden sm:inline">Planes</span>
@@ -291,6 +298,7 @@ function Index() {
       </main>
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
       {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}
+      <DepofGatewayDialog open={gatewayOpen} onOpenChange={setGatewayOpen} />
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
     </div>
