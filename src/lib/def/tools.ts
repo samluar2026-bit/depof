@@ -94,7 +94,12 @@ const DEPOF_BRANCH = "main";
 const GITHUB_HEADERS = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
 
 async function depofTree() {
-  const response = await fetch(`https://api.github.com/repos/${DEPOF_REPO}/git/trees/${DEPOF_BRANCH}?recursive=1`, { headers: GITHUB_HEADERS });
+  let response: Response;
+  try {
+    response = await fetch(`https://api.github.com/repos/${DEPOF_REPO}/git/trees/${DEPOF_BRANCH}?recursive=1`, { headers: GITHUB_HEADERS });
+  } catch {
+    throw new Error("No se pudo conectar con GitHub para consultar el árbol de Depof. Comprueba la conexión e inténtalo de nuevo.");
+  }
   if (!response.ok) throw new Error(`GitHub no respondió al consultar el árbol del repositorio (HTTP ${response.status}).`);
   const data = await response.json();
   if (data.truncated) throw new Error("GitHub devolvió un árbol incompleto; no puedo asegurar que la búsqueda cubra todo el repositorio.");
@@ -103,9 +108,22 @@ async function depofTree() {
 
 async function depofRaw(path: string) {
   const safePath = path.split("/").map(encodeURIComponent).join("/");
-  const response = await fetch(`https://raw.githubusercontent.com/${DEPOF_REPO}/${DEPOF_BRANCH}/${safePath}`);
-  if (!response.ok) throw new Error(`No pude leer ${path} desde GitHub (HTTP ${response.status}).`);
-  return await response.text();
+  const urls = [
+    `https://raw.githubusercontent.com/${DEPOF_REPO}/${DEPOF_BRANCH}/${safePath}`,
+    `https://cdn.jsdelivr.net/gh/${DEPOF_REPO}@${DEPOF_BRANCH}/${safePath}`,
+  ];
+  let lastStatus = 0;
+  for (const url of urls) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return await response.text();
+      lastStatus = response.status;
+    } catch {
+      // Si el host principal falla por red o CORS, prueba el CDN público de respaldo.
+    }
+  }
+  if (lastStatus) throw new Error(`No pude leer ${path} desde GitHub ni desde el CDN de respaldo (HTTP ${lastStatus}).`);
+  throw new Error(`No pude descargar ${path}: fallaron GitHub y el CDN de respaldo. Comprueba la conexión e inténtalo de nuevo.`);
 }
 
 async function consultarCodigoDepof(modo: string, consulta: string) {
