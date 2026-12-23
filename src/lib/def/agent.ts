@@ -39,8 +39,8 @@ class Paused extends Error { constructor() { super("paused"); } }
 function sleep(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     if (signal.aborted) return reject(new Paused());
-    let timer: ReturnType<typeof setTimeout>;
-    const cleanup = () => { clearTimeout(timer); signal.removeEventListener("abort", onAbort); };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const cleanup = () => { if (timer !== undefined) clearTimeout(timer); signal.removeEventListener("abort", onAbort); };
     const onAbort = () => { cleanup(); reject(new Paused()); };
     const tick = () => {
       if (signal.aborted) return onAbort();
@@ -157,7 +157,7 @@ export async function runDef(input: {
       if (data?.limits) on.limits(data.limits);
 
       if (status === 429 && !data?.daily) {
-        const wait = Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens);
+        const wait = Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens) || parseReset(data?.limits?.resetRequests);
         if (!wait || wait <= 0) {
           return { text: "", paused: false, error: data?.error || "El modelo no indicó cuándo se restablece la cuota. Detuve los reintentos para evitar un ciclo infinito.", tokens };
         }
@@ -185,7 +185,13 @@ export async function runDef(input: {
         compact(messages, 2);
         continue;
       }
-      if (status !== 200) return { text: "", paused: false, error: data?.error || `Error ${status}`, tokens };
+      if (status !== 200) {
+        if (quotaWaitStep) {
+          finish(quotaWaitStep, "error", "El proveedor no recuperó la cuota; no seguiré reintentando en bucle.");
+          quotaWaitStep = null;
+        }
+        return { text: "", paused: false, error: data?.error || `Error ${status}`, tokens };
+      }
       if (quotaWaitStep) {
         finish(quotaWaitStep, "done", "Cuota recuperada, sigo");
         quotaWaitStep = null;
