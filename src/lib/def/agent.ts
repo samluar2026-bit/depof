@@ -168,7 +168,7 @@ export async function runDef(input: {
         const s: DefStep = {
           id: uid(),
           kind: "wait",
-          title: `Reduciendo contexto y esperando cuota (${wait}s)`,
+          title: `Esperando cuota del modelo (${wait}s)`,
           icon: "reloj",
           status: "running",
           startedAt: Date.now(),
