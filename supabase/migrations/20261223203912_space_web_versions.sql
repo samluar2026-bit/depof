@@ -1,4 +1,5 @@
 -- Versionado independiente por espacio. Cada cambio en los archivos de la web actualiza su versión.
+-- Los archivos internos de Depof (.depof/, p. ej. el registro de actividad) no cuentan como cambio de la web.
 alter table public.spaces
   add column if not exists web_version numeric(10,2) not null default 1.00,
   add column if not exists web_version_initialized boolean not null default false;
@@ -19,11 +20,11 @@ begin
     set
       web_version_initialized = true,
       web_version = case when s.web_version_initialized then s.web_version + 1.00 else s.web_version end
-    where s.id in (select distinct n.space_id from new_rows as n where not n.is_folder);
+    where s.id in (select distinct n.space_id from new_rows as n where not n.is_folder and n.path not like '.depof/%');
   elsif tg_op = 'DELETE' then
     update public.spaces as s
     set web_version = s.web_version + 1.00
-    where s.id in (select distinct o.space_id from old_rows as o where not o.is_folder);
+    where s.id in (select distinct o.space_id from old_rows as o where not o.is_folder and o.path not like '.depof/%');
   elsif tg_op = 'UPDATE' then
     with changed_spaces as (
       select distinct n.space_id
@@ -34,6 +35,7 @@ begin
         or n.is_folder is distinct from o.is_folder
         or n.space_id is distinct from o.space_id)
         and (not n.is_folder or not o.is_folder)
+        and not (n.path like '.depof/%' and o.path like '.depof/%')
       union
       select distinct o.space_id
       from old_rows as o
@@ -43,6 +45,7 @@ begin
         or n.is_folder is distinct from o.is_folder
         or n.space_id is distinct from o.space_id)
         and (not n.is_folder or not o.is_folder)
+        and not (n.path like '.depof/%' and o.path like '.depof/%')
     )
     update public.spaces as s
     set
