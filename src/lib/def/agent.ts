@@ -168,11 +168,11 @@ export async function runDef(input: {
         const s: DefStep = {
           id: uid(),
           kind: "wait",
-          title: `Esperando cuota del modelo (${wait}s)`,
+          title: "Esperando cuota del modelo",
           icon: "reloj",
           status: "running",
           startedAt: Date.now(),
-          detail: "La petición superó el límite de tokens por minuto. Reduje los resultados y el historial anterior; volveré a intentarlo automáticamente.",
+          detail: `Esperando tokens de cuota (${wait}s)`,
         };
         emit(s);
         await sleep(wait * 1000, signal);
