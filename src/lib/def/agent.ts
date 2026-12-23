@@ -176,15 +176,15 @@ export async function runDef(input: {
         const s: DefStep = {
           id: uid(),
           kind: "wait",
-          title: "Esperando cuota del modelo",
+          title: `Esperando cuota (${wait}s)`,
           icon: "reloj",
           status: "running",
           startedAt: Date.now(),
-          detail: `Esperando tokens de cuota (${wait}s)`,
+          detail: `Esperando cuota del modelo (${wait}s)`,
         };
         emit(s);
         await sleep(wait * 1000, signal);
-        finish(s, "done");
+        finish(s, "done", "Cuota recuperada, sigo");
         continue;
       }
       if (status !== 200) return { text: "", paused: false, error: data?.error || `Error ${status}`, tokens };
