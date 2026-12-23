@@ -36,7 +36,7 @@ export function parseDesigner(text: string | undefined | null): DesignerData {
     const raw = JSON.parse(text);
     const data = emptyDesigner();
     for (const [key, rule] of Object.entries(raw?.rules ?? {})) {
-      if (typeof key !== "string" || /[{}<>;]/.test(key)) continue;
+      if (typeof key !== "string" || /[{};]/.test(key)) continue;
       const out: DesignerRule = {};
       for (const bp of ["pc", "tablet", "mobile"] as Breakpoint[]) {
         const props = (rule as DesignerRule)?.[bp];
