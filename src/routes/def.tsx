@@ -399,7 +399,7 @@ function DefPage() {
         <div className="mx-auto max-w-3xl space-y-7 py-6">
           {messages.length === 0 && (
             <div className="def-fade-in pt-10 text-center">
-              <DefHolidayLogo className="def-float drop-shadow-[0_12px_40px_rgba(250,204,21,0.35)]" />
+              <DefHolidayLogo className="mx-auto size-24 def-float drop-shadow-[0_12px_40px_rgba(250,204,21,0.35)]" />
               <h1 className="mt-5 text-3xl font-bold text-white">¿Qué construimos hoy, {name}?</h1>
               <p className="mx-auto mt-2 max-w-md text-white/55">Soy Def. Reviso tus espacios, creo espacios nuevos, edito, renombro y publico tus archivos. Antes de tocar algo importante te pido permiso (¬‿¬)</p>
               <div className="mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-2">
