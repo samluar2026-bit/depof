@@ -274,8 +274,9 @@ function SpacePage() {
       : getContentSize(infoFile.content)
     : 0;
 
-  const isOwner = !!space && space.owner_name === name;
-  const me = members.find((m) => m.user_name === name);
+  const normalizeUserName = (value: string | null | undefined) => (value ?? "").trim().toLocaleLowerCase();
+  const isOwner = !!space && normalizeUserName(space.owner_name) === normalizeUserName(name);
+  const me = members.find((m) => normalizeUserName(m.user_name) === normalizeUserName(name));
   const canEdit = isOwner || me?.status === "approved";
   const pending = members.filter((m) => m.status === "pending");
   const collaborators = members.filter((m) => m.status === "approved" && m.user_name !== space?.owner_name);
