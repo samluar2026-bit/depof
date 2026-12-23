@@ -81,8 +81,9 @@ type AgentFileChange = { action: "update" | "create"; path: string; content: str
 type Member = { id: string; user_name: string; status: string };
 type Space = { id: string; name: string; owner_name: string; domain: string | null; logo_url?: string | null };
 
-// Cada espacio (público o privado) tiene 5 GB compartidos entre dueño, colaboradores y visitantes.
+// Cada espacio conserva 5 GB y cada cuenta recibe una bolsa adicional compartida de 70 GB.
 const SPACE_STORAGE_LIMIT = 5 * 1024 * 1024 * 1024;
+const CHRISTMAS_STORAGE_BONUS = 70 * 1024 * 1024 * 1024;
 
 function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -158,8 +159,9 @@ function SpacePage() {
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [dbBytes, setDbBytes] = useState(0);
+  const [accountStorage, setAccountStorage] = useState({ usedBytes: 0, limitBytes: SPACE_STORAGE_LIMIT + CHRISTMAS_STORAGE_BONUS, loaded: false });
   const refreshDbBytes = () => { void spaceDbBytes(id).then(setDbBytes); };
-  // Los datos de la base de datos también cuentan dentro de los 5 GB del espacio.
+  // Los datos de la base de datos también cuentan dentro del almacenamiento de la cuenta.
   useEffect(() => { refreshDbBytes(); const t = setInterval(refreshDbBytes, 10000); return () => clearInterval(t); }, [id]);
   const checkSecret = useServerFn(hasSecret);
   useEffect(() => { void checkSecret({ data: { spaceId: id } }).then((r) => setSecretSaved(r.saved)).catch(() => {}); }, [id]);
@@ -280,9 +282,38 @@ function SpacePage() {
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
   const preview = buildPreview(liveFiles, liveFiles.find((f) => f.id === currentId), { spaceId: id });
   const historyVersions = getFileVersions(current).slice().reverse();
-  const usedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]) + dbBytes;
-  const remainingBytes = Math.max(0, SPACE_STORAGE_LIMIT - usedBytes);
-  const usedPercent = Math.min(100, (usedBytes / SPACE_STORAGE_LIMIT) * 100);
+  const spaceUsedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]) + dbBytes;
+  useEffect(() => {
+    if (!space?.owner_name) return;
+    let active = true;
+    const refreshAccountStorage = async () => {
+      try {
+        const spacesResult = await supabase.from("spaces").select("id").eq("owner_name", space.owner_name);
+        if (spacesResult.error) throw spacesResult.error;
+        const spaceIds = (spacesResult.data ?? []).map((item) => item.id);
+        if (!spaceIds.length) {
+          if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT + CHRISTMAS_STORAGE_BONUS, loaded: true });
+          return;
+        }
+        const [filesResult, databaseBytes] = await Promise.all([
+          supabase.from("files").select("content,is_folder").in("space_id", spaceIds),
+          Promise.all(spaceIds.map((spaceId) => spaceDbBytes(spaceId))),
+        ]);
+        if (filesResult.error) throw filesResult.error;
+        const filesBytes = (filesResult.data ?? []).reduce((total, file) => total + getContentSize(file.content), 0);
+        const used = filesBytes + databaseBytes.reduce((total, bytes) => total + bytes, 0);
+        if (active) setAccountStorage({ usedBytes: used, limitBytes: SPACE_STORAGE_LIMIT * spaceIds.length + CHRISTMAS_STORAGE_BONUS, loaded: true });
+      } catch {
+        if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT + CHRISTMAS_STORAGE_BONUS, loaded: false });
+      }
+    };
+    void refreshAccountStorage();
+    return () => { active = false; };
+  }, [space?.owner_name, files, dbBytes, spaceUsedBytes]);
+  const usedBytes = accountStorage.loaded ? accountStorage.usedBytes : spaceUsedBytes;
+  const storageLimitBytes = accountStorage.limitBytes;
+  const remainingBytes = Math.max(0, storageLimitBytes - usedBytes);
+  const usedPercent = Math.min(100, (usedBytes / storageLimitBytes) * 100);
   const storageFull = remainingBytes <= 0;
   useEffect(() => {
     if (storageFull && !storageFullDismissed) setStorageFullOpen(true);
@@ -868,9 +899,9 @@ function SpacePage() {
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => logoInputRef.current?.click()} aria-label="Logo de espacio web"><ImageIcon className="size-4" /><span className="hidden sm:inline">Logo de espacio web</span></Button>
           )}
         </> }
-        <button type="button" onClick={() => { if (storageFull) setStorageFullOpen(true); }} className={`hidden shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium tabular-nums sm:inline-flex ${storageFull ? "border-destructive bg-destructive/10 text-destructive" : "bg-muted"}`} title={`Almacenamiento compartido de este espacio: ${formatFileSize(usedBytes)} usados de 5 GB · quedan ${formatFileSize(remainingBytes)}`} aria-label={`Almacenamiento: ${formatFileSize(usedBytes)} de 5 GB`}>
+        <button type="button" onClick={() => { if (storageFull) setStorageFullOpen(true); }} className={`hidden shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium tabular-nums sm:inline-flex ${storageFull ? "border-destructive bg-destructive/10 text-destructive" : "bg-muted"}`} title={`Almacenamiento compartido de la cuenta: ${formatFileSize(usedBytes)} usados de ${formatFileSize(storageLimitBytes)} · quedan ${formatFileSize(remainingBytes)}`} aria-label={`Almacenamiento: ${formatFileSize(usedBytes)} de ${formatFileSize(storageLimitBytes)}`}>
           <HardDrive className={`size-4 ${storageFull ? "" : "text-primary"}`} />
-          <span>{formatFileSize(usedBytes)} / 5 GB</span>
+          <span>{formatFileSize(usedBytes)} / {formatFileSize(storageLimitBytes)}</span>
           <span className="h-1.5 w-12 overflow-hidden rounded-full bg-background" aria-hidden="true"><span className={`block h-full ${storageFull ? "bg-destructive" : usedPercent > 80 ? "bg-orange-500" : "bg-primary"}`} style={{ width: `${Math.max(usedPercent, usedBytes > 0 ? 2 : 0)}%` }} /></span>
         </button>
         {space.domain && (
@@ -917,7 +948,7 @@ function SpacePage() {
             <p className="text-muted-foreground">Limpia los archivos o no podrás añadir código a tus archivos.</p>
             <div className="space-y-1">
               <div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full bg-destructive" style={{ width: `${usedPercent}%` }} /></div>
-              <p className="text-xs tabular-nums text-muted-foreground">{formatFileSize(usedBytes)} usados de 5 GB · quedan {formatFileSize(remainingBytes)}</p>
+              <p className="text-xs tabular-nums text-muted-foreground">{formatFileSize(usedBytes)} usados de {formatFileSize(storageLimitBytes)} · quedan {formatFileSize(remainingBytes)}</p>
               <p className="text-xs text-muted-foreground">Este espacio es compartido: el dueño, los colaboradores y el público ven lo mismo.</p>
             </div>
             <Button className="w-full" onClick={() => { setStorageFullOpen(false); setStorageFullDismissed(true); }}><Trash2 />{canEdit ? "Limpiar archivos" : "Entendido"}</Button>
