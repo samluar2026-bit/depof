@@ -1009,7 +1009,7 @@ function SpacePage() {
             {imagePreviewFile && getImagePreviewSource(imagePreviewFile) ? (
               <img src={getImagePreviewSource(imagePreviewFile)} alt={displayName(imagePreviewFile)} className="block max-h-full max-w-full object-contain" />
             ) : (
-              <p className="text-sm text-muted-foreground">No se pudo mostrar este archivo de imagen.</p>
+              <p className="text-sm text-muted-foreground">Añade un código de imagen.</p>
             )}
           </div>
         </DialogContent>
