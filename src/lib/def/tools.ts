@@ -113,12 +113,22 @@ async function consultarCodigoDepof(modo: string, consulta: string) {
     const response = await fetch(`https://api.github.com/repos/${DEPOF_REPO}/commits?sha=${DEPOF_BRANCH}&per_page=15`, { headers: GITHUB_HEADERS });
     if (!response.ok) throw new Error(`No pude consultar los commits recientes (HTTP ${response.status}).`);
     const commits = await response.json();
-    return { rama: DEPOF_BRANCH, repositorio: DEPOF_REPO, commits: commits.map((c: any) => ({
-      fecha: c.commit?.committer?.date ?? c.commit?.author?.date ?? null,
-      mensaje: String(c.commit?.message ?? "").split("\n")[0],
-      sha: c.sha,
-      url: c.html_url,
-    })) };
+    const detailed = await Promise.all(commits.slice(0, 10).map(async (c: any) => {
+      try {
+        const detailResponse = await fetch(`https://api.github.com/repos/${DEPOF_REPO}/commits/${c.sha}`, { headers: GITHUB_HEADERS });
+        const detail = detailResponse.ok ? await detailResponse.json() : null;
+        return {
+          fecha: c.commit?.committer?.date ?? c.commit?.author?.date ?? null,
+          mensaje: String(c.commit?.message ?? "").split("\n")[0],
+          sha: c.sha,
+          url: c.html_url,
+          archivos_modificados: (detail?.files ?? []).map((f: any) => ({ ruta: f.filename, cambio: f.status })),
+        };
+      } catch {
+        return { fecha: c.commit?.committer?.date ?? null, mensaje: String(c.commit?.message ?? "").split("\n")[0], sha: c.sha, url: c.html_url, archivos_modificados: [] };
+      }
+    }));
+    return { rama: DEPOF_BRANCH, repositorio: DEPOF_REPO, commits: detailed, nota: "Se muestran los 10 commits más recientes con sus archivos modificados cuando GitHub los devuelve." };
   }
 
   const tree = await depofTree();
