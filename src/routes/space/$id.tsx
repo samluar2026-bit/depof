@@ -11,7 +11,7 @@ import { PublishNetlifyDialog } from "@/components/PublishNetlifyDialog";
 import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { hasSecret } from "@/lib/secrets.functions";
-import { buildPreview, isImagePreviewFile } from "@/lib/preview";
+import { buildPreview, getImagePreviewSource, isImagePreviewFile } from "@/lib/preview";
 import { showRealPage } from "@/lib/realPage";
 import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
@@ -108,6 +108,7 @@ function SpacePage() {
   const [currentFolderPath, setCurrentFolderPath] = useState("");
   const [fileSearch, setFileSearch] = useState("");
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
+  const [imagePreviewFile, setImagePreviewFile] = useState<FileRow | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
   const [compileOpen, setCompileOpen] = useState(false);
@@ -998,6 +999,21 @@ function SpacePage() {
       }} />}
       {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
+      <Dialog open={!!imagePreviewFile} onOpenChange={(open) => { if (!open) setImagePreviewFile(null); }}>
+        <DialogContent className="flex h-[90dvh] w-[min(96vw,1200px)] max-w-none flex-col gap-3 overflow-hidden p-4 sm:rounded-xl">
+          <DialogHeader className="shrink-0 pr-8">
+            <DialogTitle className="truncate">Vista previa de imagen</DialogTitle>
+            <DialogDescription className="truncate">{imagePreviewFile ? displayName(imagePreviewFile) : ""}</DialogDescription>
+          </DialogHeader>
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-md bg-muted/40 p-2">
+            {imagePreviewFile && getImagePreviewSource(imagePreviewFile) ? (
+              <img src={getImagePreviewSource(imagePreviewFile)} alt={displayName(imagePreviewFile)} className="block max-h-full max-w-full object-contain" />
+            ) : (
+              <p className="text-sm text-muted-foreground">No se pudo mostrar este archivo de imagen.</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
@@ -1092,6 +1108,7 @@ function SpacePage() {
                     if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); }
                     else setCurrentId(f.id);
                   }}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
+                  {isImagePreviewFile(f) && <Button variant="ghost" size="icon" onClick={() => setImagePreviewFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Vista previa de ${label}`} aria-label={`Vista previa de ${label}`}><Eye className="size-3" /></Button>}
                   {canEdit && <Button variant="ghost" size="icon" onClick={() => rename(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Renombrar ${label}`} aria-label={`Renombrar ${label}`}><Pencil className="size-3" /></Button>}
                   {canEdit && !f.is_folder && <Button variant="ghost" size="icon" onClick={() => void duplicateFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Duplicar ${label}`} aria-label={`Duplicar ${label}`}><Copy className="size-3" /></Button>}
                   {canEdit && <Button variant="ghost" size="icon" onClick={() => del(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Borrar ${f.path}`} aria-label={`Borrar ${f.path}`}><Trash2 className="size-3" /></Button>}
@@ -1176,7 +1193,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" forceFallback={isImagePreviewFile(current)} />
+            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
           </section>
         )}
       </div>
