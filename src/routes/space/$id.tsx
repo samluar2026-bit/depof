@@ -287,12 +287,14 @@ function SpacePage() {
     if (!space?.owner_name) return;
     let active = true;
     const refreshAccountStorage = async () => {
+      let knownSpaceCount = 1;
       try {
         const spacesResult = await supabase.from("spaces").select("id").eq("owner_name", space.owner_name);
         if (spacesResult.error) throw spacesResult.error;
         const spaceIds = (spacesResult.data ?? []).map((item) => item.id);
+        knownSpaceCount = Math.max(1, spaceIds.length);
         if (!spaceIds.length) {
-          if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT, loaded: true });
+          if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT + CHRISTMAS_STORAGE_BONUS, loaded: true });
           return;
         }
         const databaseBytes = await Promise.all(spaceIds.map((spaceId) => spaceDbBytes(spaceId)));
@@ -306,8 +308,13 @@ function SpacePage() {
         const filesBytes = allFiles.reduce((total, file) => total + getContentSize(file.content), 0);
         const used = filesBytes + databaseBytes.reduce((total, bytes) => total + bytes, 0);
         if (active) setAccountStorage({ usedBytes: used, limitBytes: SPACE_STORAGE_LIMIT * spaceIds.length + CHRISTMAS_STORAGE_BONUS, loaded: true });
-      } catch {
-        if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT, loaded: false });
+      } catch (error) {
+        console.error("[Depof] No se pudo calcular el almacenamiento compartido:", error);
+        if (active) setAccountStorage({
+          usedBytes: spaceUsedBytes,
+          limitBytes: SPACE_STORAGE_LIMIT * knownSpaceCount + CHRISTMAS_STORAGE_BONUS,
+          loaded: false,
+        });
       }
     };
     void refreshAccountStorage();
