@@ -325,7 +325,7 @@ function SpacePage() {
   const storageLimitBytes = accountStorage.limitBytes;
   const remainingBytes = Math.max(0, storageLimitBytes - usedBytes);
   const usedPercent = Math.min(100, (usedBytes / storageLimitBytes) * 100);
-  const storageFull = accountStorage.loaded ? remainingBytes <= 0 : spaceUsedBytes >= SPACE_STORAGE_LIMIT;
+  const storageFull = remainingBytes <= 0;
   useEffect(() => {
     if (storageFull && !storageFullDismissed) setStorageFullOpen(true);
     if (!storageFull) { setStorageFullOpen(false); setStorageFullDismissed(false); }
