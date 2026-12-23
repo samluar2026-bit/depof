@@ -289,3 +289,19 @@
 @media (prefers-reduced-motion: reduce) {
   .depof-screen, .depof-rise, .depof-trophy, .depof-trophy__glow, .depof-trophy__sparkles, .depof-screen__aurora, .depof-pro-card__shine { animation: none !important; }
 }
+
+
+/* Regalo navideño de 70 GB */
+.christmas-gift-card { isolation: isolate; animation: christmas-gift-in .55s cubic-bezier(.2,.85,.25,1) both; }
+@keyframes christmas-gift-in { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.christmas-star { position: absolute; color: #ffe28a; font-size: 25px; animation: christmas-twinkle 2.4s ease-in-out infinite; }
+.christmas-star-a { left: 8%; top: 20%; }
+.christmas-star-b { right: 8%; top: 38%; animation-delay: .7s; }
+.christmas-star-c { right: 18%; top: 5%; animation-delay: 1.2s; }
+.christmas-firework { position: absolute; width: 6px; height: 6px; border-radius: 50%; opacity: 0; animation: christmas-burst 3.2s ease-out infinite; }
+.christmas-firework-a { left: 12%; top: 18%; color: #ffcf45; background: currentColor; box-shadow: 0 -24px currentColor, 0 24px currentColor, 24px 0 currentColor, -24px 0 currentColor, 17px 17px currentColor, -17px -17px currentColor, 17px -17px currentColor, -17px 17px currentColor; }
+.christmas-firework-b { right: 12%; top: 26%; color: #ff6d86; background: currentColor; box-shadow: 0 -20px currentColor, 0 20px currentColor, 20px 0 currentColor, -20px 0 currentColor, 14px 14px currentColor, -14px -14px currentColor, 14px -14px currentColor, -14px 14px currentColor; animation-delay: 1s; }
+.christmas-firework-c { left: 50%; top: 5%; color: #63e8d0; background: currentColor; box-shadow: 0 -16px currentColor, 0 16px currentColor, 16px 0 currentColor, -16px 0 currentColor, 11px 11px currentColor, -11px -11px currentColor, 11px -11px currentColor, -11px 11px currentColor; animation-delay: 1.8s; }
+@keyframes christmas-burst { 0%, 12% { opacity: 0; transform: scale(.2); } 25% { opacity: 1; transform: scale(1); } 55%, 100% { opacity: 0; transform: scale(1.45); } }
+@keyframes christmas-twinkle { 0%, 100% { opacity: .45; transform: scale(.8) rotate(0); } 50% { opacity: 1; transform: scale(1.25) rotate(18deg); } }
+@media (prefers-reduced-motion: reduce) { .christmas-gift-card, .christmas-star, .christmas-firework { animation: none; } }
