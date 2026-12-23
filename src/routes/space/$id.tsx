@@ -311,7 +311,8 @@ function SpacePage() {
       }
     };
     void refreshAccountStorage();
-    return () => { active = false; };
+    const interval = window.setInterval(refreshAccountStorage, 30000);
+    return () => { active = false; window.clearInterval(interval); };
   }, [space?.owner_name, files, dbBytes, spaceUsedBytes]);
   const usedBytes = accountStorage.loaded ? accountStorage.usedBytes : spaceUsedBytes;
   const storageLimitBytes = accountStorage.limitBytes;
