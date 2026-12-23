@@ -139,11 +139,11 @@ export async function runDef(input: {
           icon: "reloj",
           status: "running",
           startedAt: Date.now(),
-          detail: `Esperando tokens de cuota (${wait}s)`,
+          detail: `Esperando cuota del modelo (${wait}s)`,
         };
         emit(s);
         await sleep(wait * 1000, signal);
-        finish(s, "done");
+        finish(s, "done", "Cuota recuperada, sigo");
         continue;
       }
       if (status === 429 && data?.daily) {
