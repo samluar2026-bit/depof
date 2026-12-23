@@ -227,6 +227,7 @@ function DefPage() {
   const [activeChatId, setActiveChatId] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const loadedHistory = useRef(false);
+  const skipInitialPersist = useRef(true);
   const [input, setInput] = useState("");
   const [working, setWorking] = useState(false);
   const [auth, setAuth] = useState<{ req: AuthRequest; resolve: (ok: boolean) => void } | null>(null);
@@ -266,6 +267,7 @@ function DefPage() {
   }, [storageKey, chatsKey]);
   useEffect(() => {
     if (!loadedHistory.current || !chatsKey) return;
+    if (skipInitialPersist.current) { skipInitialPersist.current = false; return; }
     try {
       localStorage.setItem(chatsKey, JSON.stringify(chats.slice(-50)));
       if (activeChatId) localStorage.setItem(chatsKey + ":active", activeChatId);
