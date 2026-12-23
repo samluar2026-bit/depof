@@ -170,8 +170,8 @@ export async function runDef(input: {
       }
       if (status === 413 && data?.code === "TOO_LARGE" && tooLargeRetries < 3) {
         tooLargeRetries++;
-        maxTokens = Math.max(256, Math.floor(maxTokens / 2));
-        compact(messages, 0);
+        // La cuota por minuto rechazó la petición antes de generarla: espera y reenvía
+        // exactamente el mismo contexto y presupuesto, sin acortar el proyecto.
         const wait = Math.ceil(Math.min(90, Math.max(2, Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens) || 20)));
         const s: DefStep = {
           id: uid(),
