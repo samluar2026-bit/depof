@@ -4,6 +4,7 @@ import { useUserName } from "@/lib/user";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { TokenPicker, useAgentTokens } from "@/components/plans/TokenPicker";
 import { DefIcon } from "@/lib/def/icons";
+import { DefHolidayLogo } from "@/components/DefHolidayLogo";
 import { getModelStatus, parseReset, runDef, type DefLimits, type DefStep } from "@/lib/def/agent";
 import type { AuthRequest } from "@/lib/def/tools";
 
@@ -36,24 +37,6 @@ const SUGGESTIONS = [
   "Ponle un buen SEO a mi web",
 ];
 const KIND_LABEL: Record<AuthRequest["kind"], string> = { acceso_espacio: "Ver y editar archivos", eliminar: "Eliminar archivos", publicar: "Publicar la web" };
-
-function DefHolidayLogo({ className = "" }: { className?: string }) {
-  return (
-    <span className={`relative mx-auto block size-24 ${className}`}>
-      <img src="/def/def-logo.png" alt="Def" className="size-full" />
-      <svg viewBox="0 0 180 112" className="pointer-events-none absolute -top-[1.65rem] left-1/2 h-[5.5rem] w-[8.8rem] -translate-x-1/2 overflow-visible" aria-hidden="true">
-        <g transform="rotate(-13 88 55)">
-          <path d="M24 59 111 9Q122 3 130 14L151 55Z" fill="#D71932" stroke="#8F1024" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M108 11Q119 4 129 14L143 31Q126 37 108 29Q91 38 74 38Q53 39 34 57L24 59Q38 43 58 35Q82 24 108 11Z" fill="#F04452" opacity=".75" />
-          <path d="M23 58Q39 48 57 47Q78 45 96 35Q119 43 143 31L153 51Q134 63 111 57Q89 68 67 64Q43 63 23 72Q16 67 23 58Z" fill="#FFFDF7" stroke="#D8D4CE" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M30 57Q39 52 47 53Q53 61 48 69Q39 73 30 67Q24 63 30 57ZM57 49Q67 47 76 44Q84 49 80 59Q73 66 63 62Q55 57 57 49ZM88 39Q98 36 106 35Q116 39 111 50Q103 58 93 53Q86 48 88 39ZM119 39Q130 38 140 34Q150 38 147 48Q139 58 128 54Q120 49 119 39Z" fill="#FFFFFF" />
-          <circle cx="132" cy="13" r="15" fill="#FFFDF7" stroke="#D8D4CE" strokeWidth="3" />
-          <path d="M126 5Q132 1 138 7" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
-        </g>
-      </svg>
-    </span>
-  );
-}
 
 function Rich({ text }: { text: string }) {
   const parts = text.split(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g);
@@ -182,7 +165,7 @@ function AssistantMessage({ msg, now }: { msg: DefMessage; now: number }) {
   const toolCount = steps.filter((s) => s.kind === "tool" || s.kind === "auth").length;
   return (
     <div className="def-msg-in flex gap-3">
-      <img src="/def/def-icon-128.png" alt="" className={`mt-0.5 size-8 shrink-0 rounded-full ${working ? "def-avatar-work" : ""}`} />
+      <DefHolidayLogo aria-hidden="true" className={`mt-0.5 size-8 shrink-0 ${working ? "def-avatar-work" : ""}`} />
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold text-yellow-300">Def</div>
         {(steps.length > 0 || working) && (
@@ -323,7 +306,7 @@ function DefPage() {
           <Link to="/" className="rounded-lg p-1.5 text-white/60 hover:bg-white/5 hover:text-white" aria-label="Volver al inicio">
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
           </Link>
-          <img src="/def/def-icon-128.png" alt="" className="size-9 rounded-full" />
+          <DefHolidayLogo aria-hidden="true" className="size-9 shrink-0" />
           <div className="min-w-0">
             <div className="font-bold leading-tight">Def</div>
             <div className="flex items-center gap-1.5 text-xs text-white/50">
@@ -378,7 +361,7 @@ function DefPage() {
             </div>
           ) : working ? (
             <div key="working" className="def-card-in flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
-              <img src="/def/def-icon-128.png" alt="" className="def-avatar-work size-8 rounded-full" />
+              <DefHolidayLogo aria-hidden="true" className="def-avatar-work size-8 shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="def-shimmer text-sm font-semibold">Def está trabajando<span className="def-dots" /></div>
                 <div className="text-xs text-white/45">El chat se desbloquea cuando termine.</div>
