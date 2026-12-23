@@ -79,7 +79,7 @@ function getFileVersions(file: FileRow | null | undefined): FileVersion[] {
 }
 type AgentFileChange = { action: "update" | "create"; path: string; content: string };
 type Member = { id: string; user_name: string; status: string };
-type Space = { id: string; name: string; owner_name: string; domain: string | null; logo_url?: string | null };
+type Space = { id: string; name: string; owner_name: string; domain: string | null; logo_url?: string | null; web_version?: number | string | null };
 
 // Cada espacio conserva 5 GB y cada cuenta recibe una bolsa adicional compartida de 70 GB.
 const SPACE_STORAGE_LIMIT = 5 * 1024 * 1024 * 1024;
@@ -110,6 +110,7 @@ function SpacePage() {
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
   const [imagePreviewFile, setImagePreviewFile] = useState<FileRow | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [versionOpen, setVersionOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
   const [compileOpen, setCompileOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -251,6 +252,15 @@ function SpacePage() {
   // Refresca los archivos para que todos vean en vivo cuánto espacio compartido se ha gastado.
   useEffect(() => {
     const t = setInterval(() => { if (!navigator.onLine) return; void readQueue(id).then((q) => { if (q.length) return; void supabase.from("files").select("*").eq("space_id", id).order("path").then((r) => { if (r.data) setFiles(r.data); }); }); }, 10000);
+    return () => clearInterval(t);
+  }, [id]);
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (!navigator.onLine) return;
+      void supabase.from("spaces").select("web_version").eq("id", id).maybeSingle().then(({ data }) => {
+        if (data) setSpace((current) => current && current.web_version !== data.web_version ? { ...current, web_version: data.web_version } : current);
+      });
+    }, 10000);
     return () => clearInterval(t);
   }, [id]);
 
@@ -902,6 +912,9 @@ function SpacePage() {
         {isOwner && <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>}
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
+        <button type="button" onClick={() => setVersionOpen(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-primary hover:bg-primary/10" title="Ver información de la versión de esta web">
+          <span>Versión</span><span>{Number(space.web_version ?? 1).toFixed(2)}</span>
+        </button>
         {canEdit && <>
           <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => void selectSpaceLogo(event.target.files?.[0])} />
           {space.logo_url ? (
@@ -953,6 +966,19 @@ function SpacePage() {
           <Button asChild variant="outline" size="sm" className="shrink-0" title="Abre la web guardada como página real, sin iframe"><a href={`/space/${id}?vista=real`} target="_blank" rel="noopener"><Globe className="size-4" /><span className="hidden sm:inline">Vista real</span></a></Button>
         </div>
       </header>
+      <Dialog open={versionOpen} onOpenChange={setVersionOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Versión de la web</DialogTitle>
+            <DialogDescription>Identificador de la versión actual de este espacio.</DialogDescription>
+          </DialogHeader>
+          <div className="rounded-xl border bg-muted/40 p-5 text-center">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Versión actual</p>
+            <p className="mt-2 font-mono text-4xl font-bold tabular-nums text-primary">{Number(space.web_version ?? 1).toFixed(2)}</p>
+          </div>
+          <p className="text-sm text-muted-foreground">Este número se actualiza cuando se agregan, modifican o eliminan archivos de la web.</p>
+        </DialogContent>
+      </Dialog>
       {storageFullOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/95 p-6 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="storage-full-title">
           <div className="w-full max-w-md space-y-4 text-center">
