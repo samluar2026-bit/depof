@@ -13,6 +13,7 @@ import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
+import { getLocalWebVersion } from "@/lib/localWebVersion";
 
 
 export const Route = createFileRoute("/")({
@@ -88,7 +89,7 @@ function Index() {
 
   const load = async () => {
     const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
-    setSpaces(data ?? []);
+    setSpaces((data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version) })));
     void latestSeoFor((data ?? []).map((row) => row.id)).then(setSeoBySpace).catch(() => {});
   };
   useEffect(() => { if (name) void load(); }, [name]);
@@ -97,7 +98,7 @@ function Index() {
     const timer = setInterval(() => {
       void supabase.from("spaces").select("id, web_version").then(({ data }) => {
         if (!data) return;
-        const versions = new Map(data.map((row) => [row.id, row.web_version]));
+        const versions = new Map(data.map((row) => [row.id, getLocalWebVersion(row.id, row.web_version)]));
         setSpaces((current) => current.map((item) => versions.has(item.id) ? { ...item, web_version: versions.get(item.id) } : item));
       });
     }, 10000);
