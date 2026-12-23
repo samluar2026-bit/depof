@@ -32,13 +32,11 @@ async function loadAll<T>(source: string, query: (from: number, to: number) => P
   return out;
 }
 
-let inFlight: Promise<SpaceScore[]> | null = null;
-
 async function getRanking(fresh = false): Promise<SpaceScore[]> {
   if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.ranking;
-  if (!fresh && inFlight) return inFlight;
-  inFlight = computeRanking().finally(() => { inFlight = null; });
-  return inFlight;
+  // No compartas promesas entre solicitudes HTTP: el runtime puede cerrar la solicitud
+  // que creó la promesa antes de que otra solicitud termine de esperarla.
+  return computeRanking();
 }
 
 async function computeRanking(): Promise<SpaceScore[]> {
