@@ -295,12 +295,17 @@ function SpacePage() {
           if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT, loaded: true });
           return;
         }
-        const [filesResult, databaseBytes] = await Promise.all([
-          supabase.from("files").select("content,is_folder").in("space_id", spaceIds),
+        const [databaseBytes] = await Promise.all([
           Promise.all(spaceIds.map((spaceId) => spaceDbBytes(spaceId))),
         ]);
-        if (filesResult.error) throw filesResult.error;
-        const filesBytes = (filesResult.data ?? []).reduce((total, file) => total + getContentSize(file.content), 0);
+        const allFiles: { content: string | null }[] = [];
+        for (let from = 0; ; from += 500) {
+          const page = await supabase.from("files").select("content").in("space_id", spaceIds).order("id").range(from, from + 499);
+          if (page.error) throw page.error;
+          allFiles.push(...(page.data ?? []));
+          if (!page.data || page.data.length < 500) break;
+        }
+        const filesBytes = allFiles.reduce((total, file) => total + getContentSize(file.content), 0);
         const used = filesBytes + databaseBytes.reduce((total, bytes) => total + bytes, 0);
         if (active) setAccountStorage({ usedBytes: used, limitBytes: SPACE_STORAGE_LIMIT * spaceIds.length + CHRISTMAS_STORAGE_BONUS, loaded: true });
       } catch {
