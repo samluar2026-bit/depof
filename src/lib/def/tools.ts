@@ -17,7 +17,7 @@ export type ToolOutcome = { ok: boolean; result: unknown; summary: string; denie
 export type Args = {
   [key: string]: unknown;
   titulo_paso?: unknown; icono?: unknown; filtro?: unknown; buscar?: unknown; nombre?: unknown; espacio_id?: unknown; tipo?: unknown;
-  titulo?: unknown; mensaje?: unknown; ruta?: unknown; nueva_ruta?: unknown; desde_linea?: unknown; hasta_linea?: unknown; texto?: unknown;
+  titulo?: unknown; mensaje?: unknown; ruta?: unknown; nueva_ruta?: unknown; desde_linea?: unknown; hasta_linea?: unknown; texto?: unknown; modo?: unknown; consulta?: unknown;
   reemplazar?: unknown; contenido?: unknown; dominio?: unknown; descripcion?: unknown;
 };
 type FileRow = { id: string; path: string; is_folder: boolean; content: string; updated_at: string };
@@ -88,11 +88,95 @@ async function saveContent(spaceId: string, file: FileRow, content: string) {
   if (error) throw new Error(`No se pudo guardar ${file.path}: ${error.message}`);
 }
 
+
+const DEPOF_REPO = "samluar2026-bit/depof";
+const DEPOF_BRANCH = "main";
+const GITHUB_HEADERS = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+
+async function depofTree() {
+  const response = await fetch(`https://api.github.com/repos/${DEPOF_REPO}/git/trees/${DEPOF_BRANCH}?recursive=1`, { headers: GITHUB_HEADERS });
+  if (!response.ok) throw new Error(`GitHub no respondió al consultar el árbol del repositorio (HTTP ${response.status}).`);
+  const data = await response.json();
+  if (data.truncated) throw new Error("GitHub devolvió un árbol incompleto; no puedo asegurar que la búsqueda cubra todo el repositorio.");
+  return (data.tree ?? []).filter((item: { type: string; path: string }) => item.type === "blob");
+}
+
+async function depofRaw(path: string) {
+  const safePath = path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(`https://raw.githubusercontent.com/${DEPOF_REPO}/${DEPOF_BRANCH}/${safePath}`);
+  if (!response.ok) throw new Error(`No pude leer ${path} desde GitHub (HTTP ${response.status}).`);
+  return await response.text();
+}
+
+async function consultarCodigoDepof(modo: string, consulta: string) {
+  if (modo === "novedades") {
+    const response = await fetch(`https://api.github.com/repos/${DEPOF_REPO}/commits?sha=${DEPOF_BRANCH}&per_page=15`, { headers: GITHUB_HEADERS });
+    if (!response.ok) throw new Error(`No pude consultar los commits recientes (HTTP ${response.status}).`);
+    const commits = await response.json();
+    return { rama: DEPOF_BRANCH, repositorio: DEPOF_REPO, commits: commits.map((c: any) => ({
+      fecha: c.commit?.committer?.date ?? c.commit?.author?.date ?? null,
+      mensaje: String(c.commit?.message ?? "").split("\n")[0],
+      sha: c.sha,
+      url: c.html_url,
+    })) };
+  }
+
+  const tree = await depofTree();
+  if (modo === "interfaz") {
+    const paths = tree.map((x: any) => x.path).filter((p: string) =>
+      /^(src\/(routes|components|layouts|pages|styles)\/|src\/.*\.(tsx|jsx|css|scss)$|public\/depof-ui\/)/i.test(p)
+    );
+    return { repositorio: DEPOF_REPO, rama: DEPOF_BRANCH, total_archivos_interfaz: paths.length, rutas: paths.slice(0, 160), nota: paths.length > 160 ? "Lista limitada a 160 rutas; solicita una carpeta concreta para ampliar." : "Rutas obtenidas del árbol actual de GitHub." };
+  }
+
+  if (modo === "leer") {
+    const path = consulta.trim().replace(/^\/+/, "");
+    if (!path || path.includes("..") || !tree.some((x: any) => x.path === path)) throw new Error("La ruta no existe en el árbol actual de Depof. Primero usa modo interfaz o buscar para encontrar la ruta exacta.");
+    const content = await depofRaw(path);
+    return { ruta: path, contenido: content.slice(0, 18000), recortado: content.length > 18000, sha_rama: DEPOF_BRANCH };
+  }
+
+  const needle = consulta.trim().toLowerCase();
+  if (!needle) throw new Error("Indica el término exacto que debo buscar.");
+  const eligible = tree.map((x: any) => x.path).filter((p: string) =>
+    /\.(tsx|ts|jsx|js|html|css|scss|md|sql|json)$/i.test(p) &&
+    !/(bun\.lock|package-lock|yarn\.lock|\.env|migrations\/meta\/)/i.test(p)
+  ).slice(0, 190);
+  const matches: { ruta: string; fragmentos: string[] }[] = [];
+  let cursor = 0;
+  const workers = Array.from({ length: 8 }, async () => {
+    while (cursor < eligible.length) {
+      const path = eligible[cursor++];
+      try {
+        const content = await depofRaw(path);
+        const lines = content.split("\n");
+        const hits: string[] = [];
+        lines.forEach((line, index) => {
+          if (line.toLowerCase().includes(needle) && hits.length < 5) {
+            hits.push(`${index + 1}: ${line.trim().slice(0, 240)}`);
+          }
+        });
+        if (hits.length) matches.push({ ruta: path, fragmentos: hits });
+      } catch { /* Un archivo inaccesible no invalida los demás resultados. */ }
+    }
+  });
+  await Promise.all(workers);
+  return { termino: consulta, repositorio: DEPOF_REPO, rama: DEPOF_BRANCH, archivos_revisados: eligible.length, coincidencias: matches.slice(0, 35), total_archivos_con_coincidencias: matches.length, nota: "Búsqueda de texto en los archivos del repositorio incluidos en el árbol; abre las rutas coincidentes con modo leer para confirmar el contexto." };
+}
+
 const numbered = (text: string, from: number) => text.split("\n").map((l, i) => `${from + i}| ${l}`).join("\n");
 
 export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<ToolOutcome> {
   try {
     switch (name) {
+      case "consultar_codigo_depof": {
+        const modo = str(args.modo, 20);
+        if (!["interfaz", "buscar", "leer", "novedades"].includes(modo)) throw new Error("Modo no válido para consultar Depof.");
+        const consulta = str(args.consulta, 180).trim();
+        const result = await consultarCodigoDepof(modo, consulta);
+        const summary = modo === "novedades" ? "Consulté los commits recientes de Depof en GitHub" : modo === "interfaz" ? "Inspeccioné el árbol de rutas y componentes de Depof" : modo === "leer" ? `Leí el archivo de Depof: ${consulta}` : `Busqué «${consulta}» en el código de Depof`;
+        return { ok: true, result, summary };
+      }
       case "listar_espacios": {
         let q = supabase.from("spaces").select("id, name, owner_name, domain, created_at").order("created_at", { ascending: false }).limit(60);
         if (args.filtro === "mios") q = q.eq("owner_name", ctx.userName);
