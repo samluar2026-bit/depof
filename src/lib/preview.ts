@@ -7,12 +7,18 @@ export type PreviewOptions = { spaceId?: string };
 export function inlinePublicAssets(content: string, files: PreviewFile[]) {
   let result = content;
   for (const file of files) {
-    if (!file.path.startsWith("public/assets/") || !file.content.startsWith("data:image/")) continue;
+    if (!file.path.startsWith("public/assets/")) continue;
+    const assetContent = file.content.startsWith("data:image/")
+      ? file.content
+      : /\.svg$/i.test(file.path) && /<svg[\s>]/i.test(file.content)
+        ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(file.content)}`
+        : null;
+    if (!assetContent) continue;
     const assetPath = file.path.slice("public".length);
     const plainPath = assetPath.replace(/^\//, "");
     const variants = [`/public/${plainPath}`, `public/${plainPath}`, `./${plainPath}`, plainPath, assetPath]
       .sort((a, b) => b.length - a.length);
-    for (const variant of variants) result = result.split(variant).join(file.content);
+    for (const variant of variants) result = result.split(variant).join(assetContent);
   }
   return result;
 }
