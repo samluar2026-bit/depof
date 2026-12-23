@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { AiAvatar } from "@/components/AiAvatar";
+import { DefHolidayLogo } from "@/components/DefHolidayLogo";
 import { SupportDialog } from "@/components/SupportDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace } from "@/lib/starterSpace";
@@ -164,7 +165,7 @@ function Index() {
         <DpsBar plan={plan} onOpen={() => setPlansOpen(true)} />
         <section className="def-hero relative mb-6 overflow-hidden rounded-3xl border border-yellow-400/25 bg-[radial-gradient(120%_140%_at_50%_0%,rgba(250,204,21,0.16),transparent_60%)] bg-card p-6 text-center shadow-sm sm:p-9" aria-labelledby="def-announcement-title">
           <div className="def-hero__glow" aria-hidden="true" />
-          <img src="/def/def-logo.png" alt="Def, el agente de Depof" width="112" height="112" className="def-hero__logo relative mx-auto size-24 drop-shadow-[0_10px_30px_rgba(250,204,21,0.35)] sm:size-28" />
+          <DefHolidayLogo aria-label="Def, el agente de Depof" className="def-hero__logo relative mx-auto size-24 drop-shadow-[0_10px_30px_rgba(250,204,21,0.35)] sm:size-28" />
           <div className="relative mx-auto mt-4 inline-flex items-center rounded-full border border-yellow-400/30 bg-background/70 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-yellow-300">
             Nuevo agente
           </div>
