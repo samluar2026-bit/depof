@@ -11,7 +11,7 @@ import { PublishNetlifyDialog } from "@/components/PublishNetlifyDialog";
 import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { hasSecret } from "@/lib/secrets.functions";
-import { buildPreview } from "@/lib/preview";
+import { buildPreview, isImagePreviewFile } from "@/lib/preview";
 import { showRealPage } from "@/lib/realPage";
 import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { NextPreview } from "@/components/NextPreview";
@@ -1133,7 +1133,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
+            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" forceFallback={isImagePreviewFile(current)} />
           </section>
         )}
       </div>
@@ -1160,7 +1160,7 @@ function SpacePage() {
             <span className="min-w-0 truncate font-mono text-sm">{space.name}</span>
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>
-          <NextPreview files={liveFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" />
+          <NextPreview files={liveFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
         </div>
       )}
     </div>
