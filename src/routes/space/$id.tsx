@@ -295,9 +295,7 @@ function SpacePage() {
           if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT, loaded: true });
           return;
         }
-        const [databaseBytes] = await Promise.all([
-          Promise.all(spaceIds.map((spaceId) => spaceDbBytes(spaceId))),
-        ]);
+        const databaseBytes = await Promise.all(spaceIds.map((spaceId) => spaceDbBytes(spaceId)));
         const allFiles: { content: string | null }[] = [];
         for (let from = 0; ; from += 500) {
           const page = await supabase.from("files").select("content").in("space_id", spaceIds).order("id").range(from, from + 499);
