@@ -79,6 +79,10 @@ function Index() {
     if (christmasGiftDismissKey) localStorage.setItem(christmasGiftDismissKey, "1");
     setChristmasGiftOpen(false);
   };
+  useEffect(() => {
+    if (!christmasGiftDismissKey) return;
+    setChristmasGiftOpen(localStorage.getItem(christmasGiftDismissKey) !== "1");
+  }, [christmasGiftDismissKey]);
   const plan = useDepofPlan(name);
   const [homeMessage] = useState(() => HOME_MESSAGES[Math.floor(Math.random() * HOME_MESSAGES.length)]);
 
