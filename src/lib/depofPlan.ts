@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { buyProPlan, getDepofAccount, type DepofAccount } from "@/lib/depofPlan.functions";
 
+function diagnosticMessage(error: unknown, fallback: string) {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "string" && error) return error;
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string") return error.message;
+  return fallback;
+}
+
 const key = (name: string) => `depof:plan:${name.trim().toLocaleLowerCase()}`;
 
 export function cachedPlan(name: string | null | undefined): "free" | "pro" {
@@ -26,7 +33,7 @@ export function useDepofPlan(name: string | null | undefined) {
     if (!name) return;
     setLoading(true); setError("");
     try { store(await getDepofAccount({ data: { name } })); }
-    catch { setError("No se pudieron cargar tus DPS."); }
+    catch (cause) { setError(diagnosticMessage(cause, "No se pudieron cargar tus DPS: error desconocido.")); }
     finally { setLoading(false); }
   }, [name]);
 
@@ -40,7 +47,7 @@ export function useDepofPlan(name: string | null | undefined) {
       store(r.account);
       if (!r.ok) setError(r.error ?? "No se pudo comprar.");
       return r;
-    } catch { setError("No se pudo comprar. Inténtalo de nuevo."); return { ok: false, error: "No se pudo comprar." }; }
+    } catch (cause) { const message = diagnosticMessage(cause, "Error desconocido al comprar el plan."); setError(message); return { ok: false, error: message }; }
     finally { setLoading(false); }
   };
 
