@@ -53,14 +53,14 @@ export function ChristmasGiftDialog({ onClose }: Props) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="christmas-gift-title">
-      <div className="christmas-gift-card relative my-auto w-full max-w-2xl overflow-hidden rounded-[28px] border border-white/25 bg-gradient-to-b from-[#102b55] via-[#173e70] to-[#102344] p-4 text-center text-white shadow-2xl sm:p-7">
-        <button type="button" onClick={onClose} aria-label="Cerrar regalo" className="absolute right-3 top-3 z-20 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"><X className="size-5" /></button>
-        <div className="pointer-events-none absolute inset-0 opacity-70" aria-hidden="true">
+    <section className="christmas-gift-section mb-6" aria-labelledby="christmas-gift-title">
+      <div className="christmas-gift-card relative mx-auto w-full overflow-hidden rounded-2xl border border-primary/20 bg-card p-5 text-card-foreground shadow-sm sm:p-7">
+        <button type="button" onClick={onClose} aria-label="Cerrar regalo" className="absolute right-3 top-3 z-20 rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"><X className="size-5" /></button>
+        <div className="pointer-events-none absolute inset-0 opacity-50" aria-hidden="true">
           <span className="christmas-star christmas-star-a">✦</span><span className="christmas-star christmas-star-b">✧</span><span className="christmas-star christmas-star-c">✦</span>
           <span className="christmas-firework christmas-firework-a" /><span className="christmas-firework christmas-firework-b" /><span className="christmas-firework christmas-firework-c" />
         </div>
-        <div className="relative mx-auto mb-2 w-full max-w-[330px]">
+        <div className="relative mx-auto mb-2 w-full max-w-[210px]">
           <svg viewBox="0 0 340 230" role="img" aria-label="Santa Claus cansado con un gran saco lleno de regalos" className="mx-auto w-full drop-shadow-xl">
             <ellipse cx="170" cy="211" rx="110" ry="12" fill="#07182e" opacity=".45"/>
             <path d="M204 103c34-28 75-17 92 12 13 23 2 56-23 67-24 11-62-3-78-27z" fill="#a51f35" stroke="#f4c56b" strokeWidth="4"/>
@@ -85,20 +85,20 @@ export function ChristmasGiftDialog({ onClose }: Props) {
             <path d="M90 181l-10-10 12-12 12 12z" fill="#36b7e8"/><path d="M260 179l-10-10 12-12 12 12z" fill="#ef5274"/>
           </svg>
         </div>
-        <div className="relative">
-          <div className="mx-auto mb-2 inline-flex rounded-full border border-yellow-200/40 bg-yellow-300/15 px-4 py-1 text-xs font-bold uppercase tracking-[.22em] text-yellow-200">Regalo de Navidad</div>
+        <div className="relative text-center">
+          <div className="mx-auto mb-2 inline-flex rounded-full border border-primary/20 bg-primary/5 px-4 py-1 text-xs font-semibold uppercase tracking-[.16em] text-primary">Regalo de Navidad</div>
           <h2 id="christmas-gift-title" className="text-3xl font-black tracking-tight sm:text-4xl">¡Navidad!</h2>
-          <p className="mx-auto mt-3 max-w-lg text-lg font-semibold leading-relaxed text-white sm:text-xl">te hemos regalado 70GB para que sigas trabajando</p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-2xl" aria-hidden="true"><span>🎄</span><span>🎁</span><span>❄️</span><span>⭐</span><span>🦌</span><span>🔔</span></div>
+          <p className="mx-auto mt-3 max-w-lg text-lg font-semibold leading-relaxed text-card-foreground sm:text-xl">te hemos regalado 70GB para que sigas trabajando</p>
+          
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <button type="button" onClick={() => void startMusic()} className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold hover:bg-white/20">
+            <button type="button" onClick={() => void startMusic()} className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent">
               {musicOn ? <VolumeX className="size-4" /> : <Music2 className="size-4" />}{musicOn ? "Apagar música" : "Música navideña"}
             </button>
-            <button type="button" onClick={() => { stopMusic(); onClose(); }} className="rounded-xl bg-gradient-to-r from-yellow-300 to-amber-400 px-7 py-2.5 font-black text-[#38220a] shadow-lg transition-transform hover:scale-[1.03]">Gracias!!</button>
+            <button type="button" onClick={() => { stopMusic(); onClose(); }} className="rounded-md bg-primary px-7 py-2.5 font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90">Gracias!!</button>
           </div>
-          <p className="mt-3 text-[11px] text-white/60">La música es una melodía original de Depof.</p>
+          <p className="mt-3 text-[11px] text-muted-foreground">La música es una melodía original de Depof.</p>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
