@@ -6,7 +6,7 @@ export function DefHolidayLogo({ className = "", ...props }: DefHolidayLogoProps
   return (
     <span {...props} className={`relative block aspect-square ${className}`}>
       <img src="/def/def-logo.png" alt="Def" className="size-full" />
-      <svg viewBox="0 0 180 112" className="pointer-events-none absolute -top-[30%] left-1/2 h-full w-[160%] -translate-x-1/2 overflow-visible" aria-hidden="true">
+      <svg viewBox="0 0 180 112" className="pointer-events-none absolute -top-[14%] left-1/2 h-[85%] w-[125%] -translate-x-1/2 overflow-visible" aria-hidden="true">
         <g transform="rotate(-13 88 55)">
           <path d="M24 59 111 9Q122 3 130 14L151 55Z" fill="#D71932" stroke="#8F1024" strokeWidth="3" strokeLinejoin="round" />
           <path d="M108 11Q119 4 129 14L143 31Q126 37 108 29Q91 38 74 38Q53 39 34 57L24 59Q38 43 58 35Q82 24 108 11Z" fill="#F04452" opacity=".75" />
