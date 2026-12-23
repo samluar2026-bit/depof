@@ -322,7 +322,7 @@ function SpacePage() {
   // Devuelve true si el cambio cabe; si no, muestra la pantalla de espacio lleno.
   const fitsInStorage = (addedBytes: number) => {
     if (addedBytes <= 0) return true;
-    if (usedBytes + addedBytes <= SPACE_STORAGE_LIMIT) return true;
+    if (usedBytes + addedBytes <= storageLimitBytes) return true;
     setStorageFullOpen(true);
     return false;
   };
@@ -949,7 +949,7 @@ function SpacePage() {
             <div className="space-y-1">
               <div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full bg-destructive" style={{ width: `${usedPercent}%` }} /></div>
               <p className="text-xs tabular-nums text-muted-foreground">{formatFileSize(usedBytes)} usados de {formatFileSize(storageLimitBytes)} · quedan {formatFileSize(remainingBytes)}</p>
-              <p className="text-xs text-muted-foreground">Este espacio es compartido: el dueño, los colaboradores y el público ven lo mismo.</p>
+              <p className="text-xs text-muted-foreground">Los 70 GB extra se comparten entre todos los espacios de esta cuenta; los 5 GB base de cada espacio se mantienen.</p>
             </div>
             <Button className="w-full" onClick={() => { setStorageFullOpen(false); setStorageFullDismissed(true); }}><Trash2 />{canEdit ? "Limpiar archivos" : "Entendido"}</Button>
           </div>
@@ -1089,7 +1089,7 @@ function SpacePage() {
             {filesToDisplay.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">{fileSearch.trim() ? "No se encontraron coincidencias." : "Esta carpeta está vacía."}</p>}
           </div>
           <div className="shrink-0 border-t px-2 py-1.5 text-xs sm:hidden">
-            <div className="flex items-center gap-1 tabular-nums"><HardDrive className="size-3" />{formatFileSize(usedBytes)} / 5 GB</div>
+            <div className="flex items-center gap-1 tabular-nums"><HardDrive className="size-3" />{formatFileSize(usedBytes)} / {formatFileSize(storageLimitBytes)}</div>
           </div>
           {canEdit && storageFull && <p className="shrink-0 border-t bg-destructive/10 px-2 py-1.5 text-xs text-destructive">Espacio lleno: borra archivos para seguir añadiendo código.</p>}
           {canEdit && (
