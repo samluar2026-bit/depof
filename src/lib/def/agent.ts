@@ -39,8 +39,18 @@ class Paused extends Error { constructor() { super("paused"); } }
 function sleep(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     if (signal.aborted) return reject(new Paused());
-    const t = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => { clearTimeout(t); reject(new Paused()); }, { once: true });
+    let timer: ReturnType<typeof setTimeout>;
+    const cleanup = () => { clearTimeout(timer); signal.removeEventListener("abort", onAbort); };
+    const onAbort = () => { cleanup(); reject(new Paused()); };
+    const tick = () => {
+      if (signal.aborted) return onAbort();
+      const remaining = endAt - Date.now();
+      if (remaining <= 0) { cleanup(); resolve(); return; }
+      timer = setTimeout(tick, Math.min(remaining, 2_000_000_000));
+    };
+    const endAt = Date.now() + Math.max(0, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+    tick();
   });
 }
 
@@ -122,78 +132,70 @@ export async function runDef(input: {
   try {
     const startTokens = Math.max(256, Math.min(16384, input.baseTokens ?? BASE_TOKENS));
     let maxTokens = startTokens;
-    let tooLargeRetries = 0;
+    let tooLongRetries = 0;
     let toolFails = 0;
     let finalMode = false;
+    let quotaWaitStep: DefStep | null = null;
+    const waitForQuota = async (waitSeconds: number) => {
+      if (!quotaWaitStep) {
+        quotaWaitStep = {
+          id: uid(), kind: "wait", title: "Esperando cuota del modelo", icon: "reloj",
+          status: "running", startedAt: Date.now(),
+          detail: `Esperando tokens de cuota (${waitSeconds}s)`,
+        };
+      } else {
+        quotaWaitStep.status = "running";
+        quotaWaitStep.endedAt = undefined;
+        quotaWaitStep.detail = `Esperando tokens de cuota (${waitSeconds}s)`;
+      }
+      emit(quotaWaitStep);
+      await sleep(waitSeconds * 1000, signal);
+    };
     while (true) {
       if (signal.aborted) throw new Paused();
       const { status, data } = await callModel(messages, { userName: input.userName, maxTokens, final: finalMode, signal });
       if (data?.limits) on.limits(data.limits);
 
       if (status === 429 && !data?.daily) {
-        const wait = Math.ceil(Math.min(90, Math.max(2, Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens) || 20)));
-        const s: DefStep = {
-          id: uid(),
-          kind: "wait",
-          title: `Esperando cuota (${wait}s)`,
-          icon: "reloj",
-          status: "running",
-          startedAt: Date.now(),
-          detail: `Esperando cuota del modelo (${wait}s)`,
-        };
-        emit(s);
-        await sleep(wait * 1000, signal);
-        finish(s, "done", "Cuota recuperada, sigo");
+        const wait = Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens);
+        if (!wait || wait <= 0) {
+          return { text: "", paused: false, error: data?.error || "El modelo no indicó cuándo se restablece la cuota. Detuve los reintentos para evitar un ciclo infinito.", tokens };
+        }
+        await waitForQuota(Math.ceil(wait));
         continue;
       }
       if (status === 429 && data?.daily) {
-        const reset = data?.limits?.resetRequests;
-        const waitSeconds = parseReset(reset);
-        const s: DefStep = {
-          id: uid(),
-          kind: "wait",
-          title: reset ? `Esperando cuota del modelo (${reset})` : "Esperando cuota del modelo",
-          icon: "reloj",
-          status: waitSeconds && waitSeconds > 0 ? "running" : "paused",
-          startedAt: Date.now(),
-          detail: waitSeconds && waitSeconds > 0
-            ? `La cuota diaria se restablece en ${reset}. Reintentaré automáticamente cuando termine la espera.`
-            : "Groq no indicó el tiempo exacto de restablecimiento; no puedo calcular una espera fiable.",
-        };
-        emit(s);
+        const waitSeconds = parseReset(data?.limits?.resetRequests);
         if (!waitSeconds || waitSeconds <= 0) {
-          return { text: "", paused: false, error: data?.error || "La cuota diaria está agotada y Groq no indicó cuándo se restablece.", tokens };
+          return { text: "", paused: false, error: data?.error || "La cuota diaria está agotada y el proveedor no indicó cuándo se restablece.", tokens };
         }
-        await sleep(waitSeconds * 1000, signal);
-        finish(s, "done", "Tiempo de restablecimiento cumplido, comprobando la cuota");
+        await waitForQuota(Math.ceil(waitSeconds));
         continue;
       }
-      if (status === 413 && data?.code === "TOO_LARGE" && tooLargeRetries < 3) {
-        tooLargeRetries++;
-        // La cuota por minuto rechazó la petición antes de generarla: espera y reenvía
-        // exactamente el mismo contexto y presupuesto, sin acortar el proyecto.
-        const wait = Math.ceil(Math.min(90, Math.max(2, Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens) || 20)));
-        const s: DefStep = {
-          id: uid(),
-          kind: "wait",
-          title: `Esperando cuota (${wait}s)`,
-          icon: "reloj",
-          status: "running",
-          startedAt: Date.now(),
-          detail: `Esperando cuota del modelo (${wait}s)`,
-        };
-        emit(s);
-        await sleep(wait * 1000, signal);
-        finish(s, "done", "Cuota recuperada, sigo");
+      if (status === 413 && data?.code === "TOO_LARGE") {
+        const wait = Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens);
+        if (!wait || wait <= 0) {
+          return { text: "", paused: false, error: data?.error || "El proveedor rechazó la petición por cuota de tokens, pero no indicó cuándo reintentar.", tokens };
+        }
+        await waitForQuota(Math.ceil(wait));
+        continue;
+      }
+      if (status === 413 && data?.code === "TOO_LONG" && tooLongRetries < 1) {
+        tooLongRetries++;
+        compact(messages, 2);
         continue;
       }
       if (status !== 200) return { text: "", paused: false, error: data?.error || `Error ${status}`, tokens };
+      if (quotaWaitStep) {
+        finish(quotaWaitStep, "done", "Cuota recuperada, sigo");
+        quotaWaitStep = null;
+      }
       if (data.toolUseFailed) {
         if (++toolFails > 3) return { text: "", paused: false, error: "El modelo no logró llamar bien a las herramientas.", tokens };
         messages.push({ role: "user", content: "(Sistema) Tu última llamada a herramienta tenía un formato inválido. Inténtalo de nuevo con JSON válido." });
         continue;
       }
-      tooLargeRetries = 0;
+      tooLongRetries = 0;
       tokens += Number(data.usage?.total_tokens) || 0;
       on.tokens(tokens);
 
