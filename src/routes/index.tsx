@@ -7,7 +7,10 @@ import { SupportDialog } from "@/components/SupportDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
-import { ScrollText } from "lucide-react";
+import { Crown, ScrollText, Trophy } from "lucide-react";
+import { useDepofPlan } from "@/lib/depofPlan";
+import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
+import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 
 
 export const Route = createFileRoute("/")({
@@ -64,6 +67,9 @@ function Index() {
   const [newSpace, setNewSpace] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
   const [licensesOpen, setLicensesOpen] = useState(false);
+  const [plansOpen, setPlansOpen] = useState(false);
+  const [topOpen, setTopOpen] = useState(false);
+  const plan = useDepofPlan(name);
   const [homeMessage] = useState(() => HOME_MESSAGES[Math.floor(Math.random() * HOME_MESSAGES.length)]);
 
   const load = async () => {
@@ -123,7 +129,7 @@ function Index() {
   const create = async () => {
     if (!newSpace.trim()) return;
     try { await createStarterSpace(newSpace.trim(), name); } catch { /* El listado se recarga igualmente. */ }
-    setNewSpace(""); void load();
+    setNewSpace(""); void load(); void plan.refresh();
   };
 
   return (
@@ -135,6 +141,14 @@ function Index() {
         <DepofLogo className="text-2xl text-primary" />
         <div className="flex items-center gap-3 text-sm">
           <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
+          <button onClick={() => setPlansOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Planes">
+            <Crown className="size-[15px]" aria-hidden="true" />
+            <span className="hidden sm:inline">Planes</span>
+          </button>
+          <button onClick={() => setTopOpen(true)} className="flex items-center gap-1.5 rounded-md border border-yellow-400/40 px-3 py-1 text-yellow-300" aria-label="TOP en el Mundo">
+            <Trophy className="size-[15px]" aria-hidden="true" />
+            <span className="hidden sm:inline">TOP en el Mundo</span>
+          </button>
           <button onClick={() => setLicensesOpen(true)} className="flex items-center gap-1.5 rounded-md border px-3 py-1" aria-label="Depof Licenses">
             <ScrollText className="size-[15px]" aria-hidden="true" />
             <span className="hidden sm:inline">Depof Licenses</span>
@@ -147,6 +161,7 @@ function Index() {
         </div>
       </header>
       <main className="mx-auto max-w-4xl p-6">
+        <DpsBar plan={plan} onOpen={() => setPlansOpen(true)} />
         <section className="def-hero relative mb-6 overflow-hidden rounded-3xl border border-yellow-400/25 bg-[radial-gradient(120%_140%_at_50%_0%,rgba(250,204,21,0.16),transparent_60%)] bg-card p-6 text-center shadow-sm sm:p-9" aria-labelledby="def-announcement-title">
           <div className="def-hero__glow" aria-hidden="true" />
           <img src="/def/def-logo.png" alt="Def, el agente de Depof" width="112" height="112" className="def-hero__logo relative mx-auto size-24 drop-shadow-[0_10px_30px_rgba(250,204,21,0.35)] sm:size-28" />
@@ -246,6 +261,8 @@ function Index() {
           {spaces.length === 0 && <p className="text-muted-foreground">Aún no hay espacios.</p>}
         </div>
       </main>
+      {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
+      {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
     </div>

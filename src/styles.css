@@ -270,3 +270,22 @@
 .depof-license-alert { animation: depof-license-drop .55s cubic-bezier(.2,.9,.3,1.2) both; }
 .depof-license-alert__icon { animation: depof-license-ring 1.2s ease-in-out .5s 2; }
 @media (prefers-reduced-motion: reduce) { .depof-license-alert, .depof-license-alert__icon { animation: none; } }
+
+/* Planes y TOP en el Mundo: pantallas completas con entrada suave */
+.depof-screen { animation: depof-screen-in .45s cubic-bezier(.2,.8,.2,1) both; }
+.depof-screen__aurora { pointer-events: none; position: fixed; inset: -20% -10% auto; height: 70vh; background: radial-gradient(50% 60% at 30% 30%, oklch(0.82 0.17 150 / .18), transparent 70%), radial-gradient(40% 50% at 75% 20%, oklch(0.7 0.15 260 / .2), transparent 70%); filter: blur(10px); animation: depof-aurora 12s ease-in-out infinite alternate; }
+.depof-screen__aurora--gold { background: radial-gradient(45% 55% at 50% 25%, rgba(250, 204, 21, .2), transparent 70%), radial-gradient(35% 45% at 20% 10%, oklch(0.82 0.17 150 / .12), transparent 70%); }
+.depof-rise { animation: depof-rise .6s cubic-bezier(.2,.8,.2,1) both; }
+.depof-pro-card__shine { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, oklch(0.82 0.17 150 / .12) 45%, transparent 60%); background-size: 250% 100%; animation: def-shimmer 5s linear infinite; }
+.depof-dps-fill { transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+.depof-trophy { animation: depof-trophy-in .9s cubic-bezier(.2,.9,.2,1.1) both, def-float 5s ease-in-out .9s infinite; filter: drop-shadow(0 18px 40px rgba(250, 204, 21, .3)); }
+.depof-trophy__glow { transform-origin: 120px 105px; animation: def-glow 3.5s ease-in-out infinite; }
+.depof-trophy__sparkles { animation: depof-twinkle 2.4s ease-in-out infinite; }
+@keyframes depof-screen-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes depof-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes depof-aurora { from { transform: translateX(-3%) translateY(0); } to { transform: translateX(3%) translateY(2%); } }
+@keyframes depof-trophy-in { from { opacity: 0; transform: translateY(30px) scale(.8) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes depof-twinkle { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .depof-screen, .depof-rise, .depof-trophy, .depof-trophy__glow, .depof-trophy__sparkles, .depof-screen__aurora, .depof-pro-card__shine { animation: none !important; }
+}

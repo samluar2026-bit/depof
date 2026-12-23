@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useUserName } from "@/lib/user";
+import { useDepofPlan } from "@/lib/depofPlan";
+import { TokenPicker, useAgentTokens } from "@/components/plans/TokenPicker";
 import { DefIcon } from "@/lib/def/icons";
 import { getModelStatus, parseReset, runDef, type DefLimits, type DefStep } from "@/lib/def/agent";
 import type { AuthRequest } from "@/lib/def/tools";
@@ -214,6 +216,8 @@ function QuotaBar({ limits }: { limits: DefLimits | null }) {
 
 function DefPage() {
   const { name, ready } = useUserName();
+  const { isPro } = useDepofPlan(name);
+  const defTokens = useAgentTokens("def", isPro, 4096);
   const storageKey = name ? `depof:def:chat:${name}` : "";
   const [messages, setMessages] = useState<DefMessage[]>([]);
   const [input, setInput] = useState("");
@@ -255,7 +259,7 @@ function DefPage() {
     abortRef.current = controller;
     const patch = (fn: (m: DefMessage) => DefMessage) => setMessages((list) => list.map((m) => (m.id === aid ? fn(m) : m)));
     const result = await runDef({
-      userName: name, history, prompt, grants: grantsRef.current, startedAt, signal: controller.signal,
+      userName: name, history, prompt, grants: grantsRef.current, startedAt, signal: controller.signal, baseTokens: defTokens.tokens,
       on: {
         step: (step) => patch((m) => { const steps = m.steps ?? []; const i = steps.findIndex((s) => s.id === step.id); return { ...m, steps: i >= 0 ? steps.map((s) => (s.id === step.id ? step : s)) : [...steps, step] }; }),
         limits: (l) => { setLimits(l); try { localStorage.setItem("depof:def:limits", JSON.stringify(l)); } catch { /* */ } },
@@ -375,6 +379,7 @@ function DefPage() {
               </button>
             </form>
           )}
+          <div className="mt-2 flex justify-center"><TokenPicker dark isPro={isPro} value={defTokens.tokens} onChange={defTokens.choose} /></div>
           <p className="mt-2 text-center text-[11px] text-white/30">Def usa Qwen 3.8 de Groq. Puede equivocarse: revisa los cambios importantes.</p>
         </div>
       </footer>

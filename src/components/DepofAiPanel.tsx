@@ -1,5 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { useUserName } from "@/lib/user";
+import { useDepofPlan } from "@/lib/depofPlan";
+import { TokenPicker, useAgentTokens } from "@/components/plans/TokenPicker";
 
 type WorkspaceFile = { path: string; content: string; is_folder?: boolean };
 type FileChange = { action: "update" | "create"; path: string; content: string };
@@ -181,6 +184,9 @@ function parseAgentResult(raw: string): { answer: string; changes: FileChange[];
 
 export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, onClose, onApplyChanges, onRequestPublish }: DepofAiPanelProps) {
   const [message, setMessage] = useState("");
+  const { name: userName } = useUserName();
+  const { isPro } = useDepofPlan(userName);
+  const agentTokens = useAgentTokens("agente", isPro, 5000);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -297,7 +303,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}` },
-        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-6), files: contextFiles, fileManifest }),
+        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-6), files: contextFiles, fileManifest, maxTokens: agentTokens.tokens }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
       const data = await response.json();
@@ -379,7 +385,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       <form onSubmit={sendMessage} className="shrink-0 border-t p-3">
         <label htmlFor="depof-ai-message" className="sr-only">Mensaje para Depof AI</label>
         <textarea id="depof-ai-message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Escribe qué quieres crear o editar..." rows={3} disabled={loading} className="w-full resize-none rounded-lg border bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" />
-        <div className="mt-2 flex justify-end"><Button type="submit" size="sm" disabled={!message.trim() || loading}>{loading ? "Enviando…" : "Enviar"}</Button></div>
+        <div className="mt-2 flex items-center justify-between gap-2"><TokenPicker isPro={isPro} value={agentTokens.tokens} onChange={agentTokens.choose} /><Button type="submit" size="sm" disabled={!message.trim() || loading}>{loading ? "Enviando…" : "Enviar"}</Button></div>
       </form>
     </aside>
   );

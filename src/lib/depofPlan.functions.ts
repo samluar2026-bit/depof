@@ -1,0 +1,111 @@
+// Funciones de servidor de Planes, DPS y TOP en el Mundo.
+// Todo se guarda en la base oficial de Depof (Lovable Cloud): la nota sale de los archivos reales
+// de cada espacio y la compra del Plan Pro se guarda en .depof/plan.json del espacio más antiguo del dueño.
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
+import { earnedDps, PRO_PRICE_DPS, rankSpaces, sameName, type RankFile, type RankSpace, type SpaceScore } from "@/lib/depofRank";
+
+export const PLAN_FILE = ".depof/plan.json";
+export type PlanRecord = { owner: string; plan: "free" | "pro"; spent: number; history: { at: string; item: string; cost: number }[] };
+export type DepofAccount = { name: string; plan: "free" | "pro"; earned: number; spent: number; balance: number; price: number; bestRank: number | null; totalSpaces: number };
+
+let cache: { at: number; ranking: SpaceScore[] } | null = null;
+const CACHE_MS = 2 * 60 * 1000;
+const PAGE = 500;
+
+async function loadAll<T>(query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await query(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    out.push(...(data ?? []));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
+}
+
+let inFlight: Promise<SpaceScore[]> | null = null;
+
+async function getRanking(fresh = false): Promise<SpaceScore[]> {
+  if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.ranking;
+  if (!fresh && inFlight) return inFlight;
+  inFlight = computeRanking().finally(() => { inFlight = null; });
+  return inFlight;
+}
+
+async function computeRanking(): Promise<SpaceScore[]> {
+  const spaces = await loadAll<RankSpace>((a, b) => supabase.from("spaces").select("id,name,owner_name,domain,created_at").order("created_at").range(a, b));
+  const files = await loadAll<RankFile>((a, b) => supabase.from("files").select("space_id,path,is_folder,content").order("id").range(a, b));
+  const ranking = rankSpaces(spaces, files);
+  cache = { at: Date.now(), ranking };
+  return ranking;
+}
+
+async function readPlans(owner: string) {
+  const { data: own, error } = await supabase.from("spaces").select("id,owner_name,created_at").order("created_at");
+  if (error) throw new Error(error.message);
+  const mine = (own ?? []).filter((s) => sameName(s.owner_name, owner));
+  if (!mine.length) return { mine, records: [] as { space_id: string; id: string; record: PlanRecord }[] };
+  const { data: files, error: fe } = await supabase.from("files").select("id,space_id,content").eq("path", PLAN_FILE).in("space_id", mine.map((s) => s.id));
+  if (fe) throw new Error(fe.message);
+  const records = (files ?? []).flatMap((f) => {
+    try {
+      const r = JSON.parse(f.content) as PlanRecord;
+      return sameName(r.owner, owner) ? [{ space_id: f.space_id, id: f.id, record: r }] : [];
+    } catch { return []; }
+  });
+  return { mine, records };
+}
+
+async function accountFor(name: string, fresh = false): Promise<DepofAccount> {
+  const [ranking, { mine, records }] = await Promise.all([getRanking(fresh), readPlans(name)]);
+  const earned = earnedDps(ranking, name);
+  const spent = records.reduce((sum, r) => sum + Math.max(0, Number(r.record.spent) || 0), 0);
+  const plan = records.some((r) => r.record.plan === "pro") ? "pro" : "free";
+  const ranks = ranking.filter((s) => sameName(s.owner_name, name)).map((s) => s.rank);
+  return { name, plan, earned, spent, balance: Math.max(0, earned - spent), price: PRO_PRICE_DPS, bestRank: ranks.length ? Math.min(...ranks) : null, totalSpaces: mine.length };
+}
+
+const nameInput = z.object({ name: z.string().trim().min(1).max(100) });
+
+/** TOP en el Mundo: las webs ordenadas por su nota. */
+export const getTopWebsites = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ limit: z.number().int().min(1).max(200).optional() }).parse(d ?? {}))
+  .handler(async ({ data }) => {
+    const ranking = await getRanking();
+    return { total: ranking.length, updatedAt: new Date(cache?.at ?? Date.now()).toISOString(), items: ranking.slice(0, data.limit ?? 50) };
+  });
+
+/** Puesto de las webs de un creador (aunque no estén en el top). */
+export const getMyWebsites = createServerFn({ method: "GET" })
+  .inputValidator((d) => nameInput.parse(d))
+  .handler(async ({ data }) => (await getRanking()).filter((s) => sameName(s.owner_name, data.name)));
+
+/** Plan actual y DPS de un creador. */
+export const getDepofAccount = createServerFn({ method: "GET" })
+  .inputValidator((d) => nameInput.parse(d))
+  .handler(async ({ data }) => accountFor(data.name));
+
+/** Compra el Plan Pro con DPS. Se vuelve a puntuar todo antes de cobrar. */
+export const buyProPlan = createServerFn({ method: "POST" })
+  .inputValidator((d) => nameInput.parse(d))
+  .handler(async ({ data }): Promise<{ ok: boolean; error?: string; account: DepofAccount }> => {
+    const account = await accountFor(data.name, true);
+    if (account.plan === "pro") return { ok: true, account };
+    if (account.balance < PRO_PRICE_DPS) return { ok: false, error: `Te faltan ${PRO_PRICE_DPS - account.balance} DPS. Crea webs buenas para conseguirlos.`, account };
+    const { mine, records } = await readPlans(data.name);
+    const home = mine[0];
+    if (!home) return { ok: false, error: "Necesitas al menos un espacio propio.", account };
+    const existing = records.find((r) => r.space_id === home.id);
+    const base: PlanRecord = existing?.record ?? { owner: data.name, plan: "free", spent: 0, history: [] };
+    const next: PlanRecord = { ...base, owner: data.name, plan: "pro", spent: (Number(base.spent) || 0) + PRO_PRICE_DPS, history: [...(base.history ?? []), { at: new Date().toISOString(), item: "Plan Pro", cost: PRO_PRICE_DPS }] };
+    const content = JSON.stringify(next, null, 2);
+    const { data: folder } = await supabase.from("files").select("id").eq("space_id", home.id).eq("path", ".depof").maybeSingle();
+    if (!folder) await supabase.from("files").insert({ space_id: home.id, path: ".depof", is_folder: true, content: "", version_initialized: false });
+    const { error } = existing
+      ? await supabase.from("files").update({ content }).eq("id", existing.id)
+      : await supabase.from("files").insert({ space_id: home.id, path: PLAN_FILE, is_folder: false, content, version_initialized: true });
+    if (error) return { ok: false, error: "No se pudo guardar la compra. Inténtalo de nuevo.", account };
+    return { ok: true, account: await accountFor(data.name) };
+  });

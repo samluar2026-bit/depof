@@ -104,6 +104,8 @@ export async function runDef(input: {
   signal: AbortSignal;
   on: RunEvents;
   authorize: (req: AuthRequest) => Promise<boolean>;
+  /** Tokens por respuesta elegidos en el Plan Pro (256-16384). */
+  baseTokens?: number;
 }): Promise<{ text: string; paused: boolean; error?: string; tokens: number }> {
   const { on, signal } = input;
   // Borrar y publicar se autorizan de nuevo en cada petición; el acceso al espacio se recuerda.
@@ -118,7 +120,8 @@ export async function runDef(input: {
   const finish = (s: DefStep, status: StepStatus, detail?: string) => { s.status = status; s.endedAt = Date.now(); if (detail !== undefined) s.detail = detail; emit(s); if (current?.id === s.id) current = null; };
 
   try {
-    let maxTokens = BASE_TOKENS;
+    const startTokens = Math.max(256, Math.min(16384, input.baseTokens ?? BASE_TOKENS));
+    let maxTokens = startTokens;
     let tooLargeRetries = 0;
     let toolFails = 0;
     let finalMode = false;
@@ -185,7 +188,7 @@ export async function runDef(input: {
         }
         return { text: "", paused: false, error: "La respuesta quedó incompleta incluso con el máximo de tokens. No ejecuté los cambios parciales.", tokens };
       }
-      maxTokens = BASE_TOKENS;
+      maxTokens = startTokens;
 
       if (msg.reasoning?.trim()) {
         const s: DefStep = { id: uid(), kind: "thinking", title: "Pensamiento", icon: "cerebro", status: "done", text: msg.reasoning.trim(), startedAt: Date.now(), endedAt: Date.now() };

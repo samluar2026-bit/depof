@@ -182,7 +182,7 @@ Deno.serve(async (req: Request) => {
           ...(asksForWebExample ? [{ role: "system" as const, content: "CLASIFICACIÓN DETERMINISTA: esta petición solicita una implementación web o de juego. Debes implementarla en los archivos existentes del proyecto. No entregues código en answer. Si no hay archivos suficientes para editar con seguridad, devuelve changes vacío y explica qué falta." }] : []),
           ...safeMessages,
         ],
-        max_completion_tokens: 5000,
+        max_completion_tokens: Math.max(1024, Math.min(16384, Number(body?.maxTokens) || 5000)),
         response_format: {
           type: "json_schema",
           json_schema: {

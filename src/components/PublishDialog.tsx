@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Globe, Loader2, Copy, Check, X } from "lucide-react";
+import { Globe, Loader2, Copy, Check, X, Zap } from "lucide-react";
+import { useUserName } from "@/lib/user";
+import { cachedPlan } from "@/lib/depofPlan";
 
 export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, onPublished, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; onPublished: (d: string) => void; onClose: () => void }) {
   const [domain, setDomain] = useState(initialDomain ?? currentDomain);
   const autoPublishStarted = useRef(false);
   const [error, setError] = useState("");
   const [step, setStep] = useState<"form" | "loading" | "done">("form");
+  const { name } = useUserName();
+  const isPro = cachedPlan(name) === "pro";
+  const publishSeconds = isPro ? 2 : 10;
   const [seconds, setSeconds] = useState(10);
   const [copied, setCopied] = useState(false);
   const clean = domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\.[a-z]+$/, "").replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
@@ -16,7 +21,7 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
     setError("");
     const { error: err } = await supabase.from("spaces").update({ domain: clean }).eq("id", spaceId);
     if (err) { setError(err.code === "23505" ? "Ese dominio ya lo usa otro espacio. Prueba otro." : "No se pudo publicar. Intenta de nuevo."); return; }
-    onPublished(clean); setSeconds(10); setStep("loading");
+    onPublished(clean); setSeconds(publishSeconds); setStep("loading");
   };
 
   useEffect(() => {
@@ -54,6 +59,7 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
             <Loader2 className="size-14 animate-spin text-primary" />
             <p className="text-sm">Publicando <b className="font-mono">{clean}</b>…</p>
             <p className="font-mono text-2xl font-bold">{seconds}s</p>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">{isPro ? <><Zap className="size-3 text-primary" /> Publicación rápida del Plan Pro</> : "Plan Free · con el Plan Pro publicas en 2 s"}</p>
           </div>
         )}
         {step === "done" && (
