@@ -132,7 +132,7 @@ export async function runDef(input: {
 
       if (status === 429 && !data?.daily) {
         const wait = Math.ceil(Math.min(90, Math.max(2, Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens) || 20)));
-        const s: DefStep = { id: uid(), kind: "wait", title: `Esperando cuota del modelo (${wait}s)`, icon: "reloj", status: "running", startedAt: Date.now() };
+        const s: DefStep = { id: uid(), kind: "wait", title: `Reduciendo contexto y esperando cuota (${wait}s)`, icon: "reloj", status: "running", startedAt: Date.now() };
         emit(s);
         await sleep(wait * 1000, signal);
         finish(s, "done", "Cuota recuperada, sigo");
