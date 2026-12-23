@@ -12,15 +12,14 @@ export function isImagePreviewFile(file: { path: string; content?: string; is_fo
   return IMAGE_EXTENSIONS.has(extension) || /^data:image\/(?:png|jpeg|webp|gif|avif|svg\+xml);base64,/i.test(file.content ?? "");
 }
 
-function imagePreviewPage(file: PreviewFile) {
-  const content = file.content.replace(/^\uFEFF/, "").trim();
-  const source = content.startsWith("data:image/")
-    ? content
-    : /\.svg$/i.test(file.path) && content
-      ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(content)}`
-      : "";
-  if (!source) return null;
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;background:#f3f4f6}body{display:grid;place-items:center}img{display:block;max-width:100%;max-height:100%;object-fit:contain}</style></head><body><img src="${source.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" alt="Vista previa de ${file.path.replace(/[&<>"']/g, "")}"></body></html>`;
+export function getImagePreviewSource(file: { path: string; content?: string; is_folder?: boolean } | null | undefined) {
+  if (!isImagePreviewFile(file)) return "";
+  const content = (file.content ?? "").replace(/^\uFEFF/, "").trim();
+  if (content.startsWith("data:image/")) return content;
+  if (/\.svg$/i.test(file.path) && /<svg[\s>]/i.test(content)) {
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(content)}`;
+  }
+  return "";
 }
 
 export function inlinePublicAssets(content: string, files: PreviewFile[]) {
@@ -453,10 +452,6 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const currentPath = current?.path;
   files = files.map((file) => ({ ...file, content: inlinePublicAssets(file.content, files) }));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
-  if (current && isImagePreviewFile(current)) {
-    const imagePage = imagePreviewPage(current);
-    if (imagePage) return imagePage;
-  }
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
   const baseShim = previewStorageShim(options.spaceId) + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
   // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
