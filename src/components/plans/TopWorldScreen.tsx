@@ -80,7 +80,11 @@ export function TopWorldScreen({ userName, onClose }: { userName: string; onClos
     let alive = true;
     Promise.all([getTopWebsites({ data: { limit: 50 } }), getMyWebsites({ data: { name: userName } })])
       .then(([top, own]) => { if (!alive) return; setItems(top.items); setTotal(top.total); setMine(own); })
-      .catch(() => alive && setError("No se pudo cargar el TOP. Inténtalo de nuevo."));
+      .catch((cause: unknown) => {
+        if (!alive) return;
+        const message = cause instanceof Error ? cause.message : cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string" ? cause.message : String(cause);
+        setError(message || "Error desconocido al cargar el TOP.");
+      });
     return () => { alive = false; };
   }, [userName]);
 
