@@ -3,13 +3,14 @@
 // de cada espacio y la compra del Plan Pro se guarda en .depof/plan.json del espacio más antiguo del dueño.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { earnedDps, PRO_PRICE_DPS, rankSpaces, sameName, type RankFile, type RankSpace, type SpaceScore } from "@/lib/depofRank";
+
 type AdminClient = typeof import("@/integrations/supabase/client.server").supabaseAdmin;
 
 async function getAdminClient(): Promise<AdminClient> {
   // Importa la clave secreta solo en el servidor, nunca en el bundle del navegador.
   return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
 }
-import { earnedDps, PRO_PRICE_DPS, rankSpaces, sameName, type RankFile, type RankSpace, type SpaceScore } from "@/lib/depofRank";
 
 export const PLAN_FILE = ".depof/plan.json";
 export type PlanRecord = { owner: string; plan: "free" | "pro"; spent: number; history: { at: string; item: string; cost: number }[] };
