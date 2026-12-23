@@ -13,10 +13,11 @@ export function isImagePreviewFile(file: { path: string; content?: string; is_fo
 }
 
 function imagePreviewPage(file: PreviewFile) {
-  const source = file.content.startsWith("data:image/")
-    ? file.content
-    : /\.svg$/i.test(file.path) && /<svg[\s>]/i.test(file.content)
-      ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(file.content)}`
+  const content = file.content.replace(/^\uFEFF/, "").trim();
+  const source = content.startsWith("data:image/")
+    ? content
+    : /\.svg$/i.test(file.path) && content
+      ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(content)}`
       : "";
   if (!source) return null;
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;background:#f3f4f6}body{display:grid;place-items:center}img{display:block;max-width:100%;max-height:100%;object-fit:contain}</style></head><body><img src="${source.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" alt="Vista previa de ${file.path.replace(/[&<>"']/g, "")}"></body></html>`;
