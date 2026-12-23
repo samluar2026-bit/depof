@@ -14,6 +14,7 @@ type NextPreviewProps = {
   fallback: string;
   title: string;
   className?: string;
+  forceFallback?: boolean;
 };
 
 const NODEBOX_MODULE_URL = "https://esm.sh/@codesandbox/nodebox@0.1.9";
@@ -77,9 +78,9 @@ function getProjectBackground(files: PreviewFile[]) {
   const background = bodyBackground || findBackground("body") || findBackground("html") || findBackground(":root");
   return background ? resolveVariables(background) : undefined;
 }
-export function NextPreview({ files, fallback, title, className }: NextPreviewProps) {
+export function NextPreview({ files, fallback, title, className, forceFallback = false }: NextPreviewProps) {
   const version = getNextVersion(files);
-  const isNextProject = version !== null;
+  const isNextProject = version !== null && !forceFallback;
   const supported = !!version && isVerifiedVersion(version);
   const bridgeFrameRef = useRef<HTMLIFrameElement>(null);
   const previewFrameRef = useRef<HTMLIFrameElement>(null);
