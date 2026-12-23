@@ -159,7 +159,7 @@ function SpacePage() {
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [dbBytes, setDbBytes] = useState(0);
-  const [accountStorage, setAccountStorage] = useState({ usedBytes: 0, limitBytes: SPACE_STORAGE_LIMIT + CHRISTMAS_STORAGE_BONUS, loaded: false });
+  const [accountStorage, setAccountStorage] = useState({ usedBytes: 0, limitBytes: SPACE_STORAGE_LIMIT, loaded: false });
   const refreshDbBytes = () => { void spaceDbBytes(id).then(setDbBytes); };
   // Los datos de la base de datos también cuentan dentro del almacenamiento de la cuenta.
   useEffect(() => { refreshDbBytes(); const t = setInterval(refreshDbBytes, 10000); return () => clearInterval(t); }, [id]);
@@ -292,7 +292,7 @@ function SpacePage() {
         if (spacesResult.error) throw spacesResult.error;
         const spaceIds = (spacesResult.data ?? []).map((item) => item.id);
         if (!spaceIds.length) {
-          if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT + CHRISTMAS_STORAGE_BONUS, loaded: true });
+          if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT, loaded: true });
           return;
         }
         const [filesResult, databaseBytes] = await Promise.all([
@@ -304,7 +304,7 @@ function SpacePage() {
         const used = filesBytes + databaseBytes.reduce((total, bytes) => total + bytes, 0);
         if (active) setAccountStorage({ usedBytes: used, limitBytes: SPACE_STORAGE_LIMIT * spaceIds.length + CHRISTMAS_STORAGE_BONUS, loaded: true });
       } catch {
-        if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT + CHRISTMAS_STORAGE_BONUS, loaded: false });
+        if (active) setAccountStorage({ usedBytes: spaceUsedBytes, limitBytes: SPACE_STORAGE_LIMIT, loaded: false });
       }
     };
     void refreshAccountStorage();
@@ -314,7 +314,7 @@ function SpacePage() {
   const storageLimitBytes = accountStorage.limitBytes;
   const remainingBytes = Math.max(0, storageLimitBytes - usedBytes);
   const usedPercent = Math.min(100, (usedBytes / storageLimitBytes) * 100);
-  const storageFull = remainingBytes <= 0;
+  const storageFull = accountStorage.loaded ? remainingBytes <= 0 : spaceUsedBytes >= SPACE_STORAGE_LIMIT;
   useEffect(() => {
     if (storageFull && !storageFullDismissed) setStorageFullOpen(true);
     if (!storageFull) { setStorageFullOpen(false); setStorageFullDismissed(false); }
