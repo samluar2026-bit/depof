@@ -3,7 +3,12 @@
 // de cada espacio y la compra del Plan Pro se guarda en .depof/plan.json del espacio más antiguo del dueño.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
+type AdminClient = typeof import("@/integrations/supabase/client.server").supabaseAdmin;
+
+async function getAdminClient(): Promise<AdminClient> {
+  // Importa la clave secreta solo en el servidor, nunca en el bundle del navegador.
+  return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+}
 import { earnedDps, PRO_PRICE_DPS, rankSpaces, sameName, type RankFile, type RankSpace, type SpaceScore } from "@/lib/depofRank";
 
 export const PLAN_FILE = ".depof/plan.json";
@@ -32,20 +37,20 @@ async function loadAll<T>(source: string, query: (from: number, to: number) => P
   return out;
 }
 
-async function getRanking(fresh = false): Promise<SpaceScore[]> {
+async function getRanking(db: AdminClient, fresh = false): Promise<SpaceScore[]> {
   if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.ranking;
   // No compartas promesas entre solicitudes HTTP: el runtime puede cerrar la solicitud
   // que creó la promesa antes de que otra solicitud termine de esperarla.
-  return computeRanking();
+  return computeRanking(db);
 }
 
-async function computeRanking(): Promise<SpaceScore[]> {
-  const spaces = await loadAll<RankSpace>("lectura de spaces", (a, b) => supabase.from("spaces").select("id,name,owner_name,domain,created_at").order("created_at").range(a, b));
+async function computeRanking(db: AdminClient): Promise<SpaceScore[]> {
+  const spaces = await loadAll<RankSpace>("lectura de spaces", (a, b) => db.from("spaces").select("id,name,owner_name,domain,created_at").order("created_at").range(a, b));
   // Solo se descarga el contenido del código (HTML, CSS, JS…). Videos, audios e imágenes en base64
   // pesaban más de 20 MB y hacían que el servidor no respondiera; de esos solo se lee la ruta.
   const [paths, code] = await Promise.all([
-    loadAll<{ id: string; space_id: string; path: string; is_folder: boolean }>("lectura de rutas en files", (a, b) => supabase.from("files").select("id,space_id,path,is_folder").order("id").range(a, b)),
-    loadAll<{ id: string; content: string | null }>("lectura de contenido en files", (a, b) => supabase.from("files").select("id,content").or(CODE_FILTER).eq("is_folder", false).order("id").range(a, b)),
+    loadAll<{ id: string; space_id: string; path: string; is_folder: boolean }>("lectura de rutas en files", (a, b) => db.from("files").select("id,space_id,path,is_folder").order("id").range(a, b)),
+    loadAll<{ id: string; content: string | null }>("lectura de contenido en files", (a, b) => db.from("files").select("id,content").or(CODE_FILTER).eq("is_folder", false).order("id").range(a, b)),
   ]);
   const contentById = new Map(code.map((f) => [f.id, (f.content ?? "").slice(0, MAX_SCORED_CHARS)]));
   const files: RankFile[] = paths.map((f) => ({ space_id: f.space_id, path: f.path, is_folder: f.is_folder, content: contentById.get(f.id) ?? "" }));
@@ -54,12 +59,12 @@ async function computeRanking(): Promise<SpaceScore[]> {
   return ranking;
 }
 
-async function readPlans(owner: string) {
-  const { data: own, error } = await supabase.from("spaces").select("id,owner_name,created_at").order("created_at");
+async function readPlans(db: AdminClient, owner: string) {
+  const { data: own, error } = await db.from("spaces").select("id,owner_name,created_at").order("created_at");
   if (error) throw new Error(error.message);
   const mine = (own ?? []).filter((s) => sameName(s.owner_name, owner));
   if (!mine.length) return { mine, records: [] as { space_id: string; id: string; record: PlanRecord }[] };
-  const { data: files, error: fe } = await supabase.from("files").select("id,space_id,content").eq("path", PLAN_FILE).in("space_id", mine.map((s) => s.id));
+  const { data: files, error: fe } = await db.from("files").select("id,space_id,content").eq("path", PLAN_FILE).in("space_id", mine.map((s) => s.id));
   if (fe) throw new Error(fe.message);
   const records = (files ?? []).flatMap((f) => {
     try {
@@ -70,8 +75,8 @@ async function readPlans(owner: string) {
   return { mine, records };
 }
 
-async function accountFor(name: string, fresh = false): Promise<DepofAccount> {
-  const [ranking, { mine, records }] = await Promise.all([getRanking(fresh), readPlans(name)]);
+async function accountFor(db: AdminClient, name: string, fresh = false): Promise<DepofAccount> {
+  const [ranking, { mine, records }] = await Promise.all([getRanking(db, fresh), readPlans(db, name)]);
   const earned = earnedDps(ranking, name);
   const spent = records.reduce((sum, r) => sum + Math.max(0, Number(r.record.spent) || 0), 0);
   const plan = records.some((r) => r.record.plan === "pro") ? "pro" : "free";
@@ -85,39 +90,47 @@ const nameInput = z.object({ name: z.string().trim().min(1).max(100) });
 export const getTopWebsites = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ limit: z.number().int().min(1).max(200).optional() }).parse(d ?? {}))
   .handler(async ({ data }) => {
-    const ranking = await getRanking();
+    const db = await getAdminClient();
+    const ranking = await getRanking(db);
     return { total: ranking.length, updatedAt: new Date(cache?.at ?? Date.now()).toISOString(), items: ranking.slice(0, data.limit ?? 50) };
   });
 
 /** Puesto de las webs de un creador (aunque no estén en el top). */
 export const getMyWebsites = createServerFn({ method: "GET" })
   .inputValidator((d) => nameInput.parse(d))
-  .handler(async ({ data }) => (await getRanking()).filter((s) => sameName(s.owner_name, data.name)));
+  .handler(async ({ data }) => {
+    const db = await getAdminClient();
+    return (await getRanking(db)).filter((s) => sameName(s.owner_name, data.name));
+  });
 
 /** Plan actual y DPS de un creador. */
 export const getDepofAccount = createServerFn({ method: "GET" })
   .inputValidator((d) => nameInput.parse(d))
-  .handler(async ({ data }) => accountFor(data.name));
+  .handler(async ({ data }) => {
+    const db = await getAdminClient();
+    return accountFor(db, data.name);
+  });
 
 /** Compra el Plan Pro con DPS. Se vuelve a puntuar todo antes de cobrar. */
 export const buyProPlan = createServerFn({ method: "POST" })
   .inputValidator((d) => nameInput.parse(d))
   .handler(async ({ data }): Promise<{ ok: boolean; error?: string; account: DepofAccount }> => {
-    const account = await accountFor(data.name, true);
+    const db = await getAdminClient();
+    const account = await accountFor(db, data.name, true);
     if (account.plan === "pro") return { ok: true, account };
     if (account.balance < PRO_PRICE_DPS) return { ok: false, error: `Te faltan ${PRO_PRICE_DPS - account.balance} DPS. Crea webs buenas para conseguirlos.`, account };
-    const { mine, records } = await readPlans(data.name);
+    const { mine, records } = await readPlans(db, data.name);
     const home = mine[0];
     if (!home) return { ok: false, error: "Necesitas al menos un espacio propio.", account };
     const existing = records.find((r) => r.space_id === home.id);
     const base: PlanRecord = existing?.record ?? { owner: data.name, plan: "free", spent: 0, history: [] };
     const next: PlanRecord = { ...base, owner: data.name, plan: "pro", spent: (Number(base.spent) || 0) + PRO_PRICE_DPS, history: [...(base.history ?? []), { at: new Date().toISOString(), item: "Plan Pro", cost: PRO_PRICE_DPS }] };
     const content = JSON.stringify(next, null, 2);
-    const { data: folder } = await supabase.from("files").select("id").eq("space_id", home.id).eq("path", ".depof").maybeSingle();
-    if (!folder) await supabase.from("files").insert({ space_id: home.id, path: ".depof", is_folder: true, content: "", version_initialized: false });
+    const { data: folder } = await db.from("files").select("id").eq("space_id", home.id).eq("path", ".depof").maybeSingle();
+    if (!folder) await db.from("files").insert({ space_id: home.id, path: ".depof", is_folder: true, content: "", version_initialized: false });
     const { error } = existing
-      ? await supabase.from("files").update({ content }).eq("id", existing.id)
-      : await supabase.from("files").insert({ space_id: home.id, path: PLAN_FILE, is_folder: false, content, version_initialized: true });
+      ? await db.from("files").update({ content }).eq("id", existing.id)
+      : await db.from("files").insert({ space_id: home.id, path: PLAN_FILE, is_folder: false, content, version_initialized: true });
     if (error) return { ok: false, error: "No se pudo guardar la compra. Inténtalo de nuevo.", account };
-    return { ok: true, account: await accountFor(data.name) };
+    return { ok: true, account: await accountFor(db, data.name) };
   });
