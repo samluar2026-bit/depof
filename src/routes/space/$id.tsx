@@ -159,7 +159,7 @@ function SpacePage() {
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [dbBytes, setDbBytes] = useState(0);
-  const [accountStorage, setAccountStorage] = useState({ usedBytes: 0, limitBytes: SPACE_STORAGE_LIMIT, loaded: false });
+  const [accountStorage, setAccountStorage] = useState({ usedBytes: 0, limitBytes: SPACE_STORAGE_LIMIT + CHRISTMAS_STORAGE_BONUS, loaded: false });
   const refreshDbBytes = () => { void spaceDbBytes(id).then(setDbBytes); };
   // Los datos de la base de datos también cuentan dentro del almacenamiento de la cuenta.
   useEffect(() => { refreshDbBytes(); const t = setInterval(refreshDbBytes, 10000); return () => clearInterval(t); }, [id]);
