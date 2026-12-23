@@ -154,16 +154,16 @@ async function consultarCodigoDepof(modo: string, consulta: string) {
   ).slice(0, 190);
   const matches: { ruta: string; fragmentos: string[] }[] = [];
   let cursor = 0;
-  const workers = Array.from({ length: 8 }, async () => {
-    while (cursor < eligible.length) {
+  const workers = Array.from({ length: 6 }, async () => {
+    while (cursor < eligible.length && matches.length < 12) {
       const path = eligible[cursor++];
       try {
         const content = await depofRaw(path);
         const lines = content.split("\n");
         const hits: string[] = [];
         lines.forEach((line, index) => {
-          if (line.toLowerCase().includes(needle) && hits.length < 5) {
-            hits.push(`${index + 1}: ${line.trim().slice(0, 240)}`);
+          if (line.toLowerCase().includes(needle) && hits.length < 2) {
+            hits.push(`${index + 1}: ${line.trim().slice(0, 160)}`);
           }
         });
         if (hits.length) matches.push({ ruta: path, fragmentos: hits });
@@ -171,7 +171,7 @@ async function consultarCodigoDepof(modo: string, consulta: string) {
     }
   });
   await Promise.all(workers);
-  return { termino: consulta, repositorio: DEPOF_REPO, rama: DEPOF_BRANCH, archivos_revisados: eligible.length, coincidencias: matches.slice(0, 35), total_archivos_con_coincidencias: matches.length, nota: "Búsqueda de texto en los archivos del repositorio incluidos en el árbol; abre las rutas coincidentes con modo leer para confirmar el contexto." };
+  return { termino: consulta, repositorio: DEPOF_REPO, rama: DEPOF_BRANCH, archivos_revisados: Math.min(cursor, eligible.length), coincidencias: matches.slice(0, 12), total_archivos_con_coincidencias: matches.length, nota: "Resultados limitados para reducir el contexto enviado al modelo. Abre las rutas coincidentes con modo leer para confirmar el contexto." };
 }
 
 const numbered = (text: string, from: number) => text.split("\n").map((l, i) => `${from + i}| ${l}`).join("\n");
