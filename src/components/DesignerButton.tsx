@@ -23,7 +23,7 @@ export function DesignerButton({ spaceId, preview }: { spaceId: string; preview:
           loading="lazy"
           sandbox="allow-scripts"
           className="pointer-events-none absolute left-0 top-0 origin-top-left border-0"
-          style={{ width: 1280, height: 768, transform: "scale(0.03125)" }}
+          style={{ width: 640, height: 384, transform: "scale(0.0625)" }}
         />
       </span>
       <WebflowIcon />
