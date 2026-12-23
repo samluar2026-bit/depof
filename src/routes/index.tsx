@@ -27,7 +27,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Space = { id: string; name: string; owner_name: string; created_at: string };
+type Space = { id: string; name: string; owner_name: string; created_at: string; web_version?: number | string | null };
 
 const HOME_MESSAGES = [
   "Ey, ¿necesitas hacer una web? Pues hazla aquí. Tu idea puede empezar hoy.",
@@ -92,6 +92,17 @@ function Index() {
     void latestSeoFor((data ?? []).map((row) => row.id)).then(setSeoBySpace).catch(() => {});
   };
   useEffect(() => { if (name) void load(); }, [name]);
+  useEffect(() => {
+    if (!name) return;
+    const timer = setInterval(() => {
+      void supabase.from("spaces").select("id, web_version").then(({ data }) => {
+        if (!data) return;
+        const versions = new Map(data.map((row) => [row.id, row.web_version]));
+        setSpaces((current) => current.map((item) => versions.has(item.id) ? { ...item, web_version: versions.get(item.id) } : item));
+      });
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [name]);
 
   if (!ready) return <div className="min-h-screen bg-background" />;
 
@@ -261,6 +272,7 @@ function Index() {
             <Link key={s.id} to="/space/$id" params={{ id: s.id }} className="rounded-lg border bg-card p-4 hover:border-primary">
               <div className="font-mono font-semibold">{s.name}</div>
               <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
+              <span className="mt-2 inline-flex w-fit items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium tabular-nums text-primary">Versión {Number(s.web_version ?? 1).toFixed(2)}</span>
               {(() => { const seo = seoBySpace[s.id]; return seo && (
                 <div className="mt-3 flex gap-3 border-t pt-3">
                   {seo.images[0] && <img src={seo.images[0]} alt="" loading="lazy" className="size-16 shrink-0 rounded-md object-cover" />}
