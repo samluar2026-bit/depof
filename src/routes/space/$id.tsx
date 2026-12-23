@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2 } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
+import { DesignerButton } from "@/components/DesignerButton";
 import { TerminalDialog } from "@/components/TerminalDialog";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
@@ -893,6 +894,7 @@ function SpacePage() {
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishGithubOpen(true)} aria-label="Publicar con servidor"><Github /><span className="hidden sm:inline">Publicar con servidor</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishNetlifyOpen(true)} aria-label="Publicar en Netlify"><CloudUpload /><span className="hidden sm:inline">Netlify</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button>
+            <DesignerButton spaceId={id} preview={preview} />
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setSeoOpen(true)} title="SEO: nombre, descripción e imágenes de tu web" aria-label="SEO"><SearchCheck /><span className="hidden sm:inline">SEO</span></Button>
             {isOwner && <Button variant={passwordOn ? "default" : "outline"} size="sm" className={`shrink-0 ${passwordOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} onClick={() => setPasswordOpen(true)} title={passwordOn ? "Tu web publicada pide contraseña" : "Poner contraseña a la web publicada"} aria-label="Contraseña de web"><LockKeyhole /><span className="hidden sm:inline">Contraseña de web</span></Button>}
             <Button variant={authOn ? "default" : "outline"} size="icon" className={`shrink-0 ${authOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} disabled={authBusy} onClick={() => void toggleAuth()} title={authOn ? "depof.auth activado en la web publicada (toca para desactivar)" : "Activar depof.auth en la web publicada"} aria-label={authOn ? "Desactivar depof.auth" : "Activar depof.auth"} aria-pressed={authOn}>{authOn ? <ShieldCheck /> : <ShieldOff />}</Button></>}

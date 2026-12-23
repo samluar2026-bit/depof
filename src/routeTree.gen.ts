@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdvancedDesignerRouteImport } from './routes/advanced-designer'
 import { Route as DefRouteImport } from './routes/def'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
@@ -23,6 +24,11 @@ import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.$
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdvancedDesignerRoute = AdvancedDesignerRouteImport.update({
+  id: '/advanced-designer',
+  path: '/advanced-designer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DefRoute = DefRouteImport.update({
@@ -73,6 +79,7 @@ const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/advanced-designer': typeof AdvancedDesignerRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
@@ -85,6 +92,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/advanced-designer': typeof AdvancedDesignerRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
@@ -98,6 +106,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/advanced-designer': typeof AdvancedDesignerRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
@@ -112,6 +121,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/advanced-designer'
     | '/def'
     | '/auth/google'
     | '/p/$domain'
@@ -124,6 +134,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/advanced-designer'
     | '/def'
     | '/auth/google'
     | '/p/$domain'
@@ -136,6 +147,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/advanced-designer'
     | '/def'
     | '/auth/google'
     | '/p/$domain'
@@ -149,6 +161,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdvancedDesignerRoute: typeof AdvancedDesignerRoute
   DefRoute: typeof DefRoute
   AuthGoogleRoute: typeof AuthGoogleRoute
   PDomainRoute: typeof PDomainRoute
@@ -167,6 +180,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/advanced-designer': {
+      id: '/advanced-designer'
+      path: '/advanced-designer'
+      fullPath: '/advanced-designer'
+      preLoaderRoute: typeof AdvancedDesignerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/def': {
@@ -237,6 +257,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdvancedDesignerRoute: AdvancedDesignerRoute,
   DefRoute: DefRoute,
   AuthGoogleRoute: AuthGoogleRoute,
   PDomainRoute: PDomainRoute,
