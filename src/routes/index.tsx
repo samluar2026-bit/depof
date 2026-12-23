@@ -165,6 +165,7 @@ function Index() {
       </header>
       <main className="mx-auto max-w-4xl p-6">
         <DpsBar plan={plan} onOpen={() => setPlansOpen(true)} />
+        {christmasGiftOpen && <ChristmasGiftDialog onClose={() => setChristmasGiftOpen(false)} />}
         <section className="def-hero relative mb-6 overflow-hidden rounded-3xl border border-yellow-400/25 bg-[radial-gradient(120%_140%_at_50%_0%,rgba(250,204,21,0.16),transparent_60%)] bg-card p-6 text-center shadow-sm sm:p-9" aria-labelledby="def-announcement-title">
           <div className="def-hero__glow" aria-hidden="true" />
           <DefHolidayLogo aria-label="Def, el agente de Depof" className="def-hero__logo relative mx-auto size-24 drop-shadow-[0_10px_30px_rgba(250,204,21,0.35)] sm:size-28" />
@@ -266,7 +267,6 @@ function Index() {
       </main>
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
       {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}
-      {christmasGiftOpen && <ChristmasGiftDialog onClose={() => setChristmasGiftOpen(false)} />}
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
     </div>
