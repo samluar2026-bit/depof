@@ -12,6 +12,7 @@ import { Crown, ScrollText, Trophy } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
+import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 
 
 export const Route = createFileRoute("/")({
@@ -70,6 +71,7 @@ function Index() {
   const [licensesOpen, setLicensesOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
   const [topOpen, setTopOpen] = useState(false);
+  const [christmasGiftOpen, setChristmasGiftOpen] = useState(true);
   const plan = useDepofPlan(name);
   const [homeMessage] = useState(() => HOME_MESSAGES[Math.floor(Math.random() * HOME_MESSAGES.length)]);
 
@@ -264,6 +266,7 @@ function Index() {
       </main>
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
       {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}
+      {christmasGiftOpen && <ChristmasGiftDialog onClose={() => setChristmasGiftOpen(false)} />}
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
     </div>
