@@ -163,9 +163,20 @@ export async function runDef(input: {
       if (status === 413 && data?.code === "TOO_LARGE" && tooLargeRetries < 3) {
         tooLargeRetries++;
         maxTokens = Math.max(256, Math.floor(maxTokens / 2));
-        compact(messages, Math.max(0, 2 - tooLargeRetries));
+        compact(messages, 0);
         const wait = Math.ceil(Math.min(90, Math.max(2, Number(data?.limits?.retryAfter) || parseReset(data?.limits?.resetTokens) || 20)));
+        const s: DefStep = {
+          id: uid(),
+          kind: "wait",
+          title: `Reduciendo contexto y esperando cuota (${wait}s)`,
+          icon: "reloj",
+          status: "running",
+          startedAt: Date.now(),
+          detail: "La petición superó el límite de tokens por minuto. Reduje los resultados y el historial anterior; volveré a intentarlo automáticamente.",
+        };
+        emit(s);
         await sleep(wait * 1000, signal);
+        finish(s, "done", "Contexto reducido; reintentando la consulta");
         continue;
       }
       if (status !== 200) return { text: "", paused: false, error: data?.error || `Error ${status}`, tokens };
@@ -217,7 +228,7 @@ export async function runDef(input: {
         if (signal.aborted && isAuth) throw new Paused();
         finish(s, out.denied ? "denied" : out.ok ? "done" : "error", out.summary);
         let content = JSON.stringify(out.result);
-        if (content.length > 12000) content = content.slice(0, 12000) + "…";
+        if (content.length > 6000) content = content.slice(0, 6000) + "…(resultado recortado para respetar la cuota del modelo)";
         messages.push({ role: "tool", tool_call_id: call.id, content });
       }
       compact(messages, 4);
