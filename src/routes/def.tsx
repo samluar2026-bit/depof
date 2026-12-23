@@ -29,6 +29,7 @@ type DefMessage = {
   tokens?: number;
 };
 
+type DefChat = { id: string; title: string; messages: DefMessage[]; updatedAt: number };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const SUGGESTIONS = [
   "Lista mis espacios",
@@ -220,7 +221,12 @@ function DefPage() {
   const { isPro } = useDepofPlan(name);
   const defTokens = useAgentTokens("def", isPro, 4096);
   const storageKey = name ? `depof:def:chat:${name}` : "";
+  const chatsKey = storageKey ? storageKey + ":history" : "";
   const [messages, setMessages] = useState<DefMessage[]>([]);
+  const [chats, setChats] = useState<DefChat[]>([]);
+  const [activeChatId, setActiveChatId] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const loadedHistory = useRef(false);
   const [input, setInput] = useState("");
   const [working, setWorking] = useState(false);
   const [auth, setAuth] = useState<{ req: AuthRequest; resolve: (ok: boolean) => void } | null>(null);
@@ -233,14 +239,47 @@ function DefPage() {
 
   useEffect(() => {
     if (!storageKey) return;
+    loadedHistory.current = false;
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-      if (Array.isArray(saved)) setMessages(saved.map((m: DefMessage) => (m.status === "working" ? { ...m, status: "paused" } : m)));
+      const stored = JSON.parse(localStorage.getItem(chatsKey) || "[]");
+      let normalized: DefChat[] = Array.isArray(stored) ? stored.map((chat: DefChat) => ({
+        ...chat,
+        messages: Array.isArray(chat.messages) ? chat.messages.map((m) => m.status === "working" ? { ...m, status: "paused" as const } : m) : [],
+      })) : [];
+      if (!normalized.length) {
+        const legacy = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        if (Array.isArray(legacy) && legacy.length) {
+          const recovered = legacy.map((m: DefMessage) => m.status === "working" ? { ...m, status: "paused" as const } : m);
+          const first = recovered.find((m: DefMessage) => m.role === "user")?.text || "Conversación anterior";
+          normalized = [{ id: uid(), title: first.slice(0, 48), messages: recovered, updatedAt: Date.now() }];
+        }
+      }
+      const selectedId = localStorage.getItem(chatsKey + ":active");
+      const selected = normalized.find((chat) => chat.id === selectedId) ?? normalized[0];
+      setChats(normalized);
+      setActiveChatId(selected?.id ?? "");
+      setMessages(selected?.messages ?? []);
       const l = JSON.parse(localStorage.getItem("depof:def:limits") || "null");
       if (l) setLimits(l);
-    } catch { /* historial dañado: empezamos de cero */ }
-  }, [storageKey]);
-  useEffect(() => { if (storageKey && !working) try { localStorage.setItem(storageKey, JSON.stringify(messages.slice(-60))); } catch { /* sin espacio */ } }, [messages, storageKey, working]);
+    } catch { setChats([]); setActiveChatId(""); setMessages([]); }
+    loadedHistory.current = true;
+  }, [storageKey, chatsKey]);
+  useEffect(() => {
+    if (!loadedHistory.current || !chatsKey) return;
+    try {
+      localStorage.setItem(chatsKey, JSON.stringify(chats.slice(-50)));
+      if (activeChatId) localStorage.setItem(chatsKey + ":active", activeChatId);
+      else localStorage.removeItem(chatsKey + ":active");
+      if (!working) localStorage.setItem(storageKey, JSON.stringify(messages.slice(-60)));
+    } catch { /* sin espacio */ }
+  }, [chats, activeChatId, messages, chatsKey, storageKey, working]);
+  useEffect(() => {
+    if (!loadedHistory.current || !activeChatId) return;
+    setChats((list) => list.map((chat) => chat.id === activeChatId
+      ? { ...chat, messages: messages.slice(-60), updatedAt: Date.now(),
+          title: chat.title === "Nueva conversación" ? (messages.find((m) => m.role === "user")?.text || chat.title).slice(0, 48) : chat.title }
+      : chat));
+  }, [messages, activeChatId]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, auth]);
   useEffect(() => {
     void getModelStatus().then((s) => setModel(s.configured && s.keyValid !== false && s.available !== false ? { ok: true, text: s.model } : { ok: false, text: !s.configured ? "Falta GROQ_API_KEY" : "El modelo Qwen no está disponible" })).catch(() => setModel({ ok: false, text: "Sin conexión con Def" }));
@@ -254,6 +293,15 @@ function DefPage() {
     setInput("");
     const startedAt = Date.now();
     const aid = uid();
+    if (!activeChatId) {
+      const newId = uid();
+      setActiveChatId(newId);
+      setChats((list) => [{ id: newId, title: prompt.slice(0, 48), messages: [], updatedAt: Date.now() }, ...list]);
+    } else {
+      setChats((list) => list.map((chat) => chat.id === activeChatId
+        ? { ...chat, title: chat.title === "Nueva conversación" ? prompt.slice(0, 48) : chat.title, updatedAt: Date.now() }
+        : chat));
+    }
     setMessages((list) => [...list, { id: uid(), role: "user", text: prompt }, { id: aid, role: "assistant", text: "", steps: [], status: "working", startedAt }]);
     setWorking(true);
     const controller = new AbortController();
@@ -285,7 +333,22 @@ function DefPage() {
   };
 
   const stop = () => abortRef.current?.abort();
-  const reset = () => { if (working) return; setMessages([]); grantsRef.current.clear(); };
+  const reset = () => {
+    if (working) return;
+    const id = uid();
+    setChats((list) => [{ id, title: "Nueva conversación", messages: [], updatedAt: Date.now() }, ...list]);
+    setActiveChatId(id);
+    setMessages([]);
+    setHistoryOpen(false);
+    grantsRef.current.clear();
+  };
+  const openChat = (chat: DefChat) => {
+    if (working) return;
+    setActiveChatId(chat.id);
+    setMessages(chat.messages);
+    setHistoryOpen(false);
+    grantsRef.current.clear();
+  };
 
   if (!ready) return <div className="min-h-screen bg-[#0b0c10]" />;
   if (!name) return (
@@ -314,9 +377,22 @@ function DefPage() {
               <span className="truncate">{model ? (model.ok ? `Agente de Depof · ${model.text}` : model.text) : "Conectando…"}</span>
             </div>
           </div>
-          <button type="button" onClick={reset} disabled={working} className="ml-auto rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 disabled:opacity-40">Nueva conversación</button>
+          <div className="ml-auto flex items-center gap-2">
+            <button type="button" onClick={() => setHistoryOpen((v) => !v)} disabled={working} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 disabled:opacity-40">Historial ({chats.length})</button>
+            <button type="button" onClick={reset} disabled={working} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 disabled:opacity-40">Nuevo chat</button>
+          </div>
         </div>
         <div className="mx-auto mt-3 max-w-3xl"><QuotaBar limits={limits} /></div>
+        {historyOpen && (
+          <div className="mx-auto mt-3 max-w-3xl rounded-xl border border-white/10 bg-[#14151b] p-2">
+            {chats.length ? chats.map((chat) => (
+              <button key={chat.id} type="button" onClick={() => openChat(chat)} className={"block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5 " + (chat.id === activeChatId ? "bg-white/[0.07] text-yellow-200" : "text-white/75")}>
+                <span className="block truncate">{chat.title || "Conversación"}</span>
+                <span className="text-[11px] text-white/35">{new Date(chat.updatedAt).toLocaleString("es-PE")}</span>
+              </button>
+            )) : <p className="px-3 py-2 text-sm text-white/45">Todavía no hay conversaciones guardadas.</p>}
+          </div>
+        )}
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 sm:px-6">
