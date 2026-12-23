@@ -23,6 +23,7 @@ import { SeoDialog } from "@/components/SeoDialog";
 import { DesignerButton } from "@/components/DesignerButton";
 import { TerminalDialog } from "@/components/TerminalDialog";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
+import { getLocalWebVersion, syncLocalWebVersion } from "@/lib/localWebVersion";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
@@ -218,12 +219,15 @@ function SpacePage() {
       if (snap) {
         const queue = await readQueue(id);
         const cachedFiles = (snap.files as FileRow[]).map((file) => { const change = queue.find((q) => q.fileId === file.id); return change ? { ...file, content: change.content } : file; });
-        setSpace({ ...(snap.space as Space), logo_url: localLogo }); setFiles(cachedFiles); setMembers((snap.members as Member[]) ?? []);
+        const localVersion = syncLocalWebVersion(id, cachedFiles, (snap.space as Space).web_version);
+        setSpace({ ...(snap.space as Space), logo_url: localLogo, web_version: localVersion }); setFiles(cachedFiles); setMembers((snap.members as Member[]) ?? []);
         setOffline(true); setPendingOffline(queue.length);
         return;
       }
     }
-    setSpace(s.data ? { ...s.data, logo_url: localLogo } : null); setFiles(f.data ?? []); setMembers(m.data ?? []);
+    const localVersion = s.data && f.data ? syncLocalWebVersion(id, f.data, s.data.web_version) : undefined;
+    setSpace(s.data ? { ...s.data, logo_url: localLogo, ...(localVersion === undefined ? {} : { web_version: localVersion }) } : null);
+    setFiles(f.data ?? []); setMembers(m.data ?? []);
     if (s.data && f.data) { setOffline(false); void saveSnapshot(id, { space: s.data, files: f.data, members: m.data ?? [] }); }
   };
   // Sube los cambios guardados sin conexión cuando vuelve internet.
@@ -258,7 +262,10 @@ function SpacePage() {
     const t = setInterval(() => {
       if (!navigator.onLine) return;
       void supabase.from("spaces").select("web_version").eq("id", id).maybeSingle().then(({ data }) => {
-        if (data) setSpace((current) => current && current.web_version !== data.web_version ? { ...current, web_version: data.web_version } : current);
+        if (data) {
+          const localVersion = getLocalWebVersion(id, data.web_version);
+          setSpace((current) => current && current.web_version !== localVersion ? { ...current, web_version: localVersion } : current);
+        }
       });
     }, 10000);
     return () => clearInterval(t);
@@ -934,7 +941,7 @@ function SpacePage() {
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title={`Visitas de /p/${space.domain}: ${visits?.today ?? 0} hoy · ${visits?.total ?? 0} en total`} aria-label={`Visitas de la web publicada: ${visits?.total ?? 0}`}>
             <BarChart3 className="size-4 text-primary" />
             <span>{visits === null ? "…" : visits.total} visitas</span>
-            <span className="h-1.5 w-10 overflow-hidden rounded-full bg-background" aria-hidden="true"><span className="block h-full bg-primary" style={{ width: `${visits && visits.total > 0 ? Math.max(8, Math.min(100, (visits.today / visits.total) * 100)) : 0}%` }} /></span>
+            <span className="h-1.5 w-10 overflow-hidden rounded-full bg-background" title="La barra representa el total de visitas: 100 visitas llenan la barra." aria-hidden="true"><span className="block h-full bg-primary" style={{ width: `${visits && visits.total > 0 ? Math.min(100, visits.total) : 0}%` }} /></span>
             {visits && visits.today > 0 && <span className="text-muted-foreground">+{visits.today} hoy</span>}
           </span>
         )}
