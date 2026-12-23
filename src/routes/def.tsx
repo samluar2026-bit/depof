@@ -226,8 +226,7 @@ function DefPage() {
   const [chats, setChats] = useState<DefChat[]>([]);
   const [activeChatId, setActiveChatId] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
-  const loadedHistory = useRef(false);
-  const skipInitialPersist = useRef(true);
+  const [historyReady, setHistoryReady] = useState(false);
   const [input, setInput] = useState("");
   const [working, setWorking] = useState(false);
   const [auth, setAuth] = useState<{ req: AuthRequest; resolve: (ok: boolean) => void } | null>(null);
@@ -240,7 +239,7 @@ function DefPage() {
 
   useEffect(() => {
     if (!storageKey) return;
-    loadedHistory.current = false;
+    setHistoryReady(false);
     try {
       const stored = JSON.parse(localStorage.getItem(chatsKey) || "[]");
       let normalized: DefChat[] = Array.isArray(stored) ? stored.map((chat: DefChat) => ({
@@ -263,25 +262,24 @@ function DefPage() {
       const l = JSON.parse(localStorage.getItem("depof:def:limits") || "null");
       if (l) setLimits(l);
     } catch { setChats([]); setActiveChatId(""); setMessages([]); }
-    loadedHistory.current = true;
+    setHistoryReady(true);
   }, [storageKey, chatsKey]);
   useEffect(() => {
-    if (!loadedHistory.current || !chatsKey) return;
-    if (skipInitialPersist.current) { skipInitialPersist.current = false; return; }
+    if (!historyReady || !chatsKey) return;
     try {
       localStorage.setItem(chatsKey, JSON.stringify(chats.slice(-50)));
       if (activeChatId) localStorage.setItem(chatsKey + ":active", activeChatId);
       else localStorage.removeItem(chatsKey + ":active");
       if (!working) localStorage.setItem(storageKey, JSON.stringify(messages.slice(-60)));
     } catch { /* sin espacio */ }
-  }, [chats, activeChatId, messages, chatsKey, storageKey, working]);
+  }, [chats, activeChatId, messages, chatsKey, storageKey, working, historyReady]);
   useEffect(() => {
-    if (!loadedHistory.current || !activeChatId) return;
+    if (!historyReady || !activeChatId) return;
     setChats((list) => list.map((chat) => chat.id === activeChatId
       ? { ...chat, messages: messages.slice(-60), updatedAt: Date.now(),
           title: chat.title === "Nueva conversación" ? (messages.find((m) => m.role === "user")?.text || chat.title).slice(0, 48) : chat.title }
       : chat));
-  }, [messages, activeChatId]);
+  }, [messages, activeChatId, historyReady]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, auth]);
   useEffect(() => {
     void getModelStatus().then((s) => setModel(s.configured && s.keyValid !== false && s.available !== false ? { ok: true, text: s.model } : { ok: false, text: !s.configured ? "Falta GROQ_API_KEY" : "El modelo Qwen no está disponible" })).catch(() => setModel({ ok: false, text: "Sin conexión con Def" }));
