@@ -66,12 +66,22 @@ export const updateRow = (rowId: string, data: Record<string, unknown>) =>
 export const deleteRows = (ids: string[]) =>
   ids.length ? req<null>(`depof_db_rows?id=in.(${ids.map(enc).join(",")})`, { method: "DELETE", headers: { Prefer: "return=minimal" } }) : Promise.resolve(null);
 
-// Bytes que ocupan los datos del espacio, para contarlos dentro de los 5 GB.
+// Bytes que ocupan todos los datos del espacio, con paginación para no omitir filas.
+async function reqAll<T>(path: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const page = await req<T[]>(`${path}&limit=500&offset=${offset}`);
+    out.push(...page);
+    if (page.length < 500) break;
+  }
+  return out;
+}
+
 export async function spaceDbBytes(spaceId: string) {
   try {
     const [tables, rows] = await Promise.all([
-      req<{ columns: unknown; name: string }[]>(`depof_db_tables?select=name,columns&space_id=eq.${enc(spaceId)}`),
-      req<{ data: unknown }[]>(`depof_db_rows?select=data&space_id=eq.${enc(spaceId)}`),
+      reqAll<{ columns: unknown; name: string }>(`depof_db_tables?select=name,columns&space_id=eq.${enc(spaceId)}&order=id`),
+      reqAll<{ data: unknown }>(`depof_db_rows?select=data&space_id=eq.${enc(spaceId)}&order=id`),
     ]);
     const te = new TextEncoder();
     return [...tables, ...rows].reduce((t, r) => t + te.encode(JSON.stringify(r)).length, 0);
