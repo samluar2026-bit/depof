@@ -25,7 +25,7 @@ type ToolId = "marketplace" | "multiventana" | "duplicados" | "diagramas" | "ent
 const TOOLS: { id: ToolId; title: string; description: string; icon: typeof Store; pack?: boolean }[] = [
   { id: "pack-formularios", title: "Pack Formularios", description: "Formularios para tu web con respuestas en su propia tabla y exportación CSV.", icon: ClipboardList, pack: true },
   { id: "pack-calidad", title: "Pack Calidad", description: "Auditoría de accesibilidad, SEO y enlaces rotos con puntuación.", icon: ShieldCheck, pack: true },
-  { id: "pack-copias", title: "Pack Copias locales", description: "Copias completas en tu dispositivo: compara, descarga o restaura.", icon: Archive, pack: true },
+  { id: "pack-copias", title: "Pack Copias", description: "Copias completas en la base de datos Depof: compara, descarga o restaura.", icon: Archive, pack: true },
   { id: "pack-fragmentos", title: "Pack Fragmentos", description: "Tu biblioteca de código reutilizable para todos tus espacios.", icon: FileCode2, pack: true },
   { id: "marketplace", title: "Depof Marketplace", description: "Comparte y descubre proyectos, componentes y plantillas.", icon: Store },
   { id: "multiventana", title: "Modo multiventana", description: "Varios archivos, chats y vistas previas a la vez.", icon: AppWindow },

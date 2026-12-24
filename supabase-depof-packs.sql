@@ -1,0 +1,7 @@
+-- Tablas de los Packs Pro (Formularios, Calidad, Copias, Fragmentos) en la base independiente Depof
+-- (proyecto Supabase gcvxwimitqytrracyjlt). Ya aplicado; se deja como referencia.
+-- depof_pack_backups: copias completas del espacio (máx. ~8 MB de archivos por copia).
+-- depof_pack_quality: historial de puntuaciones de calidad por espacio.
+-- depof_pack_snippets: biblioteca de fragmentos por nombre de usuario.
+-- depof_pack_form_fields: tipos de campo (correo, texto largo, obligatorio) de cada formulario.
+-- Igual que depof_db_tables/depof_db_rows, el acceso es abierto (RLS con políticas true para anon).

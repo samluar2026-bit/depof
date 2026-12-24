@@ -6,6 +6,7 @@ import { Copy, Download, FileInput, Plus, RefreshCw, Trash2 } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { createTable, deleteRows, deleteTable, listRows, listTables, normalizeName, type DbColumnType, type DbRow, type DbTable } from "@/lib/depofDb";
 import { formatDate, logActivity, saveProjectFile } from "@/lib/depofMeta";
+import { deleteFormFields, listFormFields, saveFormFields } from "@/lib/packsDb";
 import type { ProContext } from "../types";
 
 type FieldType = "texto" | "email" | "largo" | "numero" | "si_no" | "fecha";
@@ -76,7 +77,7 @@ export function FormsPack({ ctx }: { ctx: ProContext }) {
     finally { setLoading(false); }
   }, [ctx.spaceId]);
   useEffect(() => { void refresh(); }, [refresh]);
-  useEffect(() => { try { setTypes(JSON.parse(localStorage.getItem(`depof-forms-types-${ctx.spaceId}`) || "{}")); } catch { setTypes({}); } }, [ctx.spaceId]);
+  useEffect(() => { listFormFields<Field>(ctx.spaceId).then(setTypes).catch(() => setTypes({})); }, [ctx.spaceId]);
 
   const current = tables.find((t) => t.id === selected) ?? null;
   const loadRows = useCallback(async (id: string) => { try { setRows(await listRows(id)); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } }, []);
@@ -92,7 +93,7 @@ export function FormsPack({ ctx }: { ctx: ProContext }) {
     try {
       const t = await createTable(ctx.spaceId, tableName, cleanFields.map((f) => ({ name: f.name, type: FIELD_TYPES.find((x) => x.value === f.type)!.db })));
       const next = { ...types, [tableName]: cleanFields };
-      setTypes(next); localStorage.setItem(`depof-forms-types-${ctx.spaceId}`, JSON.stringify(next));
+      setTypes(next); await saveFormFields(ctx.spaceId, tableName, cleanFields);
       void logActivity(ctx.spaceId, ctx.userName, "creó el formulario", undefined, tableName);
       await refresh(); setSelected(t.id); setStatus("✓ Formulario creado. Ahora insértalo en tu web.");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
@@ -108,7 +109,7 @@ export function FormsPack({ ctx }: { ctx: ProContext }) {
   };
   const removeForm = async (t: DbTable) => {
     if (!confirm(`¿Borrar el formulario «${t.name}» y todas sus respuestas?`)) return;
-    try { await deleteTable(t.id); setSelected(null); await refresh(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    try { await deleteTable(t.id); void deleteFormFields(ctx.spaceId, t.name).catch(() => {}); setSelected(null); await refresh(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
   const download = (t: DbTable) => {
     const blob = new Blob(["\uFEFF" + toCsv(t.columns.map((c) => c.name), rows)], { type: "text/csv;charset=utf-8" });

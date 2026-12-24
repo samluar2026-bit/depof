@@ -1,10 +1,11 @@
 // Pack Calidad: auditoría de accesibilidad, SEO y enlaces rotos de todas las páginas HTML.
 // No necesita servidor: analiza los archivos en el navegador. El historial de puntuaciones
-// se guarda en este dispositivo (localStorage).
-import { useMemo, useState } from "react";
+// se guarda en la base de datos Depof (tabla depof_pack_quality) y lo ve todo el equipo.
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Play, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDate, isMetaPath } from "@/lib/depofMeta";
+import { addQuality, listQuality } from "@/lib/packsDb";
 import type { ProContext } from "../types";
 
 type Severity = "alta" | "media" | "baja";
@@ -12,7 +13,6 @@ type Issue = { severity: Severity; category: "Accesibilidad" | "SEO" | "Enlaces"
 type PageReport = { path: string; score: number; issues: Issue[] };
 type HistoryEntry = { at: string; score: number; issues: number };
 const WEIGHT: Record<Severity, number> = { alta: 12, media: 6, baja: 2 };
-const historyKey = (id: string) => `depof-calidad-${id}`;
 
 function resolve(from: string, href: string) {
   const base = from.split("/").slice(0, -1);
@@ -68,7 +68,11 @@ const color = (s: number) => (s >= 90 ? "text-green-600" : s >= 60 ? "text-orang
 
 export function QualityPack({ ctx }: { ctx: ProContext }) {
   const [reports, setReports] = useState<PageReport[] | null>(null);
-  const [history, setHistory] = useState<HistoryEntry[]>(() => { try { return JSON.parse(localStorage.getItem(historyKey(ctx.spaceId)) || "[]"); } catch { return []; } });
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [dbError, setDbError] = useState("");
+  useEffect(() => {
+    listQuality(ctx.spaceId).then((rows) => setHistory(rows.map((r) => ({ at: r.created_at, score: r.score, issues: r.issues })))).catch((e) => setDbError(e instanceof Error ? e.message : String(e)));
+  }, [ctx.spaceId]);
   const [filter, setFilter] = useState<string>("");
   const pages = useMemo(() => ctx.files.filter((f) => !f.is_folder && !isMetaPath(f.path) && /\.html?$/i.test(f.path)), [ctx.files]);
   const run = () => {
@@ -78,7 +82,8 @@ export function QualityPack({ ctx }: { ctx: ProContext }) {
     if (result.length) {
       const entry = { at: new Date().toISOString(), score: Math.round(result.reduce((t, r) => t + r.score, 0) / result.length), issues: result.reduce((t, r) => t + r.issues.length, 0) };
       const next = [...history, entry].slice(-20);
-      setHistory(next); try { localStorage.setItem(historyKey(ctx.spaceId), JSON.stringify(next)); } catch { /* sin espacio */ }
+      setHistory(next);
+      addQuality({ space_id: ctx.spaceId, score: entry.score, issues: entry.issues, pages: result.length, created_by: ctx.userName }).then(() => setDbError("")).catch((e) => setDbError("No se pudo guardar en la base de datos: " + (e instanceof Error ? e.message : String(e))));
     }
   };
   const total = reports?.length ? Math.round(reports.reduce((t, r) => t + r.score, 0) / reports.length) : null;
@@ -86,6 +91,7 @@ export function QualityPack({ ctx }: { ctx: ProContext }) {
     <div className="space-y-4 text-sm">
       <p className="text-muted-foreground">Revisa accesibilidad, SEO, enlaces rotos y buenas prácticas de las {pages.length} página(s) HTML del espacio.</p>
       <Button onClick={run} disabled={!pages.length}><Play />Analizar ahora</Button>
+      {dbError && <p className="rounded border border-destructive/50 bg-destructive/10 p-2 text-destructive">{dbError}</p>}
       {!pages.length && <p className="text-muted-foreground">No hay archivos .html para analizar.</p>}
       {total !== null && reports && (
         <>
@@ -113,11 +119,11 @@ export function QualityPack({ ctx }: { ctx: ProContext }) {
       )}
       {history.length > 0 && (
         <div className="rounded-lg border p-3">
-          <b>Historial en este dispositivo</b>
+          <b>Historial del espacio</b>
           <div className="mt-2 flex h-20 items-end gap-1" aria-label="Evolución de la puntuación">
             {history.map((h, i) => <div key={i} title={`${formatDate(h.at)}: ${h.score}`} className={`flex-1 rounded-t ${h.score >= 90 ? "bg-green-600" : h.score >= 60 ? "bg-orange-500" : "bg-destructive"}`} style={{ height: `${Math.max(4, h.score)}%` }} />)}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Últimos {history.length} análisis. Solo se guardan en este navegador.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Últimos {history.length} análisis. Se guardan en la base de datos Depof y los ve todo el equipo.</p>
         </div>
       )}
     </div>
