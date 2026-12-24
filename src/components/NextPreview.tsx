@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Info, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { inlinePublicAssets } from "@/lib/preview";
+import { withGameDependencies } from "@/lib/previewExtras";
 
 type PreviewFile = {
   path: string;
@@ -161,7 +162,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
             await runtime.fs.rm(path, { force: true }).catch(() => {});
           }
 
-          const manifest = JSON.parse(projectFiles["package.json"] ?? "{}");
+          const manifest = withGameDependencies(JSON.parse(projectFiles["package.json"] ?? "{}"), Object.entries(projectFiles).filter(([path]) => /\.(?:[cm]?[jt]sx?)$/.test(path)).map(([, code]) => code));
           manifest.dependencies = {
             ...(manifest.dependencies ?? {}),
             next: VERIFIED_NEXT_VERSION,

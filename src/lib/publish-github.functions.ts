@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { buildPreview, inlinePublicAssets, normalizeHtmlFiles } from "./preview";
+import { withGameDependencies } from "./previewExtras";
 import { authGatePage, serverAuthEnabled, siteHtmlModule } from "./serverAuthGate";
 import { anyEdgeOn, edgeFromFiles, edgeRuntimeScript } from "./depofEdge";
 
@@ -49,7 +50,9 @@ function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | n
   const hasNextEntry = files.some((file) => /^(app|src\/app|pages|src\/pages)\/(page|index)\.(tsx|ts|jsx|js)$/.test(file.path));
   if (hasNextDependency && hasNextEntry) {
     if (authSpaceId) throw new Error("depof.auth está activado, pero este espacio ya es un proyecto Next.js propio. Por ahora depof.auth con servidor solo funciona en webs con index.html.");
-    return files;
+    // Phaser, Three.js, PixiJS, Rapier, Matter.js o GSAP importados sin declarar: se añaden al package.json para que npm los instale.
+    const withGames = withGameDependencies(manifest, files.filter((file) => /\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content));
+    return withGames === manifest ? files : files.map((file) => file.path === "package.json" ? { ...file, content: JSON.stringify(withGames, null, 2) } : file);
   }
 
   const entry = files.find((file) => file.path === "index.html");

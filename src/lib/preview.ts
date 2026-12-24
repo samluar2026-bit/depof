@@ -1,7 +1,7 @@
 import { dbRuntimeScript } from "./depofDb";
 import { stripeRuntimeScript } from "./depofStripe";
 import { isModuleFile, kitHead, kitModules, kitStart, usesKit } from "./appKit";
-import { bareImportMap, dataPage, extraLibraryTags, isDataFile, markdownPage, rubyPage, stylePreprocessorScript, usesTailwind4 } from "./previewExtras";
+import { GAME_VERSIONS, RAPIER_SHIM_JS, bareImportMap, dataPage, extraLibraryTags, isDataFile, markdownPage, rubyPage, stylePreprocessorScript, usesTailwind4 } from "./previewExtras";
 
 export type PreviewFile = { path: string; content: string };
 export type PreviewOptions = { spaceId?: string };
@@ -268,17 +268,23 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
   const legacyAnt = usesAntPro && !!dependencies.antd && /^[\^~>= ]*[45]\./.test(dependencies.antd);
   const reactVersion = (dependencies.react ?? (legacyAnt ? "18.3.1" : "19.2.0")).replace(/^[\^~>= ]+/, "");
   const reactDomVersion = (dependencies["react-dom"] ?? reactVersion).replace(/^[\^~>= ]+/, "");
+  const usesThree = Object.values(projectFiles).some((code) => /(?:from|import)\s*\(?\s*["'](?:three(?:\/[^"']*)?|@react-three\/[^"']+)["']/.test(code));
+  const threeVersion = (dependencies.three ?? GAME_VERSIONS.three).replace(/^[\^~>= ]+/, "");
   const script = [
     "const root = document.getElementById('root');",
     "const files = " + JSON.stringify(projectFiles) + ";",
-    "const versions = " + JSON.stringify({ ...UI_LIBRARY_DEFAULTS, ...(usesAntPro && !dependencies.antd ? ANT_PRO_DEFAULTS : {}), ...dependencies, react: reactVersion, "react-dom": reactDomVersion }) + ";",
+    "const versions = " + JSON.stringify({ ...UI_LIBRARY_DEFAULTS, ...GAME_VERSIONS, ...(reactVersion.startsWith("18") ? { "@react-three/fiber": "8", "@react-three/drei": "9" } : {}), ...(usesAntPro && !dependencies.antd ? ANT_PRO_DEFAULTS : {}), ...dependencies, react: reactVersion, "react-dom": reactDomVersion }) + ";",
+    // Three.js compartido: una sola copia para el código del espacio, @react-three/fiber, drei y los addons.
+    "const sharedThree = " + JSON.stringify(usesThree) + ";",
+    "const rapierShim = (name) => " + RAPIER_SHIM_JS + ";",
     CSS_INLINER,
     "const packageUrl = (name) => {",
     "  const rootName = name.startsWith('@') ? name.split('/').slice(0, 2).join('/') : name.split('/')[0];",
     "  const version = versions[name] || versions[rootName] || '';",
     "  // Ant Design se carga empaquetado: sus dependencias sueltas fallan en esm.sh.",
     "  const bundle = /^(antd|@ant-design\\/)/.test(rootName) ? '&bundle' : '';",
-    "  return 'https://esm.sh/' + name + (version ? '@' + version.replace(/^[\\\\^~>= ]+/, '') : '') + '?external=react,react-dom' + bundle;",
+    "  const sub = name.slice(rootName.length);",
+    "  return 'https://esm.sh/' + rootName + (version ? '@' + version.replace(/^[\\\\^~>= ]+/, '') : '') + sub + '?external=react,react-dom' + (sharedThree ? ',three' : '') + bundle;",
     "};",
     "// Ant Design Pro: esm.sh rompe varias dependencias de Ant (fast-color, colors, qrcode…), así que se empaquetan desde jsDelivr",
     "// con una sola copia por paquete y React compartido.",
@@ -302,7 +308,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "  if (!esbuild || typeof esbuild.initialize !== 'function' || typeof esbuild.build !== 'function') throw new Error('No se pudo cargar la API de esbuild-wasm.');",
     "  await esbuild.initialize({ wasmURL: 'https://unpkg.com/esbuild-wasm@0.25.5/esbuild.wasm' });",
     "  const result = await esbuild.build({",
-    "    entryPoints: [" + JSON.stringify(entry) + "], bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2020',",
+    "    entryPoints: [" + JSON.stringify(entry) + "], bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022',",
     "    jsx: 'automatic', sourcemap: 'inline', outdir: '/depof-out',",
     "    plugins: [{ name: 'depof-project-files', setup(build) {",
     "      build.onResolve({ filter: /.*/ }, args => {",
@@ -318,6 +324,8 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "          return Object.prototype.hasOwnProperty.call(files, entryPath) ? { path: entryPath, namespace: 'depof' } : { errors: [{ text: 'No se encontró el punto de entrada ' + args.path }] };",
     "        }",
     "        if (/^react(-dom)?(\\/|$)/.test(args.path)) return { path: args.path, external: true };",
+    "        if (sharedThree && /^three(\\/|$)/.test(args.path)) return { path: args.path, external: true };",
+    "        if (/^@dimforge\\/rapier[23]d$/.test(args.path)) return { path: rapierShim(args.path), external: true };",
     "        if (!args.path.startsWith('.') && !args.path.startsWith('/') && !args.path.startsWith('@/') && /\\.css$/.test(args.path)) return { path: 'https://esm.sh/' + args.path, namespace: 'depof-css-url' };",
     "        if (args.path.startsWith('.') || args.path.startsWith('@/') || args.path.startsWith('/')) {",
     "          const rawPath = args.path.startsWith('@/') ? args.path.slice(2) : args.path.startsWith('/') ? args.path.slice(1) : (args.importer ? args.importer.split('/').slice(0,-1).join('/') + '/' : '') + args.path;",
@@ -352,7 +360,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "  await import(url);",
     "} catch (error) {",
     "  const pre = document.createElement('pre'); pre.style.cssText = 'color:#b91c1c;padding:12px;white-space:pre-wrap';",
-    "  pre.textContent = error?.stack || String(error); root.replaceChildren(pre);",
+    "  pre.textContent = error?.stack || String(error); if (root) root.replaceChildren(pre); else document.body.appendChild(pre);",
     "}"
   ].join("\n");
   const reactImportMap = '<script type="importmap">' + JSON.stringify({ imports: {
@@ -360,6 +368,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "react/": "https://esm.sh/react@" + reactVersion + "/",
     "react-dom": "https://esm.sh/react-dom@" + reactDomVersion + "?external=react",
     "react-dom/": "https://esm.sh/*react-dom@" + reactDomVersion + "/",
+    ...(usesThree ? { three: "https://esm.sh/three@" + threeVersion, "three/": "https://esm.sh/three@" + threeVersion + "/" } : {}),
     scheduler: "https://esm.sh/scheduler@" + (reactDomVersion.startsWith("18") ? "0.23.2" : reactDomVersion.startsWith("19.0") || reactDomVersion.startsWith("19.1") ? "0.26.0" : "0.27.0"),
   } }) + '</script>';
   // Modo "plain" (Vite vanilla, Three.js, TypeScript sin React): sin Tailwind forzado ni montaje React.

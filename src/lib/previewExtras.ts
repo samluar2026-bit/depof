@@ -15,6 +15,54 @@ export const VERSIONS = {
   papaparse: "5.7.1",
 };
 
+// Motores de juegos y animación (Phaser, Three.js, PixiJS, Rapier, Matter.js y GSAP), con versión fija para que
+// la vista previa, "Publicar" y "Publicar con servidor" carguen exactamente lo mismo.
+export const GAME_VERSIONS: Record<string, string> = {
+  phaser: "4.2.1",
+  three: "0.187.0",
+  "pixi.js": "8.24.0",
+  "matter-js": "0.20.0",
+  gsap: "3.15.1",
+  "@dimforge/rapier2d": "0.21.0",
+  "@dimforge/rapier3d": "0.21.0",
+  "@dimforge/rapier2d-compat": "0.21.0",
+  "@dimforge/rapier3d-compat": "0.21.0",
+};
+
+// @dimforge/rapier2d y rapier3d (sin -compat) necesitan un empaquetador con WebAssembly y fallan en el navegador:
+// se cargan desde la versión -compat, ya inicializada, con la misma API.
+export function rapierShimUrl(name: string) {
+  const compat = "https://esm.sh/" + name + "-compat@" + GAME_VERSIONS[name + "-compat"];
+  return "data:text/javascript," + encodeURIComponent(`import R from "${compat}"; await R.init(); export * from "${compat}"; export default R;`);
+}
+/** La misma función como texto (sin toString, que el minificador cambia), para los compiladores de la vista previa. */
+export const RAPIER_SHIM_JS = "((name) => { const compat = 'https://esm.sh/' + name + '-compat@" + GAME_VERSIONS["@dimforge/rapier3d-compat"] + "'; " +
+  "return 'data:text/javascript,' + encodeURIComponent('import R from \"' + compat + '\"; await R.init(); export * from \"' + compat + '\"; export default R;'); })(name)";
+
+const IMPORT_SPEC = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)["']([^"'./][^"']*)["']/g;
+const rootPackage = (spec: string) => spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0] ?? spec;
+
+/** Paquetes de juegos que el código importa (import, import() o require). */
+export function usedGamePackages(sources: string[]) {
+  const used = new Set<string>();
+  for (const code of sources) for (const m of code.matchAll(IMPORT_SPEC)) {
+    const name = rootPackage(m[1] ?? "");
+    if (GAME_VERSIONS[name]) used.add(name);
+  }
+  return used;
+}
+
+/** Añade al package.json los paquetes de juegos que el código usa y no están declarados (Next.js y npm los instalan). */
+export function withGameDependencies<T extends { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(manifest: T, sources: string[]): T {
+  const deps = { ...(manifest.dependencies ?? {}) };
+  let changed = false;
+  for (const name of usedGamePackages(sources)) {
+    if (deps[name] || manifest.devDependencies?.[name]) continue;
+    deps[name] = "^" + GAME_VERSIONS[name]; changed = true;
+  }
+  return changed ? { ...manifest, dependencies: deps } : manifest;
+}
+
 const escScript = (s: string) => s.replace(/<\/script/gi, "<\\/script");
 const json = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 
@@ -178,7 +226,11 @@ export function bareImportMap(html: string) {
   }
   if (!names.size) return "";
   const imports: Record<string, string> = {};
-  for (const n of names) { imports[n] = "https://esm.sh/" + n; imports[n + "/"] = "https://esm.sh/" + n + "/"; }
+  for (const n of names) {
+    if (/^@dimforge\/rapier[23]d$/.test(n)) { imports[n] = rapierShimUrl(n); continue; }
+    const base = "https://esm.sh/" + n + (GAME_VERSIONS[n] ? "@" + GAME_VERSIONS[n] : "");
+    imports[n] = base; imports[n + "/"] = base + "/";
+  }
   return '<script type="importmap">' + json({ imports }) + "</script>";
 }
 
@@ -194,7 +246,33 @@ export function extraLibraryTags(source: string) {
   if (/class=["'][^"']*\bmermaid\b/.test(source) && !/mermaid(?:@[\d.]+)?\/dist/.test(source)) {
     tags.push(`<script type="module">const m=(await import("https://cdn.jsdelivr.net/npm/mermaid@${VERSIONS.mermaid}/dist/mermaid.esm.min.mjs")).default;m.initialize({startOnLoad:false});await m.run({querySelector:".mermaid"});</script>`);
   }
+  tags.push(...gameGlobalTags(source));
   return tags.join("\n");
+}
+
+const jsd = (path: string) => `<script src="https://cdn.jsdelivr.net/npm/${path}"></script>`;
+const GSAP_PLUGINS = ["ScrollTrigger", "ScrollToPlugin", "Draggable", "Flip", "MotionPathPlugin", "TextPlugin", "Observer", "SplitText", "CustomEase", "ScrollSmoother", "DrawSVGPlugin", "MorphSVGPlugin", "InertiaPlugin", "Physics2DPlugin"];
+
+/** Scripts clásicos que usan la variable global (Phaser, THREE, PIXI, Matter, gsap) sin cargar la librería: se carga sola. */
+export function gameGlobalTags(source: string) {
+  const tags: string[] = [];
+  const has = (re: RegExp) => re.test(source);
+  const imported = (name: string) => new RegExp(`(?:from|import)\\s*\\(?\\s*["']${name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}(?:/[^"']*)?["']`).test(source);
+  const loaded = (re: RegExp) => new RegExp(`<script[^>]+src=["'][^"']*${re.source}`, "i").test(source);
+  if (has(/\bPhaser\.(?:Game|Scene|AUTO|WEBGL|CANVAS|Physics|Math|Scale|Input|GameObjects|Types|Display|Geom|Tweens|Utils)\b/) && !imported("phaser") && !loaded(/phaser/)) {
+    tags.push(jsd(`phaser@${GAME_VERSIONS.phaser}/dist/phaser.min.js`));
+  }
+  // three.js dejó de publicar build/three.min.js (global THREE) en la r160: es la última versión con variable global.
+  if (has(/\bTHREE\.[A-Z]/) && !imported("three") && !loaded(/three(?:@[\w.]+)?\/build/)) tags.push(jsd("three@0.160.0/build/three.min.js"));
+  if (has(/\bPIXI\.[A-Za-z]/) && !imported("pixi.js") && !loaded(/pixi/)) tags.push(jsd(`pixi.js@${GAME_VERSIONS["pixi.js"]}/dist/pixi.min.js`));
+  if (has(/\bMatter\.(?:Engine|World|Bodies|Body|Composite|Runner|Render|Events|Mouse|MouseConstraint|Constraint|Vector|Query|Common|Composites)\b/) && !imported("matter-js") && !loaded(/matter/)) {
+    tags.push(jsd(`matter-js@${GAME_VERSIONS["matter-js"]}/build/matter.min.js`));
+  }
+  if (has(/\bgsap\.(?:to|from|fromTo|set|timeline|registerPlugin|utils|context|matchMedia|quickTo|ticker|defaults)\b/) && !imported("gsap") && !loaded(/gsap/)) {
+    tags.push(jsd(`gsap@${GAME_VERSIONS.gsap}/dist/gsap.min.js`));
+    for (const plugin of GSAP_PLUGINS) if (new RegExp(`\\b${plugin}\\b`).test(source)) tags.push(jsd(`gsap@${GAME_VERSIONS.gsap}/dist/${plugin}.min.js`));
+  }
+  return tags;
 }
 
 /** Tailwind 4 (sintaxis nueva: @import "tailwindcss", @theme, @utility) en webs HTML. */
