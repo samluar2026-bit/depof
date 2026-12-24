@@ -341,10 +341,20 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
         const target = files.find((f) => f.path === path);
         if (!target) throw new Error(`No existe ${path}`);
         const ids = [target, ...(target.is_folder ? files.filter((f) => f.path.startsWith(`${path}/`)) : [])].map((f) => f.id);
-        const { error } = await supabase.from("files").delete().in("id", ids).eq("space_id", space.id);
-        if (error) throw new Error("No se pudo eliminar.");
+        if (!ids.length) throw new Error(`No encontré elementos para eliminar en ${path}.`);
+        const { data: deleted, error } = await supabase
+          .from("files")
+          .delete()
+          .in("id", ids)
+          .eq("space_id", space.id)
+          .select("id");
+        if (error) throw new Error(`No se pudo eliminar ${path}: ${error.message}`);
+        const deletedCount = deleted?.length ?? 0;
+        if (deletedCount !== ids.length) {
+          throw new Error(`La base de datos solo confirmó ${deletedCount} de ${ids.length} elementos eliminados. No marcaré la operación como completada.`);
+        }
         void logActivity(space.id, ctx.userName, target.is_folder ? "borró la carpeta con Def" : "borró con Def", path);
-        return { ok: true, result: { eliminado: path, elementos: ids.length }, summary: `Eliminé ${path}` };
+        return { ok: true, result: { eliminado: path, elementos: deletedCount, confirmado: true }, summary: `Eliminé ${path} y confirmé ${deletedCount} elemento(s)` };
       }
       case "publicar_espacio": {
         const space = await needEdit(ctx, args.espacio_id);
