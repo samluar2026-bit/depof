@@ -142,6 +142,7 @@ function Index() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
         onSubmit={(e) => { e.preventDefault(); void enterWithName(); }}>
+        <h2 className="mb-5 text-center text-2xl font-bold leading-tight text-primary sm:text-3xl">¡Te deseamos una feliz Navidad! ¡Feliz Navidad para todos! ¡Feliz Navidad 🎄!!!</h2>
         <h1 className="text-4xl font-bold text-primary"><DepofLogo /></h1>
         <p className="mt-2 text-sm text-muted-foreground">Escribe tu nombre para entrar.</p>
         <input aria-label="Tu nombre" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Tu nombre"
