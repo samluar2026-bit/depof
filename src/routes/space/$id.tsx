@@ -774,9 +774,9 @@ function SpacePage() {
     if (!canEdit) throw new Error("No tienes permiso para editar este espacio.");
     if (!changes.length || changes.length > 8) throw new Error("La propuesta contiene una cantidad de cambios no válida.");
     const prepared = changes.map((change) => {
-      const path = change.path.trim().replace(/^\\/+|\\/+$/g, "");
+      const path = change.path.trim().replace(/^\/+|\/+$/g, "");
       const parts = path.split("/");
-      if (!path || path.length > 180 || path.includes("\\\\") || parts.some((part) => !part || part === "." || part === "..")) {
+      if (!path || path.length > 180 || path.includes("\\") || parts.some((part) => !part || part === "." || part === "..")) {
         throw new Error("La propuesta contiene una ruta no válida.");
       }
       const existing = files.find((file) => file.path === path);
