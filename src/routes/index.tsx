@@ -196,7 +196,9 @@ function Index() {
         if (active && lastAt !== null) {
           let newerAt = lastAt;
           for (let i = events.length - 2; i >= 0; i--) {
-            const previousAt = Date.parse(events[i].at);
+            const previousEvent = events[i];
+            if (!previousEvent) break;
+            const previousAt = Date.parse(previousEvent.at);
             if (newerAt - previousAt > 10 * 60 * 1000 || now - previousAt > 30 * 60 * 1000) break;
             startedAt = previousAt;
             newerAt = previousAt;
@@ -430,7 +432,7 @@ function Index() {
           const activeSpaces = spaces.filter((space) => space.domain && spaceLiveStats[space.id]?.active);
           const longestSession = activeSpaces
             .map((space) => ({ space, stats: spaceLiveStats[space.id] }))
-            .filter((entry) => entry.stats.startedAt !== null)
+            .filter((entry): entry is { space: Space; stats: SpaceLiveStats } => !!entry.stats && entry.stats.startedAt !== null)
             .sort((a, b) => (a.stats.startedAt ?? 0) - (b.stats.startedAt ?? 0))[0];
           return (
             <section className="mt-8 rounded-xl border bg-card p-4" aria-live="polite">
