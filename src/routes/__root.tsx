@@ -91,6 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "google-site-verification", content: "pP05aQqIqgvwFFFazb_98zFWhB3M8erfduzj2TlpvrU" },
+      { name: "google-site-verification", content: "T1x2CQUGAtKIhc_frBUsSGanUwjByAbsKJoy8ra7-RU" },
     ],
     links: [
       {

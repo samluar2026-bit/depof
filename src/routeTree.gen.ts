@@ -15,8 +15,10 @@ import { Route as DefRouteImport } from './routes/def'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
+import { Route as ApiPublicIndexeaRouteImport } from './routes/api/public/indexea'
 import { Route as ApiPublicLicensesRouteImport } from './routes/api/public/licenses'
 import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+import { Route as ApiPublicSitemapRouteImport } from './routes/api/public/sitemap'
 import { Route as ApiPublicStripeRouteImport } from './routes/api/public/stripe'
 import { Route as ApiPublicTerminalRouteImport } from './routes/api/public/terminal'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
@@ -52,6 +54,11 @@ const SpaceIdRoute = SpaceIdRouteImport.update({
   path: '/space/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicIndexeaRoute = ApiPublicIndexeaRouteImport.update({
+  id: '/api/public/indexea',
+  path: '/api/public/indexea',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLicensesRoute = ApiPublicLicensesRouteImport.update({
   id: '/api/public/licenses',
   path: '/api/public/licenses',
@@ -60,6 +67,11 @@ const ApiPublicLicensesRoute = ApiPublicLicensesRouteImport.update({
 const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
   id: '/api/public/proxy',
   path: '/api/public/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSitemapRoute = ApiPublicSitemapRouteImport.update({
+  id: '/api/public/sitemap',
+  path: '/api/public/sitemap',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicStripeRoute = ApiPublicStripeRouteImport.update({
@@ -90,8 +102,10 @@ export interface FileRoutesByFullPath {
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
+  '/api/public/sitemap': typeof ApiPublicSitemapRoute
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
@@ -104,8 +118,10 @@ export interface FileRoutesByTo {
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
+  '/api/public/sitemap': typeof ApiPublicSitemapRoute
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
@@ -119,8 +135,10 @@ export interface FileRoutesById {
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
+  '/api/public/sitemap': typeof ApiPublicSitemapRoute
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
@@ -135,8 +153,10 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
+    | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
+    | '/api/public/sitemap'
     | '/api/public/stripe'
     | '/api/public/terminal'
     | '/api/public/groq/$'
@@ -149,8 +169,10 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
+    | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
+    | '/api/public/sitemap'
     | '/api/public/stripe'
     | '/api/public/terminal'
     | '/api/public/groq/$'
@@ -163,8 +185,10 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
+    | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
+    | '/api/public/sitemap'
     | '/api/public/stripe'
     | '/api/public/terminal'
     | '/api/public/groq/$'
@@ -178,8 +202,10 @@ export interface RootRouteChildren {
   AuthGoogleRoute: typeof AuthGoogleRoute
   PDomainRoute: typeof PDomainRoute
   SpaceIdRoute: typeof SpaceIdRoute
+  ApiPublicIndexeaRoute: typeof ApiPublicIndexeaRoute
   ApiPublicLicensesRoute: typeof ApiPublicLicensesRoute
   ApiPublicProxyRoute: typeof ApiPublicProxyRoute
+  ApiPublicSitemapRoute: typeof ApiPublicSitemapRoute
   ApiPublicStripeRoute: typeof ApiPublicStripeRoute
   ApiPublicTerminalRoute: typeof ApiPublicTerminalRoute
   ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
@@ -230,6 +256,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpaceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/indexea': {
+      id: '/api/public/indexea'
+      path: '/api/public/indexea'
+      fullPath: '/api/public/indexea'
+      preLoaderRoute: typeof ApiPublicIndexeaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/licenses': {
       id: '/api/public/licenses'
       path: '/api/public/licenses'
@@ -242,6 +275,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/proxy'
       fullPath: '/api/public/proxy'
       preLoaderRoute: typeof ApiPublicProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/sitemap': {
+      id: '/api/public/sitemap'
+      path: '/api/public/sitemap'
+      fullPath: '/api/public/sitemap'
+      preLoaderRoute: typeof ApiPublicSitemapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/stripe': {
@@ -282,8 +322,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthGoogleRoute: AuthGoogleRoute,
   PDomainRoute: PDomainRoute,
   SpaceIdRoute: SpaceIdRoute,
+  ApiPublicIndexeaRoute: ApiPublicIndexeaRoute,
   ApiPublicLicensesRoute: ApiPublicLicensesRoute,
   ApiPublicProxyRoute: ApiPublicProxyRoute,
+  ApiPublicSitemapRoute: ApiPublicSitemapRoute,
   ApiPublicStripeRoute: ApiPublicStripeRoute,
   ApiPublicTerminalRoute: ApiPublicTerminalRoute,
   ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
