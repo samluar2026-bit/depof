@@ -1,4 +1,5 @@
 import { dbRuntimeScript } from "./depofDb";
+import { stripeRuntimeScript } from "./depofStripe";
 import { isModuleFile, kitHead, kitModules, kitStart, usesKit } from "./appKit";
 import { bareImportMap, dataPage, extraLibraryTags, isDataFile, markdownPage, rubyPage, stylePreprocessorScript, usesTailwind4 } from "./previewExtras";
 
@@ -589,7 +590,7 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   files = files.map((file) => ({ ...file, content: inlinePublicAssets(file.content, files) }));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
-  const baseShim = previewStorageShim(options.spaceId) + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
+  const baseShim = previewStorageShim(options.spaceId) + (options.spaceId ? dbRuntimeScript(options.spaceId) + stripeRuntimeScript(options.spaceId) : "");
   // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
   const kit = usesKit(files);
   // SCSS/Sass/Less se compilan solos en cualquier tipo de web.

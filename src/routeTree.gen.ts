@@ -17,6 +17,7 @@ import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
 import { Route as ApiPublicLicensesRouteImport } from './routes/api/public/licenses'
 import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
+import { Route as ApiPublicStripeRouteImport } from './routes/api/public/stripe'
 import { Route as ApiPublicTerminalRouteImport } from './routes/api/public/terminal'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
 import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.$'
@@ -61,6 +62,11 @@ const ApiPublicProxyRoute = ApiPublicProxyRouteImport.update({
   path: '/api/public/proxy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicStripeRoute = ApiPublicStripeRouteImport.update({
+  id: '/api/public/stripe',
+  path: '/api/public/stripe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTerminalRoute = ApiPublicTerminalRouteImport.update({
   id: '/api/public/terminal',
   path: '/api/public/terminal',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/space/$id': typeof SpaceIdRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
+  '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/space/$id': typeof SpaceIdRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
+  '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/space/$id': typeof SpaceIdRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
+  '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/space/$id'
     | '/api/public/licenses'
     | '/api/public/proxy'
+    | '/api/public/stripe'
     | '/api/public/terminal'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
     | '/space/$id'
     | '/api/public/licenses'
     | '/api/public/proxy'
+    | '/api/public/stripe'
     | '/api/public/terminal'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '/space/$id'
     | '/api/public/licenses'
     | '/api/public/proxy'
+    | '/api/public/stripe'
     | '/api/public/terminal'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
@@ -168,6 +180,7 @@ export interface RootRouteChildren {
   SpaceIdRoute: typeof SpaceIdRoute
   ApiPublicLicensesRoute: typeof ApiPublicLicensesRoute
   ApiPublicProxyRoute: typeof ApiPublicProxyRoute
+  ApiPublicStripeRoute: typeof ApiPublicStripeRoute
   ApiPublicTerminalRoute: typeof ApiPublicTerminalRoute
   ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
   ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
@@ -231,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicProxyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/stripe': {
+      id: '/api/public/stripe'
+      path: '/api/public/stripe'
+      fullPath: '/api/public/stripe'
+      preLoaderRoute: typeof ApiPublicStripeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/terminal': {
       id: '/api/public/terminal'
       path: '/api/public/terminal'
@@ -264,6 +284,7 @@ const rootRouteChildren: RootRouteChildren = {
   SpaceIdRoute: SpaceIdRoute,
   ApiPublicLicensesRoute: ApiPublicLicensesRoute,
   ApiPublicProxyRoute: ApiPublicProxyRoute,
+  ApiPublicStripeRoute: ApiPublicStripeRoute,
   ApiPublicTerminalRoute: ApiPublicTerminalRoute,
   ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
   ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,

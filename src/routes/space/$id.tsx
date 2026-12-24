@@ -15,11 +15,12 @@ import { buildPreview, getImagePreviewSource, isImagePreviewFile } from "@/lib/p
 import { showRealPage } from "@/lib/realPage";
 import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { CloudflareIcon, DepofEdgeDialog } from "@/components/DepofEdgeDialog";
+import { StripeDialog } from "@/components/StripeDialog";
 import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2 } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { DesignerButton } from "@/components/DesignerButton";
@@ -118,6 +119,7 @@ function SpacePage() {
   const [compileOpen, setCompileOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [edgeOpen, setEdgeOpen] = useState(false);
+  const [stripeOpen, setStripeOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -980,6 +982,7 @@ function SpacePage() {
             <Button variant={authOn ? "default" : "outline"} size="icon" className={`shrink-0 ${authOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} disabled={authBusy} onClick={() => void toggleAuth()} title={authOn ? "depof.auth activado en la web publicada (toca para desactivar)" : "Activar depof.auth en la web publicada"} aria-label={authOn ? "Desactivar depof.auth" : "Activar depof.auth"} aria-pressed={authOn}>{authOn ? <ShieldCheck /> : <ShieldOff />}</Button></>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setInspectorOpen(true)} title="Depof Inspector: busca errores reales en tu web" aria-label="Depof Inspector"><Flame className="size-4 text-orange-500" /><span className="hidden sm:inline">Depof Inspector</span></Button>
+          {isOwner && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setStripeOpen(true)} title="Pagos con Stripe: cobra de verdad en tu web" aria-label="Pagos con Stripe"><CreditCard className="size-4 text-[#635BFF]" /><span className="hidden sm:inline">Pagos Stripe</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setEdgeOpen(true)} title="Depof Cloudflare y Redis: caché, sesiones, almacenamiento, CDN, protección, DNS y distribución" aria-label="Depof Cloudflare y Redis"><CloudflareIcon className="h-4 w-8" /><span className="hidden sm:inline">Depof Cloudflare y Redis</span></Button>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProOpen(true)} title="Herramientas Pro: Marketplace, multiventana, tareas, diagramas y más" aria-label="Herramientas Pro"><LayoutGrid className="size-4 text-primary" /><span className="hidden sm:inline">Pro</span></Button>
@@ -1090,6 +1093,7 @@ function SpacePage() {
       </Dialog>
       <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} activeFilePath={current?.path ?? ""} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
       <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
+      {isOwner && <StripeDialog open={stripeOpen} onClose={() => setStripeOpen(false)} spaceId={id} owner={name ?? ""} domain={space.domain} />}
       {canEdit && <DepofEdgeDialog open={edgeOpen} onClose={() => { setEdgeOpen(false); void load(); }} spaceId={id} userName={name ?? ""} canEdit={canEdit} domain={space.domain} />}
       <DepofInspectorDialog open={inspectorOpen} files={liveFiles} spaceId={id} onClose={() => setInspectorOpen(false)} />
       {passwordOpen && isOwner && <SitePasswordDialog spaceId={id} domain={space.domain} onClose={() => setPasswordOpen(false)} onChanged={setPasswordOn} />}

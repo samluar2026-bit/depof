@@ -5,7 +5,7 @@ export const hasSecret = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ spaceId: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { count } = await supabaseAdmin.from("space_secrets" as never).select("id", { count: "exact", head: true }).eq("space_id", data.spaceId);
+    const { count } = await supabaseAdmin.from("space_secrets" as never).select("id", { count: "exact", head: true }).eq("space_id", data.spaceId).not("name", "like", "\\_\\_stripe%");
     return { saved: (count ?? 0) > 0 };
   });
 
