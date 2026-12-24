@@ -17,7 +17,7 @@ export type ToolOutcome = { ok: boolean; result: unknown; summary: string; denie
 export type Args = {
   [key: string]: unknown;
   titulo_paso?: unknown; icono?: unknown; filtro?: unknown; buscar?: unknown; nombre?: unknown; espacio_id?: unknown; tipo?: unknown;
-  titulo?: unknown; mensaje?: unknown; ruta?: unknown; nueva_ruta?: unknown; desde_linea?: unknown; hasta_linea?: unknown; texto?: unknown; modo?: unknown; consulta?: unknown;
+  titulo?: unknown; mensaje?: unknown; accion?: unknown; ruta?: unknown; nueva_ruta?: unknown; desde_linea?: unknown; hasta_linea?: unknown; texto?: unknown; modo?: unknown; consulta?: unknown;
   reemplazar?: unknown; contenido?: unknown; dominio?: unknown; descripcion?: unknown;
 };
 type FileRow = { id: string; path: string; is_folder: boolean; content: string; updated_at: string };
@@ -355,6 +355,24 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
         if (error) throw new Error(error.code === "23505" ? "Ese dominio ya lo usa otro espacio. Prueba otro." : "No se pudo publicar.");
         const url = `${window.location.origin}/p/${domain}`;
         return { ok: true, result: { publicado: true, url }, summary: `Publicado en /p/${domain}` };
+      }
+      case "indexea_una_web": {
+        const space = await needAccess(ctx, args.espacio_id);
+        const action = args.accion === "estado" ? "status" : "request";
+        const response = await fetch("/api/public/indexea", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, space_id: space.id, user_name: ctx.userName }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(typeof data?.error === "string" ? data.error : "No se pudo ejecutar Indexea.");
+        const result = data as { published?: boolean; url?: string | null; request?: { status?: string; url?: string }; already?: boolean };
+        const summary = !result.published
+          ? "El espacio todavía no está publicado."
+          : action === "status"
+            ? result.request ? `Consulté el estado de Indexea: ${result.request.status}.` : "La web está publicada y aún no tiene solicitud de indexación."
+            : result.already ? "Ya existe una solicitud de indexación abierta para esta web." : "Registré la solicitud de indexación de la web.";
+        return { ok: true, result: data, summary };
       }
       case "configurar_seo": {
         const space = await needEdit(ctx, args.espacio_id);
