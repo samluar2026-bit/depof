@@ -5,7 +5,7 @@ import { useDepofPlan } from "@/lib/depofPlan";
 import { TokenPicker, useAgentTokens } from "@/components/plans/TokenPicker";
 
 type WorkspaceFile = { path: string; content: string; is_folder?: boolean };
-type FileChange = { action: "update" | "create"; path: string; content: string };
+type FileChange = { action: "update" | "create"; path: string; content: string } | { action: "delete"; path: string };
 type PublishProposal = { domain: string };
 type DepofAiPanelProps = {
   spaceId: string;
@@ -168,9 +168,8 @@ function parseAgentResult(raw: string): { answer: string; changes: FileChange[];
     if (!value || typeof value.answer !== "string" || !Array.isArray(value.changes)) return null;
     const changes: FileChange[] = [];
     for (const item of value.changes) {
-      if (!item || (item.action !== "update" && item.action !== "create") ||
-          typeof item.path !== "string" || typeof item.content !== "string") return null;
-      changes.push({ action: item.action, path: item.path, content: item.content });
+      if (!item || !((item.action === "update" || item.action === "create") && typeof item.path === "string" && typeof item.content === "string" || item.action === "delete" && typeof item.path === "string" && item.content === undefined)) return null;
+      changes.push(item.action === "delete" ? { action: "delete", path: item.path } : { action: item.action, path: item.path, content: item.content });
     }
     const publish = value.publish === null || value.publish === undefined ? null :
       typeof value.publish === "object" && typeof value.publish.domain === "string" && /^[a-z0-9-]{1,40}$/.test(value.publish.domain)
@@ -363,7 +362,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
             <b className="block">Cambios preparados</b>
             <p className="mt-1 text-muted-foreground">Depof AI ha preparado {pendingChanges.length} cambio(s). Revisa los archivos y aplícalos para actualizar el editor y la vista previa.</p>
             <ul className="my-2 list-disc pl-5">
-              {pendingChanges.map((change, index) => <li key={index}><code>{change.path}</code> · {change.action === "update" ? "Editar" : "Crear"}</li>)}
+              {pendingChanges.map((change, index) => <li key={index}><code>{change.path}</code> · {change.action === "update" ? "Editar" : change.action === "create" ? "Crear" : "Eliminar"}</li>)}
             </ul>
             <Button size="sm" className="mt-1 w-full" disabled={applying || loading} onClick={async () => {
               setApplying(true);
