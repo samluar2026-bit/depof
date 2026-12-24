@@ -23,19 +23,6 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 const DEPOF_AI_URL = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-ai";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
 
-type IndexeaResponse = { published: boolean; url: string | null; request: { status: string; requested_by: string; url: string; note?: string } | null; already?: boolean };
-
-async function callIndexea(action: "status" | "request", spaceId: string, userName: string): Promise<IndexeaResponse> {
-  const response = await fetch("/api/public/indexea", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, space_id: spaceId, user_name: userName }),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data?.error === "string" ? data.error : "No se pudo ejecutar Indexea.");
-  return data as IndexeaResponse;
-}
-
 async function readFunctionError(response: Response) {
   try {
     const payload = await response.json();
@@ -223,29 +210,6 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
     setLoading(true);
 
     try {
-      const indexeaIntent = /\b(indexea|indexear|indexaci[oó]n|indexar)\b/i.test(value);
-      if (indexeaIntent) {
-        const wantsRequest = /\b(indexea|indexear|indexar|solicita(?:r)?|env[ií]a(?:r)?)\b/i.test(value);
-        const result = await callIndexea(wantsRequest ? "request" : "status", spaceId, userName);
-        const statusLabels: Record<string, string> = {
-          pendiente: "La solicitud quedó pendiente.",
-          enviada: "La solicitud ya fue enviada a Google y está pendiente de revisión.",
-          indexada: "La web figura como indexada.",
-          rechazada: "La última solicitud fue rechazada.",
-        };
-        const answer = !result.published
-          ? "Este espacio todavía no está publicado. Publícalo primero y después pídeme que lo indexee."
-          : wantsRequest
-            ? result.request
-              ? `Indexea: ${result.already ? "ya existía una solicitud abierta." : "solicitud registrada."} ${statusLabels[result.request.status] ?? ""} URL: ${result.url}`
-              : `La web está publicada en ${result.url}, pero no se encontró una solicitud.`
-            : result.request
-              ? `Estado de Indexea: ${statusLabels[result.request.status] ?? result.request.status} URL: ${result.url}`
-              : `La web está publicada en ${result.url} y todavía no tiene solicitudes de indexación.`;
-        setMessages((current) => [...current, { role: "assistant", content: answer }]);
-        return;
-      }
-
       const validFiles = files.filter((file) =>
         !file.is_folder && typeof file.path === "string" && file.path.trim() &&
         typeof file.content === "string"
@@ -417,10 +381,6 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
           </div>
         )}
         {error && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"><b className="mb-1 block">No se pudo completar la solicitud</b>{error}</div>}
-        <section className="rounded-xl border bg-card p-3 text-sm">
-          <b className="block">Qué puede hacer tu IA</b>
-          <p className="mt-1 text-muted-foreground">Indexea la web publicada de este espacio y consulta el estado de su solicitud. Solo tienes que pedírselo por el chat, por ejemplo: «Indexea esta web».</p>
-        </section>
       </div>
       <form onSubmit={sendMessage} className="shrink-0 border-t p-3">
         <label htmlFor="depof-ai-message" className="sr-only">Mensaje para Depof AI</label>
