@@ -8,7 +8,7 @@ import { SupportDialog } from "@/components/SupportDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
-import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2 } from "lucide-react";
+import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3 } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
@@ -32,6 +32,13 @@ export const Route = createFileRoute("/")({
 type Space = { id: string; name: string; owner_name: string; created_at: string; domain?: string | null; web_version?: number | string | null };
 
 type SpaceCodeFile = { space_id: string; path: string; content: string; is_folder: boolean };
+type SpaceActivity = { id?: string; at: string; user?: string; action?: string; path?: string; detail?: string };
+type SpaceLiveStats = { people: number; active: boolean; startedAt: number | null; lastAt: number | null; user: string; action: string };
+
+function elapsedLabel(startedAt: number, now: number) {
+  const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
+  return String(Math.floor(seconds / 60)) + " min " + String(seconds % 60) + " s";
+}
 
 function analyzePublicSpaceFiles(files: SpaceCodeFile[]): Record<string, string[]> {
   const source = new Map<string, string>();
@@ -98,6 +105,8 @@ function Index() {
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [spaceSearch, setSpaceSearch] = useState("");
   const [spaceTags, setSpaceTags] = useState<Record<string, string[]>>({});
+  const [spaceLiveStats, setSpaceLiveStats] = useState<Record<string, SpaceLiveStats>>({});
+  const [liveClock, setLiveClock] = useState(Date.now());
   const [seoBySpace, setSeoBySpace] = useState<Record<string, SpaceSeo>>({});
   const [newSpace, setNewSpace] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
@@ -143,6 +152,71 @@ function Index() {
     }
   };
   useEffect(() => { if (name) void load(); }, [name]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setLiveClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!spaces.length) { setSpaceLiveStats({}); return; }
+    let cancelled = false;
+    const allIds = spaces.map((space) => space.id);
+    const publishedIds = spaces.filter((space) => !!space.domain).map((space) => space.id);
+    const refreshLiveStats = async () => {
+      const [membersResult, activityResult] = await Promise.all([
+        supabase.from("members").select("space_id, user_name, status").in("space_id", allIds),
+        publishedIds.length
+          ? supabase.from("files").select("space_id, content").in("space_id", publishedIds).eq("path", ".depof/actividad.json")
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (cancelled) return;
+      const peopleBySpace = new Map<string, Set<string>>();
+      for (const space of spaces) peopleBySpace.set(space.id, new Set([space.owner_name.toLocaleLowerCase()]));
+      for (const member of membersResult.data ?? []) {
+        if (member.status !== "approved") continue;
+        const people = peopleBySpace.get(member.space_id);
+        if (people) people.add(member.user_name.toLocaleLowerCase());
+      }
+      const activityBySpace = new Map<string, SpaceActivity[]>();
+      for (const row of activityResult.data ?? []) {
+        try {
+          const parsed = JSON.parse(row.content ?? "[]");
+          if (Array.isArray(parsed)) activityBySpace.set(row.space_id, parsed.filter((entry): entry is SpaceActivity => !!entry && typeof entry.at === "string" && Number.isFinite(Date.parse(entry.at))));
+        } catch { /* Registro de actividad inválido: no se muestra como actividad. */ }
+      }
+      const now = Date.now();
+      const next: Record<string, SpaceLiveStats> = {};
+      for (const space of spaces) {
+        const events = (activityBySpace.get(space.id) ?? []).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+        const latest = events[events.length - 1];
+        const lastAt = latest ? Date.parse(latest.at) : null;
+        const active = lastAt !== null && now - lastAt <= 5 * 60 * 1000;
+        let startedAt = lastAt;
+        if (active && lastAt !== null) {
+          let newerAt = lastAt;
+          for (let i = events.length - 2; i >= 0; i--) {
+            const previousAt = Date.parse(events[i].at);
+            if (newerAt - previousAt > 10 * 60 * 1000 || now - previousAt > 30 * 60 * 1000) break;
+            startedAt = previousAt;
+            newerAt = previousAt;
+          }
+        }
+        next[space.id] = {
+          people: peopleBySpace.get(space.id)?.size ?? 1,
+          active,
+          startedAt: active ? startedAt : null,
+          lastAt,
+          user: latest?.user ?? "",
+          action: latest?.action ?? "",
+        };
+      }
+      setSpaceLiveStats(next);
+    };
+    void refreshLiveStats();
+    const timer = window.setInterval(() => { void refreshLiveStats(); }, 5000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [spaces]);
   useEffect(() => {
     if (!name) return;
     const timer = setInterval(() => {
@@ -352,6 +426,36 @@ function Index() {
             className="flex-1 rounded-md border bg-input px-3 py-2" />
           <button onClick={create} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Crear espacio</button>
         </div>
+        {(() => {
+          const activeSpaces = spaces.filter((space) => space.domain && spaceLiveStats[space.id]?.active);
+          const longestSession = activeSpaces
+            .map((space) => ({ space, stats: spaceLiveStats[space.id] }))
+            .filter((entry) => entry.stats.startedAt !== null)
+            .sort((a, b) => (a.stats.startedAt ?? 0) - (b.stats.startedAt ?? 0))[0];
+          return (
+            <section className="mt-8 rounded-xl border bg-card p-4" aria-live="polite">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-semibold"><Activity className="size-5 text-primary" />Construcción en tiempo real</div>
+                <span className={activeSpaces.length ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400" : "inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"}>
+                  <span className={activeSpaces.length ? "size-2 rounded-full bg-emerald-500" : "size-2 rounded-full bg-muted-foreground"} />
+                  {activeSpaces.length ? "Hay actividad" : "Sin actividad reciente"}
+                </span>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg bg-muted/50 p-3">
+                  <p className="text-sm text-muted-foreground">Espacios con actividad</p>
+                  <p className="mt-1 text-2xl font-semibold tabular-nums">{activeSpaces.length}</p>
+                </div>
+                <div className="rounded-lg bg-muted/50 p-3">
+                  <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Clock3 className="size-4" />Tiempo de actividad continua</p>
+                  <p className="mt-1 text-2xl font-semibold tabular-nums">{longestSession?.stats.startedAt ? elapsedLabel(longestSession.stats.startedAt, liveClock) : "0 min 0 s"}</p>
+                  {longestSession && <p className="mt-1 truncate text-xs text-muted-foreground">{longestSession.space.name}{longestSession.stats.user ? " · " + longestSession.stats.user : ""}{longestSession.stats.action ? " · " + longestSession.stats.action : ""}</p>}
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">Detecta acciones registradas al crear, editar, importar, borrar o restaurar archivos. Se actualiza automáticamente cada 5 segundos.</p>
+            </section>
+          );
+        })()}
         <h2 className="mt-10 text-xl font-semibold">Espacios públicos</h2>
         <div className="mt-3">
           <input aria-label="Buscar espacios" value={spaceSearch} onChange={(e) => setSpaceSearch(e.target.value)} placeholder="Buscar espacios por nombre..." className="w-full rounded-md border bg-input px-3 py-2" />
@@ -361,6 +465,7 @@ function Index() {
             <Link key={s.id} to="/space/$id" params={{ id: s.id }} className="rounded-lg border bg-card p-4 hover:border-primary">
               <div className="font-mono font-semibold">{s.name}</div>
               <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /><span>{spaceLiveStats[s.id]?.people ?? 1} {spaceLiveStats[s.id]?.people === 1 ? "persona" : "personas"}</span></div>
               <span className="mt-2 inline-flex w-fit items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium tabular-nums text-primary">Versión {Number(s.web_version ?? 1).toFixed(2)}</span>
               {(() => { const seo = seoBySpace[s.id]; return seo && (
                 <div className="mt-3 flex gap-3 border-t pt-3">
