@@ -166,6 +166,8 @@ try {
 }
 // Versiones por defecto cuando el espacio no tiene package.json (probadas en la vista previa).
 const UI_LIBRARY_DEFAULTS: Record<string, string> = { antd: "5" };
+// Ant Design Pro sin package.json: ProComponents 3 + antd 6 (probados juntos en la vista previa).
+const ANT_PRO_DEFAULTS: Record<string, string> = { antd: "6", "@ant-design/pro-components": "3" };
 
 // Estilos de paquetes npm (@import "@heroui/styles", "@mantine/core/styles.css"…) dentro del CSS del espacio:
 // se descargan y se pegan en el <style type="text/tailwindcss"> para que Tailwind los procese.
@@ -260,12 +262,15 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     }
   }
 
-  const reactVersion = (dependencies.react ?? "19.2.0").replace(/^[\^~>= ]+/, "");
+  const usesAntPro = Object.values(projectFiles).some((code) => /from\s*['"]@ant-design\/pro-/.test(code));
+  // antd 4/5 usan findDOMNode, que no existe en React 19: con ProComponents se usa React 18 si el espacio no fija versión.
+  const legacyAnt = usesAntPro && !!dependencies.antd && /^[\^~>= ]*[45]\./.test(dependencies.antd);
+  const reactVersion = (dependencies.react ?? (legacyAnt ? "18.3.1" : "19.2.0")).replace(/^[\^~>= ]+/, "");
   const reactDomVersion = (dependencies["react-dom"] ?? reactVersion).replace(/^[\^~>= ]+/, "");
   const script = [
     "const root = document.getElementById('root');",
     "const files = " + JSON.stringify(projectFiles) + ";",
-    "const versions = " + JSON.stringify({ ...UI_LIBRARY_DEFAULTS, ...dependencies, react: reactVersion, "react-dom": reactDomVersion }) + ";",
+    "const versions = " + JSON.stringify({ ...UI_LIBRARY_DEFAULTS, ...(usesAntPro && !dependencies.antd ? ANT_PRO_DEFAULTS : {}), ...dependencies, react: reactVersion, "react-dom": reactDomVersion }) + ";",
     CSS_INLINER,
     "const packageUrl = (name) => {",
     "  const rootName = name.startsWith('@') ? name.split('/').slice(0, 2).join('/') : name.split('/')[0];",
@@ -274,6 +279,21 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "  const bundle = /^(antd|@ant-design\\/)/.test(rootName) ? '&bundle' : '';",
     "  return 'https://esm.sh/' + name + (version ? '@' + version.replace(/^[\\\\^~>= ]+/, '') : '') + '?external=react,react-dom' + bundle;",
     "};",
+    "// Ant Design Pro: esm.sh rompe varias dependencias de Ant (fast-color, colors, qrcode…), así que se empaquetan desde jsDelivr",
+    "// con una sola copia por paquete y React compartido.",
+    "const antPro = Object.values(files).some((c) => /from\\s*['\"]@ant-design\\/pro-/.test(c));",
+    "const cdnPinned = {};",
+    "const cdnCache = new Map();",
+    "const cdnUrl = (name, sub, version) => { const clean = (version || 'latest').replace(/^[\\^~>= ]+/, ''); const v = name === 'antd' ? (cdnPinned[name] || (cdnPinned[name] = clean)) : clean; return 'https://cdn.jsdelivr.net/npm/' + name + '@' + v + (sub || '') + '/+esm'; };",
+    "// jsDelivr convierte mal los archivos CommonJS de Ant (locale/, lib/): se usa su versión ES (es/).",
+    "const esSub = (name, sub) => name === '@ant-design/icons' ? (sub && !/^\\/es\\//.test(sub) ? '/es/icons/' + sub.replace(/^\\/(?:lib\\/)?(?:icons\\/)?/, '') : sub) : (sub && /^(antd|@ant-design\\/(?!icons)|rc-|@rc-component\\/)/.test(name) && !/^\\/es\\//.test(sub) && !/\\.css$/.test(sub)) ? '/es' + sub.replace(/^\\/lib\\//, '/') : sub;",
+    "// Descargas limitadas a 12 a la vez (los iconos de Ant son cientos de archivos) y con reintentos.",
+    "let cdnActive = 0; const cdnQueue = [];",
+    "const cdnSlot = () => cdnActive < 12 ? (cdnActive++, Promise.resolve()) : new Promise(r => cdnQueue.push(r));",
+    "const cdnFree = () => { const next = cdnQueue.shift(); if (next) next(); else cdnActive--; };",
+    "const cdnFetch = async (url) => { await cdnSlot(); try { for (let i = 0; ; i++) { try { const r = await fetch(url); if (r.ok) return await r.text(); if (r.status < 500 || i >= 2) throw new Error('No se pudo descargar ' + url + ' (' + r.status + ')'); } catch (e) { if (i >= 2 || /No se pudo/.test(String(e))) throw e; } await new Promise(r => setTimeout(r, 400 * (i + 1))); } } finally { cdnFree(); } };",
+    "const splitSpec = (spec) => { const parts = spec.split('/'); const n = spec.startsWith('@') ? 2 : 1; return [parts.slice(0, n).join('/'), parts.length > n ? '/' + parts.slice(n).join('/') : '']; };",
+    "const useCdn = (name) => antPro && /^(antd|@ant-design\\/|rc-|@rc-component\\/)/.test(name);",
     "try {",
     "  await inlinePackageCss();",
     "  const esbuildModule = await import('https://esm.sh/esbuild-wasm@0.25.5?bundle');",
@@ -285,6 +305,13 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "    jsx: 'automatic', sourcemap: 'inline', outdir: '/depof-out',",
     "    plugins: [{ name: 'depof-project-files', setup(build) {",
     "      build.onResolve({ filter: /.*/ }, args => {",
+    "        if (args.namespace === 'depof-cdn') {",
+    "          const m = args.path.match(/^\\/npm\\/((?:@[^/]+\\/)?[^@/]+)@([^/]+)(\\/.*)?$/);",
+    "          if (!m) return { path: new URL(args.path, args.importer).href, namespace: 'depof-cdn' };",
+    "          const sub = esSub(m[1], (m[3] || '').replace(/\\/\\+esm$/, ''));",
+    "          if (/^(react|react-dom|scheduler)$/.test(m[1])) return { path: m[1] + sub, external: true };",
+    "          return { path: cdnUrl(m[1], sub, m[2]), namespace: 'depof-cdn' };",
+    "        }",
     "        if (args.kind === 'entry-point') {",
     "          const entryPath = args.path.replace(/^\\.\\//, '').replace(/^\\/+/, '');",
     "          return Object.prototype.hasOwnProperty.call(files, entryPath) ? { path: entryPath, namespace: 'depof' } : { errors: [{ text: 'No se encontró el punto de entrada ' + args.path }] };",
@@ -300,7 +327,13 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "          const found = candidates.find(candidate => Object.prototype.hasOwnProperty.call(files, candidate));",
     "          return found ? { path: found, namespace: 'depof' } : { errors: [{ text: 'No se encontró el archivo local ' + args.path + '. Rutas comprobadas: ' + candidates.join(', ') + ' (desde ' + args.importer + ')' }] };",
     "        }",
+    "        const [pkgName, pkgSub] = splitSpec(args.path);",
+    "        if (useCdn(pkgName)) return { path: cdnUrl(pkgName, esSub(pkgName, pkgSub), versions[pkgName]), namespace: 'depof-cdn' };",
     "        return { path: packageUrl(args.path), external: true };",
+    "      });",
+    "      build.onLoad({ filter: /.*/, namespace: 'depof-cdn' }, async args => {",
+    "        if (!cdnCache.has(args.path)) cdnCache.set(args.path, cdnFetch(args.path));",
+    "        return { contents: await cdnCache.get(args.path), loader: 'js' };",
     "      });",
     "      build.onLoad({ filter: /.*/, namespace: 'depof-css-url' }, args => ({ contents: 'const l = document.createElement(\"link\"); l.rel = \"stylesheet\"; l.href = ' + JSON.stringify(args.path) + '; document.head.appendChild(l);', loader: 'js' }));",
     "      build.onLoad({ filter: /.*/, namespace: 'depof' }, args => {",
@@ -456,6 +489,49 @@ function litPreview(source: string, css: string, shim: string, files: PreviewFil
     '<script src="https://unpkg.com/@babel/standalone@7.29.18/babel.min.js"></script><script type="importmap">' + JSON.stringify(importMap) + '</script><script type="module">' + escScript(script) + '</script>';
 }
 
+// Park UI: tema visual sobre los componentes de Ark UI (data-scope / data-part). Va en :where() para que
+// las clases propias del espacio (Tailwind, CSS) siempre ganen.
+const PARK_UI_CSS = `:root{--park-accent:#e5484d;--park-bg:#fff;--park-fg:#1c1c1c;--park-muted:#6f6f6f;--park-border:#e2e2e2;--park-subtle:#f5f5f5;--park-radius:10px;--park-shadow:0 10px 30px -8px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.06)}
+@media (prefers-color-scheme:dark){:root{--park-bg:#191919;--park-fg:#ededed;--park-muted:#a0a0a0;--park-border:#2e2e2e;--park-subtle:#222}}
+:where([data-scope]){font-family:inherit;color:var(--park-fg)}
+:where([data-scope][data-part="trigger"]):not([data-scope="tabs"]){display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--park-radius);border:1px solid var(--park-border);background:var(--park-bg);font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
+:where([data-scope][data-part="trigger"]):not([data-scope="tabs"]):hover{background:var(--park-subtle)}
+:where([data-scope="dialog"][data-part="backdrop"]){position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);z-index:40}
+:where([data-scope="dialog"][data-part="positioner"]){position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50}
+:where([data-scope="dialog"][data-part="content"]){background:var(--park-bg);border-radius:calc(var(--park-radius) + 4px);box-shadow:var(--park-shadow);padding:24px;width:min(420px,92vw);position:relative;animation:park-in .18s ease-out}
+:where([data-scope="dialog"][data-part="title"]){font-size:18px;font-weight:600;margin:0 0 6px}
+:where([data-scope="dialog"][data-part="description"]){color:var(--park-muted);margin:0 0 16px}
+:where([data-scope="dialog"][data-part="close-trigger"]){position:absolute;top:12px;right:12px;height:32px;padding:0 10px;border:1px solid var(--park-border);border-radius:8px;background:transparent;color:var(--park-muted);cursor:pointer}
+:where([data-part="content"][data-scope="menu"],[data-part="content"][data-scope="select"],[data-part="content"][data-scope="combobox"],[data-part="content"][data-scope="popover"],[data-part="content"][data-scope="hover-card"],[data-part="content"][data-scope="date-picker"]){background:var(--park-bg);border:1px solid var(--park-border);border-radius:var(--park-radius);box-shadow:var(--park-shadow);padding:6px;min-width:180px;z-index:50;animation:park-in .15s ease-out}
+:where([data-scope="menu"][data-part="item"],[data-scope="select"][data-part="item"],[data-scope="combobox"][data-part="item"]){display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:calc(var(--park-radius) - 4px);cursor:pointer}
+:where([data-scope="menu"][data-part="item"][data-highlighted],[data-scope="select"][data-part="item"][data-highlighted],[data-scope="combobox"][data-part="item"][data-highlighted]){background:var(--park-subtle)}
+:where([data-scope="select"][data-part="item"][data-state="checked"]){color:var(--park-accent);font-weight:600}
+:where([data-scope="tooltip"][data-part="content"]){background:var(--park-fg);color:var(--park-bg);font-size:13px;padding:6px 10px;border-radius:8px;z-index:60}
+:where([data-scope="switch"][data-part="root"],[data-scope="checkbox"][data-part="root"],[data-scope="radio-group"][data-part="item"]){display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+:where([data-scope="switch"][data-part="control"]){display:inline-flex;align-items:center;width:44px;height:24px;padding:2px;border-radius:999px;background:var(--park-border);transition:background .2s}
+:where([data-scope="switch"][data-part="control"][data-state="checked"]){background:var(--park-accent)}
+:where([data-scope="switch"][data-part="thumb"]){width:20px;height:20px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+:where([data-scope="switch"][data-part="thumb"][data-state="checked"]){transform:translateX(20px)}
+:where([data-scope="checkbox"][data-part="control"],[data-scope="radio-group"][data-part="item-control"]){width:20px;height:20px;border:1.5px solid var(--park-border);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:var(--park-bg)}
+:where([data-scope="radio-group"][data-part="item-control"]){border-radius:999px}
+:where([data-scope="checkbox"][data-part="control"][data-state="checked"],[data-scope="radio-group"][data-part="item-control"][data-state="checked"]){background:var(--park-accent);border-color:var(--park-accent);color:#fff}
+:where([data-scope="tabs"][data-part="list"]){display:flex;gap:4px;border-bottom:1px solid var(--park-border)}
+:where([data-scope="tabs"][data-part="trigger"]){padding:10px 14px;background:none;border:0;border-bottom:2px solid transparent;color:var(--park-muted);font-weight:500;cursor:pointer;margin-bottom:-1px}
+:where([data-scope="tabs"][data-part="trigger"][data-selected]){color:var(--park-fg);border-bottom-color:var(--park-accent)}
+:where([data-scope="tabs"][data-part="content"]){padding:16px 0}
+:where([data-scope="accordion"][data-part="item"]){border-bottom:1px solid var(--park-border)}
+:where([data-scope="accordion"][data-part="item-trigger"]){display:flex;width:100%;justify-content:space-between;padding:14px 0;background:none;border:0;font-weight:600;cursor:pointer}
+:where([data-scope="accordion"][data-part="item-content"]){padding:0 0 14px;color:var(--park-muted)}
+:where([data-scope="slider"][data-part="track"],[data-scope="progress"][data-part="track"]){height:6px;border-radius:999px;background:var(--park-border);position:relative;overflow:hidden}
+:where([data-scope="slider"][data-part="range"],[data-scope="progress"][data-part="range"]){height:100%;background:var(--park-accent);border-radius:999px}
+:where([data-scope="slider"][data-part="thumb"]){width:18px;height:18px;border-radius:999px;background:#fff;border:2px solid var(--park-accent);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+:where([data-scope="avatar"][data-part="root"]){width:40px;height:40px;border-radius:999px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--park-subtle);font-weight:600}
+:where([data-scope] input[data-part="input"],[data-scope="field"] input,[data-scope="field"] textarea,[data-scope="number-input"][data-part="input"],[data-scope="pin-input"][data-part="input"]){height:40px;padding:0 12px;border:1px solid var(--park-border);border-radius:var(--park-radius);background:var(--park-bg);color:var(--park-fg);outline:none}
+:where([data-scope] input[data-part="input"]:focus,[data-scope="field"] input:focus,[data-scope="field"] textarea:focus){border-color:var(--park-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--park-accent) 20%,transparent)}
+:where([data-scope][data-part="label"]){font-size:14px;font-weight:500}
+:where([data-scope="toast"][data-part="root"]){background:var(--park-bg);border:1px solid var(--park-border);border-radius:var(--park-radius);box-shadow:var(--park-shadow);padding:14px 16px;min-width:280px}
+@keyframes park-in{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}`;
+
 function interfaceLibraryTags(html: string, files: PreviewFile[]) {
   const source = html + "\n" + files.map((file) => file.content).join("\n");
   const tags: string[] = [];
@@ -475,6 +551,10 @@ function interfaceLibraryTags(html: string, files: PreviewFile[]) {
   if (/<depof-(?!(?:list|outlet)\b)[a-z-]+\b|\bDepofUI\.|\bdata-dui(?:-[a-z]+)?=/.test(source) && !/depof-ui\/v1\/depof-ui\.js/.test(source)) {
     tags.push('<script src="https://depof.lovable.app/depof-ui/v1/depof-ui.js"></script>');
   }
+  // Park UI = componentes de Ark UI con el tema de Park UI.
+  if (/from\s*['"]@ark-ui\/|@park-ui\/|park-ui/i.test(source)) {
+    tags.push("<style data-depof=\"park-ui\">" + PARK_UI_CSS + "</style>");
+  }
   if (/pico(?:\.min)?\.css/i.test(source) || /data-theme="light"|data-theme="dark"/.test(source)) {
     tags.push('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">');
   }
@@ -488,8 +568,24 @@ function cssTag(css: string) {
     : "<style>" + css + "</style>";
 }
 
+/** .html5 y .htm se ejecutan igual que .html (index.html5 → index.html, enlaces incluidos). */
+export function normalizeHtmlFiles<T extends { path: string; content: string }>(files: T[]): T[] {
+  const paths = new Set(files.map((file) => file.path));
+  const alt = /\.(?:html5|htm)$/i;
+  if (!files.some((file) => alt.test(file.path))) return files;
+  return files.map((file) => {
+    const target = file.path.replace(alt, ".html");
+    const path = alt.test(file.path) && !paths.has(target) ? target : file.path;
+    const content = /\.(?:html?|html5|jsx?|tsx?|vue|svelte)$/i.test(file.path)
+      ? file.content.replace(/((?:href|src|action)\s*=\s*["'][^"'?#:]*?)\.html5(?=[?#"'])/gi, "$1.html")
+      : file.content;
+    return path === file.path && content === file.content ? file : { ...file, path, content };
+  });
+}
+
 export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined, options: PreviewOptions = {}) {
-  const currentPath = current?.path;
+  const currentPath = current?.path.replace(/\.(?:html5|htm)$/i, (ext) => files.some((f) => f.path === current!.path.slice(0, -ext.length) + ".html") ? ext : ".html");
+  files = normalizeHtmlFiles(files);
   files = files.map((file) => ({ ...file, content: inlinePublicAssets(file.content, files) }));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).

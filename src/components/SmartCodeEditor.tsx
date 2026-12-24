@@ -20,7 +20,7 @@ const CSS_WORDS = ["display", "flex", "grid", "position", "margin", "padding", "
 const JS_EXT = ["js", "jsx", "ts", "tsx", "mjs", "cjs"];
 const PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}", '"': '"', "'": "'", "`": "`" };
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
-const MARKUP_EXT = ["html", "htm", "vue", "svelte", "jsx", "tsx", "xml", "svg", "php"];
+const MARKUP_EXT = ["html", "htm", "html5", "vue", "svelte", "jsx", "tsx", "xml", "svg", "php"];
 
 /** Abreviatura estilo Emmet: div.card#top>p*2 → HTML. Devuelve null si no lo parece. */
 export function expandAbbreviation(abbr: string, jsx: boolean): string | null {
@@ -103,7 +103,7 @@ function analyze(code: string, ext: string): Map<number, LineInfo> {
   const lines = code.split("\n");
   const isJs = JS_EXT.includes(ext);
   const isPy = ext === "py";
-  const isHtml = ext === "html" || ext === "htm";
+  const isHtml = ext === "html" || ext === "htm" || ext === "html5";
   const isCss = ext === "css";
   const setError = (i: number, message: string) => result.set(i, { kind: "error", message });
   const setWarning = (i: number, message: string) => { if (result.get(i)?.kind !== "error") result.set(i, { kind: "warning", message }); };
@@ -247,7 +247,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
 
   const suggestions = useMemo(() => {
     if (!token || readOnly) return [];
-    const base = extension === "html" ? HTML_WORDS : extension === "css" ? CSS_WORDS : [...JS_WORDS, ...(extension === "ts" || extension === "tsx" ? TS_WORDS : []), ...(extension === "jsx" || extension === "tsx" ? REACT_WORDS : [])];
+    const base = (extension === "html" || extension === "htm" || extension === "html5") ? HTML_WORDS : extension === "css" ? CSS_WORDS : [...JS_WORDS, ...(extension === "ts" || extension === "tsx" ? TS_WORDS : []), ...(extension === "jsx" || extension === "tsx" ? REACT_WORDS : [])];
     const projectNames = files.map((file) => file.split("/").pop() ?? file);
     return [...new Set([...base, ...projectNames])].filter((item) => item.toLowerCase().startsWith(token.toLowerCase()) && item !== token).slice(0, 7);
   }, [extension, files, readOnly, token]);

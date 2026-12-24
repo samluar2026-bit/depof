@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { buildPreview, inlinePublicAssets } from "./preview";
+import { buildPreview, inlinePublicAssets, normalizeHtmlFiles } from "./preview";
 import { authGatePage, serverAuthEnabled, siteHtmlModule } from "./serverAuthGate";
 import { anyEdgeOn, edgeFromFiles, edgeRuntimeScript } from "./depofEdge";
 
@@ -37,7 +37,7 @@ function withScreenFit(html: string) {
 }
 
 function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string): PublishFile[] {
-  const files = inputFiles.map((file) => ({ ...file }));
+  const files = normalizeHtmlFiles(inputFiles.map((file) => ({ ...file })));
   const manifestFile = files.find((file) => file.path === "package.json");
   let manifest: Record<string, any> = {};
   if (manifestFile) {
@@ -320,9 +320,10 @@ export const publishSpaceToNetlify = createServerFn({ method: "POST" })
           diagnostics: { ...baseDiagnostic, stage: "validar permisos del espacio", httpStatus: 403, originalMessage: "El usuario no es propietario ni miembro aprobado." },
         };
       }
-      const sourceFiles = data.snapshot.files
+      let sourceFiles = data.snapshot.files
         .filter((file) => !file.is_folder)
         .map((file) => ({ path: file.path, content: inlinePublicAssets(file.content ?? "", data.snapshot.files) }));
+      sourceFiles = normalizeHtmlFiles(sourceFiles);
       if (!sourceFiles.some((file) => file.path === "index.html")) {
         return {
           error: "Este espacio necesita un archivo index.html para publicarse en Netlify.",
