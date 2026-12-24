@@ -334,7 +334,7 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
         return { ok: true, result: { renombrado: true, de: from, a: to, elementos: moved.length }, summary: `Renombré ${from} → ${to}` };
       }
       case "eliminar_archivo": {
-        const space = await needEdit(ctx, args.espacio_id);
+        const space = await needEdit(ctx, args.space_id);
         if (!ctx.grants.has(`eliminar:${space.id}`)) throw new Error(`Falta autorización. Llama a solicitar_autorizacion con tipo eliminar y espacio_id ${space.id}.`);
         const path = cleanPath(args.ruta);
         const files = await listFiles(space.id);
