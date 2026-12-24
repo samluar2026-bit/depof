@@ -302,7 +302,20 @@ function SpacePage() {
   const pending = members.filter((m) => m.status === "pending");
   const collaborators = members.filter((m) => m.status === "approved" && m.user_name !== space?.owner_name);
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
-  const preview = edgeRuntimeScript(edgeFromFiles(liveFiles), id) + buildPreview(liveFiles, liveFiles.find((f) => f.id === currentId), { spaceId: id });
+  // Vista previa sin tirones: se reconstruye cuando dejas de escribir 250 ms (no en cada tecla),
+  // así el editor responde al instante y la web de la vista previa no se recarga a cada letra.
+  const [previewDraft, setPreviewDraft] = useState(draft);
+  useEffect(() => {
+    if (previewDraft === draft) return;
+    const timer = window.setTimeout(() => setPreviewDraft(draft), 250);
+    return () => window.clearTimeout(timer);
+  }, [draft, previewDraft]);
+  useEffect(() => { setPreviewDraft(current?.content ?? ""); }, [currentId]);
+  const previewFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: previewDraft } : f)), [files, currentId, previewDraft]);
+  const preview = useMemo(
+    () => edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id }),
+    [previewFiles, currentId, id],
+  );
   const historyVersions = getFileVersions(current).slice().reverse();
   const spaceUsedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]) + dbBytes;
   useEffect(() => {
@@ -1231,7 +1244,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <NextPreview files={liveFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
+            <NextPreview files={previewFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
           </section>
         )}
       </div>
@@ -1258,7 +1271,7 @@ function SpacePage() {
             <span className="min-w-0 truncate font-mono text-sm">{space.name}</span>
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>
-          <NextPreview files={liveFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
+          <NextPreview files={previewFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
         </div>
       )}
     </div>

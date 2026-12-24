@@ -1,0 +1,203 @@
+// Tecnologías extra de la vista previa de Depof (todas en el navegador, sin servidor ni claves):
+// Markdown + Mermaid, Ruby (ruby.wasm), SCSS/Sass, Less, JSON, CSV, TXT/XML, htmx,
+// Bootstrap JS, importmap automático para paquetes npm en <script type="module"> y Tailwind 4.
+export type ExtraFile = { path: string; content: string };
+
+export const VERSIONS = {
+  marked: "18.4.4",
+  dompurify: "3.5.1",
+  mermaid: "13.0.0",
+  ruby: "2.10.1",
+  sass: "2.3.0",
+  less: "4.9.1",
+  htmx: "2.0.11",
+  bootstrap: "5.3.9",
+  papaparse: "5.7.1",
+};
+
+const escScript = (s: string) => s.replace(/<\/script/gi, "<\\/script");
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
+
+const DOC_STYLE = "<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:Canvas;color:CanvasText}" +
+  ".doc{max-width:860px;margin:0 auto;padding:32px 22px 64px}.doc h1,.doc h2{border-bottom:1px solid color-mix(in srgb,CanvasText 14%,transparent);padding-bottom:.3em}" +
+  ".doc pre{background:color-mix(in srgb,CanvasText 6%,Canvas);padding:14px;border-radius:10px;overflow:auto}.doc code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}" +
+  ".doc :not(pre)>code{background:color-mix(in srgb,CanvasText 8%,Canvas);padding:.15em .35em;border-radius:6px}.doc img{max-width:100%}.doc table{border-collapse:collapse;display:block;overflow:auto}" +
+  ".doc th,.doc td{border:1px solid color-mix(in srgb,CanvasText 18%,transparent);padding:6px 12px}.doc blockquote{margin:0;padding:0 1em;border-left:4px solid color-mix(in srgb,CanvasText 22%,transparent);opacity:.85}" +
+  ".err{color:#dc2626;white-space:pre-wrap;padding:12px;font:13px ui-monospace,monospace}</style>";
+
+/** Markdown (.md) renderizado de verdad, con tablas, listas de tareas y diagramas Mermaid. */
+export function markdownPage(source: string, shim: string) {
+  const script = `
+try {
+  const { marked } = await import("https://cdn.jsdelivr.net/npm/marked@${VERSIONS.marked}/lib/marked.esm.js");
+  const DOMPurify = (await import("https://cdn.jsdelivr.net/npm/dompurify@${VERSIONS.dompurify}/dist/purify.es.mjs")).default;
+  const doc = document.getElementById("doc");
+  doc.innerHTML = DOMPurify.sanitize(marked.parse(${json(source)}, { gfm: true }));
+  const blocks = doc.querySelectorAll("pre > code.language-mermaid");
+  if (blocks.length) {
+    blocks.forEach((code) => { const div = document.createElement("div"); div.className = "mermaid"; div.textContent = code.textContent; code.parentElement.replaceWith(div); });
+    const mermaid = (await import("https://cdn.jsdelivr.net/npm/mermaid@${VERSIONS.mermaid}/dist/mermaid.esm.min.mjs")).default;
+    mermaid.initialize({ startOnLoad: false, theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default" });
+    await mermaid.run({ querySelector: ".mermaid" });
+  }
+} catch (error) { document.getElementById("doc").innerHTML = '<p class="err"></p>'; document.querySelector(".err").textContent = "Markdown: " + (error?.message || error); }`;
+  return shim + DOC_STYLE + '<article id="doc" class="doc">Cargando Markdown…</article><script type="module">' + escScript(script) + "</script>";
+}
+
+/** Ruby 3.4 real en el navegador (ruby.wasm oficial). puts/print salen en pantalla; gets usa un diálogo. */
+export function rubyPage(code: string, shim: string) {
+  const script = `
+const out = document.getElementById("out");
+const write = (t, cls) => { const s = document.createElement("span"); if (cls) s.className = cls; s.textContent = t; out.appendChild(s); };
+try {
+  const { DefaultRubyVM } = await import("https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@${VERSIONS.ruby}/dist/browser/+esm");
+  const res = await fetch("https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@${VERSIONS.ruby}/dist/ruby+stdlib.wasm");
+  const module = await WebAssembly.compileStreaming(res);
+  const { vm } = await DefaultRubyVM(module);
+  out.textContent = "";
+  vm.eval('require "stringio"; require "js"; $stdout = StringIO.new; $stderr = StringIO.new; def gets(*); r = JS.global.call(:prompt, ""); r.typeof == "string" ? r.to_s + 10.chr : nil; end');
+  let failed = null;
+  try { vm.eval(${json(code)}); } catch (error) { failed = error; }
+  const printed = vm.eval("$stdout.string").toString();
+  const warned = vm.eval("$stderr.string").toString();
+  if (printed) write(printed);
+  if (warned) write(warned, "err");
+  if (failed) write(String(failed?.message || failed), "err");
+  if (!printed && !warned && !failed) write("✅ Ejecutado sin salida.");
+} catch (error) { write("Ruby: " + (error?.message || error), "err"); }`;
+  return shim + '<style>body{margin:0;background:#0d1117;color:#e6edf3;font:14px ui-monospace,monospace}#out{white-space:pre-wrap;padding:16px}.err{color:#ff7b72}</style>' +
+    '<div id="out">⏳ Cargando Ruby…</div><script type="module">' + escScript(script) + "</script>";
+}
+
+/** Visor para datos: JSON (árbol), CSV (tabla), TXT/XML/LOG (texto). */
+export function dataPage(file: ExtraFile, shim: string) {
+  const ext = file.path.split(".").pop()?.toLowerCase() ?? "";
+  const base = shim + DOC_STYLE + "<style>.doc{max-width:none}details{margin-left:14px}summary{cursor:pointer}.k{color:#7c3aed}.s{color:#059669}.n{color:#2563eb}.b{color:#d97706}</style>";
+  if (ext === "json") {
+    const script = `
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const view = (v, depth) => {
+  if (v === null) return '<span class="b">null</span>';
+  if (Array.isArray(v) || typeof v === "object") {
+    const entries = Array.isArray(v) ? v.map((x, i) => [i, x]) : Object.entries(v);
+    const label = Array.isArray(v) ? "Array(" + entries.length + ")" : "{" + entries.length + "}";
+    return "<details" + (depth < 2 ? " open" : "") + "><summary>" + label + "</summary>" + entries.map(([k, x]) => '<div><span class="k">' + esc(k) + "</span>: " + view(x, depth + 1) + "</div>").join("") + "</details>";
+  }
+  const cls = typeof v === "string" ? "s" : typeof v === "number" ? "n" : "b";
+  return '<span class="' + cls + '">' + esc(typeof v === "string" ? JSON.stringify(v) : v) + "</span>";
+};
+const doc = document.getElementById("doc");
+try { doc.innerHTML = "<code>" + view(JSON.parse(${json(file.content)}), 0) + "</code>"; }
+catch (error) { doc.innerHTML = '<p class="err"></p>'; doc.querySelector(".err").textContent = "JSON inválido: " + error.message; }`;
+    return base + '<div id="doc" class="doc"></div><script>' + escScript(script) + "</script>";
+  }
+  if (ext === "csv" || ext === "tsv") {
+    const script = `
+try {
+  const Papa = (await import("https://cdn.jsdelivr.net/npm/papaparse@${VERSIONS.papaparse}/+esm")).default;
+  const { data } = Papa.parse(${json(file.content)}, { skipEmptyLines: true${ext === "tsv" ? ', delimiter: "\\t"' : ""} });
+  const table = document.createElement("table");
+  data.slice(0, 5000).forEach((row, i) => { const tr = table.insertRow(); row.forEach((cell) => { const td = document.createElement(i ? "td" : "th"); td.textContent = cell; tr.appendChild(td); }); });
+  const doc = document.getElementById("doc"); doc.textContent = ""; doc.appendChild(table);
+  if (data.length > 5000) doc.insertAdjacentHTML("beforeend", "<p>Mostrando 5000 de " + data.length + " filas.</p>");
+} catch (error) { document.getElementById("doc").textContent = "CSV: " + (error?.message || error); }`;
+    return base + '<div id="doc" class="doc">Cargando tabla…</div><script type="module">' + escScript(script) + "</script>";
+  }
+  return base + '<div class="doc"><pre></pre></div><script>document.querySelector("pre").textContent = ' + escScript(json(file.content)) + ";</script>";
+}
+
+export function isDataFile(path: string) {
+  return /\.(json|csv|tsv|txt|xml|log|ya?ml|toml|ini|env\.example)$/i.test(path);
+}
+
+/** SCSS/Sass (Dart Sass oficial) y Less compilados en el navegador, con @use/@import entre archivos del espacio. */
+export function stylePreprocessorScript(files: ExtraFile[]) {
+  const sassFiles = files.filter((f) => /\.(scss|sass)$/i.test(f.path));
+  const lessFiles = files.filter((f) => /\.less$/i.test(f.path));
+  if (!sassFiles.length && !lessFiles.length) return "";
+  const map = Object.fromEntries([...sassFiles, ...lessFiles].map((f) => [f.path.replace(/^\/+/, ""), f.content]));
+  // Los parciales (_algo.scss) solo se compilan cuando otro archivo los importa.
+  const sassEntries = sassFiles.map((f) => f.path).filter((p) => !/(^|\/)_[^/]+$/.test(p));
+  const lessEntries = lessFiles.map((f) => f.path);
+  const script = `
+const files = ${json(map)};
+const addCss = (css, from) => { const s = document.createElement("style"); s.dataset.from = from; s.textContent = css; document.head.appendChild(s); };
+const showError = (from, error) => { console.error(from + ": " + (error?.message || error)); const pre = document.createElement("pre"); pre.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;max-height:40vh;overflow:auto;background:#1f0b0b;color:#fca5a5;padding:10px;border-radius:8px;font:12px ui-monospace,monospace;white-space:pre-wrap"; pre.textContent = from + ": " + (error?.message || error); document.body.appendChild(pre); };
+const norm = (p) => p.split("/").reduce((a, x) => { if (x === "..") a.pop(); else if (x && x !== ".") a.push(x); return a; }, []).join("/");
+const dir = (p) => p.split("/").slice(0, -1).join("/");
+${sassEntries.length ? `
+try {
+  const sass = await import("https://esm.sh/sass@${VERSIONS.sass}");
+  const find = (url, from) => {
+    const raw = norm((from ? dir(from) + "/" : "") + url.replace(/^depof:/, ""));
+    const name = raw.split("/").pop(); const d = dir(raw);
+    const bases = [raw, (d ? d + "/" : "") + "_" + name];
+    for (const b of bases) for (const ext of ["", ".scss", ".sass", ".css", "/_index.scss", "/index.scss"]) if (files[b + ext] !== undefined) return b + ext;
+    return null;
+  };
+  for (const entry of ${json(sassEntries)}) {
+    try {
+      const importer = {
+        canonicalize(url, ctx) { const from = ctx.containingUrl ? decodeURIComponent(ctx.containingUrl.pathname.replace(/^\\//, "")) : entry; const hit = find(url, from); return hit ? new URL("depof:/" + hit) : null; },
+        load(url) { const p = decodeURIComponent(url.pathname.replace(/^\\//, "")); return { contents: files[p], syntax: p.endsWith(".sass") ? "indented" : p.endsWith(".css") ? "css" : "scss" }; },
+      };
+      const result = await sass.compileStringAsync(files[entry], { url: new URL("depof:/" + entry), importers: [importer], syntax: entry.endsWith(".sass") ? "indented" : "scss", style: "expanded" });
+      addCss(result.css, entry);
+    } catch (error) { showError(entry, error); }
+  }
+} catch (error) { showError("Sass", error); }` : ""}
+${lessEntries.length ? `
+try {
+  await new Promise((ok, fail) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/less@${VERSIONS.less}/dist/less.min.js"; s.onload = ok; s.onerror = () => fail(new Error("No se pudo cargar Less")); window.less = { env: "production", logLevel: 1 }; document.head.appendChild(s); });
+  const inline = (text, from, depth = 0) => depth > 8 ? text : text.replace(/@import\\s+(?:\\([^)]*\\)\\s*)?["']([^"']+)["']\\s*;/g, (m, url) => {
+    const p = norm((dir(from) ? dir(from) + "/" : "") + url); const hit = [p, p + ".less"].find((x) => files[x] !== undefined);
+    return hit ? inline(files[hit], hit, depth + 1) : m;
+  });
+  const importedOnly = new Set();
+  for (const p of Object.keys(files)) if (p.endsWith(".less")) for (const m of files[p].matchAll(/@import\\s+(?:\\([^)]*\\)\\s*)?["']([^"']+)["']/g)) { const q = norm((dir(p) ? dir(p) + "/" : "") + m[1]); importedOnly.add(q); importedOnly.add(q + ".less"); }
+  for (const entry of ${json(lessEntries)}) {
+    if (importedOnly.has(entry)) continue;
+    try { const out = await window.less.render(inline(files[entry], entry)); addCss(out.css, entry); } catch (error) { showError(entry, error); }
+  }
+} catch (error) { showError("Less", error); }` : ""}`;
+  return '<script type="module">' + escScript(script) + "</script>";
+}
+
+const BARE = /(?:^|[\s;])(?:import|export)\s*(?:[\w*${}\s,]+from\s*)?["']([^"'./][^"']*)["']|import\(\s*["']([^"'./][^"']*)["']\s*\)/g;
+
+/** Importmap automático: `import * as THREE from "three"` en un <script type="module"> funciona sin configurar nada. */
+export function bareImportMap(html: string) {
+  if (/<script[^>]+type=["']importmap["']/i.test(html)) return "";
+  const names = new Set<string>();
+  for (const m of html.matchAll(/<script\b[^>]*type=["']module["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    for (const im of (m[1] ?? "").matchAll(BARE)) {
+      const spec = im[1] ?? im[2];
+      if (!spec || /^(https?:|data:|blob:|node:)/.test(spec)) continue;
+      names.add(spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0] ?? spec);
+    }
+  }
+  if (!names.size) return "";
+  const imports: Record<string, string> = {};
+  for (const n of names) { imports[n] = "https://esm.sh/" + n; imports[n + "/"] = "https://esm.sh/" + n + "/"; }
+  return '<script type="importmap">' + json({ imports }) + "</script>";
+}
+
+/** Librerías que se cargan solas cuando la web las usa (versiones actuales). */
+export function extraLibraryTags(source: string) {
+  const tags: string[] = [];
+  if (/\bhx-(?:get|post|put|patch|delete|target|swap|trigger|boost)\b/.test(source) && !/htmx(?:\.org)?(?:@[\d.]+)?\/dist|htmx\.min\.js/.test(source)) {
+    tags.push(`<script src="https://cdn.jsdelivr.net/npm/htmx.org@${VERSIONS.htmx}/dist/htmx.min.js"></script>`);
+  }
+  if (/\bdata-bs-(?:toggle|dismiss|target|ride)\b/.test(source) && !/bootstrap(?:\.bundle)?(?:\.min)?\.js/.test(source)) {
+    tags.push(`<script defer src="https://cdn.jsdelivr.net/npm/bootstrap@${VERSIONS.bootstrap}/dist/js/bootstrap.bundle.min.js"></script>`);
+  }
+  if (/class=["'][^"']*\bmermaid\b/.test(source) && !/mermaid(?:@[\d.]+)?\/dist/.test(source)) {
+    tags.push(`<script type="module">const m=(await import("https://cdn.jsdelivr.net/npm/mermaid@${VERSIONS.mermaid}/dist/mermaid.esm.min.mjs")).default;m.initialize({startOnLoad:false});await m.run({querySelector:".mermaid"});</script>`);
+  }
+  return tags.join("\n");
+}
+
+/** Tailwind 4 (sintaxis nueva: @import "tailwindcss", @theme, @utility) en webs HTML. */
+export function usesTailwind4(css: string) {
+  return /@import\s+["']tailwindcss["']|@theme\b|@utility\b|@custom-variant\b/.test(css);
+}

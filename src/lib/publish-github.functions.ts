@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { buildPreview, inlinePublicAssets } from "./preview";
 import { authGatePage, serverAuthEnabled, siteHtmlModule } from "./serverAuthGate";
+import { anyEdgeOn, edgeFromFiles, edgeRuntimeScript } from "./depofEdge";
 
 const accessSnapshotSchema = z.object({
   space: z.object({
@@ -67,11 +68,18 @@ function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | n
     return true;
   });
 
-  const previewHtml = withScreenFit(buildPreview(
+  // Depof Cloudflare y Redis también en "Publicar con servidor": mismo runtime (caché, sesiones, depof.kv,
+  // protección de formularios, DNS prefetch, distribución) y cabeceras reales de CDN/seguridad en Next.js.
+  const edge = edgeFromFiles(inputFiles);
+  const edgeScript = anyEdgeOn(edge) && spaceId ? edgeRuntimeScript(edge, spaceId) : "";
+  const injectEdge = (html: string) => !edgeScript ? html : /<head\b[^>]*>/i.test(html)
+    ? html.replace(/<head\b[^>]*>/i, (tag) => tag + edgeScript)
+    : edgeScript + html;
+  const previewHtml = withScreenFit(injectEdge(buildPreview(
     files.map((file) => ({ path: file.path, content: file.content })),
     undefined,
     spaceId ? { spaceId } : undefined,
-  ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, ""));
+  ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, "")));
 
   for (const file of publicFiles) {
     // Con depof.auth, index.html no queda público: va dentro de la página que pide iniciar sesión.
@@ -106,7 +114,7 @@ function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | n
   });
   generated.push({
     path: "next.config.mjs",
-    content: '/** @type {import("next").NextConfig} */\nconst nextConfig = {};\nexport default nextConfig;\n'
+    content: nextConfigWithEdge(edge),
   });
   generated.push({
     path: "tsconfig.json",
@@ -117,6 +125,33 @@ function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | n
     content: '/// <reference types="next" />\n/// <reference types="next/image-types/global" />\n\n// NOTE: This file should not be edited\n'
   });
   return generated;
+}
+
+// next.config.mjs con las opciones de Depof Cloudflare y Redis activadas en el espacio.
+function nextConfigWithEdge(edge: ReturnType<typeof edgeFromFiles>) {
+  const rules: { source: string; headers: { key: string; value: string }[] }[] = [];
+  if (edge.cdn) {
+    // CDN: recursos estáticos en la caché del CDN de Vercel y del navegador; el HTML se revalida.
+    rules.push({ source: "/:all*(png|jpg|jpeg|gif|webp|avif|svg|ico|woff|woff2|ttf|otf|css|js|mjs|mp3|mp4|webm|ogg|wav)", headers: [
+      { key: "Cache-Control", value: "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400" },
+    ] });
+  }
+  if (edge.cache) {
+    const ttl = Math.max(15, Math.min(86400, Math.round(edge.cacheTtl || 60)));
+    rules.push({ source: "/index.html", headers: [{ key: "Cache-Control", value: `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${ttl}` }] });
+  }
+  if (edge.protection) {
+    rules.push({ source: "/:path*", headers: [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+      { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+    ] });
+  }
+  if (edge.dnsPrefetch) rules.push({ source: "/:path*", headers: [{ key: "X-DNS-Prefetch-Control", value: "on" }] });
+  const body = rules.length ? `{\n  compress: true,\n  poweredByHeader: false,\n  async headers() {\n    return ${JSON.stringify(rules, null, 2).replace(/\n/g, "\n    ")};\n  },\n}` : "{}";
+  return '/** @type {import("next").NextConfig} */\nconst nextConfig = ' + body + ';\nexport default nextConfig;\n';
 }
 
 function canPublish(snapshot: z.infer<typeof accessSnapshotSchema>, spaceId: string, userName: string) {

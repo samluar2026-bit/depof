@@ -150,13 +150,15 @@
       document.body.appendChild(p);
       var ang = Math.random() * Math.PI * 2, spd = 6 + Math.random() * 9;
       var vx = Math.cos(ang) * spd, vy = Math.sin(ang) * spd - 7, rot = Math.random() * 360, vr = (Math.random() - .5) * 24;
-      var px = 0, py = 0, life = 0, max = 70 + Math.random() * 40;
-      (function step() {
-        life++; vy += 0.35; vx *= 0.985; px += vx; py += vy; rot += vr;
+      var px = 0, py = 0, life = 0, max = 70 + Math.random() * 40, last = 0;
+      // Física por tiempo (no por fotograma): igual de rápida a 60, 90, 120 o 144 Hz.
+      (function step(now) {
+        var f = last ? Math.min(3, (now - last) / 16.667) : 1; last = now || performance.now();
+        life += f; vy += 0.35 * f; vx *= Math.pow(0.985, f); px += vx * f; py += vy * f; rot += vr * f;
         p.style.transform = "translate(" + px + "px," + py + "px) rotate(" + rot + "deg) rotateX(" + rot * 2 + "deg)";
         p.style.opacity = String(Math.max(0, 1 - life / max));
         if (life < max) requestAnimationFrame(step); else p.remove();
-      })();
+      })(performance.now());
     })();
   }
   var toastWrap = null;
@@ -411,10 +413,12 @@
     stage.addEventListener("pointerdown", function (e) { drag = true; lx = e.clientX; ly = e.clientY; stage.setPointerCapture(e.pointerId); sound.play(attr(self, "sound", "tap")); });
     stage.addEventListener("pointermove", function (e) { if (!drag) return; vy = (e.clientX - lx) * .5; vx = -(e.clientY - ly) * .5; lx = e.clientX; ly = e.clientY; });
     stage.addEventListener("pointerup", function () { drag = false; });
-    function loop() {
+    var lastT = 0;
+    function loop(now) {
       if (!self.isConnected) return;
-      ry += vy; rx = Math.max(-80, Math.min(80, rx + vx));
-      if (!drag) { vx *= .93; vy = spinBase + (vy - spinBase) * .93; }
+      var f = lastT ? Math.min(3, (now - lastT) / 16.667) : 1; lastT = now;
+      ry += vy * f; rx = Math.max(-80, Math.min(80, rx + vx * f));
+      if (!drag) { var k = Math.pow(.93, f); vx *= k; vy = spinBase + (vy - spinBase) * k; }
       cube.style.setProperty("--x", rx + "deg"); cube.style.setProperty("--y", ry + "deg");
       requestAnimationFrame(loop);
     }
@@ -429,9 +433,11 @@
     var E = []; for (var a = 0; a < 16; a++) for (var b = a + 1; b < 16; b++) { var d = a ^ b; if ((d & (d - 1)) === 0) E.push([a, b]); }
     var t = 0, rgb = /^#?([0-9a-f]{6})$/i.exec(col) ? (function (n) { return [n >> 16, (n >> 8) & 255, n & 255]; })(parseInt(col.replace("#", ""), 16)) : [255, 106, 61];
     function rot(p, i, j, ang) { var c = Math.cos(ang), s = Math.sin(ang), x = p[i], y = p[j]; p[i] = x * c - y * s; p[j] = x * s + y * c; }
-    function frame() {
+    var lastT = 0;
+    function frame(now) {
       if (!self.isConnected) return;
-      if (!reduced) t += 0.012;
+      var f = lastT ? Math.min(3, (now - lastT) / 16.667) : 1; lastT = now;
+      if (!reduced) t += 0.012 * f;
       g.clearRect(0, 0, W, W);
       var P = V.map(function (v) {
         var p = v.slice(); rot(p, 0, 3, t); rot(p, 1, 2, t * .7); rot(p, 0, 1, t * .4);
@@ -773,7 +779,7 @@
         var st = self.getAttribute("state") || "idle";
         var speed = { idle: .45, listening: 1, thinking: 2.4, speaking: 1.5 }[st] || .45;
         var target = st === "speaking" ? .5 + .5 * Math.abs(Math.sin(now / 160)) * (0.6 + Math.random() * .4) : st === "listening" ? (self.level || .3) : st === "thinking" ? .35 : .12;
-        amp += (target - amp) * .12;
+        amp += (target - amp) * (1 - Math.pow(.88, dt * 60));
         if (!reduced) t += dt * speed;
         g.clearRect(0, 0, size, size);
         g.save(); g.beginPath(); g.arc(R, R, R, 0, 7); g.clip();
@@ -1174,8 +1180,22 @@
   /* ------------------------------------------------------------------ */
   /* API pública                                                         */
   /* ------------------------------------------------------------------ */
+  // Bucle de animación a la frecuencia real de la pantalla (60/90/120/144 Hz) con delta de tiempo.
+  // DepofUI.loop(function (dt, now) { ... }) → devuelve stop(). dt en segundos.
+  function loop(fn) {
+    var on = true, last = 0;
+    function tick(now) { if (!on) return; var dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now; if (fn(dt, now) === false) on = false; else requestAnimationFrame(tick); }
+    requestAnimationFrame(tick);
+    return function () { on = false; };
+  }
+  // Mide los FPS reales de la pantalla: DepofUI.fps().then(n => ...)
+  function fps(ms) {
+    return new Promise(function (res) { var n = 0, t0 = 0; loop(function (dt, now) { if (!t0) t0 = now; n++; if (now - t0 >= (ms || 1000)) { res(Math.round(n * 1000 / (now - t0))); return false; } }); });
+  }
   window.DepofUI = {
     version: VERSION,
+    loop: loop,
+    fps: fps,
     colors: Object.keys(COLORS),
     sound: sound,
     animate: animate,

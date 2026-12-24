@@ -1,5 +1,6 @@
 import { dbRuntimeScript } from "./depofDb";
 import { isModuleFile, kitHead, kitModules, kitStart, usesKit } from "./appKit";
+import { bareImportMap, dataPage, extraLibraryTags, isDataFile, markdownPage, rubyPage, stylePreprocessorScript, usesTailwind4 } from "./previewExtras";
 
 export type PreviewFile = { path: string; content: string };
 export type PreviewOptions = { spaceId?: string };
@@ -137,7 +138,7 @@ function reactBundle(files: PreviewFile[]) {
 })();`;
   return `<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.18/babel.min.js"></script>
 <script type="importmap">{"imports":{"react":"https://esm.sh/react@18.3.1"}}</script>
 <script>
 window.addEventListener("error",e=>{document.body.insertAdjacentHTML("beforeend","<pre style='color:#c00;padding:8px'>"+String(e.message).replace(/</g,"&lt;")+"</pre>")});
@@ -200,9 +201,31 @@ const CSS_INLINER = [
   "};",
 ].join("\n");
 
-function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
-  const projectFiles = Object.fromEntries(
-    files.filter((file) => /\.(tsx?|jsx?|css|json)$/.test(file.path)).map((file) => [file.path.replace(/^\/+/, ""), file.content])
+// Scripts clásicos locales (<script src="app.js">) se pegan dentro: en la vista previa no hay servidor de archivos.
+function inlineClassicScripts(html: string, projectFiles: Record<string, string>) {
+  return html.replace(/<script\b([^>]*)\bsrc\s*=\s*["'](?:\.\/|\/)?([^"':]+\.js)(?:[?#][^"']*)?["']([^>]*)>\s*<\/script>/gi, (tag, a: string, path: string, b: string) => {
+    const code = projectFiles[path];
+    return code === undefined ? tag : "<script" + (a + b).replace(/\s+(?:defer|async)\b/gi, "") + ">" + escScript(code) + "</script>";
+  });
+}
+
+/** index.html carga un módulo local (Vite vanilla, TypeScript, Three.js…): se compila con esbuild. */
+function htmlModuleEntry(html: string | undefined, files: PreviewFile[]) {
+  if (!html) return false;
+  const paths = new Set(files.map((f) => f.path.replace(/^\/+/, "")));
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["'](?:\.\/|\/)?([^"':]+\.(?:m?ts|m?js))(?:[?#][^"']*)?["'][^>]*>/gi)) {
+    const path = m[1] ?? "";
+    if (!paths.has(path)) continue;
+    if (/\.m?ts$/.test(path)) return true;
+    const code = files.find((f) => f.path.replace(/^\/+/, "") === path)?.content ?? "";
+    if (/\btype\s*=\s*["']module["']/i.test(m[0]) && /^\s*(?:import|export)\b/m.test(code)) return true;
+  }
+  return false;
+}
+
+function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, plain = false) {
+  const projectFiles: Record<string, string> = Object.fromEntries(
+    files.filter((file) => (plain ? /\.(tsx?|jsx?|mjs|mts|css|json|html)$/ : /\.(tsx?|jsx?|mjs|mts|css|json)$/).test(file.path)).map((file) => [file.path.replace(/^\/+/, ""), file.content])
   );
   let dependencies: Record<string, string> = {};
   try {
@@ -213,7 +236,8 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
   }
 
   const indexHtml = projectFiles["index.html"] ?? "";
-  const htmlEntry = Array.from(indexHtml.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+\.(?:tsx?|jsx?)(?:[?#][^"']*)?)["'][^>]*>/gi))
+  const htmlEntry = Array.from(indexHtml.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+\.(?:tsx?|jsx?|mjs|mts)(?:[?#][^"']*)?)["'][^>]*>/gi))
+    .filter((match) => !plain || /\btype\s*=\s*["']module["']/i.test(match[0]) || /\.m?ts(?:[?#]|$)/.test(match[1] ?? ""))
     .map((match) => match[1].split(/[?#]/)[0].replace(/^\.\//, "").replace(/^\/+/, ""))
     .find((path) => Object.prototype.hasOwnProperty.call(projectFiles, path));
   const reactPaths = Object.keys(projectFiles).filter((path) => /\.(tsx|jsx)$/.test(path));
@@ -225,7 +249,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
     return shim + '<div id="root"></div><pre style="padding:12px;color:#b91c1c">No se encontró ningún archivo React .jsx o .tsx para iniciar la vista previa.</pre>';
   }
   // Si el archivo de entrada solo exporta un componente (App.tsx sin createRoot), lo montamos nosotros.
-  if (!/createRoot\s*\(|\brender\s*\(|hydrateRoot\s*\(/.test(projectFiles[entry] ?? "")) {
+  if (!plain && !/createRoot\s*\(|\brender\s*\(|hydrateRoot\s*\(/.test(projectFiles[entry] ?? "")) {
     const appEntry = reactPaths.find((path) => /(^|\/)App\.(tsx|jsx)$/.test(path) && /export\s+default/.test(projectFiles[path])) ??
       (/export\s+default/.test(projectFiles[entry] ?? "") ? entry : componentEntry);
     if (appEntry) {
@@ -271,7 +295,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
     "          const rawPath = args.path.startsWith('@/') ? args.path.slice(2) : args.path.startsWith('/') ? args.path.slice(1) : (args.importer ? args.importer.split('/').slice(0,-1).join('/') + '/' : '') + args.path;",
     "          const normalized = rawPath.split('/').reduce((parts, part) => { if (part === '..') parts.pop(); else if (part && part !== '.') parts.push(part); return parts; }, []).join('/');",
     "          const roots = args.path.startsWith('@/') ? ['src/' + normalized, normalized] : [normalized];",
-    "          const extensions = ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.css', '.json', '/index.tsx', '/index.ts', '/index.jsx', '/index.js'];",
+    "          const extensions = ['', '.tsx', '.ts', '.mts', '.jsx', '.js', '.mjs', '.css', '.json', '/index.tsx', '/index.ts', '/index.jsx', '/index.js'];",
     "          const candidates = roots.flatMap(root => extensions.map(extension => root + extension));",
     "          const found = candidates.find(candidate => Object.prototype.hasOwnProperty.call(files, candidate));",
     "          return found ? { path: found, namespace: 'depof' } : { errors: [{ text: 'No se encontró el archivo local ' + args.path + '. Rutas comprobadas: ' + candidates.join(', ') + ' (desde ' + args.importer + ')' }] };",
@@ -281,7 +305,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
     "      build.onLoad({ filter: /.*/, namespace: 'depof-css-url' }, args => ({ contents: 'const l = document.createElement(\"link\"); l.rel = \"stylesheet\"; l.href = ' + JSON.stringify(args.path) + '; document.head.appendChild(l);', loader: 'js' }));",
     "      build.onLoad({ filter: /.*/, namespace: 'depof' }, args => {",
     "        const ext = args.path.split('.').pop();",
-    "        return { contents: files[args.path], loader: ext === 'tsx' ? 'tsx' : ext === 'ts' ? 'ts' : ext === 'jsx' ? 'jsx' : ext === 'json' ? 'json' : ext === 'css' ? 'css' : 'js' };",
+    "        return { contents: files[args.path], loader: ext === 'tsx' ? 'tsx' : ext === 'ts' || ext === 'mts' ? 'ts' : ext === 'jsx' ? 'jsx' : ext === 'json' ? 'json' : ext === 'css' ? 'css' : 'js' };",
     "      });",
     "    }}]",
     "  });",
@@ -304,12 +328,20 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
     "react-dom/": "https://esm.sh/*react-dom@" + reactDomVersion + "/",
     scheduler: "https://esm.sh/scheduler@" + (reactDomVersion.startsWith("18") ? "0.23.2" : reactDomVersion.startsWith("19.0") || reactDomVersion.startsWith("19.1") ? "0.26.0" : "0.27.0"),
   } }) + '</script>';
-  const extraTags = interfaceLibraryTags("", files).replace(/<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/g, "");
-  const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
-  const runtimeScripts = shim + reactImportMap + extraTags + tailwind + '<style type="text/tailwindcss">' + css + '</style>' +
+  // Modo "plain" (Vite vanilla, Three.js, TypeScript sin React): sin Tailwind forzado ni montaje React.
+  const tw4 = !plain || usesTailwind4(css);
+  const extraTags = (tw4 ? interfaceLibraryTags("", files).replace(/<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/g, "") : interfaceLibraryTags(indexHtml, files)) + extraLibraryTags(indexHtml);
+  const tailwind = tw4 ? '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>' : "";
+  const runtimeScripts = shim + reactImportMap + extraTags + tailwind + (tw4 ? '<style type="text/tailwindcss">' : '<style>') + css + '</style>' +
     '<script type="module">' + escScript(script) + '</script>';
   if (!indexHtml) return runtimeScripts + '<div id="root"></div>';
-  let htmlShell = indexHtml.replace(/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']+\.(?:tsx?|jsx?)(?:[?#][^"']*)?["'])[^>]*>\s*<\/script>/gi, "");
+  let htmlShell = plain
+    ? inlineClassicScripts(indexHtml.replace(/<script\b(?=[^>]*\bsrc\s*=\s*["'](?:\.\/|\/)?([^"':]+\.(?:tsx?|jsx?|mjs|mts))(?:[?#][^"']*)?["'])(?=[^>]*\btype\s*=\s*["']module["']|[^>]*\bsrc\s*=\s*["'][^"']+\.m?ts["'])[^>]*>\s*<\/script>/gi, ""), projectFiles)
+    : indexHtml.replace(/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']+\.(?:tsx?|jsx?)(?:[?#][^"']*)?["'])[^>]*>\s*<\/script>/gi, "");
+  if (plain) {
+    htmlShell = htmlShell.replace(/<link\b(?=[^>]*rel=["']stylesheet["'])(?=[^>]*href=["'](?!https?:|\/\/)[^"']+\.css["'])[^>]*>/gi, "");
+    return /<\/body>/i.test(htmlShell) ? htmlShell.replace(/<\/body>/i, runtimeScripts + '</body>') : htmlShell + runtimeScripts;
+  }
   if (!/id=["']root["']/.test(htmlShell)) {
     htmlShell = /<\/body>/i.test(htmlShell)
       ? htmlShell.replace(/<\/body>/i, '<div id="root"></div></body>')
@@ -323,13 +355,14 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string) {
 function pythonPage(code: string) {
   return `${PREVIEW_STORAGE_SHIM}<style>body{margin:0;background:#0d1117;color:#e6edf3;font:14px monospace}#out{white-space:pre-wrap;padding:16px}.err{color:#ff7b72}</style>
 <div id="out">⏳ Cargando Python…</div>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.29.4/full/pyodide.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
 <script>
 (async()=>{const out=document.getElementById("out");
 try{const py=await loadPyodide();out.textContent="";
 const w=(t,c)=>{const s=document.createElement("span");if(c)s.className=c;s.textContent=t+"\\n";out.appendChild(s)};
 py.setStdout({batched:t=>w(t)});py.setStderr({batched:t=>w(t,"err")});
 py.globals.set("input",(m)=>window.prompt(m??"")??"");
+try{await py.loadPackagesFromImports(${JSON.stringify(code)},{messageCallback:()=>{}})}catch(e){w("No se pudo instalar un paquete: "+e,"err")}
 await py.runPythonAsync(${JSON.stringify(code)});
 if(!out.textContent)w("✅ Ejecutado sin salida.");
 }catch(e){const s=document.createElement("span");s.className="err";s.textContent=String(e);out.appendChild(s)}})();
@@ -339,11 +372,11 @@ if(!out.textContent)w("✅ Ejecutado sin salida.");
 
 function componentPreview(kind: "vue" | "svelte", source: string, css: string, shim: string) {
   const importMap = kind === "vue"
-    ? { imports: { vue: "https://esm.sh/vue@3.5.13" } }
-    : { imports: { svelte: "https://esm.sh/svelte@5.0.0", "svelte/": "https://esm.sh/svelte@5.0.0/" } };
+    ? { imports: { vue: "https://esm.sh/vue@3.5.48" } }
+    : { imports: { svelte: "https://esm.sh/svelte@5.63.0", "svelte/": "https://esm.sh/svelte@5.63.0/" } };
   const compilerUrl = kind === "vue"
-    ? "https://esm.sh/@vue/compiler-sfc@3.5.13?bundle"
-    : "https://esm.sh/svelte@5.0.0/compiler?bundle";
+    ? "https://esm.sh/@vue/compiler-sfc@3.5.48?bundle"
+    : "https://esm.sh/svelte@5.63.0/compiler?bundle";
   const vueCompile = "  const parsed = compiler.parse(source, { filename: 'App.vue' }); if (parsed.errors?.length) throw parsed.errors[0]; const descriptor = parsed.descriptor; const id = 'data-v-depof'; let moduleCode; const componentStyles = descriptor.styles.map(style => style.content).join('\\n'); if (descriptor.scriptSetup) { const compiled = compiler.compileScript(descriptor, { id, inlineTemplate: true }); moduleCode = compiled.content; } else { const scriptBlock = descriptor.script?.content || 'export default {}'; const compiledTemplate = compiler.compileTemplate({ source: descriptor.template?.content || '<div></div>', filename: 'App.vue', id, compilerOptions: { mode: 'module' } }); if (compiledTemplate.errors?.length) throw compiledTemplate.errors[0]; const componentCode = scriptBlock.replace(/export\\s+default/, 'const __component ='); const renderCode = compiledTemplate.code.replace(/export\\s+function\\s+render/, 'function render'); moduleCode = componentCode + '\\n' + renderCode + '\\n__component.render = render;\\nexport default __component;'; } const url = URL.createObjectURL(new Blob([moduleCode], { type: 'text/javascript' })); const component = await import(url); const vue = await import('vue'); vue.createApp(component.default).mount(root); if (componentStyles) { const style = document.createElement('style'); style.textContent = componentStyles; document.head.appendChild(style); }";
   const svelteCompile = "  const compiled = compiler.compile(source, { filename: 'App.svelte', generate: 'client' }); const url = URL.createObjectURL(new Blob([compiled.js.code], { type: 'text/javascript' })); const component = await import(url); const runtime = await import('svelte'); runtime.mount(component.default, { target: root }); if (compiled.css?.code) { const style = document.createElement('style'); style.textContent = compiled.css.code; document.head.appendChild(style); }";
   const script = [
@@ -396,18 +429,18 @@ function preactPreview(files: PreviewFile[], css: string, shim: string) {
   const mount = ";(() => { const C = typeof App !== 'undefined' ? App : (typeof Home !== 'undefined' ? Home : null); if (C) render(h(C), document.getElementById('root')); })();";
   const script = [
     "try {",
-    "  const Preact = await import('https://esm.sh/preact@10.26.4');",
-    "  const PreactHooks = await import('https://esm.sh/preact@10.26.4/hooks');",
+    "  const Preact = await import('https://esm.sh/preact@10.29.8');",
+    "  const PreactHooks = await import('https://esm.sh/preact@10.29.8/hooks');",
     "  const compiled = Babel.transform(" + JSON.stringify(code) + ", { filename: 'app.tsx', presets: ['typescript', ['react', { runtime: 'classic', pragma: 'h', pragmaFrag: 'Fragment' }]] }).code;",
     "  new Function('Preact', 'PreactHooks', \"const h = Preact.h; const Fragment = Preact.Fragment; const render = Preact.render;\\n\" + compiled + " + JSON.stringify(mount) + ")(Preact, PreactHooks);",
     "} catch (error) { const pre = document.createElement('pre'); pre.style.cssText = 'color:#c00;padding:8px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); document.body.appendChild(pre); }"
   ].join("\n");
   return shim + interfaceLibraryTags(code, files) + '<style>' + css + '</style><div id="root"></div>' +
-    '<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script><script type="module">' + escScript(script) + '</script>';
+    '<script src="https://unpkg.com/@babel/standalone@7.29.18/babel.min.js"></script><script type="module">' + escScript(script) + '</script>';
 }
 
 function litPreview(source: string, css: string, shim: string, files: PreviewFile[]) {
-  const importMap = { imports: { lit: "https://esm.sh/lit@3.2.1", "lit/": "https://esm.sh/lit@3.2.1/" } };
+  const importMap = { imports: { lit: "https://esm.sh/lit@3.3.3", "lit/": "https://esm.sh/lit@3.3.3/" } };
   const script = [
     "const root = document.getElementById('root');",
     "const source = " + JSON.stringify(source) + ";",
@@ -420,7 +453,7 @@ function litPreview(source: string, css: string, shim: string, files: PreviewFil
     "} catch (error) { const pre = document.createElement('pre'); pre.style.cssText = 'color:#c00;padding:8px;white-space:pre-wrap'; pre.textContent = error?.stack || String(error); root.replaceChildren(pre); }"
   ].join("\n");
   return shim + interfaceLibraryTags(source, files) + '<style>' + css + '</style><div id="root"></div>' +
-    '<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script><script type="importmap">' + JSON.stringify(importMap) + '</script><script type="module">' + escScript(script) + '</script>';
+    '<script src="https://unpkg.com/@babel/standalone@7.29.18/babel.min.js"></script><script type="importmap">' + JSON.stringify(importMap) + '</script><script type="module">' + escScript(script) + '</script>';
 }
 
 function interfaceLibraryTags(html: string, files: PreviewFile[]) {
@@ -430,12 +463,12 @@ function interfaceLibraryTags(html: string, files: PreviewFile[]) {
     tags.push('<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>');
   }
   if (/\b(?:btn|btn-primary|container-fluid|row|col-md-\d|navbar-expand|form-control)\b/.test(source) || /bootstrap(?:\.min)?\.css/i.test(source)) {
-    tags.push('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">');
+    tags.push('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">');
   }
   if (/\b(?:is-primary|is-flex|columns|column|button is-|navbar-item)\b/.test(source) || /bulma(?:\.min)?\.css/i.test(source)) {
-    tags.push('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css">');
+    tags.push('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">');
   }
-  if (/\b(?:prose|md:|lg:|sm:|flex-col|items-center|justify-center|rounded-xl|bg-slate-|bg-blue-|bg-indigo-|text-gray-|text-blue-|shadow-lg|grid-cols-)\b/.test(source) || /tailwind(?:css)?/i.test(source)) {
+  if (!usesTailwind4(source) && /\b(?:prose|md:|lg:|sm:|flex-col|items-center|justify-center|rounded-xl|bg-slate-|bg-blue-|bg-indigo-|text-gray-|text-blue-|shadow-lg|grid-cols-)\b/.test(source) || /tailwind(?:css)?/i.test(source)) {
     tags.push('<script src="https://cdn.tailwindcss.com"></script>');
   }
   // Depof UI 1V: motor propio de Depof (botones, textos, bloques 2D/3D/4D, personajes, iconos, IA y animaciones).
@@ -448,6 +481,13 @@ function interfaceLibraryTags(html: string, files: PreviewFile[]) {
   return tags.join("\n");
 }
 
+// Tailwind 4 (@import "tailwindcss", @theme) en webs HTML; el resto del CSS queda igual que siempre.
+function cssTag(css: string) {
+  return usesTailwind4(css)
+    ? '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script><style type="text/tailwindcss">' + css + "</style>"
+    : "<style>" + css + "</style>";
+}
+
 export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined, options: PreviewOptions = {}) {
   const currentPath = current?.path;
   files = files.map((file) => ({ ...file, content: inlinePublicAssets(file.content, files) }));
@@ -456,9 +496,13 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const baseShim = previewStorageShim(options.spaceId) + (options.spaceId ? dbRuntimeScript(options.spaceId) : "");
   // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
   const kit = usesKit(files);
-  const shim = kit ? baseShim + kitHead(files, options.spaceId, "react") + kitStart("react") : baseShim;
+  // SCSS/Sass/Less se compilan solos en cualquier tipo de web.
+  const styles = stylePreprocessorScript(files);
+  const shim = (kit ? baseShim + kitHead(files, options.spaceId, "react") + kitStart("react") : baseShim) + styles;
   const get = (p: string) => files.find((f) => f.path === p)?.content;
   if (current?.path.endsWith(".py")) return pythonPage(current.content);
+  if (current && /\.(md|markdown)$/i.test(current.path)) return markdownPage(current.content, PREVIEW_STORAGE_SHIM);
+  if (current?.path.endsWith(".rb")) return rubyPage(current.content, PREVIEW_STORAGE_SHIM);
   const html = get("index.html") ?? (current?.path.endsWith(".html") ? current.content : undefined);
   const css = files.filter((f) => f.path.endsWith(".css")).map((f) => f.content).join("\n");
   const js = files.filter((f) => f.path.endsWith(".js") && !(kit && isModuleFile(f.path))).map((f) => f.content).join("\n");
@@ -468,6 +512,7 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   // Preact conserva su motor independiente.
   const hasPreact = files.some((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
   if (hasReact && !hasPreact) return shadcnReactPreview(files, css, shim);
+  if (!kit && !hasPreact && htmlModuleEntry(get("index.html"), files)) return shadcnReactPreview(files, css, shim, true);
   const vueFile = files.find((file) => file.path.endsWith(".vue"));
   const svelteFile = files.find((file) => file.path.endsWith(".svelte"));
   const preactFiles = files.filter((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
@@ -483,12 +528,17 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
     if (kit) {
       // Webs grandes: varias páginas, componentes y módulos aislados sobre el mismo index.html.
       const pageSources = files.filter((f) => /\.html?$/i.test(f.path)).map((f) => f.content).join("\n");
-      return `${baseShim}${kitHead(files, options.spaceId, "html")}${interfaceLibraryTags(body + pageSources, files)}<style>${css}</style>${body}<script>${escScript(js)}</script>${kitModules(files)}${kitStart("html")}${react}`;
+      return `${bareImportMap(body)}${baseShim}${styles}${kitHead(files, options.spaceId, "html")}${interfaceLibraryTags(body + pageSources, files)}${extraLibraryTags(body + pageSources)}${cssTag(css)}${body}<script>${escScript(js)}</script>${kitModules(files)}${kitStart("html")}${react}`;
     }
-    return `${shim}${interfaceLibraryTags(body, files)}<style>${css}</style>${body}<script>${escScript(js)}</script>${react}`;
+    return `${bareImportMap(body)}${shim}${interfaceLibraryTags(body, files)}${extraLibraryTags(body + js)}${cssTag(css)}${body}<script>${escScript(js)}</script>${react}`;
   }
   if (hasReact) return `${shim}<style>${css}</style><div id="root"></div>${react}`;
   const py = files.find((f) => f.path.endsWith(".py"));
   if (py) return pythonPage(py.content);
-  return `<pre style="font-family:monospace;padding:16px">${escHtml(current?.content ?? "") || "Crea un index.html, App.tsx o main.py para ver tu web."}</pre>`;
+  const rb = files.find((f) => f.path.endsWith(".rb"));
+  if (rb) return rubyPage(rb.content, PREVIEW_STORAGE_SHIM);
+  if (current && isDataFile(current.path)) return dataPage(current, PREVIEW_STORAGE_SHIM);
+  const md = files.find((f) => /(^|\/)readme\.md$/i.test(f.path)) ?? files.find((f) => /\.md$/i.test(f.path));
+  if (md) return markdownPage(md.content, PREVIEW_STORAGE_SHIM);
+  return `<pre style="font-family:monospace;padding:16px">${escHtml(current?.content ?? "") || "Crea un index.html, App.tsx, main.py, main.rb o README.md para ver tu web."}</pre>`;
 }

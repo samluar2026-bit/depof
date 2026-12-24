@@ -24,7 +24,7 @@ function loadBabel() {
     script.addEventListener("load", finish, { once: true });
     script.addEventListener("error", () => { window.clearTimeout(timeout); reject(new Error("No se pudo cargar Babel desde la red.")); }, { once: true });
     if (!existing) {
-      script.src = "https://unpkg.com/@babel/standalone/babel.min.js";
+      script.src = "https://unpkg.com/@babel/standalone@7.29.18/babel.min.js";
       script.async = true;
       script.dataset.depofBabel = "true";
       document.head.appendChild(script);
@@ -88,7 +88,7 @@ export async function compileFiles(files: FileItem[]): Promise<Result> {
   const svelteFiles = source.filter((file) => /\.svelte$/i.test(file.path));
   if (vueFiles.length) {
     try {
-      const compiler = await import("https://esm.sh/@vue/compiler-sfc@3.5.13?bundle");
+      const compiler = await import("https://esm.sh/@vue/compiler-sfc@3.5.48?bundle");
       for (const file of vueFiles) {
         try {
           const parsed = compiler.parse(file.content, { filename: file.path });
@@ -109,7 +109,7 @@ export async function compileFiles(files: FileItem[]): Promise<Result> {
   }
   if (svelteFiles.length) {
     try {
-      const compiler = await import("https://esm.sh/svelte@5.0.0/compiler?bundle");
+      const compiler = await import("https://esm.sh/svelte@5.63.0/compiler?bundle");
       for (const file of svelteFiles) {
         try {
           compiler.compile(file.content, { filename: file.path, generate: "client" });

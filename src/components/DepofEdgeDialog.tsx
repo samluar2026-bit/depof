@@ -37,6 +37,24 @@ function Row({ icon, title, desc, checked, onChange, disabled, children }: { ico
 
 const select = "rounded-md border bg-background px-2 py-1 text-xs";
 
+// Cuenta de Cloudflare del dueño de Depof (un token para todo Depof, guardado en el servidor).
+const CF_FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-cloudflare";
+type CfStatus = {
+  connected: boolean; error?: string;
+  zone?: { name: string; status: string; plan?: string; paused?: boolean; nameServers?: string[] };
+  settings?: Record<string, unknown>;
+  analytics?: { requests?: number; cachedRequests?: number; bytes?: number; cachedBytes?: number; threats?: number; pageViews?: number; uniques?: number } | null;
+};
+async function callCloudflare(body: Record<string, unknown>) {
+  const res = await fetch(CF_FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  return data as CfStatus & { purged?: boolean; reason?: string };
+}
+const SETTING_LABELS: Record<string, string> = {
+  security_level: "Nivel de seguridad", development_mode: "Modo desarrollo", always_use_https: "Siempre HTTPS", ssl: "SSL",
+  http3: "HTTP/3", min_tls_version: "TLS mínimo", "0rtt": "0-RTT", early_hints: "Early Hints", browser_cache_ttl: "Caché del navegador",
+};
+
 export function DepofEdgeDialog({ open, onClose, spaceId, userName, canEdit, domain }: { open: boolean; onClose: () => void; spaceId: string; userName: string; canEdit: boolean; domain: string | null }) {
   const [cfg, setCfg] = useState<EdgeConfig>(EDGE_DEFAULTS);
   const [saved, setSaved] = useState<EdgeConfig>(EDGE_DEFAULTS);
@@ -49,13 +67,16 @@ export function DepofEdgeDialog({ open, onClose, spaceId, userName, canEdit, dom
   const [dns, setDns] = useState<{ status: number; answers: DnsAnswer[] } | null>(null);
   const [dnsBusy, setDnsBusy] = useState(false);
   const [dnsError, setDnsError] = useState("");
+  const [cf, setCf] = useState<CfStatus | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setLoading(true); setMsg(""); setStats(readEdgeStats(spaceId));
     setDnsName((n) => n || (typeof window !== "undefined" ? window.location.hostname : ""));
+    setCf(null);
+    void callCloudflare({ action: "status", spaceId, userName }).then(setCf).catch((e: Error) => setCf({ connected: false, error: e.message }));
     void readEdge(spaceId).then((c) => { setCfg(c); setSaved(c); }).catch((e: Error) => setMsg(`No se pudo leer la configuración: ${e.message}`)).finally(() => setLoading(false));
-  }, [open, spaceId]);
+  }, [open, spaceId, userName]);
 
   const set = <K extends keyof EdgeConfig>(k: K, v: EdgeConfig[K]) => setCfg((c) => ({ ...c, [k]: v }));
   const dirty = JSON.stringify({ ...cfg, updatedAt: 0, updatedBy: 0 }) !== JSON.stringify({ ...saved, updatedAt: 0, updatedBy: 0 });
@@ -71,7 +92,12 @@ export function DepofEdgeDialog({ open, onClose, spaceId, userName, canEdit, dom
       Object.keys(localStorage).filter((k) => k.startsWith("depof-edge-site:")).forEach((k) => localStorage.removeItem(k));
       navigator.serviceWorker?.getRegistrations?.().then((rs) => rs.forEach((r) => r.active?.postMessage("depof-cdn-purge"))).catch(() => {});
     } catch { /* */ }
-    await persist({ ...cfg, purgedAt: Date.now() }, "Caché purgada: los visitantes recibirán la versión nueva en su próxima visita.");
+    let extra = "";
+    if (cf?.connected) {
+      const r = await callCloudflare({ action: "purge", spaceId, userName, host: window.location.hostname }).catch((e: Error) => ({ error: e.message }) as CfStatus);
+      extra = "purged" in r && r.purged ? " También se purgó en Cloudflare." : r.error ? ` Cloudflare: ${r.error}` : "reason" in r && r.reason ? ` ${r.reason}` : "";
+    }
+    await persist({ ...cfg, purgedAt: Date.now() }, "Caché purgada: los visitantes recibirán la versión nueva en su próxima visita." + extra);
   };
   const lookup = async () => {
     if (!dnsName.trim()) return;
@@ -90,7 +116,7 @@ export function DepofEdgeDialog({ open, onClose, spaceId, userName, canEdit, dom
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><CloudflareIcon className="h-5 w-10" />Depof Cloudflare y Redis</DialogTitle>
-          <DialogDescription>Acelera y protege la web de este espacio. Los cambios se aplican en la vista previa y en la web publicada.</DialogDescription>
+          <DialogDescription>Acelera y protege la web de este espacio. Los cambios se aplican en la vista previa, en la web publicada y en «Publicar con servidor».</DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -125,6 +151,34 @@ depof.kv.ttl("oferta")            // 3600`}</pre>
 
         <section className="space-y-2">
           <h3 className="flex items-center gap-2 text-sm font-bold"><CloudflareIcon className="h-4 w-8" />Cloudflare · CDN, protección, DNS y distribución de recursos</h3>
+          <div className={`rounded-lg border p-3 ${cf?.connected && !cf.error ? "border-[#F6821F]/50 bg-[#F6821F]/5" : ""}`}>
+            <p className="flex items-center gap-2 text-sm font-semibold"><CloudflareIcon className="h-4 w-8" />Cuenta de Cloudflare
+              <span className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold ${!cf ? "bg-muted text-muted-foreground" : cf.connected && !cf.error ? "bg-green-500/15 text-green-700 dark:text-green-400" : "bg-muted text-muted-foreground"}`}>
+                {!cf ? "Comprobando…" : cf.connected && !cf.error ? "Conectada" : "Sin conectar"}</span></p>
+            {cf?.connected && cf.zone ? (
+              <div className="mt-2 space-y-2 text-xs">
+                <p><b>{cf.zone.name}</b> · {cf.zone.status === "active" ? "activa" : cf.zone.status}{cf.zone.plan ? ` · ${cf.zone.plan}` : ""}{cf.zone.paused ? " · en pausa" : ""}</p>
+                {cf.analytics && (
+                  <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                    <div className="rounded-md border bg-background p-1.5"><p className="font-bold tabular-nums">{(cf.analytics.requests ?? 0).toLocaleString()}</p><p className="text-[10px] text-muted-foreground">Peticiones 24 h</p></div>
+                    <div className="rounded-md border bg-background p-1.5"><p className="font-bold tabular-nums">{cf.analytics.requests ? Math.round(((cf.analytics.cachedRequests ?? 0) / cf.analytics.requests) * 100) : 0}%</p><p className="text-[10px] text-muted-foreground">Servido desde caché</p></div>
+                    <div className="rounded-md border bg-background p-1.5"><p className="font-bold tabular-nums">{fmtBytes(cf.analytics.cachedBytes ?? 0)}</p><p className="text-[10px] text-muted-foreground">Datos ahorrados</p></div>
+                    <div className="rounded-md border bg-background p-1.5"><p className="font-bold tabular-nums">{(cf.analytics.threats ?? 0).toLocaleString()}</p><p className="text-[10px] text-muted-foreground">Amenazas frenadas</p></div>
+                  </div>
+                )}
+                {cf.settings && (
+                  <div className="flex flex-wrap gap-1">
+                    {Object.entries(cf.settings).filter(([k]) => k in SETTING_LABELS).map(([k, v]) => (
+                      <span key={k} className="rounded-md border bg-background px-1.5 py-0.5 text-[10px]">{SETTING_LABELS[k]}: <b>{String(v)}</b></span>
+                    ))}
+                  </div>
+                )}
+                <p className="text-[11px] text-muted-foreground">«Purgar caché» también limpia la caché de Cloudflare de esta web cuando su dominio pasa por esta zona.</p>
+              </div>
+            ) : cf ? (
+              <p className="mt-1 text-xs text-muted-foreground">{cf.error ?? "Cloudflare todavía no está conectado en Depof."} Mientras tanto, CDN, protección, DNS y distribución funcionan igual desde Depof.</p>
+            ) : null}
+          </div>
           <Row icon={<Rocket className="size-4" />} title="CDN" desc="Imágenes, fuentes, CSS y JS se sirven al instante desde la caché del dispositivo y se actualizan en segundo plano." checked={cfg.cdn} onChange={(v) => set("cdn", v)} disabled={ro} />
           <Row icon={<ShieldCheck className="size-4" />} title="Protección" desc="Escudo de formularios (trampa para bots, envíos demasiado rápidos y límite de 5 por minuto) y aviso anti-estafa en la consola." checked={cfg.protection} onChange={(v) => set("protection", v)} disabled={ro}>
             <label className="flex items-center justify-between gap-2 rounded-md border bg-background p-2 text-xs">

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type UIEvent } from "react";
+import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type UIEvent } from "react";
 
 type Props = {
   value: string;
@@ -18,6 +18,31 @@ const HTML_WORDS = ["div", "main", "section", "header", "footer", "nav", "button
 const CSS_WORDS = ["display", "flex", "grid", "position", "margin", "padding", "color", "background", "width", "height", "gap", "align-items", "justify-content", "border", "border-radius", "font-size", "font-weight", "transform", "transition"];
 
 const JS_EXT = ["js", "jsx", "ts", "tsx", "mjs", "cjs"];
+const PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}", '"': '"', "'": "'", "`": "`" };
+const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+const MARKUP_EXT = ["html", "htm", "vue", "svelte", "jsx", "tsx", "xml", "svg", "php"];
+
+/** Abreviatura estilo Emmet: div.card#top>p*2 → HTML. Devuelve null si no lo parece. */
+export function expandAbbreviation(abbr: string, jsx: boolean): string | null {
+  if (!/^[a-z][\w-]*(?:[.#][\w-]+)*(?:\*\d{1,2})?(?:>[a-z][\w-]*(?:[.#][\w-]+)*(?:\*\d{1,2})?)*$/i.test(abbr)) return null;
+  if (!/[.#>*]/.test(abbr) && !HTML_WORDS.includes(abbr)) return null;
+  const parts = abbr.split(">");
+  const build = (index: number, indent: string): string => {
+    const m = (parts[index] ?? "").match(/^([a-z][\w-]*)((?:[.#][\w-]+)*)(?:\*(\d+))?$/i);
+    if (!m) return "";
+    const tag = m[1] ?? "div"; const rest = m[2] ?? ""; const times = m[3];
+    const classes = [...rest.matchAll(/\.([\w-]+)/g)].map((x) => x[1]);
+    const id = rest.match(/#([\w-]+)/)?.[1];
+    const attrs = (id ? ` id="${id}"` : "") + (classes.length ? ` ${jsx ? "className" : "class"}="${classes.join(" ")}"` : "");
+    const one = VOID_TAGS.has(tag.toLowerCase())
+      ? `${indent}<${tag}${attrs}${jsx ? " />" : ">"}`
+      : index + 1 < parts.length
+        ? `${indent}<${tag}${attrs}>\n${build(index + 1, indent + "  ")}\n${indent}</${tag}>`
+        : `${indent}<${tag}${attrs}>\u0000</${tag}>`;
+    return Array.from({ length: Math.min(Number(times) || 1, 50) }, () => one).join("\n");
+  };
+  return build(0, "");
+}
 
 /** Líneas cambiadas o añadidas respecto a la versión original (como un diff de GitHub). */
 function changedLines(original: string, current: string): Set<number> {
@@ -228,8 +253,10 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
   }, [extension, files, readOnly, token]);
 
   const lines = useMemo(() => value.split("\n"), [value]);
-  const issues = useMemo(() => analyze(value, extension), [value, extension]);
-  const changed = useMemo(() => changedLines(baseline ?? value, value), [baseline, value]);
+  // El análisis y el diff van "diferidos": escribir nunca espera a que terminen (teclado fluido).
+  const deferredValue = useDeferredValue(value);
+  const issues = useMemo(() => analyze(deferredValue, extension), [deferredValue, extension]);
+  const changed = useMemo(() => changedLines(baseline ?? deferredValue, deferredValue), [baseline, deferredValue]);
 
   const lineInfo: LineInfo[] = useMemo(() => lines.map((_, i) => {
     const issue = issues.get(i);
@@ -262,6 +289,143 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
       editor.focus();
       editor.setSelectionRange(start + suggestion.length, start + suggestion.length);
     });
+  };
+
+  // Inserta texto conservando Ctrl+Z (deshacer) del navegador.
+  const typeText = (editor: HTMLTextAreaElement, start: number, end: number, text: string, caret: number) => {
+    editor.focus();
+    editor.setSelectionRange(start, end);
+    let ok = false;
+    try { ok = document.execCommand("insertText", false, text); } catch { ok = false; }
+    if (!ok || editor.value === value) {
+      const next = value.slice(0, start) + text + value.slice(end);
+      onChange(next);
+      requestAnimationFrame(() => editor.setSelectionRange(caret, caret));
+      return;
+    }
+    editor.setSelectionRange(caret, caret);
+  };
+
+  const commentToken = extension === "py" ? "# " : extension === "css" || extension === "scss" || extension === "less" ? null : MARKUP_EXT.includes(extension) && !JS_EXT.includes(extension) ? null : "// ";
+
+  const fastKeys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (readOnly) return false;
+    const editor = event.currentTarget;
+    const start = editor.selectionStart;
+    const end = editor.selectionEnd;
+    const before = value.slice(0, start);
+    const after = value.slice(end);
+    const lineStart = before.lastIndexOf("\n") + 1;
+    const lineEndRel = value.indexOf("\n", end);
+    const lineEnd = lineEndRel === -1 ? value.length : lineEndRel;
+    const indent = before.slice(lineStart).match(/^[\t ]*/)?.[0] ?? "";
+    const mod = event.ctrlKey || event.metaKey;
+
+    // Ctrl/Cmd + D: duplicar línea.
+    if (mod && event.key.toLowerCase() === "d") {
+      const line = value.slice(lineStart, lineEnd);
+      typeText(editor, lineEnd, lineEnd, "\n" + line, end + line.length + 1);
+      return true;
+    }
+    // Ctrl/Cmd + /: comentar o descomentar las líneas.
+    if (mod && event.key === "/") {
+      const blockEnd = value.indexOf("\n", end - (end > start && value[end - 1] === "\n" ? 1 : 0));
+      const to = blockEnd === -1 ? value.length : blockEnd;
+      const block = value.slice(lineStart, to);
+      const rows = block.split("\n");
+      let out: string;
+      if (commentToken) {
+        const t = commentToken.trim();
+        const allCommented = rows.every((row) => !row.trim() || row.trim().startsWith(t));
+        out = rows.map((row) => !row.trim() ? row : allCommented ? row.replace(new RegExp("^(\\s*)" + t.replace(/[/#]/g, "\\$&") + " ?"), "$1") : row.replace(/^(\s*)/, "$1" + commentToken)).join("\n");
+      } else {
+        const [o, c] = extension === "css" || extension === "scss" || extension === "less" ? ["/* ", " */"] : ["<!-- ", " -->"];
+        const trimmed = block.trim();
+        out = trimmed.startsWith(o.trim()) && trimmed.endsWith(c.trim())
+          ? block.replace(o.trim() + " ", "").replace(o.trim(), "").replace(" " + c.trim(), "").replace(c.trim(), "")
+          : block.replace(/^(\s*)/, "$1" + o) + c;
+      }
+      typeText(editor, lineStart, to, out, lineStart + out.length);
+      return true;
+    }
+    // Tab: abreviatura estilo Emmet o sangría; Shift+Tab quita sangría.
+    if (event.key === "Tab") {
+      if (event.shiftKey) {
+        const line = value.slice(lineStart, lineEnd);
+        const removed = line.match(/^( {1,2}|\t)/)?.[0].length ?? 0;
+        if (removed) typeText(editor, lineStart, lineStart + removed, "", Math.max(lineStart, start - removed));
+        return true;
+      }
+      if (start === end && MARKUP_EXT.includes(extension)) {
+        const abbr = before.slice(lineStart).match(/[a-z][\w.#>*-]*$/i)?.[0];
+        const expanded = abbr ? expandAbbreviation(abbr, extension === "jsx" || extension === "tsx") : null;
+        if (abbr && expanded) {
+          const text = expanded.split("\n").map((row, i) => (i ? indent + row : row)).join("\n");
+          const marker = text.indexOf("\u0000");
+          const clean = text.replace(/\u0000/g, "");
+          typeText(editor, start - abbr.length, end, clean, start - abbr.length + (marker === -1 ? clean.length : marker));
+          return true;
+        }
+      }
+      typeText(editor, start, end, "  ", start + 2);
+      return true;
+    }
+    // Enter: mantiene la sangría y abre bloque entre llaves o etiquetas.
+    if (event.key === "Enter" && !event.shiftKey && !mod) {
+      const prev = before.slice(-1);
+      const next = after.slice(0, 1);
+      const opensBlock = /[{[(]$/.test(before.trimEnd()) || (extension === "py" && /:\s*$/.test(before));
+      const betweenTags = /<([a-z][\w-]*)[^>]*>$/i.test(before) && after.startsWith("</");
+      if ((PAIRS[prev] === next && "([{".includes(prev)) || betweenTags) {
+        const text = "\n" + indent + "  \n" + indent;
+        typeText(editor, start, end, text, start + indent.length + 3);
+        return true;
+      }
+      const text = "\n" + indent + (opensBlock ? "  " : "");
+      typeText(editor, start, end, text, start + text.length);
+      return true;
+    }
+    // Cierre automático de paréntesis, corchetes, llaves y comillas.
+    if (event.key.length === 1 && !mod && !event.altKey) {
+      const ch = event.key;
+      const next = after.slice(0, 1);
+      if ((ch === ")" || ch === "]" || ch === "}" || ch === '"' || ch === "'" || ch === "`") && next === ch && start === end) {
+        editor.setSelectionRange(start + 1, start + 1);
+        return true;
+      }
+      if (PAIRS[ch]) {
+        const isQuote = ch === '"' || ch === "'" || ch === "`";
+        const prev = before.slice(-1);
+        if (isQuote && (/[\w\\]/.test(prev) || (extension === "html" && ch === "`"))) return false;
+        if (start !== end) {
+          const selected = value.slice(start, end);
+          typeText(editor, start, end, ch + selected + PAIRS[ch], end + 2);
+          return true;
+        }
+        if (!next || /[\s)\]};,>]/.test(next)) {
+          typeText(editor, start, end, ch + PAIRS[ch], start + 1);
+          return true;
+        }
+      }
+      // Cierre automático de etiquetas HTML al escribir ">".
+      if (ch === ">" && MARKUP_EXT.includes(extension) && start === end) {
+        const open = before.match(/<([a-zA-Z][\w.-]*)(?:\s[^<>]*)?$/);
+        const tagName = open?.[1];
+        if (tagName && !before.endsWith("/") && !VOID_TAGS.has(tagName.toLowerCase()) && !after.startsWith("</" + tagName)) {
+          const text = "></" + tagName + ">";
+          typeText(editor, start, end, text, start + 1);
+          return true;
+        }
+      }
+    }
+    if (event.key === "Backspace" && start === end && start > 0) {
+      const prev = before.slice(-1);
+      if (PAIRS[prev] && after.slice(0, 1) === PAIRS[prev]) {
+        typeText(editor, start - 1, start + 1, "", start - 1);
+        return true;
+      }
+    }
+    return false;
   };
 
   const textMetrics = "font-mono text-sm leading-6 whitespace-pre p-3 sm:p-4";
@@ -305,11 +469,17 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
               }
             }}
             onKeyDown={(event) => {
-              if (!suggestions.length) return;
-              if (event.key === "ArrowDown") { event.preventDefault(); setActive((current) => (current + 1) % suggestions.length); }
-              else if (event.key === "ArrowUp") { event.preventDefault(); setActive((current) => (current - 1 + suggestions.length) % suggestions.length); }
-              else if (event.key === "Tab") { event.preventDefault(); insert(suggestions[active] ?? suggestions[0] ?? ""); }
-              else if (event.key === "Escape") setActive(0);
+              if (suggestions.length && ["ArrowDown", "ArrowUp", "Tab", "Escape"].includes(event.key)) {
+                if (event.key === "ArrowDown") { event.preventDefault(); setActive((current) => (current + 1) % suggestions.length); }
+                else if (event.key === "ArrowUp") { event.preventDefault(); setActive((current) => (current - 1 + suggestions.length) % suggestions.length); }
+                else if (event.key === "Tab" && !event.shiftKey) {
+                  // Si lo escrito es una abreviatura (div.card), Tab la expande; si no, completa la sugerencia.
+                  const abbr = token && MARKUP_EXT.includes(extension) && /[.#>*]/.test(token) ? expandAbbreviation(token, extension === "jsx" || extension === "tsx") : null;
+                  if (!abbr) { event.preventDefault(); insert(suggestions[active] ?? suggestions[0] ?? ""); return; }
+                } else if (event.key === "Escape") { setActive(0); return; }
+                if (event.key !== "Tab") return;
+              }
+              if (fastKeys(event)) event.preventDefault();
             }}
             spellCheck={false}
             style={{ tabSize: 2, color: "transparent", caretColor: "var(--foreground)" }}
