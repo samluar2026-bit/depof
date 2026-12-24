@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { useUserName } from "@/lib/user";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { TokenPicker, useAgentTokens } from "@/components/plans/TokenPicker";
+import { IndexDialog } from "@/components/IndexDialog";
+import { Radar } from "lucide-react";
 
 type WorkspaceFile = { path: string; content: string; is_folder?: boolean };
 type FileChange = { action: "update" | "create"; path: string; content: string };
@@ -193,6 +195,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
   const [pendingChanges, setPendingChanges] = useState<FileChange[]>([]);
   const [pendingPublish, setPendingPublish] = useState<PublishProposal | null>(null);
   const [error, setError] = useState("");
+  const [indexOpen, setIndexOpen] = useState(false);
 
   if (!open) return null;
 
@@ -381,12 +384,20 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
           </div>
         )}
         {error && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"><b className="mb-1 block">No se pudo completar la solicitud</b>{error}</div>}
+        <section className="rounded-xl border bg-card p-3 text-sm">
+          <b className="block">Qué puede hacer tu IA</b>
+          <p className="mt-1 text-muted-foreground">Indexea la web publicada de este espacio con la herramienta de indexación que ya incluye Depof.</p>
+          <Button type="button" size="sm" variant="outline" className="mt-3 w-full" onClick={() => setIndexOpen(true)}>
+            <Radar className="mr-2 size-4" /> Indexea una web
+          </Button>
+        </section>
       </div>
       <form onSubmit={sendMessage} className="shrink-0 border-t p-3">
         <label htmlFor="depof-ai-message" className="sr-only">Mensaje para Depof AI</label>
         <textarea id="depof-ai-message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Escribe qué quieres crear o editar..." rows={3} disabled={loading} className="w-full resize-none rounded-lg border bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" />
         <div className="mt-2 flex items-center justify-between gap-2"><TokenPicker isPro={isPro} value={agentTokens.tokens} onChange={agentTokens.choose} /><Button type="submit" size="sm" disabled={!message.trim() || loading}>{loading ? "Enviando…" : "Enviar"}</Button></div>
       </form>
+      {indexOpen && <IndexDialog spaceId={spaceId} userName={userName} onClose={() => setIndexOpen(false)} />}
     </aside>
   );
 }
