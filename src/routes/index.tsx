@@ -8,7 +8,7 @@ import { SupportDialog } from "@/components/SupportDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
-import { Crown, ScrollText, Trophy } from "lucide-react";
+import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2 } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
@@ -29,7 +29,34 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Space = { id: string; name: string; owner_name: string; created_at: string; web_version?: number | string | null };
+type Space = { id: string; name: string; owner_name: string; created_at: string; domain?: string | null; web_version?: number | string | null };
+
+type SpaceCodeFile = { space_id: string; path: string; content: string; is_folder: boolean };
+
+function analyzePublicSpaceFiles(files: SpaceCodeFile[]): Record<string, string[]> {
+  const source = new Map<string, string>();
+  for (const file of files) {
+    if (file.is_folder) continue;
+    const path = file.path.toLocaleLowerCase();
+    if (!/\.(html?|[cm]?js|jsx|tsx?|css|json|vue|svelte)$/.test(path)) continue;
+    const current = source.get(file.space_id) ?? "";
+    source.set(file.space_id, (current + "\n" + path + "\n" + (file.content ?? "").slice(0, 250_000)).slice(0, 1_000_000));
+  }
+  const result: Record<string, string[]> = {};
+  for (const [spaceId, raw] of source) {
+    const code = raw.toLocaleLowerCase();
+    const tags: string[] = [];
+    if (/openai|chatgpt|anthropic|claude|gemini|groq|ollama|huggingface|generative ai|artificial intelligence|\bllm\b|chatbot|inteligencia artificial/.test(code)) tags.push("IA");
+    if (/phaser|three\.js|pixi\.js|matter\.js|rapier|game\.loop|requestanimationframe|<canvas/.test(code)) tags.push("Juegos");
+    if (/stripe|checkout|shopping.?cart|add.?to.?cart|product.?price|carrito|pasarela de pago/.test(code)) tags.push("Tienda");
+    if (/websocket|socket\.io|supabase\.channel|realtime|chat.?message|mensajes/.test(code)) tags.push("Chat");
+    if (/<(audio|video)\b|howler|hls\.js|mediastream|getusermedia/.test(code)) tags.push("Multimedia");
+    if (/serviceworker|service-worker|manifest\.json|webmanifest|beforeinstallprompt/.test(code)) tags.push("PWA");
+    if (/fetch\s*\(|axios|graphql|trpc|\/api\//.test(code)) tags.push("API");
+    result[spaceId] = tags.length ? tags : ["Web"];
+  }
+  return result;
+}
 
 const HOME_MESSAGES = [
   "Ey, ¿necesitas hacer una web? Pues hazla aquí. Tu idea puede empezar hoy.",
@@ -69,6 +96,8 @@ function Index() {
   const [automated, setAutomated] = useState<boolean | null>(null);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
+  const [spaceSearch, setSpaceSearch] = useState("");
+  const [spaceTags, setSpaceTags] = useState<Record<string, string[]>>({});
   const [seoBySpace, setSeoBySpace] = useState<Record<string, SpaceSeo>>({});
   const [newSpace, setNewSpace] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
@@ -92,8 +121,26 @@ function Index() {
 
   const load = async () => {
     const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
-    setSpaces((data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version) })));
-    void latestSeoFor((data ?? []).map((row) => row.id)).then(setSeoBySpace).catch(() => {});
+    const loadedSpaces = (data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version) })) as Space[];
+    setSpaces(loadedSpaces);
+    void latestSeoFor(loadedSpaces.map((row) => row.id)).then(setSeoBySpace).catch(() => {});
+    const publishedIds = loadedSpaces.filter((row) => !!row.domain).map((row) => row.id);
+    setSpaceTags({});
+    if (publishedIds.length) {
+      void (async () => {
+        try {
+          const collected: SpaceCodeFile[] = [];
+          for (let offset = 0; ; offset += 500) {
+            const { data: batch, error } = await supabase.from("files").select("space_id, path, content, is_folder").in("space_id", publishedIds).eq("is_folder", false).or("path.ilike.%.html,path.ilike.%.htm,path.ilike.%.js,path.ilike.%.jsx,path.ilike.%.ts,path.ilike.%.tsx,path.ilike.%.css,path.ilike.%.json,path.ilike.%.vue,path.ilike.%.svelte").order("path").range(offset, offset + 499);
+            if (error) throw error;
+            const rows = (batch ?? []) as SpaceCodeFile[];
+            collected.push(...rows);
+            if (rows.length < 500) break;
+          }
+          setSpaceTags(analyzePublicSpaceFiles(collected));
+        } catch { setSpaceTags({}); }
+      })();
+    }
   };
   useEffect(() => { if (name) void load(); }, [name]);
   useEffect(() => {
@@ -306,8 +353,11 @@ function Index() {
           <button onClick={create} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Crear espacio</button>
         </div>
         <h2 className="mt-10 text-xl font-semibold">Espacios públicos</h2>
+        <div className="mt-3">
+          <input aria-label="Buscar espacios" value={spaceSearch} onChange={(e) => setSpaceSearch(e.target.value)} placeholder="Buscar espacios por nombre..." className="w-full rounded-md border bg-input px-3 py-2" />
+        </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {spaces.map((s) => (
+          {spaces.filter((s) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); }).map((s) => (
             <Link key={s.id} to="/space/$id" params={{ id: s.id }} className="rounded-lg border bg-card p-4 hover:border-primary">
               <div className="font-mono font-semibold">{s.name}</div>
               <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
@@ -322,9 +372,11 @@ function Index() {
                   </div>
                 </div>
               ); })()}
+              {!!s.domain && <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3" aria-label="Etiquetas detectadas en el código">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div>}
             </Link>
           ))}
           {spaces.length === 0 && <p className="text-muted-foreground">Aún no hay espacios.</p>}
+          {spaces.length > 0 && spaces.filter((s) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); }).length === 0 && <p className="text-muted-foreground">No se encontraron espacios con ese nombre.</p>}
         </div>
       </main>
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
