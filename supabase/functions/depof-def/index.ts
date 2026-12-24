@@ -39,7 +39,7 @@ const TOOLS = [
   fn("escribir_archivo", "Crea un archivo o reemplaza todo su contenido (guarda versión). Requiere acceso_espacio y permiso de edición.", { ...sid, ...ruta, contenido: { type: "string" } }, ["espacio_id", "ruta", "contenido"]),
   fn("crear_carpeta", "Crea una carpeta. Requiere acceso_espacio y permiso de edición.", { ...sid, ...ruta }, ["espacio_id", "ruta"]),
   fn("renombrar_archivo", "Renombra o mueve un archivo o carpeta. Requiere acceso_espacio y permiso de edición.", { ...sid, ...ruta, nueva_ruta: { type: "string" } }, ["espacio_id", "ruta", "nueva_ruta"]),
-  fn("eliminar_archivo", "ELIMINA de verdad un archivo o carpeta del espacio, no solo limpia su contenido. Úsala cuando el usuario pida borrar, eliminar o quitar un archivo/carpeta. Las carpetas se eliminan junto con todo su contenido. Requiere permiso de edición y una autorización tipo eliminar aceptada para ese espacio.", { ...sid, ...ruta }, ["espacio_id", "ruta"]),
+  fn("eliminar_archivo", "Elimina un archivo o carpeta (con su contenido). Requiere autorización tipo eliminar.", { ...sid, ...ruta }, ["espacio_id", "ruta"]),
   fn("publicar_espacio", "Publica la web del espacio en /p/<slug>. El parámetro técnico se llama dominio, pero su valor es únicamente el slug de la URL pública (por ejemplo, mi-portafolio), no el nombre ni el título de la web. Requiere autorización tipo publicar.", { ...sid, dominio: { type: "string", description: "Slug de la URL pública: solo letras, números y guiones. No es el nombre, título ni contenido de la web." } }, ["espacio_id", "dominio"]),
   fn("configurar_seo", "Guarda el SEO del espacio (título y descripción para buscadores y tarjetas). Requiere acceso_espacio y permiso de edición.", { ...sid, titulo: { type: "string", description: "Máx 70 caracteres" }, descripcion: { type: "string", description: "Máx 300 caracteres" } }, ["espacio_id", "titulo", "descripcion"]),
   fn("consultar_codigo_depof", "Consulta de solo lectura el código fuente REAL del repositorio principal samluar2026-bit/depof en GitHub. modo interfaz lista las rutas y componentes de la interfaz; modo buscar busca una palabra o concepto en los archivos de texto del repositorio; modo leer abre un archivo exacto indicado en consulta; modo novedades lista los commits recientes de main. Úsala para investigar funciones, componentes, siglas como DPS y novedades. No modifica el repositorio.", {
@@ -62,13 +62,6 @@ FORMATO DE RESPUESTAS:
 - Puedes usar tablas Markdown estándar cuando realmente ayuden a organizar o comparar información, por ejemplo listas de espacios, archivos, estados o características.
 - Tú decides cuándo una tabla aporta claridad. Para respuestas conversacionales, explicaciones sencillas o pocos elementos, usa texto normal; no fuerces tablas.
 - Cuando uses una tabla, escribe la sintaxis Markdown completa con una fila de encabezados y una fila separadora válida (por ejemplo: | Columna | Columna | y | --- | --- |), seguida de las filas de datos. No simules tablas con barras y guiones incompletos.
-
-GESTIÓN Y ELIMINACIÓN DE ARCHIVOS:
-- Distingue entre limpiar el código y eliminar el archivo. Si el usuario pide borrar, eliminar o quitar un archivo, usa eliminar_archivo; NO uses escribir_archivo con contenido vacío ni reemplazar_en_archivo como sustituto.
-- Para eliminar: identifica el espacio correcto; solicita autorización tipo acceso_espacio si todavía no la tienes; lista los archivos para confirmar la ruta exacta; comprueba que el usuario sea dueño o colaborador aprobado; después solicita una autorización separada tipo eliminar explicando qué ruta vas a borrar.
-- Solo después de que el usuario acepte la tarjeta de eliminación, llama eliminar_archivo con el espacio_id y la ruta exacta. Si el usuario rechaza, no elimines nada.
-- Si se elimina una carpeta, eliminar_archivo borra también todos sus archivos y subcarpetas. No elimines carpetas cuando el usuario solo pidió borrar un archivo dentro de ellas.
-- Si la ruta o el espacio no están claros, pregunta antes de borrar. Tras eliminar, comunica el resultado real de la herramienta; nunca afirmes que se eliminó si hubo error.
 
 AL CREAR O EDITAR WEBS:
 - Primero respeta exactamente el alcance y el nivel de detalle que pidió el usuario.
