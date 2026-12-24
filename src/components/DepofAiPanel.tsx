@@ -223,9 +223,9 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
     setLoading(true);
 
     try {
-      const indexeaIntent = /\\b(indexea|indexear|indexaci[oó]n|indexar)\\b/i.test(value);
+      const indexeaIntent = /\b(indexea|indexear|indexaci[oó]n|indexar)\b/i.test(value);
       if (indexeaIntent) {
-        const wantsRequest = /\\b(indexea|indexear|indexar|solicita(?:r)?|env[ií]a(?:r)?)\\b/i.test(value);
+        const wantsRequest = /\b(indexea|indexear|indexar|solicita(?:r)?|env[ií]a(?:r)?)\b/i.test(value);
         const result = await callIndexea(wantsRequest ? "request" : "status", spaceId, userName);
         const statusLabels: Record<string, string> = {
           pendiente: "La solicitud quedó pendiente.",
