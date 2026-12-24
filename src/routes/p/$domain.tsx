@@ -6,6 +6,7 @@ import { buildPreview } from "@/lib/preview";
 import { siteUnlocked, trackVisit, unlockSite } from "@/lib/depofSite";
 import { applySeoToDocument, listSpaceSeo, type SpaceSeo } from "@/lib/depofSeo";
 import { showRealPage } from "@/lib/realPage";
+import { bumpEdgeStats, challengePassed, clearSession, edgeFromFiles, edgeRuntimeScript, readSession, readSiteCache, solveChallenge, writeSession, writeSiteCache, EDGE_DEFAULTS, type EdgeConfig } from "@/lib/depofEdge";
 import { currentUser, finishGoogleSignIn, getAuthEnabled, injectAuth, signIn, signOut, signUp, startGoogleSignIn, type DepofAuthUser } from "@/lib/depofAuth";
 
 export const Route = createFileRoute("/p/$domain")({
@@ -37,45 +38,72 @@ function PublishedPage() {
   const [locked, setLocked] = useState(false);
   const [googleError, setGoogleError] = useState("");
   const [seo, setSeo] = useState<SpaceSeo | null>(null);
+  const [edge, setEdge] = useState<EdgeConfig>(EDGE_DEFAULTS);
+  const [challenged, setChallenged] = useState(false);
   useEffect(() => {
     void (async () => {
-      const { data: space } = await supabase.from("spaces").select("id").eq("domain", domain.toLowerCase()).maybeSingle();
-      if (!space) { setMissing(true); return; }
-      setSpaceId(space.id);
-      void trackVisit(space.id);
-      const [{ data: files }, enabled, unlocked, seoList] = await Promise.all([
-        supabase.from("files").select("path, content").eq("space_id", space.id),
-        getAuthEnabled(space.id).catch(() => false),
-        siteUnlocked(space.id),
-        listSpaceSeo(space.id).catch(() => [] as SpaceSeo[]),
+      // Depof Redis → Caché: si la web está guardada y vigente, no se vuelve a consultar.
+      const cachedSite = readSiteCache(domain);
+      let sid: string;
+      let list: { path: string; content: string }[];
+      if (cachedSite) {
+        sid = cachedSite.spaceId;
+        list = cachedSite.files;
+        bumpEdgeStats(sid, { hits: 1, savedBytes: JSON.stringify(list).length });
+      } else {
+        const { data: space } = await supabase.from("spaces").select("id").eq("domain", domain.toLowerCase()).maybeSingle();
+        if (!space) { setMissing(true); return; }
+        sid = space.id;
+        const { data: files } = await supabase.from("files").select("path, content").eq("space_id", sid);
+        list = (files ?? []).map((f) => ({ path: f.path, content: f.content ?? "" }));
+        writeSiteCache(domain, sid, list);
+        if (edgeFromFiles(list).cache) bumpEdgeStats(sid, { misses: 1 });
+      }
+      const cfg = edgeFromFiles(list);
+      setEdge(cfg);
+      setSpaceId(sid);
+      void trackVisit(sid);
+      // Depof Redis → Sesiones: recuerda la contraseña y la cuenta sin repetir la comprobación.
+      const savedUnlock = readSession<boolean>(sid, "unlocked", cfg);
+      const [enabled, unlocked, seoList] = await Promise.all([
+        readSession<boolean>(sid, "authEnabled", cfg) ?? getAuthEnabled(sid).catch(() => false),
+        savedUnlock === true ? true : siteUnlocked(sid),
+        readSession<SpaceSeo[]>(sid, "seo", cfg) ?? listSpaceSeo(sid).catch(() => [] as SpaceSeo[]),
       ]);
+      if (savedUnlock === true || readSession(sid, "authEnabled", cfg) !== undefined) bumpEdgeStats(sid, { hits: 1 });
+      if (unlocked) writeSession(sid, "unlocked", true, cfg);
+      writeSession(sid, "authEnabled", enabled, cfg);
+      writeSession(sid, "seo", seoList, cfg);
       setSeo(seoList[0] ?? null);
       setLocked(!unlocked);
       setAuthOn(enabled);
       if (enabled) {
-        let found = await currentUser(space.id);
-        if (!found) found = await finishGoogleSignIn(space.id).catch((err: Error) => { setGoogleError(err.message); return null; });
+        let found = readSession<DepofAuthUser>(sid, "user", cfg) ?? await currentUser(sid);
+        if (!found) found = await finishGoogleSignIn(sid).catch((err: Error) => { setGoogleError(err.message); return null; });
+        if (found) writeSession(sid, "user", found, cfg); else clearSession(sid, "user");
         setUser(found);
       }
+      setChallenged(!cfg.challenge || challengePassed(sid));
       setChecking(false);
-      const list = files ?? [];
-      setHtml(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: space.id }));
+      const built = buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: sid });
+      setHtml(edgeRuntimeScript(cfg, sid) + built);
     })();
   }, [domain]);
 
   useEffect(() => {
     if (!spaceId) return;
     const onMessage = (e: MessageEvent) => {
-      if (e.data?.depofAuth === "signout") void signOut(spaceId).then(() => setUser(null));
+      if (e.data?.depofAuth === "signout") { clearSession(spaceId, "user"); void signOut(spaceId).then(() => setUser(null)); }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [spaceId]);
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/depof-sw.js", { scope: `/p/${domain.toLowerCase()}` }).catch(() => {});
-  }, [domain]);
+    if (!("serviceWorker" in navigator) || checking) return;
+    // Depof Cloudflare → CDN: el mismo service worker en modo caché de recursos.
+    navigator.serviceWorker.register(`/depof-sw.js?cdn=${edge.cdn ? 1 : 0}&purge=${edge.purgedAt}`, { scope: `/p/${domain.toLowerCase()}` }).catch(() => {});
+  }, [domain, checking, edge.cdn, edge.purgedAt]);
 
   if (missing) return (
     <main className="grid min-h-screen place-items-center p-6 text-center">
@@ -83,20 +111,46 @@ function PublishedPage() {
     </main>
   );
   if (html === null || checking) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
-  if (locked && spaceId) return <PasswordScreen domain={domain} spaceId={spaceId} onUnlocked={() => setLocked(false)} />;
-  if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={setUser} initialError={googleError} />;
+  if (!challenged && spaceId) return <ChallengeScreen domain={domain} spaceId={spaceId} onDone={() => setChallenged(true)} />;
+  if (locked && spaceId) return <PasswordScreen domain={domain} spaceId={spaceId} onUnlocked={() => { writeSession(spaceId, "unlocked", true, edge); setLocked(false); }} />;
+  if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={(u) => { writeSession(spaceId, "user", u, edge); setUser(u); }} initialError={googleError} />;
   return <RealSite html={authOn && user ? injectAuth(html, user) : html} spaceId={spaceId} seo={seo} />;
 }
 
 // Página real: la web publicada reemplaza la página entera (sin iframe), en el origen de depof.
 function RealSite({ html, spaceId, seo }: { html: string; spaceId: string | null; seo: SpaceSeo | null }) {
   useEffect(() => {
-    if (spaceId) (window as any).__depofAuthSignOut = () => signOut(spaceId).finally(() => location.reload());
+    if (spaceId) (window as any).__depofAuthSignOut = () => { clearSession(spaceId, "user"); return signOut(spaceId).finally(() => location.reload()); };
     showRealPage(html);
     // El SEO del espacio (botón SEO) pone el título, la descripción y la imagen al compartir.
     if (seo) applySeoToDocument(seo);
   }, [html, spaceId, seo]);
   return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
+}
+
+// Depof Cloudflare → Protección: "Comprobando tu navegador" con una prueba de trabajo real.
+function ChallengeScreen({ domain, spaceId, onDone }: { domain: string; spaceId: string; onDone: () => void }) {
+  const [ms, setMs] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void solveChallenge(spaceId).then((t) => { if (!alive) return; setMs(t); setTimeout(onDone, 450); }).catch(() => onDone());
+    return () => { alive = false; };
+  }, [spaceId]);
+  return (
+    <main className="grid min-h-screen place-items-center bg-[#f7f7f8] p-6 text-[#313131]">
+      <div className="w-full max-w-md space-y-5">
+        <h1 className="text-2xl font-semibold">{domain}</h1>
+        <div className="flex items-center gap-3 rounded-md border bg-white p-4 shadow-sm">
+          {ms === null
+            ? <span className="size-6 animate-spin rounded-full border-[3px] border-[#f6821f]/25 border-t-[#f6821f]" aria-hidden="true" />
+            : <span className="grid size-6 place-items-center rounded-full bg-green-600 text-xs font-bold text-white" aria-hidden="true">✓</span>}
+          <p className="text-sm">{ms === null ? "Comprobando que tu navegador es seguro…" : `Verificado en ${(ms / 1000).toFixed(1)} s`}</p>
+        </div>
+        <p className="text-sm text-[#595959]">Esta web usa la protección de Depof Cloudflare para frenar bots y abusos. Solo tarda un momento.</p>
+        <p className="border-t pt-3 text-xs text-[#8a8a8a]">Protegido por Depof · Cloudflare y Redis</p>
+      </div>
+    </main>
+  );
 }
 
 function GoogleIcon() {
