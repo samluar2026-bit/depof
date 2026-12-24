@@ -82,7 +82,7 @@ type FileRow = { id: string; path: string; is_folder: boolean; content: string; 
 function getFileVersions(file: FileRow | null | undefined): FileVersion[] {
   return Array.isArray(file?.versions) ? file.versions as FileVersion[] : [];
 }
-type AgentFileChange = { action: "update" | "create"; path: string; content: string };
+type AgentFileChange = { action: "update" | "create"; path: string; content: string } | { action: "delete"; path: string };
 type Member = { id: string; user_name: string; status: string };
 type Space = { id: string; name: string; owner_name: string; domain: string | null; logo_url?: string | null; web_version?: number | string | null };
 
@@ -774,10 +774,10 @@ function SpacePage() {
     if (!canEdit) throw new Error("No tienes permiso para editar este espacio.");
     if (!changes.length || changes.length > 8) throw new Error("La propuesta contiene una cantidad de cambios no válida.");
     const prepared = changes.map((change) => {
-      const path = change.path.trim().replace(/^\/+|\/+$/g, "");
+      const path = change.path.trim().replace(/^\\/+|\\/+$/g, "");
       const parts = path.split("/");
-      if (!path || path.length > 180 || path.includes("\\") || parts.some((part) => !part || part === "." || part === "..") || change.content.length > 20000) {
-        throw new Error("La propuesta contiene una ruta o un archivo no válido.");
+      if (!path || path.length > 180 || path.includes("\\\\") || parts.some((part) => !part || part === "." || part === "..")) {
+        throw new Error("La propuesta contiene una ruta no válida.");
       }
       const existing = files.find((file) => file.path === path);
       if (change.action === "update" && (!existing || existing.is_folder)) {
@@ -785,6 +785,9 @@ function SpacePage() {
       }
       if (change.action === "create" && existing) {
         throw new Error(`El archivo ${path} ya existe. No se sobrescribió.`);
+      }
+      if (change.action === "delete" && !existing) {
+        throw new Error(`No existe la ruta que Depof AI intentó eliminar: ${path}`);
       }
       if (change.action === "create" && parts.length > 1) {
         const parent = parts.slice(0, -1).join("/");
@@ -794,13 +797,26 @@ function SpacePage() {
       }
       return { ...change, path, existing };
     });
-    const addedBytes = prepared.reduce((total, change) => total + getContentSize(change.content) - getContentSize(change.existing?.content), 0);
+    const addedBytes = prepared.reduce((total, change) => change.action === "delete" ? total : total + getContentSize(change.content) - getContentSize(change.existing?.content), 0);
     if (!fitsInStorage(addedBytes)) throw new Error("Uy, el espacio se llenó. Limpia los archivos para poder añadir más código.");
     let selectedFileId: string | null = null;
     let selectedContent: string | null = null;
     let selectedPath: string | null = null;
     for (const change of prepared) {
-      if (change.action === "update" && change.existing) {
+      if (change.action === "delete" && change.existing) {
+        const targets = files.filter((file) => file.id === change.existing!.id || change.existing!.is_folder && file.path.startsWith(change.path + "/"));
+        const targetIds = targets.map((file) => file.id);
+        if (!targetIds.length) throw new Error(`No se encontró el archivo o contenido que se debe eliminar: ${change.path}`);
+        const { error } = await supabase.from("files").delete().eq("space_id", id).in("id", targetIds);
+        if (error) throw new Error(`No se pudo eliminar ${change.path}: ${error.message}`);
+        if (targets.some((file) => file.id === currentId)) {
+          selectedFileId = null;
+          selectedContent = null;
+          selectedPath = null;
+          setCurrentId("");
+          setDraft("");
+        }
+      } else if (change.action === "update" && change.existing) {
         const { error } = await supabase.rpc("save_file_version", {
           p_file_id: change.existing.id,
           p_space_id: id,
@@ -812,7 +828,7 @@ function SpacePage() {
           selectedContent = change.content;
           selectedPath = change.path;
         }
-      } else {
+      } else if (change.action === "create") {
         const { data, error } = await supabase.from("files").insert({
           space_id: id,
           path: change.path,
@@ -828,7 +844,7 @@ function SpacePage() {
         }
       }
     }
-    for (const change of prepared) void logActivity(id, name, change.action === "update" ? "editó con Depof AI" : "creó con Depof AI", change.path);
+    for (const change of prepared) void logActivity(id, name, change.action === "update" ? "editó con Depof AI" : change.action === "create" ? "creó con Depof AI" : "eliminó con Depof AI", change.path);
     await load();
     if (selectedFileId && selectedPath && selectedContent !== null) {
       const slash = selectedPath.lastIndexOf("/");
