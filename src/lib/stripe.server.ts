@@ -60,7 +60,7 @@ export async function readStripeConfig(spaceId: string): Promise<StripeConfig> {
   try { return normalizeStripeConfig(raw ? JSON.parse(raw) : {}); } catch { return normalizeStripeConfig({}); }
 }
 
-const norm = (s: string | null | undefined) => (s ?? "").trim().toLocaleLowerCase();
+const norm = (s: string | null | undefined) => (s ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
 export async function spaceOwnerMatches(spaceId: string, owner: string) {
   const db = await admin();
   const { data } = await db.from("spaces").select("owner_name, domain").eq("id", spaceId).maybeSingle();
