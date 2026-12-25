@@ -51,7 +51,7 @@ async function computeRanking(db: AdminClient): Promise<SpaceScore[]> {
   // pesaban más de 20 MB y hacían que el servidor no respondiera; de esos solo se lee la ruta.
   const [paths, code] = await Promise.all([
     loadAll<{ id: string; space_id: string; path: string; is_folder: boolean }>("lectura de rutas en files", (a, b) => db.from("files").select("id,space_id,path,is_folder").order("id").range(a, b)),
-    loadAll<{ id: string; content: string | null }>("lectura de contenido en files", (a, b) => db.from("files").select("id,content").or(CODE_FILTER).eq("is_folder", false).order("id").range(a, b)),
+    loadAll<{ id: string; content: string | null }>("lectura de contenido en files", (a, b) => db.from("files").select("id,content").or(CODE_FILTER).eq("is_folder", false).not("path", "like", ".depof/publicaciones/%").order("id").range(a, b)),
   ]);
   const contentById = new Map(code.map((f) => [f.id, (f.content ?? "").slice(0, MAX_SCORED_CHARS)]));
   const files: RankFile[] = paths.map((f) => ({ space_id: f.space_id, path: f.path, is_folder: f.is_folder, content: contentById.get(f.id) ?? "" }));

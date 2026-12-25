@@ -66,7 +66,7 @@ function RealPreview() {
   const [error, setError] = useState("");
   useEffect(() => {
     void (async () => {
-      const { data, error: err } = await supabase.from("files").select("path, content, is_folder").eq("space_id", id).order("path");
+      const { data, error: err } = await supabase.from("files").select("path, content, is_folder").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path");
       if (err) { setError(err.message); return; }
       const list = (data ?? []).filter((f) => !f.is_folder).map((f) => ({ path: f.path, content: f.content ?? "" }));
       if (!list.length) { setError("Este espacio todavía no tiene archivos."); return; }
@@ -215,7 +215,7 @@ function SpacePage() {
   const load = async () => {
     const [s, f, m] = await Promise.all([
       supabase.from("spaces").select("*").eq("id", id).maybeSingle(),
-      supabase.from("files").select("*").eq("space_id", id).order("path"),
+      supabase.from("files").select("*").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path"),
       supabase.from("members").select("*").eq("space_id", id),
     ]);
     let localLogo: string | null = null;
@@ -262,7 +262,7 @@ function SpacePage() {
   useEffect(() => { void load(); const t = setInterval(() => { void supabase.from("members").select("*").eq("space_id", id).then((r) => setMembers(r.data ?? [])); }, 4000); return () => clearInterval(t); }, [id]);
   // Refresca los archivos para que todos vean en vivo cuánto espacio compartido se ha gastado.
   useEffect(() => {
-    const t = setInterval(() => { if (!navigator.onLine) return; void readQueue(id).then((q) => { if (q.length) return; void supabase.from("files").select("*").eq("space_id", id).order("path").then((r) => { if (r.data) setFiles(r.data); }); }); }, 10000);
+    const t = setInterval(() => { if (!navigator.onLine) return; void readQueue(id).then((q) => { if (q.length) return; void supabase.from("files").select("*").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path").then((r) => { if (r.data) setFiles(r.data); }); }); }, 10000);
     return () => clearInterval(t);
   }, [id]);
   useEffect(() => {
@@ -1120,7 +1120,7 @@ function SpacePage() {
       {seoOpen && canEdit && <SeoDialog spaceId={id} userName={name} onClose={() => setSeoOpen(false)} />}
       {indexOpen && canEdit && <IndexDialog spaceId={id} userName={name} onClose={() => setIndexOpen(false)} />}
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
-      {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
+      {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
       {publishGithubOpen && <PublishGithubDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishGithubOpen(false)} />}
       {publishNetlifyOpen && <PublishNetlifyDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishNetlifyOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>

@@ -23,7 +23,7 @@ async function loadLocalPublishSnapshot(spaceId: string): Promise<LocalPublishSn
   const [spaceResult, membersResult, filesResult] = await Promise.all([
     supabase.from("spaces").select("id, name, owner_name").eq("id", spaceId).maybeSingle(),
     supabase.from("members").select("user_name, status").eq("space_id", spaceId),
-    supabase.from("files").select("path, is_folder, content").eq("space_id", spaceId).order("path"),
+    supabase.from("files").select("path, is_folder, content").eq("space_id", spaceId).not("path", "like", ".depof/publicaciones/%").order("path"),
   ]);
   let access: LocalPublishAccess | null = null;
   if (!spaceResult.error && spaceResult.data && !membersResult.error) {

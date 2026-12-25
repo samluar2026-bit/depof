@@ -96,7 +96,7 @@ export function slugify(text: string) {
 
 // Copia archivos de un espacio a otro (para plantillas y entornos de prueba).
 export async function copyFiles(sourceSpaceId: string, targetSpaceId: string, prefix = "", skipMeta = true) {
-  const { data, error } = await supabase.from("files").select("path, is_folder, content").eq("space_id", sourceSpaceId).order("path");
+  const { data, error } = await supabase.from("files").select("path, is_folder, content").eq("space_id", sourceSpaceId).not("path", "like", ".depof/publicaciones/%").order("path");
   if (error) throw new Error(error.message);
   const rows = (data ?? []).filter((file) => !(skipMeta && isMetaPath(file.path)));
   const base = prefix.replace(/^\/+|\/+$/g, "");

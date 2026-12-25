@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Globe, Loader2, Copy, Check, X, Zap } from "lucide-react";
+import { Globe, Loader2, Copy, Check, X, Zap, History, RotateCcw } from "lucide-react";
 import { useUserName } from "@/lib/user";
 import { cachedPlan } from "@/lib/depofPlan";
+import { listPublishHistory, restorePublishSnapshot, savePublishSnapshot, type PublishEntry } from "@/lib/publishHistory";
 
-export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, onPublished, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; onPublished: (d: string) => void; onClose: () => void }) {
+const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+const formatDate = (iso: string) => { try { return new Date(iso).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; } };
+
+export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, canRestore = false, storageLeftBytes = Infinity, onPublished, onRestored, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; canRestore?: boolean; storageLeftBytes?: number; onPublished: (d: string) => void; onRestored?: () => void; onClose: () => void }) {
   const [domain, setDomain] = useState(initialDomain ?? currentDomain);
   const autoPublishStarted = useRef(false);
   const [error, setError] = useState("");
@@ -15,6 +19,22 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
   const publishSeconds = isPro ? 2 : 10;
   const [seconds, setSeconds] = useState(10);
   const [copied, setCopied] = useState(false);
+  const [history, setHistory] = useState<PublishEntry[] | null>(null);
+  const [historyError, setHistoryError] = useState("");
+  const [confirmEntry, setConfirmEntry] = useState<PublishEntry | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoredAt, setRestoredAt] = useState("");
+  const [snapshotNote, setSnapshotNote] = useState("");
+  const loadHistory = () => { setHistoryError(""); listPublishHistory(spaceId).then(setHistory).catch(() => { setHistory([]); setHistoryError("No se pudo cargar el historial."); }); };
+  useEffect(() => { loadHistory(); }, [spaceId]);
+  const restore = async (entry: PublishEntry) => {
+    setRestoring(true); setHistoryError("");
+    try {
+      await restorePublishSnapshot(spaceId, entry, name || "Alguien", currentDomain, storageLeftBytes);
+      setRestoredAt(entry.at); setConfirmEntry(null); onRestored?.(); loadHistory();
+    } catch (e) { setHistoryError(e instanceof Error ? e.message : "No se pudo restaurar."); }
+    finally { setRestoring(false); }
+  };
   const clean = domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\.[a-z]+$/, "").replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
   const link = `${typeof window !== "undefined" ? window.location.origin : ""}/p/${clean}`;
   const publish = async () => {
@@ -22,6 +42,10 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
     const { error: err } = await supabase.from("spaces").update({ domain: clean }).eq("id", spaceId);
     if (err) { setError(err.code === "23505" ? "Ese dominio ya lo usa otro espacio. Prueba otro." : "No se pudo publicar. Intenta de nuevo."); return; }
     onPublished(clean); setSeconds(publishSeconds); setStep("loading");
+    // Guarda una copia de esta publicación para poder restaurarla más tarde.
+    savePublishSnapshot(spaceId, clean, name || "Alguien", storageLeftBytes)
+      .then((entry) => { if (!entry) setSnapshotNote("No se guardó copia de esta publicación porque no cabe en tu espacio."); loadHistory(); })
+      .catch(() => setSnapshotNote("No se pudo guardar la copia de esta publicación."));
   };
 
   useEffect(() => {
@@ -41,8 +65,8 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="dialog" aria-label="Publicar">
-      <div className="relative w-full max-w-sm rounded-lg border bg-background p-5 shadow-lg">
-        {step !== "loading" && <button onClick={onClose} className="absolute right-3 top-3 text-muted-foreground" aria-label="Cerrar"><X className="size-4" /></button>}
+      <div className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-lg border bg-background p-5 shadow-lg">
+        {step !== "loading" && !restoring && <button onClick={onClose} className="absolute right-3 top-3 text-muted-foreground" aria-label="Cerrar"><X className="size-4" /></button>}
         {step === "form" && (
           <form onSubmit={(e) => { e.preventDefault(); if (clean) void publish(); }} className="space-y-3">
             <h2 className="flex items-center gap-2 font-mono text-lg font-bold"><Globe className="size-5 text-primary" /> Publicar</h2>
@@ -52,6 +76,40 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
             {clean && <p className="break-all font-mono text-xs text-muted-foreground">Tu web: /p/{clean}</p>}
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={!clean}>Publicar</Button>
+            <div className="border-t pt-3">
+              <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" /> Publicaciones anteriores</h3>
+              {restoredAt && <p className="mb-2 rounded-md bg-green-600/10 p-2 text-xs text-green-700 dark:text-green-400">✅ Restaurada la publicación del {formatDate(restoredAt)}. Tu web ya muestra esa versión.</p>}
+              {historyError && <p className="mb-2 text-xs text-destructive">{historyError}</p>}
+              {history === null ? (
+                <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" /> Cargando…</p>
+              ) : history.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Todavía no hay publicaciones anteriores. Cada vez que publiques se guardará una copia aquí para poder restaurarla.</p>
+              ) : (
+                <ul className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                  {history.map((entry) => (
+                    <li key={entry.id} className="rounded-md border p-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-medium">{formatDate(entry.at)}{entry.kind === "backup" && <span className="ml-1 rounded bg-muted px-1 text-[10px] text-muted-foreground">copia antes de restaurar</span>}</p>
+                          <p className="truncate font-mono text-muted-foreground">/p/{entry.domain} · {entry.files} archivos · {formatBytes(entry.bytes)}</p>
+                          <p className="truncate text-muted-foreground">por {entry.user}</p>
+                        </div>
+                        {canRestore && <Button type="button" size="sm" variant="outline" className="h-7 shrink-0 px-2" disabled={restoring} onClick={() => setConfirmEntry(entry)}><RotateCcw className="size-3" />Restaurar</Button>}
+                      </div>
+                      {confirmEntry?.id === entry.id && (
+                        <div className="mt-2 space-y-2 rounded-md bg-muted p-2">
+                          <p>Los archivos de tu web se cambiarán por los de esta publicación. Antes guardaremos una copia de cómo está ahora, por si quieres volver.</p>
+                          <div className="flex gap-2">
+                            <Button type="button" size="sm" className="h-7 flex-1" disabled={restoring} onClick={() => void restore(entry)}>{restoring ? <><Loader2 className="size-3 animate-spin" /> Restaurando…</> : "Sí, restaurar"}</Button>
+                            <Button type="button" size="sm" variant="ghost" className="h-7" disabled={restoring} onClick={() => setConfirmEntry(null)}>Cancelar</Button>
+                          </div>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </form>
         )}
         {step === "loading" && (
@@ -67,6 +125,7 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
             <h2 className="font-mono text-lg font-bold">✅ ¡Publicado!</h2>
             <p className="text-sm text-muted-foreground">Tu web <b className="font-mono">{clean}</b> ya está lista. Copia el enlace:</p>
             <div className="break-all rounded-md border bg-muted p-2 font-mono text-xs">{link}</div>
+            <p className="text-xs text-muted-foreground">{snapshotNote || "Guardamos una copia de esta publicación. La encontrarás en Publicar › Publicaciones anteriores."}</p>
             <Button onClick={copy} className="w-full">{copied ? <><Check /> ¡Copiado!</> : <><Copy /> Copiar enlace</>}</Button>
           </div>
         )}

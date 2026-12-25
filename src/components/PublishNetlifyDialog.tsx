@@ -41,7 +41,7 @@ export function PublishNetlifyDialog({ spaceId, spaceName, userName, onClose }: 
       const [spaceResult, membersResult, filesResult] = await Promise.all([
         supabase.from("spaces").select("id, name, owner_name").eq("id", spaceId).maybeSingle(),
         supabase.from("members").select("user_name, status").eq("space_id", spaceId),
-        supabase.from("files").select("path, is_folder, content").eq("space_id", spaceId).order("path"),
+        supabase.from("files").select("path, is_folder, content").eq("space_id", spaceId).not("path", "like", ".depof/publicaciones/%").order("path"),
       ]);
       if (spaceResult.error || !spaceResult.data) throw new Error(spaceResult.error?.message || "No se encontró el espacio.");
       if (membersResult.error) throw new Error(membersResult.error.message);

@@ -168,7 +168,7 @@ function AdvancedDesigner() {
     if (!spaceId) { setLoading(false); return; }
     const [s, f, m] = await Promise.all([
       supabase.from("spaces").select("id,name,owner_name,domain").eq("id", spaceId).maybeSingle(),
-      supabase.from("files").select("id,path,content,is_folder").eq("space_id", spaceId).order("path"),
+      supabase.from("files").select("id,path,content,is_folder").eq("space_id", spaceId).not("path", "like", ".depof/publicaciones/%").order("path"),
       supabase.from("members").select("user_name,status").eq("space_id", spaceId),
     ]);
     if (s.error || f.error) { setLoadError("No se pudo cargar el espacio. Revisa tu conexión."); setLoading(false); return; }

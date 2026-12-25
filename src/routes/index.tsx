@@ -138,7 +138,7 @@ function Index() {
         try {
           const collected: SpaceCodeFile[] = [];
           for (let offset = 0; ; offset += 500) {
-            const { data: batch, error } = await supabase.from("files").select("space_id, path, content, is_folder").in("space_id", publishedIds).eq("is_folder", false).or("path.ilike.%.html,path.ilike.%.htm,path.ilike.%.js,path.ilike.%.jsx,path.ilike.%.ts,path.ilike.%.tsx,path.ilike.%.css,path.ilike.%.json,path.ilike.%.vue,path.ilike.%.svelte").order("path").range(offset, offset + 499);
+            const { data: batch, error } = await supabase.from("files").select("space_id, path, content, is_folder").in("space_id", publishedIds).eq("is_folder", false).not("path", "like", ".depof/publicaciones/%").or("path.ilike.%.html,path.ilike.%.htm,path.ilike.%.js,path.ilike.%.jsx,path.ilike.%.ts,path.ilike.%.tsx,path.ilike.%.css,path.ilike.%.json,path.ilike.%.vue,path.ilike.%.svelte").order("path").range(offset, offset + 499);
             if (error) throw error;
             const rows = (batch ?? []) as SpaceCodeFile[];
             collected.push(...rows);

@@ -54,7 +54,7 @@ function PublishedPage() {
         const { data: space } = await supabase.from("spaces").select("id").eq("domain", domain.toLowerCase()).maybeSingle();
         if (!space) { setMissing(true); return; }
         sid = space.id;
-        const { data: files } = await supabase.from("files").select("path, content").eq("space_id", sid);
+        const { data: files } = await supabase.from("files").select("path, content").eq("space_id", sid).not("path", "like", ".depof/publicaciones/%");
         list = (files ?? []).map((f) => ({ path: f.path, content: f.content ?? "" }));
         writeSiteCache(domain, sid, list);
         if (edgeFromFiles(list).cache) bumpEdgeStats(sid, { misses: 1 });
