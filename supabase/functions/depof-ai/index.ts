@@ -45,9 +45,10 @@ Deno.serve(async (req: Request) => {
     bucket.count += 1;
   }
 
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const groqKey = Deno.env.get("GROQ_API_KEY");
-  if (!groqKey) {
-    return json({ error: "No está configurada la clave GROQ_API_KEY en los secretos de Edge Functions de Depof.", code: "MISSING_PROVIDER_KEYS" }, 503);
+  if (!geminiKey && !groqKey) {
+    return json({ error: "No están configuradas las claves GEMINI_API_KEY ni GROQ_API_KEY en los secretos de Edge Functions de Depof.", code: "MISSING_PROVIDER_KEYS" }, 503);
   }
 
   let body: { spaceId?: unknown; spaceName?: unknown; activeFilePath?: unknown; messages?: unknown; files?: unknown; fileManifest?: unknown };
@@ -222,7 +223,7 @@ Deno.serve(async (req: Request) => {
     const virtualFileManifest = new Set(safeFileManifest);
     let providerData = {} as any;
     let answer = "";
-    let providerUsed = "Groq";
+    let providerUsed = "Gemini";
     let finalProposal: { answer: string; publish: { domain: string } | null } = { answer: "", publish: null };
     let stoppedAtFileLimit = false;
     let stoppedAtRoundLimit = false;
@@ -231,56 +232,134 @@ Deno.serve(async (req: Request) => {
     for (let round = 0; round < maxAgentRounds; round++) {
       providerData = {} as any;
       answer = "";
-      providerUsed = "Groq";
-
-      let groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify(requestPayload),
-      });
-
-      if (!groqResponse.ok) {
-        let retryableJsonError = false;
+      providerUsed = "Gemini";
+      let geminiFailureStatus = 0;
+      let geminiFailureMessage = "";
+  
+      if (geminiKey) {
         try {
-          const diagnostic = await groqResponse.clone().json();
-          retryableJsonError = diagnostic?.error?.code === "json_validate_failed";
-        } catch { /* Keep the original provider response. */ }
-        if (retryableJsonError) {
-          requestPayload.response_format = { type: "json_object" };
-          groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          const allMessages = requestPayload.messages as Array<{ role: string; content: string }>;
+          const systemText = allMessages.filter((message) => message.role === "system").map((message) => message.content).join("\n\n");
+          const geminiContents = allMessages
+            .filter((message) => message.role === "user" || message.role === "assistant")
+            .map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
+  
+          const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent", {
             method: "POST",
-            headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
-            body: JSON.stringify(requestPayload),
+            headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemText }] },
+              contents: geminiContents,
+              generationConfig: {
+                responseMimeType: "application/json",
+                responseJsonSchema: (requestPayload.response_format as { json_schema?: { schema?: unknown } })?.json_schema?.schema,
+                maxOutputTokens: 5000,
+                thinkingConfig: { thinkingLevel: "MINIMAL" },
+              },
+            }),
           });
+  
+          if (geminiResponse.ok) {
+            providerData = await geminiResponse.json();
+            const candidate = providerData?.candidates?.[0];
+            const finishReason = candidate?.finishReason;
+            answer = candidate?.content?.parts?.filter((part: any) => typeof part.text === "string").map((part: any) => part.text).join("") ?? "";
+            let structuredOutputValid = false;
+            try {
+              structuredOutputValid = isValidAgentProposal(JSON.parse(answer));
+            } catch { /* Invalid JSON triggers the Groq fallback below. */ }
+            if (finishReason && finishReason !== "STOP") {
+              geminiFailureStatus = 502;
+              geminiFailureMessage = `Gemini terminó la generación con el estado ${String(finishReason)}.`;
+              answer = "";
+            } else if (!structuredOutputValid) {
+              geminiFailureStatus = 502;
+              geminiFailureMessage = "Gemini devolvió una propuesta que no cumple el formato JSON requerido.";
+              answer = "";
+            }
+          } else {
+            geminiFailureStatus = geminiResponse.status;
+            try {
+              const detail = await geminiResponse.json();
+              geminiFailureMessage = [String(detail?.error?.status ?? detail?.error?.code ?? ""), String(detail?.error?.message ?? "")].filter(Boolean).join(": ").slice(0, 500);
+            } catch {
+              geminiFailureMessage = "Gemini devolvió un error sin detalles legibles.";
+            }
+          }
+        } catch (error) {
+          geminiFailureStatus = 503;
+          geminiFailureMessage = error instanceof Error ? error.message.slice(0, 300) : "Error de conexión con Gemini.";
+        }
+      } else {
+        geminiFailureStatus = 503;
+        geminiFailureMessage = "No está configurada GEMINI_API_KEY.";
+      }
+  
+      const shouldUseGroq = !answer.trim() && (
+        !geminiKey ||
+        [400, 401, 403, 408, 429, 500, 502, 503, 504].includes(geminiFailureStatus)
+      );
+  
+      if (!answer.trim() && !shouldUseGroq) {
+        return json({ error: `Gemini no pudo procesar la solicitud (HTTP ${geminiFailureStatus}). ${geminiFailureMessage}`.trim(), code: "GEMINI_UPSTREAM_ERROR" }, 502);
+      }
+  
+      if (shouldUseGroq) {
+        if (!groqKey) {
+          return json({ error: `Gemini no pudo responder y no hay una clave Groq disponible como respaldo. ${geminiFailureMessage}`.trim(), code: "GEMINI_FAILED_NO_FALLBACK" }, 502);
+        }
+        providerUsed = "Groq";
+        console.warn("Depof AI using Groq fallback after Gemini failure:", geminiFailureStatus, geminiFailureMessage);
+  
+        let groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify(requestPayload),
+        });
+  
+        if (!groqResponse.ok) {
+          let retryableJsonError = false;
+          try {
+            const diagnostic = await groqResponse.clone().json();
+            retryableJsonError = diagnostic?.error?.code === "json_validate_failed";
+          } catch { /* Keep the original provider response. */ }
+          if (retryableJsonError) {
+            requestPayload.response_format = { type: "json_object" };
+            groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+              method: "POST",
+              headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
+              body: JSON.stringify(requestPayload),
+            });
+          }
+        }
+  
+        if (!groqResponse.ok) {
+          let upstreamCode = "";
+          let upstreamMessage = "";
+          try {
+            const detail = await groqResponse.json();
+            const candidate = detail?.error?.code;
+            const message = detail?.error?.message;
+            if (typeof candidate === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(candidate)) upstreamCode = candidate;
+            if (typeof message === "string") upstreamMessage = message.slice(0, 500);
+          } catch { /* Keep a safe generic diagnostic. */ }
+          if (groqResponse.status === 429) {
+            const quota = /quota|billing|limit|tokens per day|requests per day|resource_exhausted/i.test(upstreamMessage + " " + upstreamCode);
+            return json({ error: quota ? "La cuota o el límite de uso de Groq también se agotó. Inténtalo cuando se restablezca la cuota." : "Groq está limitando temporalmente las solicitudes. Espera un momento e inténtalo de nuevo.", code: quota ? "GROQ_QUOTA_EXCEEDED" : "GROQ_RATE_LIMIT" }, 429);
+          }
+          if (groqResponse.status === 401 || groqResponse.status === 403) {
+            return json({ error: "Groq rechazó la clave configurada. Comprueba el secreto GROQ_API_KEY en Edge Functions.", code: "GROQ_AUTH_ERROR" }, 502);
+          }
+          return json({ error: `Gemini falló y Groq tampoco pudo responder (HTTP ${groqResponse.status}). ${upstreamCode ? `Código: ${upstreamCode}. ` : ""}${upstreamMessage}`.trim(), code: "GROQ_UPSTREAM_ERROR" }, 502);
+        }
+  
+        providerData = await groqResponse.json();
+        answer = providerData?.choices?.[0]?.message?.content ?? "";
+        if (typeof answer !== "string" || !answer.trim()) {
+          return json({ error: "Groq devolvió una respuesta vacía. Inténtalo de nuevo.", code: "EMPTY_RESPONSE" }, 502);
         }
       }
-
-      if (!groqResponse.ok) {
-        let upstreamCode = "";
-        let upstreamMessage = "";
-        try {
-          const detail = await groqResponse.json();
-          const candidate = detail?.error?.code;
-          const message = detail?.error?.message;
-          if (typeof candidate === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(candidate)) upstreamCode = candidate;
-          if (typeof message === "string") upstreamMessage = message.slice(0, 500);
-        } catch { /* Keep a safe generic diagnostic. */ }
-        if (groqResponse.status === 429) {
-          const quota = /quota|billing|limit|tokens per day|requests per day|resource_exhausted/i.test(upstreamMessage + " " + upstreamCode);
-          return json({ error: quota ? "La cuota o el límite de uso de Groq se agotó. Inténtalo cuando se restablezca la cuota." : "Groq está limitando temporalmente las solicitudes. Espera un momento e inténtalo de nuevo.", code: quota ? "GROQ_QUOTA_EXCEEDED" : "GROQ_RATE_LIMIT" }, 429);
-        }
-        if (groqResponse.status === 401 || groqResponse.status === 403) {
-          return json({ error: "Groq rechazó la clave configurada. Comprueba el secreto GROQ_API_KEY en Edge Functions.", code: "GROQ_AUTH_ERROR" }, 502);
-        }
-        return json({ error: `Groq no pudo responder (HTTP ${groqResponse.status}). ${upstreamCode ? `Código: ${upstreamCode}. ` : ""}${upstreamMessage}`.trim(), code: "GROQ_UPSTREAM_ERROR" }, 502);
-      }
-
-      providerData = await groqResponse.json();
-      answer = providerData?.choices?.[0]?.message?.content ?? "";
-      if (typeof answer !== "string" || !answer.trim()) {
-        return json({ error: "Groq devolvió una respuesta vacía. Inténtalo de nuevo.", code: "EMPTY_RESPONSE" }, 502);
-      }
-
+  
       requestPayload.response_format = structuredResponseFormat;
       let roundProposal: any;
       try {
