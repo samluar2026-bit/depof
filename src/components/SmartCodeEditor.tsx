@@ -236,7 +236,7 @@ function renderLineTokens(line: string) {
   return (
     <>
       {line.slice(0, first)}
-      <span className="text-muted-foreground">{line.slice(first + 3)}</span>
+      <span className="text-muted-foreground">{line.slice(first)}</span>
     </>
   );
 }
