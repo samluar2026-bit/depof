@@ -212,14 +212,6 @@ const KIND_STYLES: Record<LineKind, { text: string; bg: string }> = {
   changed: { text: "text-green-700 dark:text-green-400", bg: "bg-green-500/10" },
 };
 
-function isCommentLine(line: string, extension: string) {
-  const trimmed = line.trimStart();
-  if (extension === "py") return trimmed.startsWith("#");
-  if (["html", "htm", "html5", "xml", "svg"].includes(extension)) return trimmed.startsWith("<!--");
-  if (["css", "scss", "less"].includes(extension)) return trimmed.startsWith("/*") || trimmed.startsWith("*");
-  return JS_EXT.includes(extension) && trimmed.startsWith("//");
-}
-
 function WarningIcon({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none">
@@ -454,7 +446,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
         <div className="relative min-h-0 min-w-0 flex-1">
           <pre ref={highlightRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 m-0 overflow-hidden ${textMetrics}`} style={{ tabSize: 2 }}>
             {lineInfo.map((info, i) => (
-              <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${KIND_STYLES[info.kind].bg} ${isCommentLine(lines[i] ?? "", extension) ? "text-muted-foreground" : KIND_STYLES[info.kind].text}`}>
+              <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${KIND_STYLES[info.kind].bg} ${KIND_STYLES[info.kind].text}`}>
                 {(() => {
                   const line = lines[i] ?? "";
                   const marker = line.indexOf("///");
