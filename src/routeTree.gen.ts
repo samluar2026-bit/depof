@@ -15,12 +15,14 @@ import { Route as DefRouteImport } from './routes/def'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
+import { Route as V1ModelsRouteImport } from './routes/v1/models'
 import { Route as ApiPublicIndexeaRouteImport } from './routes/api/public/indexea'
 import { Route as ApiPublicLicensesRouteImport } from './routes/api/public/licenses'
 import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
 import { Route as ApiPublicSitemapRouteImport } from './routes/api/public/sitemap'
 import { Route as ApiPublicStripeRouteImport } from './routes/api/public/stripe'
 import { Route as ApiPublicTerminalRouteImport } from './routes/api/public/terminal'
+import { Route as V1ChatCompletionsRouteImport } from './routes/v1/chat/completions'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
 import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.$'
 
@@ -54,6 +56,11 @@ const SpaceIdRoute = SpaceIdRouteImport.update({
   path: '/space/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const V1ModelsRoute = V1ModelsRouteImport.update({
+  id: '/v1/models',
+  path: '/v1/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicIndexeaRoute = ApiPublicIndexeaRouteImport.update({
   id: '/api/public/indexea',
   path: '/api/public/indexea',
@@ -84,6 +91,11 @@ const ApiPublicTerminalRoute = ApiPublicTerminalRouteImport.update({
   path: '/api/public/terminal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const V1ChatCompletionsRoute = V1ChatCompletionsRouteImport.update({
+  id: '/v1/chat/completions',
+  path: '/v1/chat/completions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
   id: '/api/public/groq/$',
   path: '/api/public/groq/$',
@@ -102,12 +114,14 @@ export interface FileRoutesByFullPath {
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/v1/models': typeof V1ModelsRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
   '/api/public/sitemap': typeof ApiPublicSitemapRoute
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
+  '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
 }
@@ -118,12 +132,14 @@ export interface FileRoutesByTo {
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/v1/models': typeof V1ModelsRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
   '/api/public/sitemap': typeof ApiPublicSitemapRoute
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
+  '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
 }
@@ -135,12 +151,14 @@ export interface FileRoutesById {
   '/auth/google': typeof AuthGoogleRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
+  '/v1/models': typeof V1ModelsRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
   '/api/public/sitemap': typeof ApiPublicSitemapRoute
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
+  '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
 }
@@ -153,12 +171,14 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
+    | '/v1/models'
     | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
     | '/api/public/sitemap'
     | '/api/public/stripe'
     | '/api/public/terminal'
+    | '/v1/chat/completions'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
   fileRoutesByTo: FileRoutesByTo
@@ -169,12 +189,14 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
+    | '/v1/models'
     | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
     | '/api/public/sitemap'
     | '/api/public/stripe'
     | '/api/public/terminal'
+    | '/v1/chat/completions'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
   id:
@@ -185,12 +207,14 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/p/$domain'
     | '/space/$id'
+    | '/v1/models'
     | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
     | '/api/public/sitemap'
     | '/api/public/stripe'
     | '/api/public/terminal'
+    | '/v1/chat/completions'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
   fileRoutesById: FileRoutesById
@@ -202,12 +226,14 @@ export interface RootRouteChildren {
   AuthGoogleRoute: typeof AuthGoogleRoute
   PDomainRoute: typeof PDomainRoute
   SpaceIdRoute: typeof SpaceIdRoute
+  V1ModelsRoute: typeof V1ModelsRoute
   ApiPublicIndexeaRoute: typeof ApiPublicIndexeaRoute
   ApiPublicLicensesRoute: typeof ApiPublicLicensesRoute
   ApiPublicProxyRoute: typeof ApiPublicProxyRoute
   ApiPublicSitemapRoute: typeof ApiPublicSitemapRoute
   ApiPublicStripeRoute: typeof ApiPublicStripeRoute
   ApiPublicTerminalRoute: typeof ApiPublicTerminalRoute
+  V1ChatCompletionsRoute: typeof V1ChatCompletionsRoute
   ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
   ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
 }
@@ -256,6 +282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpaceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v1/models': {
+      id: '/v1/models'
+      path: '/v1/models'
+      fullPath: '/v1/models'
+      preLoaderRoute: typeof V1ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/indexea': {
       id: '/api/public/indexea'
       path: '/api/public/indexea'
@@ -298,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTerminalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v1/chat/completions': {
+      id: '/v1/chat/completions'
+      path: '/v1/chat/completions'
+      fullPath: '/v1/chat/completions'
+      preLoaderRoute: typeof V1ChatCompletionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/groq/$': {
       id: '/api/public/groq/$'
       path: '/api/public/groq/$'
@@ -322,12 +362,14 @@ const rootRouteChildren: RootRouteChildren = {
   AuthGoogleRoute: AuthGoogleRoute,
   PDomainRoute: PDomainRoute,
   SpaceIdRoute: SpaceIdRoute,
+  V1ModelsRoute: V1ModelsRoute,
   ApiPublicIndexeaRoute: ApiPublicIndexeaRoute,
   ApiPublicLicensesRoute: ApiPublicLicensesRoute,
   ApiPublicProxyRoute: ApiPublicProxyRoute,
   ApiPublicSitemapRoute: ApiPublicSitemapRoute,
   ApiPublicStripeRoute: ApiPublicStripeRoute,
   ApiPublicTerminalRoute: ApiPublicTerminalRoute,
+  V1ChatCompletionsRoute: V1ChatCompletionsRoute,
   ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
   ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
 }

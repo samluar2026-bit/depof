@@ -1,150 +1,171 @@
-import { useEffect, useState } from "react";
-import { Copy, Check, Network, LoaderCircle, AlertCircle } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useMemo, useState } from "react";
+import { X, Loader2, Copy, Check, AlertTriangle, Wrench, Eye, Brain, Braces, AudioLines, Film, Type, KeyRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { GatewayIcon } from "@/components/GatewayIcon";
+import { useUserName } from "@/lib/user";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  GATEWAY_MAX_DAILY, GATEWAY_MAX_TOKENS, GATEWAY_PUBLIC_BASE, createGatewayKey, gatewayConfigText, loadGatewayCatalog, providerLogo,
+  type GatewayCatalog, type GatewayFeatures, type GatewayKey, type GatewayModel,
+} from "@/lib/depofGateway";
 
-type GatewayStatus = {
-  name?: string;
-  models?: { id: string; name: string; configured: boolean }[];
-};
+const FEATURE_INFO: { key: keyof GatewayFeatures; label: string; icon: typeof Wrench; toggle: boolean }[] = [
+  { key: "tools", label: "Tools", icon: Wrench, toggle: true },
+  { key: "vision", label: "Imágenes", icon: Eye, toggle: true },
+  { key: "reasoning", label: "Razonamiento", icon: Brain, toggle: true },
+  { key: "json", label: "JSON", icon: Braces, toggle: true },
+  { key: "audio", label: "Audio", icon: AudioLines, toggle: false },
+  { key: "video", label: "Vídeo", icon: Film, toggle: false },
+];
+const fmt = (n: number) => n.toLocaleString("es");
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const GATEWAY_URL = \`\${(SUPABASE_URL || "https://yesbhfkbzawkjirgrtzx.supabase.co").replace(/\\/+$/, "")}/functions/v1/depof-gateway\`;
+function Logo({ provider, size = 20 }: { provider: string; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  const src = providerLogo(provider);
+  if (!src || failed) return <span className="grid shrink-0 place-items-center rounded bg-primary/15 font-mono text-[10px] font-bold uppercase text-primary" style={{ width: size, height: size }}>{provider.slice(0, 2)}</span>;
+  return <img src={src} alt="" width={size} height={size} className="shrink-0 rounded bg-white p-0.5" onError={() => setFailed(true)} />;
+}
 
-export function DepofGatewayDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const [status, setStatus] = useState<GatewayStatus | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { name } = useUserName();
+  const [catalog, setCatalog] = useState<GatewayCatalog | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [provider, setProvider] = useState("");
+  const [model, setModel] = useState<GatewayModel | null>(null);
+  const [label, setLabel] = useState("Mi web");
+  const [features, setFeatures] = useState<Partial<GatewayFeatures>>({});
+  const [daily, setDaily] = useState(100);
+  const [tokens, setTokens] = useState("4096");
+  const [reserve, setReserve] = useState(20);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [result, setResult] = useState<GatewayKey | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
-    let active = true;
-    setLoading(true);
-    setError("");
-    void supabase.functions.invoke("depof-gateway", { method: "GET" })
-      .then(({ data, error: invokeError }) => {
-        if (!active) return;
-        if (invokeError) throw invokeError;
-        setStatus(data as GatewayStatus);
-      })
-      .catch(() => {
-        if (active) setError("No se pudo consultar el estado. El endpoint debe estar desplegado en Supabase.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, [open]);
+    if (!open || catalog) return;
+    setLoadError("");
+    loadGatewayCatalog().then((c) => { setCatalog(c); setProvider(Object.keys(c.providers)[0] ?? ""); }).catch((e) => setLoadError(e instanceof Error ? e.message : "No se pudo cargar."));
+  }, [open, catalog]);
 
-  const copyEndpoint = async () => {
-    try {
-      await navigator.clipboard.writeText(GATEWAY_URL);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setError("No se pudo copiar automáticamente. Selecciona y copia la dirección.");
-    }
+  const providers = useMemo(() => {
+    if (!catalog) return [];
+    return Object.entries(catalog.providers).map(([id, label]) => ({ id, label, count: catalog.models.filter((m) => m.provider === id).length }));
+  }, [catalog]);
+  const models = useMemo(() => catalog?.models.filter((m) => m.provider === provider) ?? [], [catalog, provider]);
+
+  const modelMax = Math.min(GATEWAY_MAX_TOKENS, model?.maxOutput ?? GATEWAY_MAX_TOKENS);
+  const tokensNum = Number(tokens);
+  const tokensError = !Number.isFinite(tokensNum) || tokensNum < 1 ? "Pon un número de tokens."
+    : tokensNum > GATEWAY_MAX_TOKENS ? `No se puede: el máximo es ${fmt(GATEWAY_MAX_TOKENS)} tokens.`
+    : tokensNum > modelMax ? `Este modelo responde como máximo ${fmt(modelMax)} tokens.` : "";
+
+  const pick = (m: GatewayModel) => {
+    setModel(m); setResult(null); setSaveError("");
+    setFeatures({ tools: m.features.tools, vision: m.features.vision, reasoning: m.features.reasoning, json: m.features.json });
+    const max = Math.min(GATEWAY_MAX_TOKENS, m.maxOutput ?? GATEWAY_MAX_TOKENS);
+    if (Number(tokens) > max) setTokens(String(Math.min(4096, max)));
   };
+  const setDailyClamped = (v: number) => { const d = Math.min(Math.max(Math.round(v) || 1, 1), GATEWAY_MAX_DAILY); setDaily(d); setReserve((r) => Math.min(r, d)); };
 
-  const groqConfigured = status?.models?.some((model) => model.id === "groq" && model.configured) ?? false;
+  const create = async () => {
+    if (!model || tokensError || !name) return;
+    setSaving(true); setSaveError("");
+    try { setResult(await createGatewayKey({ owner: name, label, model: model.id, features, max_tokens: tokensNum, daily_requests: daily, task_reserve: reserve })); }
+    catch (e) { setSaveError(e instanceof Error ? e.message : "No se pudo crear."); }
+    finally { setSaving(false); }
+  };
+  const copy = async () => { if (!result) return; await navigator.clipboard.writeText(gatewayConfigText(result)); setCopied(true); setTimeout(() => setCopied(false), 2000); };
 
+  if (!open) return null;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="fixed inset-0 left-0 top-0 z-50 h-[100dvh] w-full max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none border-0 bg-[#080d18] p-0 text-white sm:rounded-none">
-        <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-5 py-6 sm:px-10 sm:py-9">
-          <DialogHeader className="pr-10 text-left">
-            <div className="mb-4 flex size-12 items-center justify-center rounded-2xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
-              <Network className="size-6" />
-            </div>
-            <DialogTitle className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Depof Gateway</DialogTitle>
-            <DialogDescription className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-              Conecta con los modelos configurados en los secretos de Supabase. No necesita un Space ID.
-            </DialogDescription>
-          </DialogHeader>
-
-          <section className="mt-10">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-white">Modelos ya configurados</h2>
-              <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs text-slate-400">Gateway API</span>
-            </div>
-            <div className="rounded-2xl border border-slate-700/80 bg-slate-900/70 p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-4">
-                  <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-2">
-                    <img src="https://groq.com/favicon.ico" alt="Groq" className="size-10 object-contain" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-xl font-semibold text-white">Groq</h3>
-                    <p className="mt-1 text-sm text-slate-400">Secreto del servidor: GROQ_API_KEY</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  {loading ? (
-                    <>
-                      <LoaderCircle className="size-4 animate-spin text-slate-400" />
-                      <span className="text-slate-400">Comprobando…</span>
-                    </>
-                  ) : groqConfigured ? (
-                    <>
-                      <span className="size-2 rounded-full bg-emerald-400" />
-                      <span className="text-emerald-300">Disponible</span>
-                    </>
-                  ) : status ? (
-                    <>
-                      <span className="size-2 rounded-full bg-amber-400" />
-                      <span className="text-amber-300">No configurado</span>
-                    </>
-                  ) : (
-                    <span className="text-slate-500">Estado desconocido</span>
-                  )}
-                </div>
-              </div>
-              <p className="mt-5 text-sm leading-6 text-slate-400">
-                La clave se lee directamente desde los secretos de Supabase. Nunca se devuelve ni se muestra en el navegador.
-              </p>
-            </div>
-          </section>
-
-          <section className="mt-8">
-            <h2 className="text-lg font-semibold text-white">Endpoint del Gateway</h2>
-            <p className="mt-1 text-sm text-slate-400">Compatible con Chat Completions de OpenAI.</p>
-            <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-slate-700 bg-slate-950 p-4 sm:flex-row sm:items-center">
-              <code className="min-w-0 flex-1 break-all text-sm leading-6 text-emerald-200">{GATEWAY_URL}</code>
-              <button onClick={() => void copyEndpoint()} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
-                {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-                {copied ? "Copiado" : "Copiar"}
-              </button>
-            </div>
-            <p className="mt-3 text-xs leading-5 text-slate-500">
-              POST · /functions/v1/depof-gateway · Proveedor: Groq
-            </p>
-          </section>
-
-          {error && (
-            <div role="alert" className="mt-6 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />
-              {error}
-            </div>
-          )}
-
-          <div className="mt-auto pt-12 text-xs text-slate-500">
-            Depof Gateway · Las credenciales permanecen en Supabase.
-          </div>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-2 sm:p-4" role="dialog" aria-label="Modelos de Depof Gateway">
+      <div className="relative flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border bg-background shadow-lg">
+        <div className="flex items-center justify-between border-b px-5 py-3">
+          <h2 className="flex items-center gap-2 font-mono text-lg font-bold"><GatewayIcon className="size-5 text-primary" /> Depof Gateway</h2>
+          <button onClick={onClose} className="text-muted-foreground" aria-label="Cerrar"><X className="size-5" /></button>
         </div>
-      </DialogContent>
-    </Dialog>
+        <div className="space-y-5 overflow-y-auto p-5">
+          {loadError && <p className="text-sm text-destructive">{loadError}</p>}
+          {!catalog && !loadError && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Buscando los modelos disponibles…</p>}
+          {catalog && <>
+            <p className="text-xs text-muted-foreground">{catalog.models.length} modelos gratis disponibles ahora mismo (la lista se actualiza sola y no muestra modelos retirados). Endpoint compatible con OpenAI: <span className="font-mono">{GATEWAY_PUBLIC_BASE}/chat/completions</span></p>
+            {!catalog.configured && <p className="flex items-start gap-2 rounded-md border border-orange-400/50 bg-orange-400/10 p-2 text-xs text-orange-600 dark:text-orange-300"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> Puedes crear tu configuración, pero las respuestas empezarán a funcionar cuando Depof active su conexión con OpenRouter.</p>}
+
+            <section>
+              <h3 className="mb-2 text-sm font-semibold">1. Proveedor</h3>
+              <div className="flex flex-wrap gap-2">
+                {providers.map((p) => (
+                  <button key={p.id} onClick={() => { setProvider(p.id); setModel(null); setResult(null); }} className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition ${provider === p.id ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted"}`}>
+                    <Logo provider={p.id} /> {p.label} <span className="text-xs text-muted-foreground">{p.count}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section>
+              <h3 className="mb-2 text-sm font-semibold">2. Modelo</h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {models.map((m) => (
+                  <button key={m.id} onClick={() => pick(m)} className={`rounded-md border p-3 text-left transition ${model?.id === m.id ? "border-primary bg-primary/10" : "hover:bg-muted"}`}>
+                    <div className="flex items-center gap-2"><Logo provider={m.provider} size={24} /><span className="min-w-0 truncate font-medium">{m.name}</span></div>
+                    <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{m.id}</p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      <span className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px]"><Type className="size-3" />Texto</span>
+                      {FEATURE_INFO.filter((f) => m.features[f.key]).map((f) => <span key={f.key} className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px]"><f.icon className="size-3" />{f.label}</span>)}
+                    </div>
+                    <p className="mt-2 text-[11px] text-muted-foreground">Contexto {fmt(m.context)}{m.maxOutput ? ` · respuesta máx. ${fmt(m.maxOutput)}` : ""}{m.expires ? ` · se retira el ${m.expires}` : ""}</p>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {model && !result && (
+              <section className="space-y-4 rounded-md border p-4">
+                <h3 className="text-sm font-semibold">3. Gestión de {model.name}</h3>
+                <label className="block text-sm">Nombre de la configuración
+                  <input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" />
+                </label>
+                {FEATURE_INFO.some((f) => f.toggle && model.features[f.key]) && (
+                  <div>
+                    <p className="mb-2 text-sm">Funciones del modelo</p>
+                    <div className="flex flex-wrap gap-2">
+                      {FEATURE_INFO.filter((f) => f.toggle && model.features[f.key]).map((f) => (
+                        <button key={f.key} type="button" onClick={() => setFeatures((x) => ({ ...x, [f.key]: !x[f.key] }))} aria-pressed={!!features[f.key]} className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${features[f.key] ? "border-green-600 bg-green-600/10 text-green-700 dark:text-green-400" : "text-muted-foreground"}`}>
+                          <f.icon className="size-3" /> {f.label}: {features[f.key] ? "activado" : "desactivado"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <label className="block text-sm">Cuota: peticiones por día <b>{fmt(daily)}</b> <span className="text-xs text-muted-foreground">(máx. {GATEWAY_MAX_DAILY})</span>
+                  <input type="range" min={1} max={GATEWAY_MAX_DAILY} value={daily} onChange={(e) => setDailyClamped(Number(e.target.value))} className="mt-1 w-full accent-primary" />
+                </label>
+                <label className="block text-sm">Tokens máximos por respuesta
+                  <input type="number" min={1} max={modelMax} value={tokens} onChange={(e) => setTokens(e.target.value)} className={`mt-1 w-full rounded-md border bg-background px-3 py-2 font-mono text-sm ${tokensError ? "border-destructive" : ""}`} />
+                  <span className={`mt-1 block text-xs ${tokensError ? "text-destructive" : "text-muted-foreground"}`}>{tokensError || `Puedes elegir hasta ${fmt(modelMax)}.`}</span>
+                </label>
+                <label className="block text-sm">Reserva para tareas <b>{fmt(reserve)}</b> peticiones
+                  <input type="range" min={0} max={daily} value={reserve} onChange={(e) => setReserve(Number(e.target.value))} className="mt-1 w-full accent-primary" />
+                  <span className="mt-1 block text-xs text-muted-foreground">Las peticiones normales nunca gastan esta parte. Queda guardada para las tareas de la IA (peticiones con tools o con la cabecera X-Depof-Task: 1), así tu web no se queda sin cuota a mitad de una tarea.</span>
+                </label>
+                <p className="text-xs text-muted-foreground">Ritmo máximo: {catalog.limits.perMinute} peticiones por minuto. La cuota se reinicia cada día a las 00:00 UTC.</p>
+                {saveError && <p className="text-sm text-destructive">{saveError}</p>}
+                <Button className="w-full" disabled={saving || !!tokensError || !name} onClick={() => void create()}>{saving ? <><Loader2 className="animate-spin" /> Creando…</> : <><KeyRound /> Crear configuración</>}</Button>
+              </section>
+            )}
+
+            {result && (
+              <section className="space-y-3 rounded-md border border-green-600/50 p-4">
+                <h3 className="font-semibold text-green-700 dark:text-green-400">✅ Configuración lista</h3>
+                <p className="text-xs text-muted-foreground">Copia la configuración ahora: la clave solo se muestra esta vez. Guárdala en un secreto del servidor de tu web.</p>
+                <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-[11px] leading-relaxed"><code>{gatewayConfigText(result)}</code></pre>
+                <Button className="w-full" onClick={() => void copy()}>{copied ? <><Check /> ¡Copiado!</> : <><Copy /> Copiar configuración</>}</Button>
+                <Button variant="outline" className="w-full" onClick={() => { setResult(null); setModel(null); }}>Configurar otro modelo</Button>
+              </section>
+            )}
+          </>}
+        </div>
+      </div>
+    </div>
   );
 }
