@@ -40,6 +40,7 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
   const [saveError, setSaveError] = useState("");
   const [result, setResult] = useState<GatewayKey | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
 
   useEffect(() => {
     if (!open || catalog) return;
@@ -75,6 +76,7 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
     finally { setSaving(false); }
   };
   const copy = async () => { if (!result) return; await navigator.clipboard.writeText(gatewayConfigText(result)); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copyApiKey = async () => { if (!result) return; await navigator.clipboard.writeText(result.key); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); };
 
   if (!open) return null;
   return (
@@ -160,6 +162,7 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
                 <p className="text-xs text-muted-foreground">Copia la configuración ahora: la clave solo se muestra esta vez. Guárdala en un secreto del servidor de tu web.</p>
                 <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-[11px] leading-relaxed"><code>{gatewayConfigText(result)}</code></pre>
                 <Button className="w-full" onClick={() => void copy()}>{copied ? <><Check /> ¡Copiado!</> : <><Copy /> Copiar configuración</>}</Button>
+                <Button variant="outline" className="w-full" onClick={() => void copyApiKey()}>{copiedKey ? <><Check /> ¡API Key copiada!</> : <><KeyRound /> Copiar API Key</>}</Button>
                 <Button variant="outline" className="w-full" onClick={() => { setResult(null); setModel(null); }}>Configurar otro modelo</Button>
               </section>
             )}
