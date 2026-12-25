@@ -230,7 +230,7 @@ function isSpecialCommentLine(line: string) {
 /** Pinta en gris todo el texto que sigue al marcador ///. */
 function renderLineTokens(line: string) {
   let first = 0;
-  while (first < line.length && /\\s/.test(line[first] ?? "")) first++;
+  while (first < line.length && (line[first] === " " || line[first] === "\t")) first++;
   if (!line.startsWith("///", first)) return line || " ";
 
   return (
