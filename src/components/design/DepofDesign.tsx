@@ -3,14 +3,14 @@
 // más de 900.000 secciones, temas, interfaces, bloques, iconos, textos, números y letras.
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ArrowDownToLine, ArrowUpToLine, Copy, Crown, Loader2, Maximize2, Minimize2, MousePointer2, Palette, PenLine, Search, Trash2, Type, Undo2, Upload, X, Check, Eraser } from "lucide-react";
+import { ArrowDownToLine, ArrowUpToLine, Copy, Crown, Loader2, Maximize2, Minimize2, MousePointer2, Palette, PenLine, Search, Trash2, Type, Undo2, Upload, X, Check, Eraser, RotateCcw, RotateCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { PlansScreen } from "@/components/plans/PlansScreen";
 import { logActivity } from "@/lib/depofMeta";
 import { CATEGORIES, DESIGN_CSS, PRO_COUNT, TOTAL_ITEMS, iterate, type CategoryId, type DesignItem } from "@/lib/depofDesign/catalog";
 
-type El = { id: string; name: string; html: string; x: number; y: number; w: number; h: number; bw: number; bh: number; kind: "item" | "text" | "draw" };
+type El = { id: string; name: string; html: string; x: number; y: number; w: number; h: number; bw: number; bh: number; rotation?: number; kind: "item" | "text" | "draw" };
 type FileLite = { id: string; path: string; is_folder: boolean; content: string | null };
 
 const PAGE_W = 768;
@@ -111,6 +111,7 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
   const removeSelected = () => { if (!selected) return; commit((prev) => prev.filter((e) => e.id !== selected)); setSelected(null); setEditing(null); };
   const duplicate = () => { if (!sel) return; const copy = { ...sel, id: uid(), x: Math.min(PAGE_W - 40, sel.x + 24), y: sel.y + 24 }; commit((prev) => [...prev, copy]); setSelected(copy.id); };
   const resizeBy = (f: number) => { if (!sel) return; commit((prev) => prev.map((e) => (e.id === sel.id ? { ...e, w: Math.max(20, e.w * f), h: Math.max(12, e.h * f), x: e.x - (e.w * f - e.w) / 2, y: Math.max(0, e.y - (e.h * f - e.h) / 2) } : e))); };
+  const rotateBy = (degrees: number) => { if (!sel) return; commit((prev) => prev.map((e) => (e.id === sel.id ? { ...e, rotation: (e.rotation ?? 0) + degrees } : e))); };
   const layer = (front: boolean) => { if (!sel) return; commit((prev) => { const rest = prev.filter((e) => e.id !== sel.id); return front ? [...rest, sel] : [sel, ...rest]; }); };
 
   useEffect(() => {
@@ -171,7 +172,7 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
 
   // Carga la pista previa a la web del espacio.
   const buildHtml = () => {
-    const body = els.map((e) => `<div style="position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;overflow:hidden"><div style="width:${e.bw}px;height:${e.bh}px;transform:scale(${e.w / e.bw},${e.h / e.bh});transform-origin:0 0">${e.html}</div></div>`).join("\n");
+    const body = els.map((e) => `<div style="position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;overflow:visible"><div style="width:100%;height:100%;transform:rotate(${e.rotation ?? 0}deg);transform-origin:center center"><div style="width:${e.bw}px;height:${e.bh}px;transform:scale(${e.w / e.bw},${e.h / e.bh});transform-origin:0 0">${e.html}</div></div></div>`).join("\n");
     return `<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Depof Design</title>\n<style>${DESIGN_CSS}\nhtml,body{margin:0;padding:0;background:#ffffff}\n.dpd-page{position:relative;width:${PAGE_W}px;height:${pageH}px;margin:0 auto;transform-origin:0 0;overflow:hidden}\n</style>\n</head>\n<body>\n<div class="dpd-page" id="dpd-page">\n${body}\n</div>\n<script>(function(){var p=document.getElementById("dpd-page");function fit(){var s=Math.min(1,window.innerWidth/${PAGE_W});p.style.transform=s<1?"scale("+s+")":"none";p.style.marginLeft=s<1?"0":"auto";document.body.style.height=(${pageH}*s)+"px"}window.addEventListener("resize",fit);fit()})();</script>\n</body>\n</html>\n`;
   };
   const saveToWeb = async () => {
@@ -223,6 +224,8 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={duplicate} title="Duplicar"><Copy className="size-4" /></button>
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={() => resizeBy(1.15)} title="Hacer más grande"><Maximize2 className="size-4" /></button>
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={() => resizeBy(1 / 1.15)} title="Hacer más pequeño"><Minimize2 className="size-4" /></button>
+        <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={() => rotateBy(-15)} title="Rotar 15° a la izquierda"><RotateCcw className="size-4" /></button>
+        <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={() => rotateBy(15)} title="Rotar 15° a la derecha"><RotateCw className="size-4" /></button>
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={() => layer(true)} title="Traer al frente"><ArrowUpToLine className="size-4" /></button>
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={() => layer(false)} title="Enviar atrás"><ArrowDownToLine className="size-4" /></button>
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!history.current.length} onClick={undo} title="Deshacer (Ctrl+Z)"><Undo2 className="size-4" /></button>
@@ -267,7 +270,7 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
                   return (
                     <div key={el.id} onPointerDown={(e) => startMove(e, el, "move")} onDoubleClick={() => { if (tool === "select") { setSelected(el.id); setEditing(el.id); } }}
                       className="absolute" style={{ left: el.x, top: el.y, width: el.w, height: el.h, cursor: tool === "select" ? (editing === el.id ? "text" : "move") : "crosshair", touchAction: "none", outline: isSel ? `${2 / scale}px solid #6366f1` : undefined, outlineOffset: 0 }}>
-                      <div className="overflow-hidden" style={{ width: "100%", height: "100%" }}>
+                      <div className="overflow-visible" style={{ width: "100%", height: "100%", transform: `rotate(${el.rotation ?? 0}deg)`, transformOrigin: "center center" }}>
                         <div ref={editing === el.id ? (n) => { if (n && document.activeElement !== n) { n.focus(); } } : undefined}
                           contentEditable={editing === el.id} suppressContentEditableWarning spellCheck={false}
                           onBlur={editing === el.id ? (e) => finishEdit(el.id, e.currentTarget) : undefined}
