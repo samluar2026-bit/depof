@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { X, Loader2, Copy, Check, AlertTriangle, Wrench, Eye, Brain, Braces, AudioLines, Film, Type, KeyRound } from "lucide-react";
+import { X, Loader2, Copy, Check, AlertTriangle, Wrench, Eye, Brain, Braces, AudioLines, Film, Type, KeyRound, ImagePlus, Clapperboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GatewayIcon } from "@/components/GatewayIcon";
 import { useUserName } from "@/lib/user";
@@ -15,6 +15,11 @@ const FEATURE_INFO: { key: keyof GatewayFeatures; label: string; icon: typeof Wr
   { key: "json", label: "JSON", icon: Braces, toggle: true },
   { key: "audio", label: "Audio", icon: AudioLines, toggle: false },
   { key: "video", label: "Vídeo", icon: Film, toggle: false },
+];
+// Etiquetas de lo que el modelo GENERA (según output_modalities de OpenRouter).
+const OUTPUT_TAGS: { key: string; label: string; icon: typeof Wrench }[] = [
+  { key: "image", label: "Genera imágenes", icon: ImagePlus },
+  { key: "video", label: "Genera vídeo", icon: Clapperboard },
 ];
 const fmt = (n: number) => n.toLocaleString("es");
 
@@ -114,6 +119,7 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
                     <div className="mt-2 flex flex-wrap gap-1">
                       <span className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px]"><Type className="size-3" />Texto</span>
                       {FEATURE_INFO.filter((f) => m.features[f.key]).map((f) => <span key={f.key} className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px]"><f.icon className="size-3" />{f.label}</span>)}
+                      {OUTPUT_TAGS.filter((t) => m.output.includes(t.key)).map((t) => <span key={t.key} className="flex items-center gap-1 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] text-primary"><t.icon className="size-3" />{t.label}</span>)}
                     </div>
                     <p className="mt-2 text-[11px] text-muted-foreground">Contexto {fmt(m.context)}{m.maxOutput ? ` · respuesta máx. ${fmt(m.maxOutput)}` : ""}{m.expires ? ` · se retira el ${m.expires}` : ""}</p>
                   </button>
