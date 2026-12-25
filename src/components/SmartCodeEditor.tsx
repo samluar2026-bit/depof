@@ -450,8 +450,9 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
                 {(() => {
                   const line = lines[i] ?? "";
                   const marker = line.indexOf("///");
+                  const commentLabel = marker >= 0 ? line.slice(marker).match(/^\/\/\/\s*\S+/)?.[0] ?? "///" : "";
                   return marker >= 0
-                    ? <>{line.slice(0, marker)}<span className="text-muted-foreground">{line.slice(marker)}</span></>
+                    ? <>{line.slice(0, marker)}<span className="text-muted-foreground">{commentLabel}</span>{line.slice(marker + commentLabel.length)}</>
                     : line || " ";
                 })()}
               </div>
