@@ -27,7 +27,7 @@ function limited(req: Request, max = 20) {
 }
 
 async function spaceExists(spaceId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const supabaseAdmin = (await import("@/lib/officialDb.server")).getOfficialDb();
   const { data } = await supabaseAdmin.from("spaces").select("id, domain").eq("id", spaceId).maybeSingle();
   return data as { id: string; domain: string | null } | null;
 }

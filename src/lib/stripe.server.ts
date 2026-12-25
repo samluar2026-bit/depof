@@ -3,8 +3,10 @@ import { normalizeStripeConfig, STRIPE_CONFIG_NAME, STRIPE_KEY_NAME, type Stripe
 
 const API = "https://api.stripe.com/v1";
 
+// Base OFICIAL de Depof (Lovable Cloud): ahí están spaces y space_secrets.
+// supabaseAdmin apunta a la base secundaria cuando existe DEPOF_SUPABASE_URL y allí no hay espacios.
 async function admin() {
-  return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+  return (await import("./officialDb.server")).getOfficialDb();
 }
 
 /** application/x-www-form-urlencoded con la notación de corchetes de Stripe. */

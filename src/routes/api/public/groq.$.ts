@@ -5,7 +5,7 @@ const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 async function proxy(request: Request, splat: string) {
   const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!/^depof_[a-z0-9]{40}$/.test(token)) return new Response(JSON.stringify({ error: "Token de depof inválido" }), { status: 401, headers: cors });
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const supabaseAdmin = (await import("@/lib/officialDb.server")).getOfficialDb();
   const { data } = await supabaseAdmin.from("space_secrets" as never).select("value").eq("token", token).maybeSingle();
   const key = (data as { value?: string } | null)?.value;
   if (!key) return new Response(JSON.stringify({ error: "Token de depof inválido" }), { status: 401, headers: cors });

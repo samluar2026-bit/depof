@@ -1,6 +1,9 @@
 import { ENV_PREFIX, ENV_PROJECTS_NAME, newEnvId, type EnvVarInfo } from "./depofEnv";
 
-const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+// Base OFICIAL de Depof (Lovable Cloud): ahí están spaces, members y space_secrets.
+// No usar supabaseAdmin: con DEPOF_SUPABASE_URL apunta a la base secundaria, donde no hay espacios
+// y el dueño salía como "sin permiso".
+const admin = async () => (await import("./officialDb.server")).getOfficialDb();
 const ENV_LIKE = "\\_\\_env:%";
 
 export async function spaceRole(spaceId: string, userName: string): Promise<"owner" | "member" | "none"> {
@@ -9,8 +12,8 @@ export async function spaceRole(spaceId: string, userName: string): Promise<"own
   if (!sp) return "none";
   const normalizeName = (value: string | null | undefined) => (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   if (normalizeName(sp.owner_name) === normalizeName(userName)) return "owner";
-  const { data: m } = await db.from("members").select("status").eq("space_id", spaceId).eq("user_name", userName).maybeSingle();
-  return m?.status === "approved" ? "member" : "none";
+  const { data: ms } = await db.from("members").select("user_name, status").eq("space_id", spaceId);
+  return (ms ?? []).some((m) => m.status === "approved" && normalizeName(m.user_name) === normalizeName(userName)) ? "member" : "none";
 }
 
 export async function listEnv(spaceId: string): Promise<EnvVarInfo[]> {

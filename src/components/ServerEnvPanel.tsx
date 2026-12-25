@@ -55,6 +55,7 @@ export function ServerEnvPanel({ spaceId, userName }: { spaceId: string; userNam
           <Button type="submit" size="sm" className="w-full" disabled={busy || !name || !value}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}Guardar variable</Button>
         </form>
       )}
+      {!owner && !loading && !error && <p className="text-xs text-muted-foreground">Eres colaborador: puedes ver las variables, pero solo el dueño del espacio puede crearlas o borrarlas.</p>}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
       {loading ? <p className="text-xs text-muted-foreground">Cargando…</p> : vars.length === 0 ? (
         <p className="text-xs text-muted-foreground">Todavía no hay variables.</p>
