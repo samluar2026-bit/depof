@@ -124,6 +124,7 @@ export type Database = {
           id: string
           name: string
           owner_name: string
+          is_private: boolean
         }
         ComputedFields: never
         Insert: {
@@ -132,6 +133,7 @@ export type Database = {
           id?: string
           name: string
           owner_name: string
+          is_private?: boolean
         }
         Update: {
           created_at?: string
@@ -139,6 +141,7 @@ export type Database = {
           id?: string
           name?: string
           owner_name?: string
+          is_private?: boolean
         }
         Relationships: []
       }
