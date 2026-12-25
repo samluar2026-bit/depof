@@ -222,6 +222,27 @@ function WarningIcon({ className = "" }: { className?: string }) {
   );
 }
 
+/** Tokeniza el marcador /// y la primera palabra que lo acompaña; el resto conserva el color normal. */
+function renderLineTokens(line: string) {
+  let first = 0;
+  while (first < line.length && /\s/.test(line[first] ?? "")) first++;
+  if (!line.startsWith("///", first)) return line || " ";
+
+  let wordStart = first + 3;
+  while (wordStart < line.length && /\s/.test(line[wordStart] ?? "")) wordStart++;
+  let wordEnd = wordStart;
+  while (wordEnd < line.length && !/\s/.test(line[wordEnd] ?? "")) wordEnd++;
+
+  const grayEnd = wordEnd > wordStart ? wordEnd : first + 3;
+  return (
+    <>
+      {line.slice(0, first)}
+      <span className="text-muted-foreground">{line.slice(first, grayEnd)}</span>
+      {line.slice(grayEnd)}
+    </>
+  );
+}
+
 function ErrorIcon({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none">
@@ -447,14 +468,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
           <pre ref={highlightRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 m-0 overflow-hidden ${textMetrics}`} style={{ tabSize: 2 }}>
             {lineInfo.map((info, i) => (
               <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${KIND_STYLES[info.kind].bg} ${KIND_STYLES[info.kind].text}`}>
-                {(() => {
-                  const line = lines[i] ?? "";
-                  const marker = line.indexOf("///");
-                  const commentLabel = marker >= 0 ? line.slice(marker).match(/^\/\/\/\s*\S+/)?.[0] ?? "///" : "";
-                  return marker >= 0
-                    ? <>{line.slice(0, marker)}<span className="text-muted-foreground">{commentLabel}</span>{line.slice(marker + commentLabel.length)}</>
-                    : line || " ";
-                })()}
+                {renderLineTokens(lines[i] ?? "")}
               </div>
             ))}
             <div className="h-6" />
