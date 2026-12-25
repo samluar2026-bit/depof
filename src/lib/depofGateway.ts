@@ -34,7 +34,7 @@ export function gatewayConfigText(k: GatewayKey) {
   return `// Depof Gateway — compatible con OpenAI
 // Base URL: ${GATEWAY_PUBLIC_BASE}
 // Guarda la clave en un secreto del servidor, no la pongas en el navegador.
-const DEPOF_GATEWAY_KEY = "${k.key}";
+const API_KEY = "${k.key}";
 
 const res = await fetch("${GATEWAY_PUBLIC_BASE}/chat/completions", {
   method: "POST",
@@ -52,6 +52,6 @@ const res = await fetch("${GATEWAY_PUBLIC_BASE}/chat/completions", {
 const data = await res.json();
 console.log(data.choices?.[0]?.message?.content);
 
-// SDK de OpenAI: new OpenAI({ baseURL: "${GATEWAY_PUBLIC_BASE}", apiKey: DEPOF_GATEWAY_KEY })
+// SDK de OpenAI: new OpenAI({ baseURL: "${GATEWAY_PUBLIC_BASE}", apiKey: API_KEY })
 // Cuota: ${k.daily_requests} peticiones/día · ${k.task_reserve} reservadas para tareas · máx. ${k.max_tokens} tokens por respuesta`;
 }
