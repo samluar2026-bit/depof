@@ -7,7 +7,8 @@ export async function spaceRole(spaceId: string, userName: string): Promise<"own
   const db = await admin();
   const { data: sp } = await db.from("spaces").select("owner_name").eq("id", spaceId).maybeSingle();
   if (!sp) return "none";
-  if (sp.owner_name === userName) return "owner";
+  const normalizeName = (value: string | null | undefined) => (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  if (normalizeName(sp.owner_name) === normalizeName(userName)) return "owner";
   const { data: m } = await db.from("members").select("status").eq("space_id", spaceId).eq("user_name", userName).maybeSingle();
   return m?.status === "approved" ? "member" : "none";
 }
