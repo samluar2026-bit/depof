@@ -224,7 +224,7 @@ function WarningIcon({ className = "" }: { className?: string }) {
 
 /** Reconoce /// al inicio de la línea para mostrar el indicador gris en el margen. */
 function isSpecialCommentLine(line: string) {
-  return /^\\s*\\/\\/\\//.test(line);
+  return line.trimStart().startsWith("///");
 }
 
 /** Pinta en gris todo el texto que sigue al marcador ///. */
