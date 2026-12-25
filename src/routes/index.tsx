@@ -17,6 +17,8 @@ import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { getLocalWebVersion } from "@/lib/localWebVersion";
 import { takenNames } from "@/lib/depofEntry";
+import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
+import { PencilLine } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -103,6 +105,8 @@ function Index() {
   const [nameError, setNameError] = useState("");
   const [checkingName, setCheckingName] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
+  const [renaming, setRenaming] = useState<Space | null>(null);
+  const isMine = (s: Space) => !!name && s.owner_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() === name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const [spaceSearch, setSpaceSearch] = useState("");
   const [spaceTags, setSpaceTags] = useState<Record<string, string[]>>({});
   const [spaceLiveStats, setSpaceLiveStats] = useState<Record<string, SpaceLiveStats>>({});
@@ -423,8 +427,9 @@ function Index() {
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {spaces.filter((s) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); }).map((s) => (
-            <Link key={s.id} to="/space/$id" params={{ id: s.id }} className="rounded-lg border bg-card p-4 hover:border-primary">
-              <div className="font-mono font-semibold">{s.name}</div>
+            <div key={s.id} className="relative">
+            <Link to="/space/$id" params={{ id: s.id }} className="block h-full rounded-lg border bg-card p-4 hover:border-primary">
+              <div className={`break-words font-mono font-semibold${isMine(s) ? " pr-10" : ""}`}>{s.name}</div>
               <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /><span>{spaceLiveStats[s.id]?.people ?? 1} {spaceLiveStats[s.id]?.people === 1 ? "persona" : "personas"}</span></div>
               <span className="mt-2 inline-flex w-fit items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium tabular-nums text-primary">Versión {Number(s.web_version ?? 1).toFixed(2)}</span>
@@ -440,8 +445,17 @@ function Index() {
               ); })()}
               {!!s.domain && <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3" aria-label="Etiquetas detectadas en el código">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div>}
             </Link>
+            {isMine(s) && (
+              <button type="button" onClick={() => setRenaming(s)} title="Renombrar" aria-label={`Renombrar ${s.name}`}
+                className="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground">
+                <PencilLine className="size-5" />
+              </button>
+            )}
+            </div>
           ))}
           {spaces.length === 0 && <p className="text-muted-foreground">Aún no hay espacios.</p>}
+          {renaming && <RenameSpaceDialog open spaceId={renaming.id} currentName={renaming.name} userName={name ?? ""} onClose={() => setRenaming(null)}
+            onRenamed={(newName) => setSpaces((current) => current.map((item) => item.id === renaming.id ? { ...item, name: newName } : item))} />}
           {spaces.length > 0 && spaces.filter((s) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); }).length === 0 && <p className="text-muted-foreground">No se encontraron espacios con ese nombre.</p>}
         </div>
       </main>
