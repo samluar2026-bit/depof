@@ -299,7 +299,7 @@ function SpacePage() {
       : getContentSize(infoFile.content)
     : 0;
 
-  const normalizeUserName = (value: string | null | undefined) => (value ?? "").trim().toLocaleLowerCase();
+  const normalizeUserName = (value: string | null | undefined) => (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const isOwner = !!space && normalizeUserName(space.owner_name) === normalizeUserName(name);
   const me = members.find((m) => normalizeUserName(m.user_name) === normalizeUserName(name));
   const canEdit = isOwner || me?.status === "approved";
