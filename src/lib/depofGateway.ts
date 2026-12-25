@@ -39,7 +39,7 @@ const API_KEY = "${k.key}";
 const res = await fetch("${GATEWAY_PUBLIC_BASE}/chat/completions", {
   method: "POST",
   headers: {
-    "Authorization": \`Bearer \${DEPOF_GATEWAY_KEY}\`,
+    "Authorization": \`Bearer \${API_KEY}\`,
     "Content-Type": "application/json",
     // "X-Depof-Task": "1", // usa la reserva para tareas
   },
