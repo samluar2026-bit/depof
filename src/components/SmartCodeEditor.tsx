@@ -212,6 +212,14 @@ const KIND_STYLES: Record<LineKind, { text: string; bg: string }> = {
   changed: { text: "text-green-700 dark:text-green-400", bg: "bg-green-500/10" },
 };
 
+function isCommentLine(line: string, extension: string) {
+  const trimmed = line.trimStart();
+  if (extension === "py") return trimmed.startsWith("#");
+  if (["html", "htm", "html5", "xml", "svg"].includes(extension)) return trimmed.startsWith("<!--");
+  if (["css", "scss", "less"].includes(extension)) return trimmed.startsWith("/*") || trimmed.startsWith("*");
+  return JS_EXT.includes(extension) && trimmed.startsWith("//");
+}
+
 function WarningIcon({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none">
@@ -446,7 +454,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
         <div className="relative min-h-0 min-w-0 flex-1">
           <pre ref={highlightRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 m-0 overflow-hidden ${textMetrics}`} style={{ tabSize: 2 }}>
             {lineInfo.map((info, i) => (
-              <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${KIND_STYLES[info.kind].bg} ${KIND_STYLES[info.kind].text}`}>
+              <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${KIND_STYLES[info.kind].bg} ${isCommentLine(lines[i] ?? "", extension) ? "text-muted-foreground" : KIND_STYLES[info.kind].text}`}>
                 {lines[i] || " "}
               </div>
             ))}
@@ -488,6 +496,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-blue-500" />Normal</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-gray-400" />Comentario</span>
         <span className="flex items-center gap-1.5 text-orange-600 dark:text-orange-400"><WarningIcon className="h-3.5 w-3.5" />Puede fallar · {counts.warning}</span>
         <span className="flex items-center gap-1.5 text-red-600 dark:text-red-400"><ErrorIcon className="h-3.5 w-3.5" />Falla · {counts.error}</span>
         <span className="flex items-center gap-1.5 text-green-700 dark:text-green-400"><span className="font-bold">+</span>Cambiado · {counts.changed}</span>
