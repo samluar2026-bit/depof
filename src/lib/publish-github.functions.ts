@@ -4,6 +4,7 @@ import { buildPreview, inlinePublicAssets, normalizeHtmlFiles } from "./preview"
 import { withGameDependencies } from "./previewExtras";
 import { authGatePage, serverAuthEnabled, siteHtmlModule } from "./serverAuthGate";
 import { anyEdgeOn, edgeFromFiles, edgeRuntimeScript } from "./depofEdge";
+import { ENV_SCRIPT_PATH, envScript, withEnvBuild } from "./depofEnv";
 
 const accessSnapshotSchema = z.object({
   space: z.object({
@@ -37,7 +38,22 @@ function withScreenFit(html: string) {
   return tags + html;
 }
 
-function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string): PublishFile[] {
+// Variables del servidor guardadas en Depof: añade depof-env.mjs y lo ejecuta antes de "next build".
+function withDepofEnv(files: PublishFile[], spaceId: string | undefined, enabled: boolean): PublishFile[] {
+  if (!enabled || !spaceId) return files;
+  const out = files.filter((file) => file.path !== ENV_SCRIPT_PATH).map((file) => {
+    if (file.path !== "package.json") return file;
+    return { ...file, content: JSON.stringify(withEnvBuild(JSON.parse(file.content)), null, 2) };
+  });
+  out.push({ path: ENV_SCRIPT_PATH, content: envScript(spaceId) });
+  return out;
+}
+
+function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string, withEnv = false): PublishFile[] {
+  return withDepofEnv(prepareNextJsProjectBase(inputFiles, authSpaceId, spaceId), spaceId, withEnv);
+}
+
+function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string): PublishFile[] {
   const files = normalizeHtmlFiles(inputFiles.map((file) => ({ ...file })));
   const manifestFile = files.find((file) => file.path === "package.json");
   let manifest: Record<string, any> = {};
@@ -189,7 +205,9 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       if (!sourceFiles.length) return { error: "Este espacio todavía no tiene archivos para publicar." };
       stage = "comprobar depof.auth";
       const authOn = await serverAuthEnabled(space.id);
-      const files = prepareNextJsProject(sourceFiles, authOn ? space.id : null, space.id);
+      stage = "leer las variables del servidor";
+      const envCount = await (await import("./env.server")).countEnv(space.id);
+      const files = prepareNextJsProject(sourceFiles, authOn ? space.id : null, space.id, envCount > 0);
       if (files.length > 40) return { error: "El proyecto Next.js resultante supera el límite de 40 archivos de publicación." };
       const totalBytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0);
       if (totalBytes > 8 * 1024 * 1024) return { error: "Los archivos superan el límite de 8 MB." };
@@ -266,6 +284,10 @@ export const connectGithubRepoToVercel = createServerFn({ method: "POST" })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) return { error: result?.error || `No se pudo conectar Vercel (HTTP ${response.status}).` };
+    // Vincula este proyecto de Vercel al espacio: solo sus compilaciones podrán pedir las variables del servidor.
+    if (typeof result.projectId === "string" && result.projectId) {
+      try { await (await import("./env.server")).allowProject(data.spaceId, result.projectId); } catch { /* sin variables no pasa nada */ }
+    }
     return {
       projectName: result.projectName as string,
       projectId: result.projectId as string,

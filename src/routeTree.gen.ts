@@ -22,6 +22,7 @@ import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
 import { Route as ApiPublicSitemapRouteImport } from './routes/api/public/sitemap'
 import { Route as ApiPublicStripeRouteImport } from './routes/api/public/stripe'
 import { Route as ApiPublicTerminalRouteImport } from './routes/api/public/terminal'
+import { Route as ApiPublicVercelEnvRouteImport } from './routes/api/public/vercel-env'
 import { Route as V1ChatCompletionsRouteImport } from './routes/v1/chat/completions'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
 import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.$'
@@ -91,6 +92,11 @@ const ApiPublicTerminalRoute = ApiPublicTerminalRouteImport.update({
   path: '/api/public/terminal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVercelEnvRoute = ApiPublicVercelEnvRouteImport.update({
+  id: '/api/public/vercel-env',
+  path: '/api/public/vercel-env',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const V1ChatCompletionsRoute = V1ChatCompletionsRouteImport.update({
   id: '/v1/chat/completions',
   path: '/v1/chat/completions',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/api/public/sitemap': typeof ApiPublicSitemapRoute
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
+  '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/api/public/sitemap': typeof ApiPublicSitemapRoute
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
+  '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/api/public/sitemap': typeof ApiPublicSitemapRoute
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
+  '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/api/public/sitemap'
     | '/api/public/stripe'
     | '/api/public/terminal'
+    | '/api/public/vercel-env'
     | '/v1/chat/completions'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
@@ -196,6 +206,7 @@ export interface FileRouteTypes {
     | '/api/public/sitemap'
     | '/api/public/stripe'
     | '/api/public/terminal'
+    | '/api/public/vercel-env'
     | '/v1/chat/completions'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '/api/public/sitemap'
     | '/api/public/stripe'
     | '/api/public/terminal'
+    | '/api/public/vercel-env'
     | '/v1/chat/completions'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
@@ -233,6 +245,7 @@ export interface RootRouteChildren {
   ApiPublicSitemapRoute: typeof ApiPublicSitemapRoute
   ApiPublicStripeRoute: typeof ApiPublicStripeRoute
   ApiPublicTerminalRoute: typeof ApiPublicTerminalRoute
+  ApiPublicVercelEnvRoute: typeof ApiPublicVercelEnvRoute
   V1ChatCompletionsRoute: typeof V1ChatCompletionsRoute
   ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
   ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
@@ -331,6 +344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTerminalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/vercel-env': {
+      id: '/api/public/vercel-env'
+      path: '/api/public/vercel-env'
+      fullPath: '/api/public/vercel-env'
+      preLoaderRoute: typeof ApiPublicVercelEnvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v1/chat/completions': {
       id: '/v1/chat/completions'
       path: '/v1/chat/completions'
@@ -369,6 +389,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSitemapRoute: ApiPublicSitemapRoute,
   ApiPublicStripeRoute: ApiPublicStripeRoute,
   ApiPublicTerminalRoute: ApiPublicTerminalRoute,
+  ApiPublicVercelEnvRoute: ApiPublicVercelEnvRoute,
   V1ChatCompletionsRoute: V1ChatCompletionsRoute,
   ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
   ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,

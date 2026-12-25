@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Github, Loader2, Copy, Check } from "lucide-react";
+import { ServerEnvPanel } from "@/components/ServerEnvPanel";
 import { connectGithubRepoToVercel, getVercelDeploymentStatus, publishSpaceToGithub } from "@/lib/publish-github.functions";
 
 type LocalPublishAccess = { space: { id: string; name: string; owner_name: string }; members: { user_name: string; status: string }[] };
@@ -93,7 +94,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && state !== "publishing") onClose(); }}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Github className="size-5" />Publicar con servidor</DialogTitle>
           <DialogDescription>Escribe el nombre de dominio de tu web. Depof la subirá a GitHub y esperará a que Vercel termine la publicación.</DialogDescription>
@@ -110,6 +111,9 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
               <Button type="submit" className="flex-1" disabled={!cleanDomain}><Github className="size-4" />Guardar y publicar</Button>
             </div>
           </form>
+        )}
+        {state === "form" && (
+          <ServerEnvPanel spaceId={spaceId} userName={userName} />
         )}
         {state === "publishing" && (
           <div className="flex flex-col items-center gap-4 py-8 text-center" aria-live="polite">
