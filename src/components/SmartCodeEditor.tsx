@@ -453,22 +453,28 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <div ref={wrapperRef} className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-card">
         <div ref={gutterRef} aria-hidden="true" className="w-12 shrink-0 select-none overflow-hidden border-r border-border/60 bg-muted/30 py-3 font-mono text-xs leading-6 text-muted-foreground sm:py-4">
-          {lineInfo.map((info, i) => (
-            <div key={i} title={info.message} className={`flex h-6 items-center justify-end gap-1 pr-2 ${KIND_STYLES[info.kind].bg}`}>
-              {info.kind === "warning" && <WarningIcon className="h-3.5 w-3.5 shrink-0 text-orange-500" />}
-              {info.kind === "error" && <ErrorIcon className="h-3.5 w-3.5 shrink-0 text-red-500" />}
-              {isSpecialCommentLine(lines[i] ?? "") ? <span className="font-bold text-muted-foreground">+</span> : info.kind === "changed" && <span className="font-bold text-green-600 dark:text-green-400">+</span>}
-              <span className={info.kind === "normal" ? "" : KIND_STYLES[info.kind].text}>{i + 1}</span>
-            </div>
-          ))}
+          {lineInfo.map((info, i) => {
+            const isComment = isSpecialCommentLine(lines[i] ?? "");
+            return (
+              <div key={i} title={info.message} className={`flex h-6 items-center justify-end gap-1 pr-2 ${isComment ? "" : KIND_STYLES[info.kind].bg}`}>
+                {info.kind === "warning" && <WarningIcon className="h-3.5 w-3.5 shrink-0 text-orange-500" />}
+                {info.kind === "error" && <ErrorIcon className="h-3.5 w-3.5 shrink-0 text-red-500" />}
+                {isComment ? <span className="font-bold text-muted-foreground">+</span> : info.kind === "changed" && <span className="font-bold text-green-600 dark:text-green-400">+</span>}
+                <span className={isComment ? "text-muted-foreground" : info.kind === "normal" ? "" : KIND_STYLES[info.kind].text}>{i + 1}</span>
+              </div>
+            );
+          })}
         </div>
         <div className="relative min-h-0 min-w-0 flex-1">
           <pre ref={highlightRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 m-0 overflow-hidden ${textMetrics}`} style={{ tabSize: 2 }}>
-            {lineInfo.map((info, i) => (
-              <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${KIND_STYLES[info.kind].bg} ${KIND_STYLES[info.kind].text}`}>
-                {renderLineTokens(lines[i] ?? "")}
-              </div>
-            ))}
+            {lineInfo.map((info, i) => {
+              const isComment = isSpecialCommentLine(lines[i] ?? "");
+              return (
+                <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${isComment ? "" : KIND_STYLES[info.kind].bg} ${isComment ? "text-muted-foreground" : KIND_STYLES[info.kind].text}`}>
+                  {renderLineTokens(lines[i] ?? "")}
+                </div>
+              );
+            })}
             <div className="h-6" />
           </pre>
           <textarea ref={editorRef} aria-label="Editor" value={value} readOnly={readOnly} wrap="off"
