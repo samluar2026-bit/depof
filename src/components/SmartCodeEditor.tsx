@@ -455,7 +455,13 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
           <pre ref={highlightRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 m-0 overflow-hidden ${textMetrics}`} style={{ tabSize: 2 }}>
             {lineInfo.map((info, i) => (
               <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${KIND_STYLES[info.kind].bg} ${isCommentLine(lines[i] ?? "", extension) ? "text-muted-foreground" : KIND_STYLES[info.kind].text}`}>
-                {lines[i] || " "}
+                {(() => {
+                  const line = lines[i] ?? "";
+                  const marker = line.indexOf("///");
+                  return marker >= 0 && !isCommentLine(line, extension)
+                    ? <>{line.slice(0, marker)}<span className="text-muted-foreground">{line.slice(marker)}</span></>
+                    : line || " ";
+                })()}
               </div>
             ))}
             <div className="h-6" />
