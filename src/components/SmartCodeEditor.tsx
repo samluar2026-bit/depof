@@ -237,7 +237,7 @@ function renderLineTokens(line: string) {
   return (
     <>
       {line.slice(0, first)}
-      <span className="text-muted-foreground">{line.slice(first, grayEnd)}</span>
+      <span className="text-muted-foreground"><svg viewBox="0 0 24 24" aria-hidden="true" className="mr-1 inline-block h-3 w-3 align-[-2px]" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>{line.slice(first + 3, wordEnd > wordStart ? wordStart : first + 3)}{line.slice(wordStart, wordEnd)}</span>
       {line.slice(grayEnd)}
     </>
   );
