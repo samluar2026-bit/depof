@@ -222,7 +222,12 @@ function WarningIcon({ className = "" }: { className?: string }) {
   );
 }
 
-/** Tokeniza el marcador /// y la primera palabra que lo acompaña; el resto conserva el color normal. */
+/** Reconoce /// al inicio de la línea para mostrar el indicador gris en el margen. */
+function isSpecialCommentLine(line: string) {
+  return /^\\s*\\/\\/\\//.test(line);
+}
+
+/** Pinta en gris todo el texto que sigue al marcador ///. */
 function renderLineTokens(line: string) {
   let first = 0;
   while (first < line.length && /\\s/.test(line[first] ?? "")) first++;
@@ -231,7 +236,7 @@ function renderLineTokens(line: string) {
   return (
     <>
       {line.slice(0, first)}
-      <span className="text-muted-foreground"><svg viewBox="0 0 24 24" aria-hidden="true" className="mr-1 inline-block h-3 w-3 align-[-2px]" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>{line.slice(first + 3)}</span>
+      <span className="text-muted-foreground">{line.slice(first + 3)}</span>
     </>
   );
 }
@@ -452,7 +457,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
             <div key={i} title={info.message} className={`flex h-6 items-center justify-end gap-1 pr-2 ${KIND_STYLES[info.kind].bg}`}>
               {info.kind === "warning" && <WarningIcon className="h-3.5 w-3.5 shrink-0 text-orange-500" />}
               {info.kind === "error" && <ErrorIcon className="h-3.5 w-3.5 shrink-0 text-red-500" />}
-              {info.kind === "changed" && <span className="font-bold text-green-600 dark:text-green-400">+</span>}
+              {isSpecialCommentLine(lines[i] ?? "") ? <span className="font-bold text-muted-foreground">+</span> : info.kind === "changed" && <span className="font-bold text-green-600 dark:text-green-400">+</span>}
               <span className={info.kind === "normal" ? "" : KIND_STYLES[info.kind].text}>{i + 1}</span>
             </div>
           ))}
