@@ -456,10 +456,10 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
           {lineInfo.map((info, i) => {
             const isComment = isSpecialCommentLine(lines[i] ?? "");
             return (
-              <div key={i} title={info.message} className={`flex h-6 items-center justify-end gap-1 pr-2 ${isComment ? "" : KIND_STYLES[info.kind].bg}`}>
+              <div key={i} title={info.message} className={`flex h-6 items-center justify-end gap-1 border-l-2 pr-2 ${isComment ? "border-green-500 bg-green-500/10" : `border-transparent ${KIND_STYLES[info.kind].bg}`}`}>
                 {info.kind === "warning" && <WarningIcon className="h-3.5 w-3.5 shrink-0 text-orange-500" />}
                 {info.kind === "error" && <ErrorIcon className="h-3.5 w-3.5 shrink-0 text-red-500" />}
-                {isComment ? <span className="font-bold text-muted-foreground">+</span> : info.kind === "changed" && <span className="font-bold text-green-600 dark:text-green-400">+</span>}
+                {(isComment || info.kind === "changed") && <span className="font-bold text-green-600 dark:text-green-400">+</span>}
                 <span className={isComment ? "text-muted-foreground" : info.kind === "normal" ? "" : KIND_STYLES[info.kind].text}>{i + 1}</span>
               </div>
             );
@@ -470,7 +470,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
             {lineInfo.map((info, i) => {
               const isComment = isSpecialCommentLine(lines[i] ?? "");
               return (
-                <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${isComment ? "" : KIND_STYLES[info.kind].bg} ${isComment ? "text-muted-foreground" : KIND_STYLES[info.kind].text}`}>
+                <div key={i} title={info.message} className={`-mx-3 h-6 border-l-2 px-3 sm:-mx-4 sm:px-4 ${isComment ? "border-green-500 bg-green-500/10 text-muted-foreground" : `border-transparent ${KIND_STYLES[info.kind].bg} ${KIND_STYLES[info.kind].text}`}`}>
                   {renderLineTokens(lines[i] ?? "")}
                 </div>
               );
