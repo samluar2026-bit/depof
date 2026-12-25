@@ -5,7 +5,7 @@ import { createStarterSpace } from "@/lib/starterSpace";
 import { addSpaceSeo, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "@/lib/depofSeo";
 import { logActivity } from "@/lib/depofMeta";
 
-export type AuthRequest = { spaceId: string; spaceName: string; kind: "acceso_espacio" | "eliminar" | "publicar"; title: string; message: string; icon: string };
+export type AuthRequest = { spaceId: string; spaceName: string; kind: "acceso_espacio" | "eliminar" | "publicar" | "renombrar"; title: string; message: string; icon: string; ownerName?: string; requireText?: string };
 export type ToolCtx = {
   userName: string;
   startedAt: number;
@@ -226,13 +226,16 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
       }
       case "solicitar_autorizacion": {
         const space = await getSpace(args.espacio_id);
-        const kind = (["acceso_espacio", "eliminar", "publicar"].includes(String(args.tipo)) ? args.tipo : "acceso_espacio") as AuthRequest["kind"];
+        const kind = (["acceso_espacio", "eliminar", "publicar", "renombrar"].includes(String(args.tipo)) ? args.tipo : "acceso_espacio") as AuthRequest["kind"];
         const key = `${kind}:${space.id}`;
-        if (ctx.grants.has(key)) return { ok: true, result: { autorizado: true, nota: "Ya tenías esta autorización." }, summary: "Ya estaba autorizado" };
-        const granted = await ctx.authorize({ spaceId: space.id, spaceName: space.name, kind, title: str(args.titulo, 80) || "Def necesita tu permiso", message: str(args.mensaje, 400), icon: str(args.icono, 20) || "escudo" });
+        // Renombrar se autoriza cada vez (no se reutiliza un permiso anterior).
+        if (kind !== "renombrar" && ctx.grants.has(key)) return { ok: true, result: { autorizado: true, nota: "Ya tenías esta autorización." }, summary: "Ya estaba autorizado" };
+        // Espacio público de otra persona: autorización escrita (hay que escribir AUTORIZO).
+        const foreign = kind === "renombrar" && !(await canEdit(space.id, space.owner_name, ctx.userName));
+        const granted = await ctx.authorize({ spaceId: space.id, spaceName: space.name, kind, title: str(args.titulo, 80) || "Def necesita tu permiso", message: str(args.mensaje, 400), icon: str(args.icono, 20) || (kind === "renombrar" ? "renombrar" : "escudo"), ownerName: space.owner_name, ...(foreign ? { requireText: "AUTORIZO" } : {}) });
         if (granted) {
           ctx.grants.add(key);
-          if (kind !== "acceso_espacio") ctx.grants.add(`acceso_espacio:${space.id}`);
+          if (kind !== "acceso_espacio" && kind !== "renombrar") ctx.grants.add(`acceso_espacio:${space.id}`);
           return { ok: true, result: { autorizado: true }, summary: "Autorizado por el usuario" };
         }
         return { ok: true, denied: true, result: { autorizado: false, nota: "El usuario rechazó. No lo hagas y responde amablemente." }, summary: "El usuario rechazó la autorización" };
@@ -355,6 +358,18 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
         }
         void logActivity(space.id, ctx.userName, target.is_folder ? "borró la carpeta con Def" : "borró con Def", path);
         return { ok: true, result: { eliminado: path, elementos: deletedCount, confirmado: true }, summary: `Eliminé ${path} y confirmé ${deletedCount} elemento(s)` };
+      }
+      case "renombrar_espacio": {
+        const space = await getSpace(args.espacio_id);
+        if (!ctx.grants.has(`renombrar:${space.id}`)) throw new Error(`Falta autorización. Llama a solicitar_autorizacion con tipo renombrar y espacio_id ${space.id}.`);
+        ctx.grants.delete(`renombrar:${space.id}`);
+        const nombre = str(args.nombre, 200).replace(/\s+/g, " ").trim().slice(0, 80);
+        if (!nombre) throw new Error("Falta el nuevo nombre del espacio.");
+        const { data, error } = await supabase.from("spaces").update({ name: nombre }).eq("id", space.id).select("id, name").maybeSingle();
+        if (error) throw new Error(`No se pudo renombrar el espacio: ${error.message}`);
+        if (!data) throw new Error("La base de datos no confirmó el cambio de nombre.");
+        void logActivity(space.id, ctx.userName, "renombró el espacio con Def", space.name, data.name);
+        return { ok: true, result: { renombrado: true, antes: space.name, ahora: data.name, dueño: space.owner_name, confirmado: true }, summary: `Renombré «${space.name}» → «${data.name}»` };
       }
       case "publicar_espacio": {
         const space = await needEdit(ctx, args.espacio_id);

@@ -22,6 +22,8 @@ import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
+import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
+import { PencilLine } from "lucide-react";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
 import { DesignerButton } from "@/components/DesignerButton";
@@ -130,6 +132,7 @@ function SpacePage() {
   const [reportUsersOpen, setReportUsersOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
   const [pendingOffline, setPendingOffline] = useState(0);
   const [publishOpen, setPublishOpen] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
@@ -954,7 +957,15 @@ function SpacePage() {
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
         <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
-        <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="min-w-0 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
+          {isOwner && (
+            <button type="button" onClick={() => setRenameOpen(true)} title="Renombrar este espacio" aria-label="Renombrar este espacio"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground">
+              <PencilLine className="size-5" /><span className="hidden sm:inline">Renombrar</span>
+            </button>
+          )}
+        </div>
         <button type="button" onClick={() => setVersionOpen(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-primary hover:bg-primary/10" title="Ver información de la versión de esta web">
           <span>Versión</span><span>{Number(space.web_version ?? 1).toFixed(2)}</span>
         </button>
@@ -1070,6 +1081,8 @@ function SpacePage() {
         saveOfflineCopy: async () => { await saveSnapshot(id, { space, files, members }); },
       }} />}
       {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
+      {renameOpen && isOwner && <RenameSpaceDialog open spaceId={id} currentName={space.name} userName={name ?? ""} onClose={() => setRenameOpen(false)}
+        onRenamed={(newName) => setSpace((current) => { if (!current) return current; const next = { ...current, name: newName }; void saveSnapshot(id, { space: next, files, members }); return next; })} />}
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
       <Dialog open={!!imagePreviewFile} onOpenChange={(open) => { if (!open) setImagePreviewFile(null); }}>
         <DialogContent className="flex h-[90dvh] w-[min(96vw,1200px)] max-w-none flex-col gap-3 overflow-hidden p-4 sm:rounded-xl">

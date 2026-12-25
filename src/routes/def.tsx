@@ -37,7 +37,7 @@ const SUGGESTIONS = [
   "Crea un espacio nuevo llamado Mi portafolio",
   "Ponle un buen SEO a mi web",
 ];
-const KIND_LABEL: Record<AuthRequest["kind"], string> = { acceso_espacio: "Ver y editar archivos", eliminar: "Eliminar archivos", publicar: "Publicar la web" };
+const KIND_LABEL: Record<AuthRequest["kind"], string> = { acceso_espacio: "Ver y editar archivos", eliminar: "Eliminar archivos", publicar: "Publicar la web", renombrar: "Renombrar el espacio" };
 
 function Rich({ text }: { text: string }) {
   const parts = text.split(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g);
@@ -230,6 +230,7 @@ function DefPage() {
   const [input, setInput] = useState("");
   const [working, setWorking] = useState(false);
   const [auth, setAuth] = useState<{ req: AuthRequest; resolve: (ok: boolean) => void } | null>(null);
+  const [authText, setAuthText] = useState("");
   const [limits, setLimits] = useState<DefLimits | null>(null);
   const [model, setModel] = useState<{ ok: boolean; text: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -424,12 +425,19 @@ function DefPage() {
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-yellow-300/80">Def te pide autorización · {KIND_LABEL[auth.req.kind]}</div>
                   <h2 className="mt-0.5 font-bold text-white">{auth.req.title}</h2>
                   {auth.req.message && <p className="mt-1 text-sm leading-6 text-white/70">{auth.req.message}</p>}
-                  <p className="mt-1 text-xs text-white/45">Espacio: <span className="font-mono text-white/70">{auth.req.spaceName}</span></p>
+                  <p className="mt-1 text-xs text-white/45">Espacio: <span className="font-mono text-white/70">{auth.req.spaceName}</span>{auth.req.requireText && auth.req.ownerName ? <> · de <span className="font-mono text-white/70">{auth.req.ownerName}</span></> : null}</p>
                 </div>
               </div>
+              {auth.req.requireText && (
+                <label className="mt-3 block">
+                  <span className="text-xs leading-5 text-yellow-200/85">Este espacio público no es tuyo. Para autorizar por escrito, escribe <b className="font-mono">{auth.req.requireText}</b>:</span>
+                  <input value={authText} onChange={(e) => setAuthText(e.target.value)} autoFocus aria-label={`Escribe ${auth.req.requireText} para autorizar`} placeholder={auth.req.requireText}
+                    className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 font-mono text-sm text-white outline-none placeholder:text-white/25 focus:border-yellow-300/50" />
+                </label>
+              )}
               <div className="mt-4 flex gap-2">
-                <button type="button" onClick={() => auth.resolve(false)} className="flex-1 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-white/80 hover:bg-white/5">Rechazar</button>
-                <button type="button" onClick={() => auth.resolve(true)} className="flex-1 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-yellow-300">Autorizar</button>
+                <button type="button" onClick={() => { setAuthText(""); auth.resolve(false); }} className="flex-1 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-white/80 hover:bg-white/5">Rechazar</button>
+                <button type="button" disabled={!!auth.req.requireText && authText.trim().toUpperCase() !== auth.req.requireText} onClick={() => { setAuthText(""); auth.resolve(true); }} className="flex-1 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-40">Autorizar</button>
               </div>
               <button type="button" onClick={stop} className="mx-auto mt-2 flex items-center gap-1.5 text-xs text-white/45 hover:text-white/80">
                 <svg viewBox="0 0 24 24" className="size-3" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5" /></svg>Detener el trabajo
