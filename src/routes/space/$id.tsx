@@ -20,7 +20,7 @@ import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2 } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2 } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
