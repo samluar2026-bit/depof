@@ -450,7 +450,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
                 {(() => {
                   const line = lines[i] ?? "";
                   const marker = line.indexOf("///");
-                  return marker >= 0 && !isCommentLine(line, extension)
+                  return marker >= 0
                     ? <>{line.slice(0, marker)}<span className="text-muted-foreground">{line.slice(marker)}</span></>
                     : line || " ";
                 })()}
