@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2 } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
@@ -40,6 +40,7 @@ import { ReportUsersDialog } from "@/components/ReportUsersDialog";
 import { ProToolsDialog } from "@/components/pro/ProToolsDialog";
 import { logActivity } from "@/lib/depofMeta";
 import { isNetworkError, queueChange, readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
+const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
 
 export const Route = createFileRoute("/space/$id")({
   head: () => ({ meta: [
@@ -129,6 +130,7 @@ function SpacePage() {
   const [collaboratorChatOpen, setCollaboratorChatOpen] = useState(false);
   const [reportUsersOpen, setReportUsersOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
+  const [designOpen, setDesignOpen] = useState(false);
   const [offline, setOffline] = useState(false);
   const [pendingOffline, setPendingOffline] = useState(0);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -995,6 +997,7 @@ function SpacePage() {
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishNetlifyOpen(true)} aria-label="Publicar en Netlify"><CloudUpload /><span className="hidden sm:inline">Netlify</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button>
             <DesignerButton spaceId={id} preview={preview} />
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setDesignOpen(true)} title="Depof Design: más de 900.000 secciones, temas, interfaces, bloques, iconos y textos" aria-label="Depof Design"><Palette className="size-4 text-primary" /><span className="hidden sm:inline">Depof Design</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setSeoOpen(true)} title="SEO: nombre, descripción e imágenes de tu web" aria-label="SEO"><SearchCheck /><span className="hidden sm:inline">SEO</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setIndexOpen(true)} title="Indexea: pide que Google muestre tu web publicada" aria-label="Indexea"><Radar /><span className="hidden sm:inline">Indexea</span></Button>
             {isOwner && <Button variant={passwordOn ? "default" : "outline"} size="sm" className={`shrink-0 ${passwordOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} onClick={() => setPasswordOpen(true)} title={passwordOn ? "Tu web publicada pide contraseña" : "Poner contraseña a la web publicada"} aria-label="Contraseña de web"><LockKeyhole /><span className="hidden sm:inline">Contraseña de web</span></Button>}
@@ -1062,6 +1065,15 @@ function SpacePage() {
           <WifiOff className="size-4 text-orange-500" />
           <span>Sin conexión: ves la copia guardada en este dispositivo. Lo que guardes se subirá al volver internet{pendingOffline ? ` (${pendingOffline} pendiente${pendingOffline === 1 ? "" : "s"})` : ""}.</span>
         </div>
+      )}
+      {designOpen && canEdit && name && (
+        <Suspense fallback={<div className="fixed inset-0 z-[70] grid place-items-center bg-zinc-950 text-zinc-200"><span className="flex items-center gap-2"><Loader2 className="size-5 animate-spin" />Abriendo Depof Design…</span></div>}>
+          <DepofDesign spaceId={id} userName={name} files={files} fitsInStorage={fitsInStorage} onClose={() => setDesignOpen(false)} onSaved={async (path) => {
+            await load();
+            const saved = (await supabase.from("files").select("id").eq("space_id", id).eq("path", path).maybeSingle()).data;
+            if (saved) setCurrentId(saved.id);
+          }} />
+        </Suspense>
       )}
       {proOpen && <ProToolsDialog onClose={() => setProOpen(false)} ctx={{
         spaceId: id, spaceName: space.name, ownerName: space.owner_name, userName: name, canEdit, isOwner, domain: space.domain,

@@ -16,6 +16,7 @@ const PRO = [
   "Elegir tokens en los agentes Def y Agente según tu tarea",
   "Escribir código más rápido",
   "Publicar más rápido: de 10 a 2 segundos",
+  "700 objetos Pro extremadamente profesionales en Depof Design",
 ];
 
 export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose: () => void; onOpenTop: () => void }) {
