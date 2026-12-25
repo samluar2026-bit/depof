@@ -225,20 +225,13 @@ function WarningIcon({ className = "" }: { className?: string }) {
 /** Tokeniza el marcador /// y la primera palabra que lo acompaña; el resto conserva el color normal. */
 function renderLineTokens(line: string) {
   let first = 0;
-  while (first < line.length && /\s/.test(line[first] ?? "")) first++;
+  while (first < line.length && /\\s/.test(line[first] ?? "")) first++;
   if (!line.startsWith("///", first)) return line || " ";
 
-  let wordStart = first + 3;
-  while (wordStart < line.length && /\s/.test(line[wordStart] ?? "")) wordStart++;
-  let wordEnd = wordStart;
-  while (wordEnd < line.length && !/\s/.test(line[wordEnd] ?? "")) wordEnd++;
-
-  const grayEnd = wordEnd > wordStart ? wordEnd : first + 3;
   return (
     <>
       {line.slice(0, first)}
-      <span className="text-muted-foreground"><svg viewBox="0 0 24 24" aria-hidden="true" className="mr-1 inline-block h-3 w-3 align-[-2px]" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>{line.slice(first + 3, wordEnd > wordStart ? wordStart : first + 3)}{line.slice(wordStart, wordEnd)}</span>
-      {line.slice(grayEnd)}
+      <span className="text-muted-foreground"><svg viewBox="0 0 24 24" aria-hidden="true" className="mr-1 inline-block h-3 w-3 align-[-2px]" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>{line.slice(first + 3)}</span>
     </>
   );
 }
