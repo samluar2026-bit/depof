@@ -85,6 +85,18 @@ function RealPreview() {
   return <main className="grid min-h-screen place-items-center p-6 text-center font-mono text-muted-foreground">{error || "Cargando vista previa real…"}</main>;
 }
 
+function getProxyDisplayId(spaceId: string, keyName: string) {
+  const input = `${spaceId}:${keyName}`;
+  let first = 2166136261;
+  let second = 2246822519;
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    first = Math.imul(first ^ code, 16777619);
+    second = Math.imul(second ^ code, 3266489917);
+  }
+  return `DEPOF-${(first >>> 0).toString(16).padStart(8, "0")}${(second >>> 0).toString(16).padStart(8, "0")}`.toUpperCase();
+}
+
 type FileVersion = { id: string; content: string; created_at: string };
 type FileRow = { id: string; path: string; is_folder: boolean; content: string; created_at?: string | null; updated_at?: string | null; versions?: unknown; version_initialized?: boolean };
 
@@ -1125,7 +1137,7 @@ function SpacePage() {
                 <div key={keyName} className="flex items-center justify-between gap-3 rounded-md border p-3">
                   <div className="min-w-0">
                     <p className="break-all font-mono text-sm font-medium">{keyName}</p>
-                    <p className="text-xs text-muted-foreground">Clave guardada · valor oculto</p>
+                    <p className="text-xs text-muted-foreground">ID: <span className="font-mono">{getProxyDisplayId(id, keyName)}</span></p>
                   </div>
                   <Button size="sm" variant="destructive" disabled={revokingProxyKey !== null} onClick={async () => {
                     if (!window.confirm(`¿Revocar solo ${keyName}? Los demás proxys no se modificarán.`)) return;
