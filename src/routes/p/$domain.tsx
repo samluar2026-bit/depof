@@ -6,6 +6,7 @@ import { buildPreview } from "@/lib/preview";
 import { siteUnlocked, trackVisit, unlockSite } from "@/lib/depofSite";
 import { applySeoToDocument, listSpaceSeo, type SpaceSeo } from "@/lib/depofSeo";
 import { showRealPage } from "@/lib/realPage";
+import { withWatermark, type Watermark } from "@/lib/depofWatermark";
 import { bumpEdgeStats, challengePassed, clearSession, edgeFromFiles, edgeRuntimeScript, readSession, readSiteCache, solveChallenge, writeSession, writeSiteCache, EDGE_DEFAULTS, type EdgeConfig } from "@/lib/depofEdge";
 import { currentUser, finishGoogleSignIn, getAuthEnabled, injectAuth, signIn, signOut, signUp, startGoogleSignIn, type DepofAuthUser } from "@/lib/depofAuth";
 
@@ -65,10 +66,12 @@ function PublishedPage() {
       void trackVisit(sid);
       // Depof Redis → Sesiones: recuerda la contraseña y la cuenta sin repetir la comprobación.
       const savedUnlock = readSession<boolean>(sid, "unlocked", cfg);
-      const [enabled, unlocked, seoList] = await Promise.all([
+      const [enabled, unlocked, seoList, watermark] = await Promise.all([
         readSession<boolean>(sid, "authEnabled", cfg) ?? getAuthEnabled(sid).catch(() => false),
         savedUnlock === true ? true : siteUnlocked(sid),
         readSession<SpaceSeo[]>(sid, "seo", cfg) ?? listSpaceSeo(sid).catch(() => [] as SpaceSeo[]),
+        // Marca de agua (Free: «Creado por… · desarrollado por Depof»; Pro: la propia o ninguna).
+        fetch(`/api/public/watermark?space_id=${encodeURIComponent(sid)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() as Promise<Watermark> : null).catch(() => null),
       ]);
       if (savedUnlock === true || readSession(sid, "authEnabled", cfg) !== undefined) bumpEdgeStats(sid, { hits: 1 });
       if (unlocked) writeSession(sid, "unlocked", true, cfg);
@@ -86,7 +89,7 @@ function PublishedPage() {
       setChallenged(!cfg.challenge || challengePassed(sid));
       setChecking(false);
       const built = buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: sid });
-      setHtml(edgeRuntimeScript(cfg, sid) + built);
+      setHtml(withWatermark(edgeRuntimeScript(cfg, sid) + built, sid, watermark));
     })();
   }, [domain]);
 

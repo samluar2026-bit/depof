@@ -16,6 +16,7 @@ import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
 import { Route as V1ModelsRouteImport } from './routes/v1/models'
+import { Route as ApiPublicEnvRouteImport } from './routes/api/public/env'
 import { Route as ApiPublicIndexeaRouteImport } from './routes/api/public/indexea'
 import { Route as ApiPublicLicensesRouteImport } from './routes/api/public/licenses'
 import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
@@ -23,6 +24,7 @@ import { Route as ApiPublicSitemapRouteImport } from './routes/api/public/sitema
 import { Route as ApiPublicStripeRouteImport } from './routes/api/public/stripe'
 import { Route as ApiPublicTerminalRouteImport } from './routes/api/public/terminal'
 import { Route as ApiPublicVercelEnvRouteImport } from './routes/api/public/vercel-env'
+import { Route as ApiPublicWatermarkRouteImport } from './routes/api/public/watermark'
 import { Route as V1ChatCompletionsRouteImport } from './routes/v1/chat/completions'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
 import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.$'
@@ -62,6 +64,11 @@ const V1ModelsRoute = V1ModelsRouteImport.update({
   path: '/v1/models',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicEnvRoute = ApiPublicEnvRouteImport.update({
+  id: '/api/public/env',
+  path: '/api/public/env',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicIndexeaRoute = ApiPublicIndexeaRouteImport.update({
   id: '/api/public/indexea',
   path: '/api/public/indexea',
@@ -97,6 +104,11 @@ const ApiPublicVercelEnvRoute = ApiPublicVercelEnvRouteImport.update({
   path: '/api/public/vercel-env',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWatermarkRoute = ApiPublicWatermarkRouteImport.update({
+  id: '/api/public/watermark',
+  path: '/api/public/watermark',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const V1ChatCompletionsRoute = V1ChatCompletionsRouteImport.update({
   id: '/v1/chat/completions',
   path: '/v1/chat/completions',
@@ -121,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
+  '/api/public/env': typeof ApiPublicEnvRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
@@ -128,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
+  '/api/public/watermark': typeof ApiPublicWatermarkRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
@@ -140,6 +154,7 @@ export interface FileRoutesByTo {
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
+  '/api/public/env': typeof ApiPublicEnvRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
@@ -147,6 +162,7 @@ export interface FileRoutesByTo {
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
+  '/api/public/watermark': typeof ApiPublicWatermarkRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
@@ -160,6 +176,7 @@ export interface FileRoutesById {
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
+  '/api/public/env': typeof ApiPublicEnvRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
@@ -167,6 +184,7 @@ export interface FileRoutesById {
   '/api/public/stripe': typeof ApiPublicStripeRoute
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
+  '/api/public/watermark': typeof ApiPublicWatermarkRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
@@ -181,6 +199,7 @@ export interface FileRouteTypes {
     | '/p/$domain'
     | '/space/$id'
     | '/v1/models'
+    | '/api/public/env'
     | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
@@ -188,6 +207,7 @@ export interface FileRouteTypes {
     | '/api/public/stripe'
     | '/api/public/terminal'
     | '/api/public/vercel-env'
+    | '/api/public/watermark'
     | '/v1/chat/completions'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
@@ -200,6 +220,7 @@ export interface FileRouteTypes {
     | '/p/$domain'
     | '/space/$id'
     | '/v1/models'
+    | '/api/public/env'
     | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
@@ -207,6 +228,7 @@ export interface FileRouteTypes {
     | '/api/public/stripe'
     | '/api/public/terminal'
     | '/api/public/vercel-env'
+    | '/api/public/watermark'
     | '/v1/chat/completions'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
@@ -219,6 +241,7 @@ export interface FileRouteTypes {
     | '/p/$domain'
     | '/space/$id'
     | '/v1/models'
+    | '/api/public/env'
     | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
@@ -226,6 +249,7 @@ export interface FileRouteTypes {
     | '/api/public/stripe'
     | '/api/public/terminal'
     | '/api/public/vercel-env'
+    | '/api/public/watermark'
     | '/v1/chat/completions'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
@@ -239,6 +263,7 @@ export interface RootRouteChildren {
   PDomainRoute: typeof PDomainRoute
   SpaceIdRoute: typeof SpaceIdRoute
   V1ModelsRoute: typeof V1ModelsRoute
+  ApiPublicEnvRoute: typeof ApiPublicEnvRoute
   ApiPublicIndexeaRoute: typeof ApiPublicIndexeaRoute
   ApiPublicLicensesRoute: typeof ApiPublicLicensesRoute
   ApiPublicProxyRoute: typeof ApiPublicProxyRoute
@@ -246,6 +271,7 @@ export interface RootRouteChildren {
   ApiPublicStripeRoute: typeof ApiPublicStripeRoute
   ApiPublicTerminalRoute: typeof ApiPublicTerminalRoute
   ApiPublicVercelEnvRoute: typeof ApiPublicVercelEnvRoute
+  ApiPublicWatermarkRoute: typeof ApiPublicWatermarkRoute
   V1ChatCompletionsRoute: typeof V1ChatCompletionsRoute
   ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
   ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
@@ -302,6 +328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof V1ModelsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/env': {
+      id: '/api/public/env'
+      path: '/api/public/env'
+      fullPath: '/api/public/env'
+      preLoaderRoute: typeof ApiPublicEnvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/indexea': {
       id: '/api/public/indexea'
       path: '/api/public/indexea'
@@ -351,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVercelEnvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/watermark': {
+      id: '/api/public/watermark'
+      path: '/api/public/watermark'
+      fullPath: '/api/public/watermark'
+      preLoaderRoute: typeof ApiPublicWatermarkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v1/chat/completions': {
       id: '/v1/chat/completions'
       path: '/v1/chat/completions'
@@ -383,6 +423,7 @@ const rootRouteChildren: RootRouteChildren = {
   PDomainRoute: PDomainRoute,
   SpaceIdRoute: SpaceIdRoute,
   V1ModelsRoute: V1ModelsRoute,
+  ApiPublicEnvRoute: ApiPublicEnvRoute,
   ApiPublicIndexeaRoute: ApiPublicIndexeaRoute,
   ApiPublicLicensesRoute: ApiPublicLicensesRoute,
   ApiPublicProxyRoute: ApiPublicProxyRoute,
@@ -390,6 +431,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicStripeRoute: ApiPublicStripeRoute,
   ApiPublicTerminalRoute: ApiPublicTerminalRoute,
   ApiPublicVercelEnvRoute: ApiPublicVercelEnvRoute,
+  ApiPublicWatermarkRoute: ApiPublicWatermarkRoute,
   V1ChatCompletionsRoute: V1ChatCompletionsRoute,
   ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
   ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,

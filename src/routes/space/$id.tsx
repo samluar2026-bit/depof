@@ -20,10 +20,12 @@ import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2 } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
+import { useWatermark, WatermarkBadge, WatermarkDialog } from "@/components/DepofWatermark";
+import { withWatermark, type Watermark } from "@/lib/depofWatermark";
 import { DesignerButton } from "@/components/DesignerButton";
 import { TerminalDialog } from "@/components/TerminalDialog";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
@@ -71,7 +73,9 @@ function RealPreview() {
       if (err) { setError(err.message); return; }
       const list = (data ?? []).filter((f) => !f.is_folder).map((f) => ({ path: f.path, content: f.content ?? "" }));
       if (!list.length) { setError("Este espacio todavía no tiene archivos."); return; }
-      showRealPage(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: id }));
+      // La Vista real lleva la misma marca de agua que la web publicada.
+      const wm = await fetch(`/api/public/watermark?space_id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() as Promise<Watermark> : null).catch(() => null);
+      showRealPage(withWatermark(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: id }), id, wm));
     })();
   }, [id]);
   return <main className="grid min-h-screen place-items-center p-6 text-center font-mono text-muted-foreground">{error || "Cargando vista previa real…"}</main>;
@@ -138,6 +142,7 @@ function SpacePage() {
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [seoOpen, setSeoOpen] = useState(false);
   const [indexOpen, setIndexOpen] = useState(false);
+  const [watermarkOpen, setWatermarkOpen] = useState(false);
   const [authOn, setAuthOn] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -307,6 +312,8 @@ function SpacePage() {
   const canEdit = isOwner || me?.status === "approved";
   const pending = members.filter((m) => m.status === "pending");
   const collaborators = members.filter((m) => m.status === "approved" && m.user_name !== space?.owner_name);
+  // Marca de agua: la misma que se ve en la web publicada y en «Publicar con servidor».
+  const { wm, setWm } = useWatermark(id, space?.owner_name);
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
   // Vista previa sin tirones: se reconstruye cuando dejas de escribir 250 ms (no en cada tecla),
   // así el editor responde al instante y la web de la vista previa no se recarga a cada letra.
@@ -1004,6 +1011,7 @@ function SpacePage() {
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setDesignOpen(true)} title="Depof Design: más de 900.000 secciones, temas, interfaces, bloques, iconos y textos" aria-label="Depof Design"><Palette className="size-4 text-primary" /><span className="hidden sm:inline">Depof Design</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setSeoOpen(true)} title="SEO: nombre, descripción e imágenes de tu web" aria-label="SEO"><SearchCheck /><span className="hidden sm:inline">SEO</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setIndexOpen(true)} title="Indexea: pide que Google muestre tu web publicada" aria-label="Indexea"><Radar /><span className="hidden sm:inline">Indexea</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setWatermarkOpen(true)} title="Marca de agua de tu web" aria-label="Marca de agua"><Stamp /><span className="hidden sm:inline">Marca de agua</span></Button>
             {isOwner && <Button variant={passwordOn ? "default" : "outline"} size="sm" className={`shrink-0 ${passwordOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} onClick={() => setPasswordOpen(true)} title={passwordOn ? "Tu web publicada pide contraseña" : "Poner contraseña a la web publicada"} aria-label="Contraseña de web"><LockKeyhole /><span className="hidden sm:inline">Contraseña de web</span></Button>}
             <Button variant={authOn ? "default" : "outline"} size="icon" className={`shrink-0 ${authOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} disabled={authBusy} onClick={() => void toggleAuth()} title={authOn ? "depof.auth activado en la web publicada (toca para desactivar)" : "Activar depof.auth en la web publicada"} aria-label={authOn ? "Desactivar depof.auth" : "Activar depof.auth"} aria-pressed={authOn}>{authOn ? <ShieldCheck /> : <ShieldOff />}</Button></>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
@@ -1135,6 +1143,7 @@ function SpacePage() {
       {terminalOpen && <TerminalDialog spaceId={id} spaceName={space.name} userName={name} canEdit={canEdit} onClose={() => setTerminalOpen(false)} onFilesChanged={() => void load()} />}
       {seoOpen && canEdit && <SeoDialog spaceId={id} userName={name} onClose={() => setSeoOpen(false)} />}
       {indexOpen && canEdit && <IndexDialog spaceId={id} userName={name} onClose={() => setIndexOpen(false)} />}
+      {watermarkOpen && <WatermarkDialog spaceId={id} userName={name} ownerName={space.owner_name} canEdit={canEdit} wm={wm} onSaved={setWm} onClose={() => setWatermarkOpen(false)} />}
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
       {publishGithubOpen && <PublishGithubDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishGithubOpen(false)} />}
@@ -1283,8 +1292,9 @@ function SpacePage() {
         </section>
 
         {(showPreview || mobilePreview) && (
-          <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
+          <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} relative min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
             <NextPreview files={previewFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
+            <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />
           </section>
         )}
       </div>
@@ -1311,7 +1321,10 @@ function SpacePage() {
             <span className="min-w-0 truncate font-mono text-sm">{space.name}</span>
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>
-          <NextPreview files={previewFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <NextPreview files={previewFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
+            <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />
+          </div>
         </div>
       )}
     </div>

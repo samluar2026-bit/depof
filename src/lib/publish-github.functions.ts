@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { withWatermark, type Watermark } from "./depofWatermark";
 import { z } from "zod";
 import { buildPreview, inlinePublicAssets, normalizeHtmlFiles } from "./preview";
 import { withGameDependencies } from "./previewExtras";
@@ -49,11 +50,11 @@ function withDepofEnv(files: PublishFile[], spaceId: string | undefined, enabled
   return out;
 }
 
-function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string, withEnv = false): PublishFile[] {
-  return withDepofEnv(prepareNextJsProjectBase(inputFiles, authSpaceId, spaceId), spaceId, withEnv);
+function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string, withEnv = false, watermark: Watermark | null = null): PublishFile[] {
+  return withDepofEnv(prepareNextJsProjectBase(inputFiles, authSpaceId, spaceId, watermark), spaceId, withEnv);
 }
 
-function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string): PublishFile[] {
+function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string, watermark: Watermark | null = null): PublishFile[] {
   const files = normalizeHtmlFiles(inputFiles.map((file) => ({ ...file })));
   const manifestFile = files.find((file) => file.path === "package.json");
   let manifest: Record<string, any> = {};
@@ -94,11 +95,12 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
   const injectEdge = (html: string) => !edgeScript ? html : /<head\b[^>]*>/i.test(html)
     ? html.replace(/<head\b[^>]*>/i, (tag) => tag + edgeScript)
     : edgeScript + html;
-  const previewHtml = withScreenFit(injectEdge(buildPreview(
+  // Marca de agua de Depof (Free siempre; Pro la suya o ninguna). Se actualiza sola desde Depof.
+  const previewHtml = withWatermark(withScreenFit(injectEdge(buildPreview(
     files.map((file) => ({ path: file.path, content: file.content })),
     undefined,
     spaceId ? { spaceId } : undefined,
-  ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, "")));
+  ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, ""))), spaceId, watermark);
 
   for (const file of publicFiles) {
     // Con depof.auth, index.html no queda público: va dentro de la página que pide iniciar sesión.
@@ -207,7 +209,9 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       const authOn = await serverAuthEnabled(space.id);
       stage = "leer las variables del servidor";
       const envCount = await (await import("./env.server")).countEnv(space.id);
-      const files = prepareNextJsProject(sourceFiles, authOn ? space.id : null, space.id, envCount > 0);
+      stage = "leer la marca de agua";
+      const watermark = await (await import("./depofWatermark.server")).getWatermarkSafe(space.id, space.owner_name);
+      const files = prepareNextJsProject(sourceFiles, authOn ? space.id : null, space.id, envCount > 0, watermark);
       if (files.length > 40) return { error: "El proyecto Next.js resultante supera el límite de 40 archivos de publicación." };
       const totalBytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0);
       if (totalBytes > 8 * 1024 * 1024) return { error: "Los archivos superan el límite de 8 MB." };
@@ -355,7 +359,8 @@ export const publishSpaceToNetlify = createServerFn({ method: "POST" })
           diagnostics: { ...baseDiagnostic, stage: "validar archivos del espacio", httpStatus: 400, originalMessage: "No se encontró index.html en el snapshot." },
         };
       }
-      const html = buildPreview(sourceFiles, sourceFiles.find((file) => file.path === "index.html"), { spaceId: data.spaceId });
+      const watermark = await (await import("./depofWatermark.server")).getWatermarkSafe(data.spaceId, data.snapshot.space.owner_name);
+      const html = withWatermark(buildPreview(sourceFiles, sourceFiles.find((file) => file.path === "index.html"), { spaceId: data.spaceId }), data.spaceId, watermark);
       const { serviceKey, supabaseUrl } = (await import("@/integrations/supabase/client.server")).getSupabaseServerConfig();
       const endpoint = `${supabaseUrl}/functions/v1/netlify-deploy`;
       const response = await fetch(endpoint, {

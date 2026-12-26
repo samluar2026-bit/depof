@@ -9,6 +9,7 @@ const FREE = [
   "Desbloquearás todo de Depof",
   "Agentes Def y Agente con tokens normales",
   "Publicaciones un poco más lentas (10 segundos)",
+  "Marca de agua «Creado por… · desarrollado por Depof» en la vista previa y al publicar",
 ];
 const PRO = [
   "Rendimiento extra en Depof",
@@ -17,6 +18,8 @@ const PRO = [
   "Escribir código más rápido",
   "Publicar más rápido: de 10 a 2 segundos",
   "700 objetos Pro extremadamente profesionales en Depof Design",
+  "Crear tu propia marca de agua: cambia el texto y el icono",
+  "Quitar la marca de agua de la vista previa y de tus webs publicadas",
 ];
 
 export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose: () => void; onOpenTop: () => void }) {
