@@ -25,6 +25,7 @@ describe("ranking de Depof", () => {
     expect(updateCheck).toMatchObject({ points: 5, max: 5 });
     expect(tooManyUpdates.score).toBe(updated.score);
     expect(scoreFiles([{ path: "index.html", is_folder: false, content: goodHtml }], false, 32).checks.find((check) => check.id === "actualizaciones")?.points).toBe(0);
+    expect(scoreFiles([{ path: "index.html", is_folder: false, content: "<h1>Hola</h1>" }], true, 32).checks.find((check) => check.id === "actualizaciones")?.points).toBe(0);
   });
   it("ordena el TOP y suma DPS por dueño", () => {
     const spaces = [
