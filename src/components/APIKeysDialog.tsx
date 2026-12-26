@@ -119,11 +119,11 @@ console.log(data.choices?.[0]?.message?.content);
         </div>
       )}
       {loading && (
-        <div className="fixed inset-0 flex flex-col items-center justify-center bg-white text-slate-900" aria-live="polite">
+        <div className="fixed inset-0 flex flex-col items-center justify-center bg-[#050807] text-white" aria-live="polite">
           <div className="flex items-center gap-3" aria-label="Guardando">
-            <span className="size-5 animate-bounce rounded-full bg-slate-800 [animation-delay:-0.3s]" />
-            <span className="size-5 animate-bounce rounded-full bg-slate-800 [animation-delay:-0.15s]" />
-            <span className="size-5 animate-bounce rounded-full bg-slate-800" />
+            <span className="size-5 animate-bounce rounded-full bg-[#8af5c5] [animation-delay:-0.3s]" />
+            <span className="size-5 animate-bounce rounded-full bg-[#8af5c5] [animation-delay:-0.15s]" />
+            <span className="size-5 animate-bounce rounded-full bg-[#8af5c5]" />
           </div>
         </div>
       )}
