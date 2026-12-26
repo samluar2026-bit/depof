@@ -9,6 +9,39 @@ type Turn =
   | { role: "user"; text: string }
   | { role: "agent"; steps: string[]; live?: string; running: boolean; reply?: string; result?: Extract<AgentEvent, { type: "result" }>; error?: string | undefined };
 
+
+function renderInline(text: string) {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-black/10 px-1 py-0.5">{part.slice(1, -1)}</code>;
+    return part;
+  });
+}
+
+function FormattedReply({ text }: { text: string }) {
+  const lines = text.replace(/\r/g, "").split("\n");
+  const blocks: React.ReactNode[] = [];
+  let list: string[] = [];
+  const flushList = () => {
+    if (!list.length) return;
+    blocks.push(<ul key={blocks.length} className="my-2 list-disc space-y-1 pl-5">{list.map((item, i) => <li key={i}>{renderInline(item)}</li>)}</ul>);
+    list = [];
+  };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || /^---+$/.test(line)) { flushList(); continue; }
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    const bullet = line.match(/^(?:[-*•])\s+(.+)$/);
+    const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+    if (bullet || numbered) { list.push((bullet ?? numbered)![1]); continue; }
+    flushList();
+    if (heading) blocks.push(<h3 key={blocks.length} className="mb-1 mt-3 font-semibold">{renderInline(heading[1])}</h3>);
+    else blocks.push(<p key={blocks.length} className="my-1.5">{renderInline(line.replace(/^\*\*(.+)\*\*$/, "$1"))}</p>);
+  }
+  flushList();
+  return <div className="space-y-1">{blocks}</div>;
+}
+
 const EXAMPLES = ["Ve a la URL mi-web.com y pruébalo", "Prueba https://depof.lovable.app"];
 const historyDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-tinyfish-history" } });
 type SavedChat = { id: string; title: string; messages: Turn[]; status: "idle" | "running" | "interrupted" | "error"; created_at: string; updated_at: string };
@@ -146,7 +179,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
             <div key={i} className="flex gap-2">
               <TinyFishIcon className="mt-1 size-7" />
               <div className="min-w-0 flex-1 space-y-3">
-                {t.reply && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm bg-primary px-4 py-3 text-sm text-primary-foreground"><p className="whitespace-pre-wrap">{t.reply}</p></div>}
+                {t.reply && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm bg-primary px-4 py-3 text-sm text-primary-foreground"><FormattedReply text={t.reply} /></div>}
                 {t.steps.length > 0 && (
                   <ol className="space-y-1.5 rounded-lg border p-3 text-sm">
                     {t.steps.map((s, j) => {
