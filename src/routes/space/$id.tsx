@@ -10,7 +10,7 @@ import { PublishGithubDialog } from "@/components/PublishGithubDialog";
 import { PublishNetlifyDialog } from "@/components/PublishNetlifyDialog";
 import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
-import { hasSecret, revokeProxyKeys } from "@/lib/secrets.functions";
+import { hasSecret, listProxyKeys, revokeProxyKey } from "@/lib/secrets.functions";
 import { buildPreview, getImagePreviewSource, isImagePreviewFile } from "@/lib/preview";
 import { showRealPage } from "@/lib/realPage";
 import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
@@ -159,7 +159,10 @@ function SpacePage() {
   const [aiPublishDomain, setAiPublishDomain] = useState<string | null>(null);
   const [secretsOpen, setSecretsOpen] = useState(false);
   const [secretSaved, setSecretSaved] = useState(true);
-  const [revokingProxies, setRevokingProxies] = useState(false);
+  const [proxyDialogOpen, setProxyDialogOpen] = useState(false);
+  const [proxyKeys, setProxyKeys] = useState<string[]>([]);
+  const [loadingProxyKeys, setLoadingProxyKeys] = useState(false);
+  const [revokingProxyKey, setRevokingProxyKey] = useState<string | null>(null);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [storageFullOpen, setStorageFullOpen] = useState(false);
   const [storageFullDismissed, setStorageFullDismissed] = useState(false);
@@ -188,7 +191,8 @@ function SpacePage() {
   // Los datos de la base de datos también cuentan dentro del almacenamiento de la cuenta.
   useEffect(() => { refreshDbBytes(); const t = setInterval(refreshDbBytes, 10000); return () => clearInterval(t); }, [id]);
   const checkSecret = useServerFn(hasSecret);
-  const revokeProxies = useServerFn(revokeProxyKeys);
+  const getProxyKeys = useServerFn(listProxyKeys);
+  const revokeOneProxy = useServerFn(revokeProxyKey);
   useEffect(() => { void checkSecret({ data: { spaceId: id } }).then((r) => setSecretSaved(r.saved)).catch(() => {}); }, [id]);
   useEffect(() => {
     let active = true;
@@ -972,7 +976,7 @@ function SpacePage() {
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
         <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
-        {isOwner && <Button variant="outline" size="sm" disabled={revokingProxies} onClick={async () => { if (!window.confirm("¿Revocar todas las API Keys guardadas para los proxys de este espacio? Las solicitudes dejarán de funcionar.")) return; setRevokingProxies(true); try { const result = await revokeProxies({ data: { spaceId: id, owner: name ?? "" } }); if (result.error) { alert(result.error); return; } alert(result.deleted > 0 ? `Proxys revocados. Se eliminaron ${result.deleted} API Key(s).` : "No había API Keys de proxy guardadas en este espacio."); } catch { alert("No se pudieron revocar los proxys."); } finally { setRevokingProxies(false); } }} title="Revocar las API Keys guardadas y dejar sin credenciales los proxys de este espacio" aria-label="Revocar proxys"><Unplug className="size-4" /><span>Revocar proxys</span></Button>}
+        {isOwner && <Button variant="outline" size="sm" onClick={async () => { setProxyDialogOpen(true); setLoadingProxyKeys(true); try { const result = await getProxyKeys({ data: { spaceId: id, owner: name ?? "" } }); if (result.error) { alert(result.error); setProxyKeys([]); } else setProxyKeys(result.names); } catch { alert("No se pudieron cargar los proxys."); setProxyKeys([]); } finally { setLoadingProxyKeys(false); } }} title="Ver los proxys guardados y revocarlos individualmente" aria-label="Revocar proxys"><Unplug className="size-4" /><span>Revocar proxys</span></Button>}
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${space.is_private ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"}`}>{space.is_private ? <><Lock className="size-3" />Privado</> : "Público"}</span>
         {isOwner && <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" title={space.is_private ? "Hacer público" : "Hacer privado"} aria-label={space.is_private ? "Hacer público" : "Hacer privado"} onClick={async () => { const next = !space.is_private; const { error } = await supabase.from("spaces").update({ is_private: next }).eq("id", id).eq("owner_name", space.owner_name); if (error) { alert("No se pudo cambiar la privacidad: " + error.message); return; } setSpace((current) => current ? { ...current, is_private: next } : current); }}><LockKeyhole className={space.is_private ? "size-4" : "size-4 opacity-40"} /></Button>}
@@ -1106,6 +1110,37 @@ function SpacePage() {
       }} />}
       {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
+      <Dialog open={proxyDialogOpen} onOpenChange={setProxyDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Proxys guardados</DialogTitle>
+            <DialogDescription>Elige qué API Key quieres revocar. Las demás seguirán funcionando.</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[60dvh] space-y-2 overflow-y-auto">
+            {loadingProxyKeys ? <p className="py-4 text-center text-sm text-muted-foreground">Cargando proxys…</p>
+              : proxyKeys.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">No hay proxys guardados en este espacio.</p>
+              : proxyKeys.map((keyName) => (
+                <div key={keyName} className="flex items-center justify-between gap-3 rounded-md border p-3">
+                  <div className="min-w-0">
+                    <p className="break-all font-mono text-sm font-medium">{keyName}</p>
+                    <p className="text-xs text-muted-foreground">Clave guardada · valor oculto</p>
+                  </div>
+                  <Button size="sm" variant="destructive" disabled={revokingProxyKey !== null} onClick={async () => {
+                    if (!window.confirm(`¿Revocar solo ${keyName}? Los demás proxys no se modificarán.`)) return;
+                    setRevokingProxyKey(keyName);
+                    try {
+                      const result = await revokeOneProxy({ data: { spaceId: id, owner: name ?? "", keyName } });
+                      if (result.error) { alert(result.error); return; }
+                      setProxyKeys((current) => current.filter((item) => item !== keyName));
+                      alert(result.deleted > 0 ? `Proxy ${keyName} revocado.` : `No se encontró la clave ${keyName}.`);
+                    } catch { alert(`No se pudo revocar ${keyName}.`); }
+                    finally { setRevokingProxyKey(null); }
+                  }}>{revokingProxyKey === keyName ? "Revocando…" : "REVOCAR"}</Button>
+                </div>
+              ))}
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!imagePreviewFile} onOpenChange={(open) => { if (!open) setImagePreviewFile(null); }}>
         <DialogContent className="flex h-[90dvh] w-[min(96vw,1200px)] max-w-none flex-col gap-3 overflow-hidden p-4 sm:rounded-xl">
           <DialogHeader className="shrink-0 pr-8">
