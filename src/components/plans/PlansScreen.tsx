@@ -41,7 +41,7 @@ export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose:
         <div className="depof-rise text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary"><Crown className="size-3.5" /> Planes de Depof</span>
           <h1 id="plans-title" className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">Elige cómo quieres crear</h1>
-          <p className="mx-auto mt-3 max-w-xl text-muted-foreground">El Plan Pro no se paga con dinero: se consigue con <b className="text-primary">DPS</b>, los puntos que ganas creando webs buenas.</p>
+          <p className="mx-auto mt-3 max-w-xl text-muted-foreground">El Plan Pro no se paga con dinero: se consigue con <b className="text-primary">DPS</b>, los puntos que ganas creando, mejorando y manteniendo actualizadas tus webs.</p>
         </div>
 
         <div className="mt-10 grid gap-5 md:grid-cols-2">
@@ -89,7 +89,7 @@ export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose:
         <section className="depof-rise mt-8 rounded-3xl border bg-card/70 p-6" style={{ animationDelay: "360ms" }} aria-labelledby="dps-how">
           <h2 id="dps-how" className="text-lg font-bold">¿Cómo consigo DPS?</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Depof revisa todas las webs de tus espacios y les pone una nota de 0 a 100: página principal, título, descripción, adaptación a móvil, estilos, interactividad, contenido, estructura, imágenes con texto alternativo, si está publicada y si el proyecto está ordenado. Cada web con nota de {GOOD_WEB_SCORE} o más te da la mitad de su nota en DPS. Una web de 100 puntos da 50 DPS.
+            Depof revisa todas las webs de tus espacios y les pone una nota de 0 a 100: página principal, título, descripción, adaptación a móvil, estilos, interactividad, contenido, estructura, imágenes con texto alternativo, publicación, organización y mejoras o actualizaciones guardadas. También puedes ganar puntos mejorando una web que ya existe, no necesitas crear otra. Cada web con nota de {GOOD_WEB_SCORE} o más te da la mitad de su nota en DPS. Las actualizaciones suman hasta 5 puntos adicionales dentro de la nota, con rendimiento decreciente para evitar acumular puntos guardando cambios repetidos sin límite. Una web de 100 puntos da 50 DPS.
           </p>
           <button onClick={onOpenTop} className="mt-4 rounded-lg border px-4 py-2 text-sm font-semibold hover:border-primary">Ver el TOP en el Mundo</button>
         </section>
@@ -116,7 +116,7 @@ export function DpsBar({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
         <div className="depof-dps-fill h-full rounded-full bg-primary" style={{ width: `${isPro ? 100 : pct}%` }} />
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        {isPro ? "Ya tienes el Plan Pro. Sigue creando webs buenas para subir en el TOP." : account ? `${account.earned} DPS ganados con tus webs${account.spent ? ` · ${account.spent} gastados` : ""}. Crea webs buenas para conseguir más.` : "Calculando tus DPS…"}
+        {isPro ? "Ya tienes el Plan Pro. Sigue creando, mejorando y actualizando tus webs para subir en el TOP." : account ? `${account.earned} DPS ganados con tus webs${account.spent ? ` · ${account.spent} gastados` : ""}. Crea, mejora y mantén actualizadas tus webs para conseguir más.` : "Calculando tus DPS…"}
       </p>
     </section>
   );
