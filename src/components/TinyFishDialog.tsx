@@ -5,7 +5,7 @@ import { runTinyFishAgent, tinyfishStatus, type AgentEvent } from "@/lib/tinyfis
 
 type Turn =
   | { role: "user"; text: string }
-  | { role: "agent"; steps: string[]; live?: string; running: boolean; refuse?: string; result?: Extract<AgentEvent, { type: "result" }>; error?: string | undefined };
+  | { role: "agent"; steps: string[]; live?: string; running: boolean; reply?: string; result?: Extract<AgentEvent, { type: "result" }>; error?: string | undefined };
 
 const EXAMPLES = ["Ve a la URL mi-web.com y pruébalo", "Prueba https://depof.lovable.app"];
 
@@ -35,7 +35,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
       await runTinyFishAgent(spaceId, text, (e) => {
         if (e.type === "step") updateLast((t) => ({ ...t, steps: [...t.steps, e.text] }));
         else if (e.type === "live") updateLast((t) => ({ ...t, live: e.url }));
-        else if (e.type === "refuse") updateLast((t) => ({ ...t, refuse: e.message, running: false }));
+        else if (e.type === "reply") updateLast((t) => ({ ...t, reply: e.message, running: false }));
         else if (e.type === "result") updateLast((t) => ({ ...t, result: e, running: false }));
       }, ctrl.signal);
       updateLast((t) => (t.running ? { ...t, running: false, error: t.result || t.refuse ? undefined : "La prueba se cortó sin resultado." } : t));
@@ -61,7 +61,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
           {turns.length === 0 && (
             <div className="flex flex-col items-center gap-4 py-12 text-center">
               <TinyFishIcon className="size-20" />
-              <p className="max-w-md text-sm text-muted-foreground">Dime qué web quieres probar. TinyFish la abre en Chromium, la recorre como un visitante y te dice <b className="text-green-600">OK</b> si funciona o <b className="text-red-600">NO</b> con los errores que encuentre.</p>
+              <p className="max-w-md text-sm text-muted-foreground">Dime qué necesitas. Puedo responder preguntas con Groq y probar una web cuando me compartas su dirección y me pidas revisarla.</p>
               <div className="flex flex-wrap justify-center gap-2">
                 {EXAMPLES.map((ex) => <button key={ex} onClick={() => void send(ex)} className="rounded-full border px-3 py-1.5 text-sm hover:bg-muted">{ex}</button>)}
               </div>
@@ -73,7 +73,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
             <div key={i} className="flex gap-2">
               <TinyFishIcon className="mt-1 size-7" />
               <div className="min-w-0 flex-1 space-y-3">
-                {t.refuse && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm text-foreground">{t.refuse}</div>}
+                {t.reply && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm bg-primary px-4 py-3 text-sm text-primary-foreground"><p className="whitespace-pre-wrap">{t.reply}</p></div>}
                 {t.steps.length > 0 && (
                   <ol className="space-y-1.5 rounded-lg border p-3 text-sm">
                     {t.steps.map((s, j) => {
@@ -90,17 +90,17 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
                   </div>
                 )}
                 {t.result && (
-                  <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm text-foreground">
+                  <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm bg-primary px-4 py-3 text-sm text-primary-foreground">
                     {t.result.summary && <p className="whitespace-pre-wrap">{t.result.summary}</p>}
                     {t.result.errors.length > 0 && (
                       <div className="mt-3">
-                        <p className="font-semibold text-red-600">Errores encontrados</p>
+                        <p className="font-semibold text-red-900">Errores encontrados</p>
                         <ul className="mt-1 list-disc space-y-1 pl-5">{t.result.errors.map((e, k) => <li key={k}>{e}</li>)}</ul>
                       </div>
                     )}
                   </div>
                 )}
-                {t.error && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm text-foreground"><span className="font-semibold text-green-600">Depof</span><p className="mt-1">{t.error}</p></div>}
+                {t.error && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm bg-primary px-4 py-3 text-sm text-primary-foreground"><p>{t.error}</p></div>}
               </div>
             </div>
           ))}
