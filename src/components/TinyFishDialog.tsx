@@ -68,7 +68,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
             </div>
           )}
           {turns.map((t, i) => t.role === "user" ? (
-            <div key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground">{t.text}</div>
+            <div key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-black px-4 py-2 text-sm text-white">{t.text}</div>
           ) : (
             <div key={i} className="flex gap-2">
               <TinyFishIcon className="mt-1 size-7" />
@@ -90,24 +90,19 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
                   </div>
                 )}
                 {t.result && (
-                  <div className={`rounded-lg border-2 p-4 ${t.result.ok ? "border-green-600 bg-green-600/10" : "border-red-600 bg-red-600/10"}`}>
-                    <div className="flex items-center gap-3">
-                      {t.result.ok ? <CheckCircle2 className="size-9 text-green-600" /> : <XCircle className="size-9 text-red-600" />}
-                      <div className="min-w-0">
-                        <p className={`text-3xl font-black leading-none ${t.result.ok ? "text-green-600" : "text-red-600"}`}>{t.result.ok ? "OK" : "NO"}</p>
-                        <p className="mt-1 truncate text-xs text-muted-foreground">{t.result.url}</p>
-                      </div>
-                    </div>
-                    {t.result.summary && <p className="mt-3 text-sm">{t.result.summary}</p>}
+                  <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm text-foreground">
+                    <p className={`mb-2 font-semibold ${t.result.ok ? "text-green-600" : "text-red-600"}`}>{t.result.ok ? "Depof · OK" : "Depof · NO"}</p>
+                    {t.result.summary && <p className="whitespace-pre-wrap">{t.result.summary}</p>}
+                    <p className="mt-2 break-all text-xs text-muted-foreground">{t.result.url}</p>
                     {t.result.errors.length > 0 && (
                       <div className="mt-3">
-                        <p className="text-sm font-semibold text-red-600">Errores</p>
-                        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{t.result.errors.map((e, k) => <li key={k}>{e}</li>)}</ul>
+                        <p className="font-semibold text-red-600">Errores encontrados</p>
+                        <ul className="mt-1 list-disc space-y-1 pl-5">{t.result.errors.map((e, k) => <li key={k}>{e}</li>)}</ul>
                       </div>
                     )}
                   </div>
                 )}
-                {t.error && <p className="text-sm text-red-600">{t.error}</p>}
+                {t.error && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm text-foreground"><span className="font-semibold text-green-600">Depof</span><p className="mt-1">{t.error}</p></div>}
               </div>
             </div>
           ))}
