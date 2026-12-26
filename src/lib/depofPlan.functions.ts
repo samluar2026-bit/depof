@@ -48,7 +48,7 @@ async function getRanking(db: AdminClient, fresh = false): Promise<SpaceScore[]>
 }
 
 async function computeRanking(db: AdminClient): Promise<SpaceScore[]> {
-  const spaces = await loadAll<RankSpace>("lectura de spaces", (a, b) => db.from("spaces").select("id,name,owner_name,domain,created_at").order("created_at").range(a, b));
+  const spaces = await loadAll<RankSpace>("lectura de spaces", (a, b) => db.from("spaces").select("id,name,owner_name,domain,created_at,web_version").order("created_at").range(a, b));
   // Solo se descarga el contenido del código (HTML, CSS, JS…). Videos, audios e imágenes en base64
   // pesaban más de 20 MB y hacían que el servidor no respondiera; de esos solo se lee la ruta.
   const [paths, code] = await Promise.all([
