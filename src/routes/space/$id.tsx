@@ -161,6 +161,7 @@ function SpacePage() {
   const [secretSaved, setSecretSaved] = useState(true);
   const [proxyDialogOpen, setProxyDialogOpen] = useState(false);
   const [proxyKeys, setProxyKeys] = useState<string[]>([]);
+  const [proxyLoadError, setProxyLoadError] = useState("");
   const [loadingProxyKeys, setLoadingProxyKeys] = useState(false);
   const [revokingProxyKey, setRevokingProxyKey] = useState<string | null>(null);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
@@ -976,7 +977,7 @@ function SpacePage() {
         <Link to="/" className="font-mono text-xl font-bold text-primary">depof</Link>
         <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
-        {isOwner && <Button variant="outline" size="sm" onClick={async () => { setProxyDialogOpen(true); setLoadingProxyKeys(true); try { const result = await getProxyKeys({ data: { spaceId: id, owner: name ?? "" } }); if (result.error) { alert(result.error); setProxyKeys([]); } else setProxyKeys(result.names); } catch { alert("No se pudieron cargar los proxys."); setProxyKeys([]); } finally { setLoadingProxyKeys(false); } }} title="Ver los proxys guardados y revocarlos individualmente" aria-label="Revocar proxys"><Unplug className="size-4" /><span>Revocar proxys</span></Button>}
+        {isOwner && <Button variant="outline" size="sm" onClick={async () => { setProxyDialogOpen(true); setLoadingProxyKeys(true); setProxyLoadError(""); setProxyKeys([]); try { const result = await getProxyKeys({ data: { spaceId: id, owner: name ?? "" } }); if (result.error) { setProxyLoadError(result.error); } else { setProxyKeys(result.names); } } catch { setProxyLoadError("Ocurrió un error al consultar las API Keys guardadas."); } finally { setLoadingProxyKeys(false); } }} title="Ver los proxys guardados y revocarlos individualmente" aria-label="Revocar proxys"><Unplug className="size-4" /><span>Revocar proxys</span></Button>}
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${space.is_private ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"}`}>{space.is_private ? <><Lock className="size-3" />Privado</> : "Público"}</span>
         {isOwner && <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" title={space.is_private ? "Hacer público" : "Hacer privado"} aria-label={space.is_private ? "Hacer público" : "Hacer privado"} onClick={async () => { const next = !space.is_private; const { error } = await supabase.from("spaces").update({ is_private: next }).eq("id", id).eq("owner_name", space.owner_name); if (error) { alert("No se pudo cambiar la privacidad: " + error.message); return; } setSpace((current) => current ? { ...current, is_private: next } : current); }}><LockKeyhole className={space.is_private ? "size-4" : "size-4 opacity-40"} /></Button>}
@@ -1117,7 +1118,8 @@ function SpacePage() {
             <DialogDescription>Elige qué API Key quieres revocar. Las demás seguirán funcionando.</DialogDescription>
           </DialogHeader>
           <div className="max-h-[60dvh] space-y-2 overflow-y-auto">
-            {loadingProxyKeys ? <p className="py-4 text-center text-sm text-muted-foreground">Cargando proxys…</p>
+            {loadingProxyKeys ? <p className="py-4 text-center text-sm text-muted-foreground">Consultando las API Keys guardadas…</p>
+              : proxyLoadError ? <p className="py-4 text-center text-sm text-destructive">{proxyLoadError}</p>
               : proxyKeys.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">No hay proxys guardados en este espacio.</p>
               : proxyKeys.map((keyName) => (
                 <div key={keyName} className="flex items-center justify-between gap-3 rounded-md border p-3">
