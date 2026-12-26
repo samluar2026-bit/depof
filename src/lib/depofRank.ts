@@ -3,7 +3,7 @@
 // Es una función pura: la usan el servidor (ranking y compras) y las pruebas.
 
 export type RankFile = { space_id?: string; path: string; is_folder: boolean; content: string };
-export type RankSpace = { id: string; name: string; owner_name: string; domain: string | null; created_at: string };
+export type RankSpace = { id: string; name: string; owner_name: string; domain: string | null; created_at: string; web_version?: number | string | null };
 export type RankCheck = { id: string; label: string; points: number; max: number };
 export type SpaceScore = {
   id: string; name: string; owner_name: string; domain: string | null; created_at: string;
@@ -29,7 +29,7 @@ function visibleText(html: string) {
 }
 
 /** Devuelve la nota (0-100) de un espacio y el detalle de cada revisión. */
-export function scoreFiles(files: RankFile[], published: boolean): { score: number; checks: RankCheck[] } {
+export function scoreFiles(files: RankFile[], published: boolean, webVersion: number | string | null = 1): { score: number; checks: RankCheck[] } {
   const real = files.filter((f) => !f.is_folder && !IGNORED.test(f.path));
   const byExt = (re: RegExp) => real.filter((f) => re.test(f.path));
   const html = byExt(/\.html?$/i);
@@ -43,7 +43,7 @@ export function scoreFiles(files: RankFile[], published: boolean): { score: numb
   const imgs = allMarkup.match(/<img\b[^>]*>/gi) ?? [];
   const imgsWithAlt = imgs.filter((t) => /\balt\s*=\s*["'{][^"'}]+/i.test(t)).length;
 
-  const checks: RankCheck[] = [
+  const version = Math.max(1, Number(webVersion) || 1);\n  // Rendimiento decreciente: hacen falta más versiones para cada punto adicional, con tope de 5.\n  const updatePoints = published ? Math.min(5, Math.floor(Math.log2(version))) : 0;\n\n  const checks: RankCheck[] = [
     { id: "inicio", label: "Página principal", max: 15, points: real.some((f) => ENTRY.test(f.path)) ? 15 : html.length ? 8 : 0 },
     { id: "titulo", label: "Título de la página", max: 10, points: /<title>\s*[^<\s][^<]*<\/title>|metadata\s*[:=][\s\S]{0,200}title\s*:/i.test(allMarkup) ? 10 : 0 },
     { id: "descripcion", label: "Descripción para buscadores", max: 10, points: /<meta[^>]+name=["']description["'][^>]+content=["'][^"']{10,}/i.test(allMarkup) || /description\s*:\s*["'`][^"'`]{10,}/i.test(allMarkup) ? 10 : 0 },
@@ -53,7 +53,7 @@ export function scoreFiles(files: RankFile[], published: boolean): { score: numb
     { id: "contenido", label: "Contenido real", max: 10, points: Math.min(10, Math.round(text.length / 80)) },
     { id: "estructura", label: "Estructura ordenada", max: 5, points: Math.min(5, semantic * 2) },
     { id: "imagenes", label: "Imágenes accesibles", max: 5, points: imgs.length === 0 ? 0 : Math.round((imgsWithAlt / imgs.length) * 5) },
-    { id: "publicada", label: "Publicada", max: 10, points: published ? 10 : 0 },
+    { id: "publicada", label: "Publicada", max: 5, points: published ? 5 : 0 },\n    { id: "actualizaciones", label: "Mejoras y actualizaciones", max: 5, points: updatePoints },
     { id: "archivos", label: "Proyecto organizado", max: 5, points: Math.min(5, Math.max(0, real.length - 1) * 2) },
   ];
   const score = Math.max(0, Math.min(100, checks.reduce((sum, c) => sum + c.points, 0)));
@@ -75,7 +75,7 @@ export function rankSpaces(spaces: RankSpace[], files: RankFile[]): SpaceScore[]
     bySpace.set(f.space_id, list);
   }
   const scored = spaces.map((s) => {
-    const { score, checks } = scoreFiles(bySpace.get(s.id) ?? [], !!s.domain);
+    const { score, checks } = scoreFiles(bySpace.get(s.id) ?? [], !!s.domain, s.web_version);
     return { ...s, score, dps: dpsForScore(score), rank: 0, checks };
   });
   scored.sort((a, b) => b.score - a.score || a.created_at.localeCompare(b.created_at));
