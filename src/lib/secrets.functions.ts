@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { createClient } from "@supabase/supabase-js";
 
 export const hasSecret = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ spaceId: z.string().uuid() }).parse(d))
@@ -29,12 +30,16 @@ export const listProxyKeys = createServerFn({ method: "GET" })
     const { data: sp } = await supabaseAdmin.from("spaces").select("owner_name").eq("id", data.spaceId).maybeSingle();
     const norm = (v: string | null | undefined) => (v ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     if (!sp || norm(sp.owner_name) !== norm(data.owner)) return { error: "Solo el dueño puede consultar los proxys", names: [] as string[] };
-    const { data: keys, error } = await supabaseAdmin.from("depof_api_keys" as never)
+    const proxyUrl = process.env["DEPOF_SUPABASE_URL"];
+    const proxyServiceKey = process.env["DEPOF_SERVICE_ROLE_KEY"];
+    if (!proxyUrl || !proxyServiceKey) return { error: "No está configurada la conexión con la base de datos de API Keys.", names: [] as string[] };
+    const proxyDb = createClient(proxyUrl, proxyServiceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: keys, error } = await proxyDb.from("depof_api_keys")
       .select("name")
       .eq("space_id", data.spaceId)
       .order("name");
-    if (error) return { error: "No se pudieron cargar los proxys", names: [] as string[] };
-    return { error: null, names: ((keys ?? []) as unknown as { name: string }[]).map((key) => key.name) };
+    if (error) return { error: "No se pudo consultar el registro de API Keys de los proxys.", names: [] as string[] };
+    return { error: null, names: (keys ?? []).map((key) => key.name) };
   });
 
 export const revokeProxyKey = createServerFn({ method: "POST" })
@@ -44,10 +49,14 @@ export const revokeProxyKey = createServerFn({ method: "POST" })
     const { data: sp } = await supabaseAdmin.from("spaces").select("owner_name").eq("id", data.spaceId).maybeSingle();
     const norm = (v: string | null | undefined) => (v ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     if (!sp || norm(sp.owner_name) !== norm(data.owner)) return { error: "Solo el dueño puede revocar los proxys", deleted: 0 };
-    const { count, error } = await supabaseAdmin.from("depof_api_keys" as never)
+    const proxyUrl = process.env["DEPOF_SUPABASE_URL"];
+    const proxyServiceKey = process.env["DEPOF_SERVICE_ROLE_KEY"];
+    if (!proxyUrl || !proxyServiceKey) return { error: "No está configurada la conexión con la base de datos de API Keys.", deleted: 0 };
+    const proxyDb = createClient(proxyUrl, proxyServiceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { count, error } = await proxyDb.from("depof_api_keys")
       .delete({ count: "exact" })
       .eq("space_id", data.spaceId)
       .eq("name", data.keyName);
-    if (error) return { error: "No se pudo revocar este proxy", deleted: 0 };
+    if (error) return { error: "No se pudo revocar esta API Key.", deleted: 0 };
     return { error: null, deleted: count ?? 0 };
   });
