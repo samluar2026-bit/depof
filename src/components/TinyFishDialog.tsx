@@ -13,7 +13,7 @@ const EXAMPLES = ["Ve a la URL mi-web.com y pruébalo", "Prueba https://depof.lo
 const historyDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-tinyfish-history" } });
 type SavedChat = { id: string; title: string; messages: Turn[]; status: "idle" | "running" | "interrupted" | "error"; created_at: string; updated_at: string };
 
-/** Panel completo para pedirle al agente TinyFish que pruebe webs. Solo prueba webs: lo demás no lo responde. */
+/** Panel de TinyFish: responde preguntas normales y ejecuta pruebas web cuando se solicitan. */
 export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: string; initialMessage?: string; onClose: () => void }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const turnsRef = useRef<Turn[]>([]);
@@ -21,6 +21,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
   const [chatId, setChatId] = useState<string | null>(null);
   const chatIdRef = useRef<string | null>(null);
   const [historyError, setHistoryError] = useState("");
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [input, setInput] = useState(initialMessage ?? "");
   const [configured, setConfigured] = useState<boolean | null>(null);
@@ -55,8 +56,8 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
     void (async () => {
       const { data, error } = await historyDb.from("tinyfish_conversations").select("id,title,messages,status,created_at,updated_at").eq("space_id", spaceId).order("updated_at", { ascending: false }).limit(50);
       if (!alive) return;
-      if (error) { setHistoryError("No se pudo cargar el historial: " + error.message); return; }
-      const chats = (data ?? []) as SavedChat[]; setHistory(chats);
+      if (error) { setHistoryError("No se pudo cargar el historial: " + error.message); setHistoryLoaded(true); return; }
+      const chats = (data ?? []) as SavedChat[]; setHistory(chats); setHistoryLoaded(true);
       if (chats.length) {
         const latest = chats[0]; chatIdRef.current = latest.id; setChatId(latest.id);
         let messages = latest.messages ?? [];
@@ -94,7 +95,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
     updateTurns((all) => { const copy = [...all]; const last = copy[copy.length - 1]; if (last?.role === "agent") copy[copy.length - 1] = fn(last); return copy; });
 
   const send = async (raw: string) => {
-    const text = raw.trim(); if (!text || running) return;
+    const text = raw.trim(); if (!text || running || !historyLoaded) return;
     setInput("");
     const id = chatIdRef.current ?? crypto.randomUUID();
     chatIdRef.current = id; setChatId(id);
@@ -182,10 +183,10 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
 
       <form className="border-t p-3" onSubmit={(e) => { e.preventDefault(); void send(input); }}>
         <div className="mx-auto flex w-full max-w-3xl gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} disabled={running} maxLength={600} placeholder="Ej.: ve a la URL mi-web.com y pruébalo" className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm disabled:opacity-60" aria-label="Mensaje para TinyFish" />
+          <input value={input} onChange={(e) => setInput(e.target.value)} disabled={running || !historyLoaded} maxLength={600} placeholder="Ej.: ve a la URL mi-web.com y pruébalo" className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm disabled:opacity-60" aria-label="Mensaje para TinyFish" />
           {running
             ? <button type="button" onClick={() => abortRef.current?.abort()} className="flex items-center gap-1.5 rounded-md border px-3 text-sm" aria-label="Detener"><Square className="size-4" />Detener</button>
-            : <button type="submit" disabled={!input.trim()} className="flex items-center gap-1.5 rounded-md bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50" aria-label="Enviar"><Send className="size-4" /></button>}
+            : <button type="submit" disabled={!input.trim() || !historyLoaded} className="flex items-center gap-1.5 rounded-md bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50" aria-label="Enviar"><Send className="size-4" /></button>}
         </div>
       </form>
     </div>
