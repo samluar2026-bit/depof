@@ -126,7 +126,7 @@ async function quickCheck(url: string) {
 async function spanishStep(text: string): Promise<string> {
   const clean = text.trim();
   if (!clean) return "TinyFish está trabajando en la página.";
-  if (!GROQ_API_KEY) return clean;
+  if (!GROQ_API_KEY) return "TinyFish está realizando una acción de la prueba.";
   try {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -142,12 +142,12 @@ async function spanishStep(text: string): Promise<string> {
       }),
       signal: AbortSignal.timeout(10000)
     });
-    if (!response.ok) return clean;
+    if (!response.ok) return "TinyFish está realizando una acción de la prueba.";
     const data = await response.json().catch(() => ({}));
     const translated = data?.choices?.[0]?.message?.content;
-    return typeof translated === "string" && translated.trim() ? translated.trim() : clean;
+    return typeof translated === "string" && translated.trim() ? translated.trim() : "TinyFish está realizando una acción de la prueba.";
   } catch {
-    return clean;
+    return "TinyFish está realizando una acción de la prueba.";
   }
 }
 
