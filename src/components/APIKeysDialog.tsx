@@ -71,7 +71,7 @@ console.log(data.choices?.[0]?.message?.content);
     .replaceAll("__KEY_NAME__", name.trim() || "GROQ_API_KEY");
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="API Key">
+    <div className="relative min-h-[55dvh] w-full">
       {!loading && (
         <div className="w-full max-w-lg rounded-xl border bg-card p-4 text-card-foreground shadow-xl">
           <div className="mb-4 flex items-center justify-between">
@@ -119,11 +119,11 @@ console.log(data.choices?.[0]?.message?.content);
         </div>
       )}
       {loading && (
-        <div className="fixed inset-0 flex flex-col items-center justify-center bg-[#050807] text-white" aria-live="polite">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#050807] text-white" aria-live="polite">
           <div className="flex items-center gap-3" aria-label="Guardando">
-            <span className="size-5 animate-bounce rounded-full bg-[#8af5c5] [animation-delay:-0.3s]" />
-            <span className="size-5 animate-bounce rounded-full bg-[#8af5c5] [animation-delay:-0.15s]" />
-            <span className="size-5 animate-bounce rounded-full bg-[#8af5c5]" />
+            <span className="size-5 animate-[bounce_1.4s_infinite] rounded-full bg-[#8af5c5] [animation-delay:-0.3s]" />
+            <span className="size-5 animate-[bounce_1.4s_infinite] rounded-full bg-[#8af5c5] [animation-delay:-0.15s]" />
+            <span className="size-5 animate-[bounce_1.4s_infinite] rounded-full bg-[#8af5c5]" />
           </div>
         </div>
       )}
