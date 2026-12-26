@@ -5,6 +5,7 @@ import { useUserName } from "@/lib/user";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DefHolidayLogo } from "@/components/DefHolidayLogo";
 import { SupportDialog } from "@/components/SupportDialog";
+import { TinyFishIntro } from "@/components/TinyFishIntro";
 import { DepofGatewayDialog } from "@/components/DepofGatewayDialog";
 import { GatewayIcon } from "@/components/GatewayIcon";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
@@ -259,6 +260,7 @@ function Index() {
 
   if (!name) return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <TinyFishIntro />
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
         onSubmit={(e) => { e.preventDefault(); void enterWithName(); }}>
         <h2 className="mb-5 text-center text-2xl font-bold leading-tight text-primary sm:text-3xl">¡Te deseamos una feliz Navidad! ¡Feliz Navidad para todos! ¡Feliz Navidad 🎄!!!</h2>
@@ -280,6 +282,7 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <TinyFishIntro />
       <div className="depof-snowfall" aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => <span key={i} className="depof-snowfall__flake" />)}
       </div>
