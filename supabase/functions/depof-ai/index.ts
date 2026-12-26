@@ -202,6 +202,9 @@ Deno.serve(async (req: Request) => {
   if (shouldSearchWeb && !tinyfishKey) {
     return json({ error: "Falta TINYFISH_API_KEY en los secretos de Edge Functions. No se inventaron resultados web.", code: "MISSING_TINYFISH_KEY" }, 503);
   }
+  if (shouldSearchWeb && !webResearchContext) {
+    return json({ error: "TinySearch no devolvió fuentes utilizables. No se generó una respuesta fingiendo que hubo búsqueda web; inténtalo de nuevo.", code: "TINYFISH_SEARCH_FAILED" }, 502);
+  }
   try {
     const requestPayload: Record<string, unknown> = {
         model: "qwen/qwen3.8-27b",
@@ -256,7 +259,7 @@ Deno.serve(async (req: Request) => {
     const virtualFileManifest = new Set(safeFileManifest);
     let providerData = {} as any;
     let answer = "";
-    let providerUsed = "Gemini";
+    let providerUsed = "Groq (Qwen 3.8 27B)";
     let finalProposal: { answer: string; publish: { domain: string } | null } = { answer: "", publish: null };
     let stoppedAtFileLimit = false;
     let stoppedAtRoundLimit = false;
@@ -338,7 +341,7 @@ Deno.serve(async (req: Request) => {
         if (!groqKey) {
           return json({ error: `Gemini no pudo responder y no hay una clave Groq disponible como respaldo. ${geminiFailureMessage}`.trim(), code: "GEMINI_FAILED_NO_FALLBACK" }, 502);
         }
-        providerUsed = "Groq";
+        providerUsed = "Groq (Qwen 3.8 27B)";
         console.warn("Depof AI using Groq fallback after Gemini failure:", geminiFailureStatus, geminiFailureMessage);
   
         let groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
