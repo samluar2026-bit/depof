@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { X, Send, Square, Loader2, CheckCircle2, XCircle, Circle } from "lucide-react";
+import { X, Send, Square, Loader2, CheckCircle2, Circle } from "lucide-react";
 import { TinyFishIcon } from "@/components/TinyFishIcon";
 import { runTinyFishAgent, tinyfishStatus, type AgentEvent } from "@/lib/tinyfish";
 
@@ -73,7 +73,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
             <div key={i} className="flex gap-2">
               <TinyFishIcon className="mt-1 size-7" />
               <div className="min-w-0 flex-1 space-y-3">
-                {t.refuse && <div className="w-fit rounded-2xl rounded-bl-sm bg-muted px-4 py-2 text-sm">{t.refuse}</div>}
+                {t.refuse && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm text-foreground">{t.refuse}</div>}
                 {t.steps.length > 0 && (
                   <ol className="space-y-1.5 rounded-lg border p-3 text-sm">
                     {t.steps.map((s, j) => {
@@ -91,9 +91,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
                 )}
                 {t.result && (
                   <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm text-foreground">
-                    <p className={`mb-2 font-semibold ${t.result.ok ? "text-green-600" : "text-red-600"}`}>{t.result.ok ? "Depof · OK" : "Depof · NO"}</p>
                     {t.result.summary && <p className="whitespace-pre-wrap">{t.result.summary}</p>}
-                    <p className="mt-2 break-all text-xs text-muted-foreground">{t.result.url}</p>
                     {t.result.errors.length > 0 && (
                       <div className="mt-3">
                         <p className="font-semibold text-red-600">Errores encontrados</p>
