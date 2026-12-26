@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { X, Send, Square, Loader2, CheckCircle2, Circle } from "lucide-react";
 import { TinyFishIcon } from "@/components/TinyFishIcon";
+import { createClient } from "@supabase/supabase-js";
+import { DEPOF_DB_KEY } from "@/lib/depofDb";
 import { runTinyFishAgent, tinyfishStatus, type AgentEvent } from "@/lib/tinyfish";
 
 type Turn =
@@ -8,10 +10,17 @@ type Turn =
   | { role: "agent"; steps: string[]; live?: string; running: boolean; reply?: string; result?: Extract<AgentEvent, { type: "result" }>; error?: string | undefined };
 
 const EXAMPLES = ["Ve a la URL mi-web.com y pruébalo", "Prueba https://depof.lovable.app"];
+const historyDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-tinyfish-history" } });
+type SavedChat = { id: string; title: string; messages: Turn[]; status: "idle" | "running" | "interrupted" | "error"; created_at: string; updated_at: string };
 
 /** Panel completo para pedirle al agente TinyFish que pruebe webs. Solo prueba webs: lo demás no lo responde. */
 export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: string; initialMessage?: string; onClose: () => void }) {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const turnsRef = useRef<Turn[]>([]);
+  const [history, setHistory] = useState<SavedChat[]>([]);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const chatIdRef = useRef<string | null>(null);
+  const [historyError, setHistoryError] = useState("");
   const [input, setInput] = useState(initialMessage ?? "");
   const [configured, setConfigured] = useState<boolean | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -21,15 +30,70 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
   useEffect(() => { void tinyfishStatus().then((s) => setConfigured(s.configured)).catch(() => setConfigured(false)); }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [turns]);
   useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !running) onClose(); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose, running]);
-  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const persistTurns = async (id: string, messages: Turn[], status: SavedChat["status"]) => {
+    const title = messages.find((m): m is Extract<Turn, { role: "user" }> => m.role === "user")?.text.slice(0, 72) || "Nueva conversación";
+    const now = new Date().toISOString();
+    const { error } = await historyDb.from("tinyfish_conversations").upsert({ id, space_id: spaceId, title, messages, status, updated_at: now }, { onConflict: "id" });
+    if (error) { setHistoryError("No se pudo guardar el historial: " + error.message); return; }
+    setHistoryError("");
+    setHistory((items) => [{ id, title, messages, status, created_at: items.find((x) => x.id === id)?.created_at ?? now, updated_at: now }, ...items.filter((x) => x.id !== id)].sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
+  };
+  const updateTurns = (updater: (all: Turn[]) => Turn[], status?: SavedChat["status"]) => {
+    const next = updater(turnsRef.current);
+    turnsRef.current = next; setTurns(next);
+    const id = chatIdRef.current;
+    if (id) void persistTurns(id, next, status ?? (next.some((t) => t.role === "agent" && t.running) ? "running" : next.some((t) => t.role === "agent" && t.error) ? "error" : "idle"));
+  };
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const { data, error } = await historyDb.from("tinyfish_conversations").select("id,title,messages,status,created_at,updated_at").eq("space_id", spaceId).order("updated_at", { ascending: false }).limit(50);
+      if (!alive) return;
+      if (error) { setHistoryError("No se pudo cargar el historial: " + error.message); return; }
+      const chats = (data ?? []) as SavedChat[]; setHistory(chats);
+      if (chats.length) {
+        const latest = chats[0]; chatIdRef.current = latest.id; setChatId(latest.id);
+        let messages = latest.messages ?? [];
+        let status = latest.status;
+        if (status === "running" && Date.now() - new Date(latest.updated_at).getTime() > 120000) {
+          messages = messages.map((m) => m.role === "agent" && m.running ? { ...m, running: false, error: "La tarea se interrumpió al salir del chat. El historial se conservó; puedes volver a enviar el mensaje." } : m);
+          status = "interrupted"; void persistTurns(latest.id, messages, status);
+        }
+        turnsRef.current = messages; setTurns(messages);
+      }
+    })();
+    return () => { alive = false; };
+  }, [spaceId]);
+
+  useEffect(() => {
+    if (!chatId) return;
+    let alive = true;
+    const refresh = async () => {
+      const { data } = await historyDb.from("tinyfish_conversations").select("messages,status,updated_at").eq("id", chatId).eq("space_id", spaceId).maybeSingle();
+      if (!alive || !data) return;
+      let messages = (data.messages ?? []) as Turn[];
+      let status = data.status as SavedChat["status"];
+      if (status === "running" && Date.now() - new Date(data.updated_at).getTime() > 120000) {
+        messages = messages.map((m) => m.role === "agent" && m.running ? { ...m, running: false, error: "La tarea se interrumpió al salir del chat. El historial se conservó; puedes volver a enviar el mensaje." } : m);
+        status = "interrupted"; void persistTurns(chatId, messages, status);
+      }
+      if (JSON.stringify(messages) !== JSON.stringify(turnsRef.current)) { turnsRef.current = messages; setTurns(messages); }
+    };
+    const timer = window.setInterval(() => void refresh(), 1800);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [chatId, spaceId]);
 
   const updateLast = (fn: (t: Extract<Turn, { role: "agent" }>) => Extract<Turn, { role: "agent" }>) =>
-    setTurns((all) => { const copy = [...all]; const last = copy[copy.length - 1]; if (last?.role === "agent") copy[copy.length - 1] = fn(last); return copy; });
+    updateTurns((all) => { const copy = [...all]; const last = copy[copy.length - 1]; if (last?.role === "agent") copy[copy.length - 1] = fn(last); return copy; });
 
   const send = async (raw: string) => {
     const text = raw.trim(); if (!text || running) return;
     setInput("");
-    setTurns((t) => [...t, { role: "user", text }, { role: "agent", steps: [], running: true }]);
+    const id = chatIdRef.current ?? crypto.randomUUID();
+    chatIdRef.current = id; setChatId(id);
+    updateTurns((all) => [...all, { role: "user", text }, { role: "agent", steps: [], running: true }], "running");
     const ctrl = new AbortController(); abortRef.current = ctrl;
     try {
       await runTinyFishAgent(spaceId, text, (e) => {
@@ -52,11 +116,14 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
           <h2 className="font-semibold leading-tight">TinyFish</h2>
           <p className="truncate text-xs text-muted-foreground">Agente que prueba tus webs en Chromium de verdad</p>
         </div>
-        <button onClick={onClose} disabled={running} className="rounded-md p-1 text-muted-foreground hover:bg-muted disabled:opacity-40" aria-label="Cerrar"><X className="size-5" /></button>
+        <select aria-label="Historial de conversaciones" value={chatId ?? ""} onChange={(e) => { const selected = history.find((item) => item.id === e.target.value); if (selected) { chatIdRef.current = selected.id; setChatId(selected.id); turnsRef.current = selected.messages ?? []; setTurns(selected.messages ?? []); } }} className="max-w-[42%] rounded-md border bg-background px-2 py-1 text-xs"><option value="" disabled>Historial</option>{history.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+        <button onClick={() => { chatIdRef.current = null; setChatId(null); turnsRef.current = []; setTurns([]); setInput(""); }} className="rounded-md border px-2 py-1 text-xs">Nuevo chat</button>
+        <button onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-muted" aria-label="Cerrar"><X className="size-5" /></button>
       </header>
 
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-3xl space-y-4 p-4">
+          {historyError && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{historyError}</p>}
           {configured === false && <p className="rounded-md border border-orange-400/50 bg-orange-400/10 p-3 text-sm text-orange-600 dark:text-orange-300">TinyFish aún no está activado en Depof. Puedes escribir, pero las pruebas no se harán hasta que se active.</p>}
           {turns.length === 0 && (
             <div className="flex flex-col items-center gap-4 py-12 text-center">
