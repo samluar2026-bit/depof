@@ -5,7 +5,7 @@ export const TINYFISH_LOGO = "/tinyfish.png";
 export type AgentEvent =
   | { type: "step"; text: string }
   | { type: "live"; url: string }
-  | { type: "refuse"; message: string }
+  | { type: "reply"; message: string }
   | { type: "result"; ok: boolean; summary: string; errors: string[]; url: string };
 
 export async function tinyfishStatus(): Promise<{ configured: boolean }> {
