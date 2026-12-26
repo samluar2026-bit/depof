@@ -26,6 +26,7 @@ import { Route as ApiPublicTerminalRouteImport } from './routes/api/public/termi
 import { Route as ApiPublicVercelEnvRouteImport } from './routes/api/public/vercel-env'
 import { Route as ApiPublicWatermarkRouteImport } from './routes/api/public/watermark'
 import { Route as V1ChatCompletionsRouteImport } from './routes/v1/chat/completions'
+import { Route as V1ImagesGenerationsRouteImport } from './routes/v1/images/generations'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
 import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.$'
 
@@ -114,6 +115,11 @@ const V1ChatCompletionsRoute = V1ChatCompletionsRouteImport.update({
   path: '/v1/chat/completions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const V1ImagesGenerationsRoute = V1ImagesGenerationsRouteImport.update({
+  id: '/v1/images/generations',
+  path: '/v1/images/generations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
   id: '/api/public/groq/$',
   path: '/api/public/groq/$',
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/api/public/watermark': typeof ApiPublicWatermarkRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
+  '/v1/images/generations': typeof V1ImagesGenerationsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
 }
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/api/public/watermark': typeof ApiPublicWatermarkRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
+  '/v1/images/generations': typeof V1ImagesGenerationsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
 }
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/api/public/watermark': typeof ApiPublicWatermarkRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
+  '/v1/images/generations': typeof V1ImagesGenerationsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
 }
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/api/public/vercel-env'
     | '/api/public/watermark'
     | '/v1/chat/completions'
+    | '/v1/images/generations'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
   fileRoutesByTo: FileRoutesByTo
@@ -230,6 +240,7 @@ export interface FileRouteTypes {
     | '/api/public/vercel-env'
     | '/api/public/watermark'
     | '/v1/chat/completions'
+    | '/v1/images/generations'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
   id:
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/api/public/vercel-env'
     | '/api/public/watermark'
     | '/v1/chat/completions'
+    | '/v1/images/generations'
     | '/api/public/groq/$'
     | '/api/public/pwa/$'
   fileRoutesById: FileRoutesById
@@ -273,6 +285,7 @@ export interface RootRouteChildren {
   ApiPublicVercelEnvRoute: typeof ApiPublicVercelEnvRoute
   ApiPublicWatermarkRoute: typeof ApiPublicWatermarkRoute
   V1ChatCompletionsRoute: typeof V1ChatCompletionsRoute
+  V1ImagesGenerationsRoute: typeof V1ImagesGenerationsRoute
   ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
   ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
 }
@@ -398,6 +411,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof V1ChatCompletionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v1/images/generations': {
+      id: '/v1/images/generations'
+      path: '/v1/images/generations'
+      fullPath: '/v1/images/generations'
+      preLoaderRoute: typeof V1ImagesGenerationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/groq/$': {
       id: '/api/public/groq/$'
       path: '/api/public/groq/$'
@@ -433,6 +453,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicVercelEnvRoute: ApiPublicVercelEnvRoute,
   ApiPublicWatermarkRoute: ApiPublicWatermarkRoute,
   V1ChatCompletionsRoute: V1ChatCompletionsRoute,
+  V1ImagesGenerationsRoute: V1ImagesGenerationsRoute,
   ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
   ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
 }

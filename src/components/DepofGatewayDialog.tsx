@@ -7,6 +7,7 @@ import {
   GATEWAY_MAX_DAILY, GATEWAY_MAX_TOKENS, GATEWAY_PUBLIC_BASE, createGatewayKey, gatewayConfigText, loadGatewayCatalog, providerLogo,
   type GatewayCatalog, type GatewayFeatures, type GatewayKey, type GatewayModel,
 } from "@/lib/depofGateway";
+import { EXTERNAL_MODELS, VIDEO_NOTE, externalConfigText, type ExternalModel } from "@/lib/pollinations";
 
 const FEATURE_INFO: { key: keyof GatewayFeatures; label: string; icon: typeof Wrench; toggle: boolean }[] = [
   { key: "tools", label: "Tools", icon: Wrench, toggle: true },
@@ -28,6 +29,34 @@ function Logo({ provider, size = 20 }: { provider: string; size?: number }) {
   const src = providerLogo(provider);
   if (!src || failed) return <span className="grid shrink-0 place-items-center rounded bg-primary/15 font-mono text-[10px] font-bold uppercase text-primary" style={{ width: size, height: size }}>{provider.slice(0, 2)}</span>;
   return <img src={src} alt="" width={size} height={size} className="shrink-0 rounded bg-white p-0.5" onError={() => setFailed(true)} />;
+}
+
+// Modelos externos oficiales sin API key (Pollinations). No necesitan clave dgw_.
+function ExternalModels() {
+  const [sel, setSel] = useState<ExternalModel | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { if (!sel) return; await navigator.clipboard.writeText(externalConfigText(sel, GATEWAY_PUBLIC_BASE)); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  return (
+    <section className="space-y-3 rounded-md border border-primary/40 p-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold"><Logo provider="pollinations" /> Modelos externos sin API key · Pollinations</h3>
+      <p className="text-xs text-muted-foreground">Gratis y sin clave: no hace falta crear configuración. Límites de Pollinations: ritmo bajo e imágenes de hasta 768×768. Imágenes: <span className="font-mono">{GATEWAY_PUBLIC_BASE}/images/generations</span></p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {EXTERNAL_MODELS.map((m) => (
+          <button key={m.id} onClick={() => { setSel(m); setCopied(false); }} className={`rounded-md border p-3 text-left transition ${sel?.id === m.id ? "border-primary bg-primary/10" : "hover:bg-muted"}`}>
+            <div className="flex items-center gap-2">{m.kind === "imagen" ? <ImagePlus className="size-5 text-primary" /> : <Type className="size-5 text-primary" />}<span className="min-w-0 truncate font-medium">{m.name}</span></div>
+            <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{m.id}</p>
+            <div className="mt-2 flex flex-wrap gap-1">{m.tags.map((t) => <span key={t} className={`rounded px-1.5 py-0.5 text-[10px] ${t === "Sin API key" || t === "Genera imágenes" ? "bg-primary/15 text-primary" : "bg-muted"}`}>{t}</span>)}</div>
+            <p className="mt-2 text-[11px] text-muted-foreground">{m.description}</p>
+          </button>
+        ))}
+      </div>
+      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Clapperboard className="size-3.5" /> {VIDEO_NOTE}</p>
+      {sel && <>
+        <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-[11px] leading-relaxed"><code>{externalConfigText(sel, GATEWAY_PUBLIC_BASE)}</code></pre>
+        <Button className="w-full" onClick={() => void copy()}>{copied ? <><Check /> ¡Copiado!</> : <><Copy /> Copiar código</>}</Button>
+      </>}
+    </section>
+  );
 }
 
 export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -173,6 +202,7 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
               </section>
             )}
           </>}
+          <ExternalModels />
         </div>
       </div>
     </div>

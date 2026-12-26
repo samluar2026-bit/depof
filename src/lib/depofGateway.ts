@@ -13,7 +13,7 @@ export type GatewayKey = { key: string; label: string; model: string; provider: 
 const LOGOS: Record<string, string> = {
   openai: "openai", anthropic: "claude-color", google: "gemma-color", "meta-llama": "meta-color", meta: "meta-color", "x-ai": "grok", deepseek: "deepseek-color",
   mistralai: "mistral-color", qwen: "qwen-color", nvidia: "nvidia-color", "z-ai": "zhipu-color", openrouter: "openrouter", liquid: "liquid", moonshotai: "kimi-color",
-  microsoft: "microsoft-color", cohere: "cohere-color", minimax: "minimax-color", tencent: "hunyuan-color", amazon: "aws-color", baidu: "wenxin-color", "bytedance-seed": "bytedance-color",
+  pollinations: "pollinations", microsoft: "microsoft-color", cohere: "cohere-color", minimax: "minimax-color", tencent: "hunyuan-color", amazon: "aws-color", baidu: "wenxin-color", "bytedance-seed": "bytedance-color",
 };
 export const providerLogo = (provider: string) => LOGOS[provider] ? `https://unpkg.com/@lobehub/icons-static-svg@latest/icons/${LOGOS[provider]}.svg` : null;
 
