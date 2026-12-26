@@ -315,8 +315,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         setPendingChanges(result.changes);
         setPendingPublish(result.publish);
       } else {
-        // Las respuestas conversacionales también deben mostrarse en el chat.
-        setMessages((current) => [...current, { role: "assistant", content: data.answer.trim() }]);
+        setError("Depof AI devolvió una respuesta que no se pudo convertir en cambios para la web. No se mostró código crudo ni se aplicó ningún cambio. Inténtalo de nuevo.");
       }
     } catch (cause) {
       setError(cause instanceof Error && cause.message ? cause.message : "No se pudo conectar con Depof AI. Comprueba tu conexión e inténtalo de nuevo.");
@@ -335,8 +334,8 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         {messages.length === 0 && <div className="rounded-xl border bg-card p-3 text-sm leading-relaxed">Soy Depof AI. Cuéntame qué quieres crear o mejorar en tu espacio.</div>}
         {messages.map((item, index) => (
           <div key={index} className={item.role === "user"
-            ? "ml-8 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-xl bg-black px-3 py-2 text-sm text-white"
-            : "mr-3 animate-in fade-in slide-in-from-bottom-2 duration-500 rounded-xl border border-green-600/30 bg-green-600/10 px-3 py-2 text-foreground"}>
+            ? "ml-8 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground"
+            : "mr-3 animate-in fade-in slide-in-from-bottom-2 duration-500 rounded-xl border bg-card px-3 py-2"}>
             {item.role === "assistant" ? <MarkdownResponse content={item.content} /> : <p className="whitespace-pre-wrap text-sm leading-6">{item.content}</p>}
           </div>
         ))}
