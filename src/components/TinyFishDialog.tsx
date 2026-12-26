@@ -38,7 +38,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
         else if (e.type === "reply") updateLast((t) => ({ ...t, reply: e.message, running: false }));
         else if (e.type === "result") updateLast((t) => ({ ...t, result: e, running: false }));
       }, ctrl.signal);
-      updateLast((t) => (t.running ? { ...t, running: false, error: t.result || t.refuse ? undefined : "La prueba se cortó sin resultado." } : t));
+      updateLast((t) => (t.running ? { ...t, running: false, error: t.result || t.reply ? undefined : "La prueba se cortó sin resultado." } : t));
     } catch (e) {
       updateLast((t) => ({ ...t, running: false, error: ctrl.signal.aborted ? "Prueba detenida." : e instanceof Error ? e.message : "Sin conexión." }));
     }
