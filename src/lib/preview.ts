@@ -593,6 +593,35 @@ export function normalizeHtmlFiles<T extends { path: string; content: string }>(
   });
 }
 
+
+// Pantalla de carga mientras se descargan los imports: rueda animada arriba y «Cargando…» abajo
+// con el tiempo transcurrido. Se quita sola cuando aparece la web o un error.
+const PREVIEW_LOADER = `<script data-depof="cargando">(function(){try{
+if(window.__depofLoader)return;window.__depofLoader=1;
+var d=document,ov=null,t0=Date.now(),timer=0,obs=null,done=false;
+function target(){return d.getElementById("root")||d.getElementById("app")}
+function hasContent(el){if(!el)return true;for(var n=el.firstChild;n;n=n.nextSibling){if(n.nodeType===1)return true;if(n.nodeType===3&&n.textContent.trim())return true}return false}
+function hide(){if(done)return;done=true;clearInterval(timer);if(obs)obs.disconnect();if(!ov)return;ov.style.opacity="0";setTimeout(function(){ov&&ov.remove()},250)}
+function show(){if(ov||done||!d.body)return;ov=d.createElement("div");ov.setAttribute("data-depof","cargando");ov.setAttribute("role","status");ov.setAttribute("aria-live","polite");
+ov.style.cssText="position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0f0c;color:#e5e7eb;font:500 14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;transition:opacity .25s";
+ov.innerHTML='<style>@keyframes depofGira{to{transform:rotate(360deg)}}@keyframes depofBarra{0%{left:-40%}100%{left:100%}}</style>'+
+'<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="animation:depofGira 1.4s linear infinite"><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/><circle cx="12" cy="12" r="4"/></svg>'+
+'<div style="text-align:center"><div>Cargando imports…</div><div data-t style="margin-top:2px;font-size:12px;color:#9ca3af">⏱ 0 s</div></div>'+
+'<div style="position:relative;width:140px;height:3px;border-radius:3px;background:#1f2937;overflow:hidden"><span style="position:absolute;top:0;height:100%;width:40%;border-radius:3px;background:#22c55e;animation:depofBarra 1.2s ease-in-out infinite"></span></div>';
+d.body.appendChild(ov);var tl=ov.querySelector("[data-t]");
+timer=setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);if(tl)tl.textContent="⏱ "+(s<60?s+" s":Math.floor(s/60)+" min "+(s%60)+" s")},1000)}
+function start(){var el=target();if(!el||hasContent(el))return hide();show();
+obs=new MutationObserver(function(){if(hasContent(el))hide()});obs.observe(el,{childList:true,subtree:true,characterData:true});
+var bodyObs=new MutationObserver(function(m){for(var i=0;i<m.length;i++)for(var j=0;j<m[i].addedNodes.length;j++){var n=m[i].addedNodes[j];if(n.nodeName==="PRE"){bodyObs.disconnect();return hide()}}});bodyObs.observe(d.body,{childList:true});
+setTimeout(hide,120000)}
+window.addEventListener("error",function(e){if(e&&e.message)hide()});window.addEventListener("unhandledrejection",hide);
+if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",start);else start();
+}catch(e){}})();</script>`;
+
+function withPreviewLoader(html: string) {
+  return /<body\b[^>]*>/i.test(html) ? html.replace(/<body\b[^>]*>/i, (tag) => tag + PREVIEW_LOADER) : PREVIEW_LOADER + html;
+}
+
 export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined, options: PreviewOptions = {}) {
   const currentPath = current?.path.replace(/\.(?:html5|htm)$/i, (ext) => files.some((f) => f.path === current!.path.slice(0, -ext.length) + ".html") ? ext : ".html");
   files = normalizeHtmlFiles(files);
@@ -617,28 +646,28 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   // Todas las apps React publicadas usan el motor moderno (esbuild + React 19 por defecto).
   // Preact conserva su motor independiente.
   const hasPreact = files.some((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
-  if (hasReact && !hasPreact) return shadcnReactPreview(files, css, shim);
-  if (!kit && !hasPreact && htmlModuleEntry(get("index.html"), files)) return shadcnReactPreview(files, css, shim, true);
+  if (hasReact && !hasPreact) return withPreviewLoader(shadcnReactPreview(files, css, shim));
+  if (!kit && !hasPreact && htmlModuleEntry(get("index.html"), files)) return withPreviewLoader(shadcnReactPreview(files, css, shim, true));
   const vueFile = files.find((file) => file.path.endsWith(".vue"));
   const svelteFile = files.find((file) => file.path.endsWith(".svelte"));
   const preactFiles = files.filter((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
   const litFile = files.find((file) => /\.(js|ts|mjs)$/.test(file.path) && /from\s*['"]lit(?:\/[^'"]*)?['"]/.test(file.content));
-  if (preactFiles.length) return preactPreview(files, css, shim);
-  if (litFile) return litPreview(litFile.content, css, shim, files);
-  if (current?.path.endsWith(".vue")) return componentPreview("vue", current.content, css, shim);
-  if (current?.path.endsWith(".svelte")) return componentPreview("svelte", current.content, css, shim);
-  if (vueFile) return componentPreview("vue", vueFile.content, css, shim);
-  if (svelteFile) return componentPreview("svelte", svelteFile.content, css, shim);
+  if (preactFiles.length) return withPreviewLoader(preactPreview(files, css, shim));
+  if (litFile) return withPreviewLoader(litPreview(litFile.content, css, shim, files));
+  if (current?.path.endsWith(".vue")) return withPreviewLoader(componentPreview("vue", current.content, css, shim));
+  if (current?.path.endsWith(".svelte")) return withPreviewLoader(componentPreview("svelte", current.content, css, shim));
+  if (vueFile) return withPreviewLoader(componentPreview("vue", vueFile.content, css, shim));
+  if (svelteFile) return withPreviewLoader(componentPreview("svelte", svelteFile.content, css, shim));
   if (html !== undefined) {
     const body = hasReact && !/id=["']root["']/.test(html) ? html + '<div id="root"></div>' : html;
     if (kit) {
       // Webs grandes: varias páginas, componentes y módulos aislados sobre el mismo index.html.
       const pageSources = files.filter((f) => /\.html?$/i.test(f.path)).map((f) => f.content).join("\n");
-      return `${bareImportMap(body)}${baseShim}${styles}${kitHead(files, options.spaceId, "html")}${interfaceLibraryTags(body + pageSources, files)}${extraLibraryTags(body + pageSources)}${cssTag(css)}${body}<script>${escScript(js)}</script>${kitModules(files)}${kitStart("html")}${react}`;
+      return withPreviewLoader(`${bareImportMap(body)}${baseShim}${styles}${kitHead(files, options.spaceId, "html")}${interfaceLibraryTags(body + pageSources, files)}${extraLibraryTags(body + pageSources)}${cssTag(css)}${body}<script>${escScript(js)}</script>${kitModules(files)}${kitStart("html")}${react}`);
     }
-    return `${bareImportMap(body)}${shim}${interfaceLibraryTags(body, files)}${extraLibraryTags(body + js)}${cssTag(css)}${body}<script>${escScript(js)}</script>${react}`;
+    return withPreviewLoader(`${bareImportMap(body)}${shim}${interfaceLibraryTags(body, files)}${extraLibraryTags(body + js)}${cssTag(css)}${body}<script>${escScript(js)}</script>${react}`);
   }
-  if (hasReact) return `${shim}<style>${css}</style><div id="root"></div>${react}`;
+  if (hasReact) return withPreviewLoader(`${shim}<style>${css}</style><div id="root"></div>${react}`);
   const py = files.find((f) => f.path.endsWith(".py"));
   if (py) return pythonPage(py.content);
   const rb = files.find((f) => f.path.endsWith(".rb"));
