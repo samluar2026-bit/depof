@@ -337,7 +337,7 @@ function Index() {
         </section>
         <section className="mb-6 rounded-2xl border border-primary/20 bg-card p-5 shadow-sm sm:p-6" aria-label="Mensaje de inspiración">
           <div className="text-xs font-semibold uppercase tracking-wider text-primary">Una idea para hoy</div>
-          <p className="mt-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage}</p>
+          <p className="mt-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage} {name}</p>
           <p className="mt-2 text-sm text-muted-foreground">Empieza con una idea. Depof te da un espacio para construirla.</p>
         </section>
         <section className="mb-9 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="mcp-announcement-title">
