@@ -3,14 +3,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const API_KEY = Deno.env.get("TINYFISH_API_KEY") ?? "";
+const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+const GROQ_MODEL = "qwen/qwen3.8-27b";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const LIMITS = { agentPerDay: 40, browserPerDay: 30, sessionsPerSpace: 2, sessionSeconds: 300 };
 const VIEW = { width: 1280, height: 800 };
-export const REFUSAL = "Hola, no puedo responder 🙏";
-
 // ---------- Intención: solo pruebas de webs ----------
 const URL_RE = /\b((?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?::\d+)?(?:\/[^\s]*)?)/i;
 const TEST_RE = /\b(prueb|pruéb|test|testea|comprueb|revis|verific|mira|ver|ve a|entra|abre|analiza|chequea|check|funciona|errores?)/i;
@@ -22,6 +22,36 @@ export function parseTestRequest(message: string): { url: string } | null {
   let url = m[1].replace(/[),.;!?»"']+$/, "");
   if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
   try { const u = new URL(url); if (!["http:", "https:"].includes(u.protocol)) return null; return { url: u.toString() }; } catch { return null; }
+}
+
+async function groqReply(message: string) {
+  if (!GROQ_API_KEY) return json({ type: "reply", message: "No está configurada la clave GROQ_API_KEY en los secretos de Depof." }, 503);
+  try {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: [
+          { role: "system", content: "Eres el asistente de TinyFish integrado en Depof. Responde preguntas normales en el idioma del usuario, con claridad y de forma útil. No rechaces una pregunta solo porque no sea una prueba de una web. Si el usuario pide probar una web, necesita proporcionar una URL y una instrucción clara para revisarla; en los demás casos responde normalmente. No afirmes haber navegado ni probado una web si no se ejecutó una prueba." },
+          { role: "user", content: message }
+        ],
+        temperature: 0.6,
+        max_tokens: 2048
+      }),
+      signal: AbortSignal.timeout(45000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = typeof data?.error?.message === "string" ? data.error.message.slice(0, 300) : `HTTP ${response.status}`;
+      return json({ type: "reply", message: `Groq no pudo responder: ${detail}` }, response.status >= 500 ? 502 : response.status);
+    }
+    const answer = data?.choices?.[0]?.message?.content;
+    if (typeof answer !== "string" || !answer.trim()) return json({ type: "reply", message: "Groq devolvió una respuesta vacía. Inténtalo otra vez." }, 502);
+    return json({ type: "reply", message: answer.trim() });
+  } catch (error) {
+    return json({ type: "reply", message: error instanceof Error ? error.message : "No se pudo conectar con Groq." }, 502);
+  }
 }
 
 // ---------- Cliente CDP mínimo (WebSocket) ----------
@@ -152,8 +182,10 @@ Deno.serve(async (req) => {
   if (!spaceId) return json({ error: "Falta el espacio." }, 400);
 
   if (body.action === "agent") {
-    const parsed = parseTestRequest(String(body.message ?? ""));
-    if (!parsed) return json({ type: "refuse", message: REFUSAL });
+    const message = String(body.message ?? "").trim();
+    if (!message || message.length > 600) return json({ error: "Escribe un mensaje de hasta 600 caracteres." }, 400);
+    const parsed = parseTestRequest(message);
+    if (!parsed) return await groqReply(message);
     if (!API_KEY) return json({ type: "result", ok: false, summary: "TinyFish aún no está activado en Depof.", errors: ["Falta configurar TINYFISH_API_KEY."], url: parsed.url });
     const { data: allowed } = await db.rpc("tinyfish_take", { p_kind: "agent", p_max: LIMITS.agentPerDay });
     if (!allowed) return json({ type: "result", ok: false, summary: "Se acabó el cupo de pruebas de hoy.", errors: [`Máximo ${LIMITS.agentPerDay} pruebas al día en Depof. Vuelve mañana.`], url: parsed.url });
