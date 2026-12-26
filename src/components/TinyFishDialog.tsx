@@ -21,6 +21,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
   const [chatId, setChatId] = useState<string | null>(null);
   const chatIdRef = useRef<string | null>(null);
   const [historyError, setHistoryError] = useState("");
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [input, setInput] = useState(initialMessage ?? "");
   const [configured, setConfigured] = useState<boolean | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -34,10 +35,13 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
   const persistTurns = async (id: string, messages: Turn[], status: SavedChat["status"]) => {
     const title = messages.find((m): m is Extract<Turn, { role: "user" }> => m.role === "user")?.text.slice(0, 72) || "Nueva conversación";
     const now = new Date().toISOString();
-    const { error } = await historyDb.from("tinyfish_conversations").upsert({ id, space_id: spaceId, title, messages, status, updated_at: now }, { onConflict: "id" });
-    if (error) { setHistoryError("No se pudo guardar el historial: " + error.message); return; }
-    setHistoryError("");
-    setHistory((items) => [{ id, title, messages, status, created_at: items.find((x) => x.id === id)?.created_at ?? now, updated_at: now }, ...items.filter((x) => x.id !== id)].sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      const { error } = await historyDb.from("tinyfish_conversations").upsert({ id, space_id: spaceId, title, messages, status, updated_at: now }, { onConflict: "id" });
+      if (error) { setHistoryError("No se pudo guardar el historial: " + error.message); return; }
+      setHistoryError("");
+      setHistory((items) => [{ id, title, messages, status, created_at: items.find((x) => x.id === id)?.created_at ?? now, updated_at: now }, ...items.filter((x) => x.id !== id)].sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
+    }).catch((error) => setHistoryError("No se pudo guardar el historial: " + String(error)));
+    await saveQueueRef.current;
   };
   const updateTurns = (updater: (all: Turn[]) => Turn[], status?: SavedChat["status"]) => {
     const next = updater(turnsRef.current);
@@ -57,7 +61,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
         const latest = chats[0]; chatIdRef.current = latest.id; setChatId(latest.id);
         let messages = latest.messages ?? [];
         let status = latest.status;
-        if (status === "running" && Date.now() - new Date(latest.updated_at).getTime() > 120000) {
+        if (status === "running" && Date.now() - new Date(latest.updated_at).getTime() > 360000) {
           messages = messages.map((m) => m.role === "agent" && m.running ? { ...m, running: false, error: "La tarea se interrumpió al salir del chat. El historial se conservó; puedes volver a enviar el mensaje." } : m);
           status = "interrupted"; void persistTurns(latest.id, messages, status);
         }
@@ -75,10 +79,11 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
       if (!alive || !data) return;
       let messages = (data.messages ?? []) as Turn[];
       let status = data.status as SavedChat["status"];
-      if (status === "running" && Date.now() - new Date(data.updated_at).getTime() > 120000) {
+      if (status === "running" && Date.now() - new Date(data.updated_at).getTime() > 360000) {
         messages = messages.map((m) => m.role === "agent" && m.running ? { ...m, running: false, error: "La tarea se interrumpió al salir del chat. El historial se conservó; puedes volver a enviar el mensaje." } : m);
         status = "interrupted"; void persistTurns(chatId, messages, status);
       }
+      setHistory((items) => items.map((item) => item.id === chatId ? { ...item, messages, status, updated_at: data.updated_at } : item).sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
       if (JSON.stringify(messages) !== JSON.stringify(turnsRef.current)) { turnsRef.current = messages; setTurns(messages); }
     };
     const timer = window.setInterval(() => void refresh(), 1800);
@@ -116,8 +121,8 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
           <h2 className="font-semibold leading-tight">TinyFish</h2>
           <p className="truncate text-xs text-muted-foreground">Agente que prueba tus webs en Chromium de verdad</p>
         </div>
-        <select aria-label="Historial de conversaciones" value={chatId ?? ""} onChange={(e) => { const selected = history.find((item) => item.id === e.target.value); if (selected) { chatIdRef.current = selected.id; setChatId(selected.id); turnsRef.current = selected.messages ?? []; setTurns(selected.messages ?? []); } }} className="max-w-[42%] rounded-md border bg-background px-2 py-1 text-xs"><option value="" disabled>Historial</option>{history.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
-        <button onClick={() => { chatIdRef.current = null; setChatId(null); turnsRef.current = []; setTurns([]); setInput(""); }} className="rounded-md border px-2 py-1 text-xs">Nuevo chat</button>
+        <select aria-label="Historial de conversaciones" value={chatId ?? ""} onChange={(e) => { const selected = history.find((item) => item.id === e.target.value); if (selected) { chatIdRef.current = selected.id; setChatId(selected.id); turnsRef.current = selected.messages ?? []; setTurns(selected.messages ?? []); } }} disabled={running} className="max-w-[42%] rounded-md border bg-background px-2 py-1 text-xs disabled:opacity-50"><option value="" disabled>Historial</option>{history.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+        <button onClick={() => { chatIdRef.current = null; setChatId(null); turnsRef.current = []; setTurns([]); setInput(""); }} disabled={running} className="rounded-md border px-2 py-1 text-xs disabled:opacity-50">Nuevo chat</button>
         <button onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-muted" aria-label="Cerrar"><X className="size-5" /></button>
       </header>
 
