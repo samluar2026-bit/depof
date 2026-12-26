@@ -34,15 +34,10 @@ export function scoreFiles(files: RankFile[], published: boolean, webVersion: nu
   const byExt = (re: RegExp) => real.filter((f) => re.test(f.path));
   const html = byExt(/\.html?$/i);
   const markup = [...html, ...byExt(/\.(jsx|tsx|vue|svelte)$/i)];
-  const allMarkup = markup.map((f) => f.content).join("
-");
-  const css = byExt(/\.(css|scss|sass|less)$/i).map((f) => f.content).join("
-") + (allMarkup.match(/<style[\s\S]*?<\/style>/gi) ?? []).join("
-");
-  const inlineJs = (allMarkup.match(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi) ?? []).join("
-");
-  const js = byExt(/\.(m?js|cjs|ts|jsx|tsx|vue|svelte)$/i).map((f) => f.content).join("
-") + inlineJs;
+  const allMarkup = markup.map((f) => f.content).join("\n");
+  const css = byExt(/\.(css|scss|sass|less)$/i).map((f) => f.content).join("\n") + (allMarkup.match(/<style[\s\S]*?<\/style>/gi) ?? []).join("\n");
+  const inlineJs = (allMarkup.match(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi) ?? []).join("\n");
+  const js = byExt(/\.(m?js|cjs|ts|jsx|tsx|vue|svelte)$/i).map((f) => f.content).join("\n") + inlineJs;
   const text = visibleText(allMarkup);
   const semantic = new Set((allMarkup.match(/<(header|nav|main|section|article|footer|aside)\b/gi) ?? []).map((t) => t.toLowerCase())).size;
   const imgs = allMarkup.match(/<img\b[^>]*>/gi) ?? [];
