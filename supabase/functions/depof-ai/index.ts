@@ -45,6 +45,7 @@ Deno.serve(async (req: Request) => {
     bucket.count += 1;
   }
 
+  const geminiKey: string | undefined = undefined;
   const groqKey = Deno.env.get("GROQ_API_KEY");
   const tinyfishKey = Deno.env.get("TINYFISH_API_KEY");
   if (!groqKey) {
