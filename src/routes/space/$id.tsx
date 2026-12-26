@@ -1120,7 +1120,7 @@ function SpacePage() {
           <div className="max-h-[60dvh] space-y-2 overflow-y-auto">
             {loadingProxyKeys ? <p className="py-4 text-center text-sm text-muted-foreground">Consultando las API Keys guardadas…</p>
               : proxyLoadError ? <p className="py-4 text-center text-sm text-destructive">{proxyLoadError}</p>
-              : proxyKeys.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">No hay proxys guardados en este espacio.</p>
+              : proxyKeys.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">No hay proxys guardados en este espacio tuyo.</p>
               : proxyKeys.map((keyName) => (
                 <div key={keyName} className="flex items-center justify-between gap-3 rounded-md border p-3">
                   <div className="min-w-0">
