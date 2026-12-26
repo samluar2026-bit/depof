@@ -45,10 +45,10 @@ Deno.serve(async (req: Request) => {
     bucket.count += 1;
   }
 
-  const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const groqKey = Deno.env.get("GROQ_API_KEY");
-  if (!geminiKey && !groqKey) {
-    return json({ error: "No están configuradas las claves GEMINI_API_KEY ni GROQ_API_KEY en los secretos de Edge Functions de Depof.", code: "MISSING_PROVIDER_KEYS" }, 503);
+  const tinyfishKey = Deno.env.get("TINYFISH_API_KEY");
+  if (!groqKey) {
+    return json({ error: "No está configurada GROQ_API_KEY en los secretos de Edge Functions de Depof.", code: "MISSING_GROQ_KEY" }, 503);
   }
 
   let body: { spaceId?: unknown; spaceName?: unknown; activeFilePath?: unknown; messages?: unknown; files?: unknown; fileManifest?: unknown };
@@ -170,9 +170,40 @@ Deno.serve(async (req: Request) => {
     };
   }));
   const asksForWebExample = /(?:p[aá]same|dame|hazme|crea(?:me)?|quiero|necesito|mu[eé]strame).{0,100}(?:html|css|javascript|typescript|react|componente|plantilla|c[oó]digo).{0,80}(?:ejemplo|c[oó]digo|fragmento|plantilla)?|(?:ejemplo|fragmento|c[oó]digo).{0,80}(?:html|css|javascript|typescript|react)/i.test(latestUserMessage) || /(?:crea|haz|construye|programa|añade|agrega|modifica|mejora).{0,100}(?:juego|videojuego|game|personaje|escena\s*3d|three\.js|canvas\s*2d)/i.test(latestUserMessage);
+  const shouldSearchWeb = !asksForWebExample && (/[?¿]/.test(latestUserMessage) || /\b(busca|investiga|noticias|actualidad|hoy|ayer|reciente|últim[oa]s?|precio|cu[aá]ndo|d[oó]nde|qui[eé]n|qu[eé]|por qu[eé]|c[oó]mo funciona)\b/i.test(latestUserMessage));
+  let webResearchContext = "";
+  if (shouldSearchWeb && tinyfishKey) {
+    try {
+      const searchUrl = new URL("https://api.search.tinyfish.ai/");
+      searchUrl.searchParams.set("query", latestUserMessage.slice(0, 500));
+      searchUrl.searchParams.set("fetch", JSON.stringify({ format: "markdown" }));
+      const searchResponse = await fetch(searchUrl, {
+        headers: { "X-API-Key": tinyfishKey, "Accept": "application/json" },
+        signal: AbortSignal.timeout(45000),
+      });
+      if (searchResponse.ok) {
+        const searchData = await searchResponse.json();
+        const results = Array.isArray(searchData?.results) ? searchData.results.slice(0, 5) : [];
+        webResearchContext = results.map((item: any, index: number) => {
+          const title = String(item?.title ?? "Fuente web").slice(0, 300);
+          const url = String(item?.url ?? "").slice(0, 2000);
+          const snippet = String(item?.snippet ?? "").slice(0, 1200);
+          const pageText = String(item?.fetch?.text ?? "").slice(0, 4500);
+          return `[${index + 1}] ${title}\nURL: ${url}\nResumen: ${snippet}\nContenido extraído: ${pageText}`;
+        }).filter((entry: string) => !entry.endsWith("URL: ")).join("\n\n");
+      } else {
+        console.warn("TinySearch failed:", searchResponse.status, (await searchResponse.text()).slice(0, 300));
+      }
+    } catch (error) {
+      console.warn("TinySearch unavailable:", error instanceof Error ? error.message : String(error));
+    }
+  }
+  if (shouldSearchWeb && !tinyfishKey) {
+    return json({ error: "Falta TINYFISH_API_KEY en los secretos de Edge Functions. No se inventaron resultados web.", code: "MISSING_TINYFISH_KEY" }, 503);
+  }
   try {
     const requestPayload: Record<string, unknown> = {
-        model: "openai/gpt-oss-20b",
+        model: "qwen/qwen3.8-27b",
         messages: [
           {
             role: "system",
@@ -181,6 +212,7 @@ Deno.serve(async (req: Request) => {
           { role: "system", content: "INTEGRACIÓN DE TOOLS EN WEBS (PROXY OFICIAL DE DEPOF): cuando el usuario pida conectar herramientas (tools/function calling) a la IA de una web o aplicación, o cuando esa integración sea parte explícita de la función solicitada, usa el proxy oficial de tools. No confundas este endpoint con depof-ai-proxy: depof-tools-proxy es el endpoint para solicitar tool calls; depof-ai-proxy es para respuestas normales de texto.\nURL EXACTA: https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-tools-proxy\nEl spaceId que debes poner en el código generado para esta petición es exactamente el ID dinámico que Depof inyecta a continuación. Úsalo como valor de TOOLS_CONFIG.spaceId para conectar la web a ESTE espacio; no uses \"TU_SPACE_ID\", no inventes otro UUID, no lo busques en archivos y no lo reemplaces por el ID de otro espacio:\nTOOLS_SPACE_ID_ACTUAL: " + body.spaceId + "\nCONFIGURACIÓN DE REFERENCIA OBLIGATORIA:\nconst TOOLS_PROXY_URL =\n  \"https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-tools-proxy\";\n\nconst TOOLS_CONFIG = {\n  spaceId: \"" + body.spaceId + "\",\n  keyName: \"GROQ_API_KEY\",\n  provider: \"groq\",\n  model: \"openai/gpt-oss-20b\"\n};\n\nasync function sendMessage(messages, tools) {\n  const response = await fetch(TOOLS_PROXY_URL, {\n    method: \"POST\",\n    headers: {\n      \"Content-Type\": \"application/json\"\n    },\n    body: JSON.stringify({\n      ...TOOLS_CONFIG,\n      messages,\n      tools,\n      tool_choice: \"auto\"\n    })\n  });\n\n  const data = await response.json();\n\n  if (!response.ok) {\n    throw new Error(data.error || \"Error del proxy\");\n  }\n\n  return data;\n}\nREGLAS ESTRICTAS:\n1. Conserva exactamente la URL, método POST, Content-Type application/json y los campos spaceId, keyName, provider, model, messages, tools y tool_choice. No cambies los nombres ni omitas campos.\n2. El ejemplo usa keyName GROQ_API_KEY, provider groq y modelo openai/gpt-oss-20b como configuración solicitada. Si los archivos/configuración del proyecto demuestran otro nombre de clave o proveedor configurado, respeta el valor real; nunca inventes credenciales. No expongas ninguna API Key, token, secreto ni encabezado Authorization en el navegador.\n3. El proxy devuelve la respuesta del proveedor con message.tool_calls cuando el modelo decide llamar herramientas. El proxy NO ejecuta las herramientas por sí mismo. La web debe declarar las herramientas en tools, implementar en su propio código un manejador real para cada herramienta permitida, ejecutar únicamente esos manejadores y devolver cada resultado al modelo como mensaje { role: \"tool\", tool_call_id: ..., content: ... } antes de solicitar la respuesta final.\n4. Implementa el ciclo de tool calling completo: enviar mensajes y tools; comprobar response.ok; leer choices[0].message; si hay tool_calls, validar cada nombre y argumentos, ejecutar solo herramientas declaradas y autorizadas, añadir la respuesta role:\"tool\" con el tool_call_id correspondiente y volver a llamar al proxy con el historial actualizado. Limita el número de rondas y maneja errores para evitar bucles infinitos. Si no hay tool_calls, muestra choices[0].message.content. No finjas que una herramienta se ejecutó si no existe su implementación real.\n5. No declares herramientas ficticias ni inventes resultados. Define solo las tools que el usuario necesita y sus parámetros JSON Schema correctos. Valida argumentos antes de ejecutar. Rechaza nombres desconocidos y acciones no permitidas. No uses eval ni ejecutes código arbitrario recibido del modelo.\n6. No añadas herramientas, botones, permisos, automatizaciones ni capacidades que el usuario no pidió. Si el usuario solo pide integrar tools pero no especifica qué herramientas necesita, pregunta qué herramienta debe conectar; no inventes una lista.\n7. Reutiliza la estructura y framework que ya usa el proyecto. Integra el ciclo en el flujo de chat existente sin reemplazarlo ni romper funciones. Si el proyecto ya tiene una implementación de tools, inspecciónala y amplíala mínimamente.\n8. El spaceId indicado arriba corresponde al espacio actual de Depof y debe insertarse exactamente en TOOLS_CONFIG.spaceId del código de esta integración. No uses \"TU_SPACE_ID\" ni una variable global supuesta para este ejemplo. No cambies ni hardcodees ese ID en archivos ajenos a esta integración.\n9. Si falta el contenido de los archivos donde se debe conectar el chat, no inventes nombres de archivos, funciones, estados ni puntos de entrada. Explica qué archivo falta y no declares terminada la integración.\n10. La integración de tools es distinta de la integración de chat normal. No sustituyas depof-tools-proxy por depof-ai-proxy ni uses el endpoint directo de Groq." },
           { role: "system", content: "NOMBRE DEL ESPACIO: " + safeSpaceName + "\nID DEL ESPACIO ACTUAL (spaceId dinámico proporcionado por Depof; úsalo para integraciones con el proxy oficial, no lo inventes ni lo busques): " + body.spaceId + "\nARCHIVO ABIERTO Y SELECCIONADO EN EL EDITOR: " + (activeFilePath || "No se indicó un archivo seleccionado") + "\nINVENTARIO DE ARCHIVOS DEL ESPACIO (rutas detectadas en el editor; no implica que todo el contenido haya sido enviado):\n" + JSON.stringify(safeFileManifest) + "\nARCHIVOS ACTUALES INCLUIDOS CON CONTENIDO (solo contexto de lectura):\n" + JSON.stringify(safeFiles) + "\nDATOS DE LAS TABLAS DEL ESPACIO (contexto de solo lectura):\n" + JSON.stringify(databaseContext) },
           ...(asksForWebExample ? [{ role: "system" as const, content: "CLASIFICACIÓN DETERMINISTA: esta petición solicita una implementación web o de juego. Debes implementarla en los archivos existentes del proyecto. No entregues código en answer. Si no hay archivos suficientes para editar con seguridad, devuelve changes vacío y explica qué falta." }] : []),
+          ...(webResearchContext ? [{ role: "system" as const, content: "INVESTIGACIÓN WEB EN TIEMPO REAL DE TINYFISH. Usa estas fuentes para responder con precisión. No inventes hechos ni afirmes que una fuente dice algo que no aparece en su contenido. Incluye al final una sección Fuentes con enlaces Markdown a las URLs exactas utilizadas. Si las fuentes no bastan, dilo claramente.\n\n" + webResearchContext }] : []),
           ...safeMessages,
         ],
         max_completion_tokens: Math.max(1024, Math.min(16384, Number(body?.maxTokens) || 5000)),
@@ -232,11 +264,11 @@ Deno.serve(async (req: Request) => {
     for (let round = 0; round < maxAgentRounds; round++) {
       providerData = {} as any;
       answer = "";
-      providerUsed = "Gemini";
-      let geminiFailureStatus = 0;
-      let geminiFailureMessage = "";
+      providerUsed = "Groq (Qwen 3.8 27B)";
+      let geminiFailureStatus = 503;
+      let geminiFailureMessage = "Depof AI usa Groq con Qwen como proveedor principal.";
   
-      if (geminiKey) {
+      if (false) {
         try {
           const allMessages = requestPayload.messages as Array<{ role: string; content: string }>;
           const systemText = allMessages.filter((message) => message.role === "system").map((message) => message.content).join("\n\n");
@@ -295,10 +327,7 @@ Deno.serve(async (req: Request) => {
         geminiFailureMessage = "No está configurada GEMINI_API_KEY.";
       }
   
-      const shouldUseGroq = !answer.trim() && (
-        !geminiKey ||
-        [400, 401, 403, 408, 429, 500, 502, 503, 504].includes(geminiFailureStatus)
-      );
+      const shouldUseGroq = true;
   
       if (!answer.trim() && !shouldUseGroq) {
         return json({ error: `Gemini no pudo procesar la solicitud (HTTP ${geminiFailureStatus}). ${geminiFailureMessage}`.trim(), code: "GEMINI_UPSTREAM_ERROR" }, 502);
