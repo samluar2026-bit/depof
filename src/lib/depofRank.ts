@@ -66,6 +66,11 @@ export function scoreFiles(files: RankFile[], published: boolean, webVersion: nu
     { id: "actualizaciones", label: "Mejoras y actualizaciones", max: 5, points: updatePoints },
     { id: "archivos", label: "Proyecto organizado", max: 5, points: Math.min(5, Math.max(0, real.length - 1) * 2) },
   ];
+  const qualityBeforeUpdates = checks.reduce((sum, check) => sum + (check.id === "actualizaciones" ? 0 : check.points), 0);
+  if (qualityBeforeUpdates < GOOD_WEB_SCORE) {
+    const updates = checks.find((check) => check.id === "actualizaciones");
+    if (updates) updates.points = 0;
+  }
   const score = Math.max(0, Math.min(100, checks.reduce((sum, c) => sum + c.points, 0)));
   return { score, checks };
 }
