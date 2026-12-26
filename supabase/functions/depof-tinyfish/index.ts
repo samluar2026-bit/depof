@@ -109,7 +109,7 @@ export function agentStream(url: string) {
         emit({ type: "step", text: `La web responde (HTTP ${pre.status}, ${pre.ms} ms)` });
         const res = await fetch("https://agent.tinyfish.ai/v1/automation/run-sse", {
           method: "POST", headers: { "X-API-Key": API_KEY, "Content-Type": "application/json" },
-          body: JSON.stringify({ url, goal: GOAL, output_schema: SCHEMA, browser_profile: "lite", agent_config: { mode: "strict", max_steps: 25, max_duration_seconds: 180 } }),
+          body: JSON.stringify({ url, goal: GOAL, output_schema: SCHEMA, browser_profile: "lite" }),
         });
         if (!res.ok || !res.body) { const t = await res.text().catch(() => ""); let m = `TinyFish respondió ${res.status}`; try { m = JSON.parse(t)?.error?.message ?? m; } catch { /* texto */ } return finish(false, "No se pudo hacer la prueba con TinyFish.", [m]); }
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(); let buf = "";
