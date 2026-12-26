@@ -18,6 +18,23 @@ function renderInline(text: string) {
   });
 }
 
+function AnimatedReply({ text, animate }: { text: string; animate: boolean }) {
+  const [visibleLength, setVisibleLength] = useState(animate ? 0 : text.length);
+  useEffect(() => {
+    if (!animate) { setVisibleLength(text.length); return; }
+    setVisibleLength(0);
+    const timer = window.setInterval(() => {
+      setVisibleLength((length) => {
+        const next = Math.min(text.length, length + 3);
+        if (next >= text.length) window.clearInterval(timer);
+        return next;
+      });
+    }, 18);
+    return () => window.clearInterval(timer);
+  }, [text, animate]);
+  return <FormattedReply text={animate ? text.slice(0, visibleLength) : text} />;
+}
+
 function FormattedReply({ text }: { text: string }) {
   const lines = text.replace(/\r/g, "").split("\n");
   const blocks: React.ReactNode[] = [];
@@ -49,6 +66,7 @@ type SavedChat = { id: string; title: string; messages: Turn[]; status: "idle" |
 /** Panel de TinyFish: responde preguntas normales y ejecuta pruebas web cuando se solicitan. */
 export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: string; initialMessage?: string; onClose: () => void }) {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [animatedReplyIndexes, setAnimatedReplyIndexes] = useState<Set<number>>(() => new Set());
   const turnsRef = useRef<Turn[]>([]);
   const [history, setHistory] = useState<SavedChat[]>([]);
   const [chatId, setChatId] = useState<string | null>(null);
@@ -138,7 +156,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
       await runTinyFishAgent(spaceId, text, (e) => {
         if (e.type === "step") updateLast((t) => ({ ...t, steps: [...t.steps, e.text] }));
         else if (e.type === "live") updateLast((t) => ({ ...t, live: e.url }));
-        else if (e.type === "reply") updateLast((t) => ({ ...t, reply: e.message, running: false }));
+        else if (e.type === "reply") { setAnimatedReplyIndexes((current) => new Set(current).add(turnsRef.current.length - 1)); updateLast((t) => ({ ...t, reply: e.message, running: false })); }
         else if (e.type === "result") updateLast((t) => ({ ...t, result: e, running: false }));
       }, ctrl.signal);
       updateLast((t) => (t.running ? { ...t, running: false, error: t.result || t.reply ? undefined : "La prueba se cortó sin resultado." } : t));
@@ -155,8 +173,8 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
           <h2 className="font-semibold leading-tight">TinyFish</h2>
           <p className="truncate text-xs text-muted-foreground">Agente que prueba tus webs en Chromium de verdad</p>
         </div>
-        <select aria-label="Historial de conversaciones" value={chatId ?? ""} onChange={(e) => { const selected = history.find((item) => item.id === e.target.value); if (selected) { chatIdRef.current = selected.id; setChatId(selected.id); turnsRef.current = selected.messages ?? []; setTurns(selected.messages ?? []); } }} disabled={running} className="max-w-[42%] rounded-md border bg-background px-2 py-1 text-xs disabled:opacity-50"><option value="" disabled>Historial</option>{history.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
-        <button onClick={() => { chatIdRef.current = null; setChatId(null); turnsRef.current = []; setTurns([]); setInput(""); }} disabled={running} className="rounded-md border px-2 py-1 text-xs disabled:opacity-50">Nuevo chat</button>
+        <select aria-label="Historial de conversaciones" value={chatId ?? ""} onChange={(e) => { const selected = history.find((item) => item.id === e.target.value); if (selected) { setAnimatedReplyIndexes(new Set()); chatIdRef.current = selected.id; setChatId(selected.id); turnsRef.current = selected.messages ?? []; setTurns(selected.messages ?? []); } }} disabled={running} className="max-w-[42%] rounded-md border bg-background px-2 py-1 text-xs disabled:opacity-50"><option value="" disabled>Historial</option>{history.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+        <button onClick={() => { setAnimatedReplyIndexes(new Set()); chatIdRef.current = null; setChatId(null); turnsRef.current = []; setTurns([]); setInput(""); }} disabled={running} className="rounded-md border px-2 py-1 text-xs disabled:opacity-50">Nuevo chat</button>
         <button onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-muted" aria-label="Cerrar"><X className="size-5" /></button>
       </header>
 
@@ -179,7 +197,7 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
             <div key={i} className="flex gap-2">
               <TinyFishIcon className="mt-1 size-7" />
               <div className="min-w-0 flex-1 space-y-3">
-                {t.reply && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm bg-primary px-4 py-3 text-sm text-primary-foreground"><FormattedReply text={t.reply} /></div>}
+                {t.reply && <div className="mr-3 max-w-full rounded-2xl rounded-bl-sm bg-primary px-4 py-3 text-sm text-primary-foreground"><AnimatedReply text={t.reply} animate={animatedReplyIndexes.has(i)} /></div>}
                 {t.steps.length > 0 && (
                   <ol className="space-y-1.5 rounded-lg border p-3 text-sm">
                     {t.steps.map((s, j) => {
