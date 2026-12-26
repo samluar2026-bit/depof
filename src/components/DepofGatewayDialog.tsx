@@ -31,33 +31,7 @@ function Logo({ provider, size = 20 }: { provider: string; size?: number }) {
   return <img src={src} alt="" width={size} height={size} className="shrink-0 rounded bg-white p-0.5" onError={() => setFailed(true)} />;
 }
 
-// Modelos externos oficiales sin API key (Pollinations). No necesitan clave dgw_.
-function ExternalModels() {
-  const [sel, setSel] = useState<ExternalModel | null>(null);
-  const [copied, setCopied] = useState(false);
-  const copy = async () => { if (!sel) return; await navigator.clipboard.writeText(externalConfigText(sel, GATEWAY_PUBLIC_BASE)); setCopied(true); setTimeout(() => setCopied(false), 2000); };
-  return (
-    <section className="space-y-3 rounded-md border border-primary/40 p-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold"><Logo provider="pollinations" /> Modelos externos sin API key · Pollinations</h3>
-      <p className="text-xs text-muted-foreground">Gratis y sin clave: no hace falta crear configuración. Límites de Pollinations: ritmo bajo e imágenes de hasta 768×768. Imágenes: <span className="font-mono">{GATEWAY_PUBLIC_BASE}/images/generations</span></p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {EXTERNAL_MODELS.map((m) => (
-          <button key={m.id} onClick={() => { setSel(m); setCopied(false); }} className={`rounded-md border p-3 text-left transition ${sel?.id === m.id ? "border-primary bg-primary/10" : "hover:bg-muted"}`}>
-            <div className="flex items-center gap-2">{m.kind === "imagen" ? <ImagePlus className="size-5 text-primary" /> : <Type className="size-5 text-primary" />}<span className="min-w-0 truncate font-medium">{m.name}</span></div>
-            <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{m.id}</p>
-            <div className="mt-2 flex flex-wrap gap-1">{m.tags.map((t) => <span key={t} className={`rounded px-1.5 py-0.5 text-[10px] ${t === "Sin API key" || t === "Genera imágenes" ? "bg-primary/15 text-primary" : "bg-muted"}`}>{t}</span>)}</div>
-            <p className="mt-2 text-[11px] text-muted-foreground">{m.description}</p>
-          </button>
-        ))}
-      </div>
-      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Clapperboard className="size-3.5" /> {VIDEO_NOTE}</p>
-      {sel && <>
-        <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-[11px] leading-relaxed"><code>{externalConfigText(sel, GATEWAY_PUBLIC_BASE)}</code></pre>
-        <Button className="w-full" onClick={() => void copy()}>{copied ? <><Check /> ¡Copiado!</> : <><Copy /> Copiar código</>}</Button>
-      </>}
-    </section>
-  );
-}
+const EXTERNAL_PROVIDER = "pollinations";
 
 export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { name } = useUserName();
@@ -75,6 +49,8 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
   const [result, setResult] = useState<GatewayKey | null>(null);
   const [copied, setCopied] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
+  const [ext, setExt] = useState<ExternalModel | null>(null);
+  const [copiedExt, setCopiedExt] = useState(false);
 
   useEffect(() => {
     if (!open || catalog) return;
@@ -84,7 +60,8 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
 
   const providers = useMemo(() => {
     if (!catalog) return [];
-    return Object.entries(catalog.providers).map(([id, label]) => ({ id, label, count: catalog.models.filter((m) => m.provider === id).length }));
+    const list = Object.entries(catalog.providers).map(([id, label]) => ({ id, label, count: catalog.models.filter((m) => m.provider === id).length, noKey: false }));
+    return [...list, { id: EXTERNAL_PROVIDER, label: "Pollinations", count: EXTERNAL_MODELS.length, noKey: true }];
   }, [catalog]);
   const models = useMemo(() => catalog?.models.filter((m) => m.provider === provider) ?? [], [catalog, provider]);
 
@@ -110,6 +87,7 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
     finally { setSaving(false); }
   };
   const copy = async () => { if (!result) return; await navigator.clipboard.writeText(gatewayConfigText(result)); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copyExt = async () => { if (!ext) return; await navigator.clipboard.writeText(externalConfigText(ext, GATEWAY_PUBLIC_BASE)); setCopiedExt(true); setTimeout(() => setCopiedExt(false), 2000); };
   const copyApiKey = async () => { if (!result) return; await navigator.clipboard.writeText(result.key); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); };
 
   if (!open) return null;
@@ -124,15 +102,15 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
           {loadError && <p className="text-sm text-destructive">{loadError}</p>}
           {!catalog && !loadError && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Buscando los modelos disponibles…</p>}
           {catalog && <>
-            <p className="text-xs text-muted-foreground">{catalog.models.length} modelos gratis disponibles ahora mismo (la lista se actualiza sola y no muestra modelos retirados). Endpoint compatible con OpenAI: <span className="font-mono">{GATEWAY_PUBLIC_BASE}/chat/completions</span></p>
+            <p className="text-xs text-muted-foreground">{catalog.models.length + EXTERNAL_MODELS.length} modelos gratis disponibles ahora mismo (la lista se actualiza sola y no muestra modelos retirados). Endpoint compatible con OpenAI: <span className="font-mono">{GATEWAY_PUBLIC_BASE}/chat/completions</span></p>
             {!catalog.configured && <p className="flex items-start gap-2 rounded-md border border-orange-400/50 bg-orange-400/10 p-2 text-xs text-orange-600 dark:text-orange-300"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> Puedes crear tu configuración, pero las respuestas empezarán a funcionar cuando Depof active su conexión con OpenRouter.</p>}
 
             <section>
               <h3 className="mb-2 text-sm font-semibold">1. Proveedor</h3>
               <div className="flex flex-wrap gap-2">
                 {providers.map((p) => (
-                  <button key={p.id} onClick={() => { setProvider(p.id); setModel(null); setResult(null); }} className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition ${provider === p.id ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted"}`}>
-                    <Logo provider={p.id} /> {p.label} <span className="text-xs text-muted-foreground">{p.count}</span>
+                  <button key={p.id} onClick={() => { setProvider(p.id); setModel(null); setResult(null); setExt(null); }} className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition ${provider === p.id ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted"}`}>
+                    <Logo provider={p.id} /> {p.label} <span className="text-xs text-muted-foreground">{p.count}</span>{p.noKey && <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] text-primary">Sin API key</span>}
                   </button>
                 ))}
               </div>
@@ -153,8 +131,31 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
                     <p className="mt-2 text-[11px] text-muted-foreground">Contexto {fmt(m.context)}{m.maxOutput ? ` · respuesta máx. ${fmt(m.maxOutput)}` : ""}{m.expires ? ` · se retira el ${m.expires}` : ""}</p>
                   </button>
                 ))}
+                {provider === EXTERNAL_PROVIDER && EXTERNAL_MODELS.map((m) => (
+                  <button key={m.id} onClick={() => { setExt(m); setCopiedExt(false); }} className={`rounded-md border p-3 text-left transition ${ext?.id === m.id ? "border-primary bg-primary/10" : "hover:bg-muted"}`}>
+                    <div className="flex items-center gap-2"><Logo provider={EXTERNAL_PROVIDER} size={24} /><span className="min-w-0 truncate font-medium">{m.name}</span></div>
+                    <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{m.id}</p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {m.kind === "imagen"
+                        ? <span className="flex items-center gap-1 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] text-primary"><ImagePlus className="size-3" />Genera imágenes</span>
+                        : <span className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px]"><Type className="size-3" />Texto</span>}
+                      {m.tags.filter((t) => t !== "Texto" && t !== "Genera imágenes").map((t) => <span key={t} className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] ${t === "Sin API key" ? "bg-primary/15 text-primary" : "bg-muted"}`}>{t === "Tools" && <Wrench className="size-3" />}{t}</span>)}
+                    </div>
+                    <p className="mt-2 text-[11px] text-muted-foreground">{m.description}</p>
+                  </button>
+                ))}
               </div>
+              {provider === EXTERNAL_PROVIDER && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground"><Clapperboard className="size-3.5" /> {VIDEO_NOTE}</p>}
             </section>
+
+            {ext && provider === EXTERNAL_PROVIDER && (
+              <section className="space-y-3 rounded-md border p-4">
+                <h3 className="text-sm font-semibold">3. Usar {ext.name}</h3>
+                <p className="text-xs text-muted-foreground">Gratis y sin API key: no hace falta crear configuración ni clave. Límites de Pollinations: ritmo bajo{ext.kind === "imagen" ? " e imágenes de hasta 768×768" : ""}. Endpoint: <span className="font-mono">{GATEWAY_PUBLIC_BASE}/{ext.kind === "imagen" ? "images/generations" : "chat/completions"}</span></p>
+                <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-[11px] leading-relaxed"><code>{externalConfigText(ext, GATEWAY_PUBLIC_BASE)}</code></pre>
+                <Button className="w-full" onClick={() => void copyExt()}>{copiedExt ? <><Check /> ¡Copiado!</> : <><Copy /> Copiar código</>}</Button>
+              </section>
+            )}
 
             {model && !result && (
               <section className="space-y-4 rounded-md border p-4">
@@ -202,7 +203,6 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
               </section>
             )}
           </>}
-          <ExternalModels />
         </div>
       </div>
     </div>
