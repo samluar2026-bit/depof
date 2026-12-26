@@ -21,3 +21,17 @@ export const saveSecret = createServerFn({ method: "POST" })
     if (error) return { error: "No se pudo guardar", token: null };
     return { error: null, token };
   });
+
+export const revokeProxyKeys = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ spaceId: z.string().uuid(), owner: z.string().min(1).max(100) }).parse(d))
+  .handler(async ({ data }) => {
+    const supabaseAdmin = (await import("@/lib/officialDb.server")).getOfficialDb();
+    const { data: sp } = await supabaseAdmin.from("spaces").select("owner_name").eq("id", data.spaceId).maybeSingle();
+    const norm = (v: string | null | undefined) => (v ?? "").normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    if (!sp || norm(sp.owner_name) !== norm(data.owner)) return { error: "Solo el dueño puede revocar los proxys", deleted: 0 };
+    const { count, error } = await supabaseAdmin.from("depof_api_keys" as never)
+      .delete({ count: "exact" })
+      .eq("space_id", data.spaceId);
+    if (error) return { error: "No se pudieron revocar los proxys", deleted: 0 };
+    return { error: null, deleted: count ?? 0 };
+  });
