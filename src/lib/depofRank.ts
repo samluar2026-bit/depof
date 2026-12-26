@@ -34,16 +34,25 @@ export function scoreFiles(files: RankFile[], published: boolean, webVersion: nu
   const byExt = (re: RegExp) => real.filter((f) => re.test(f.path));
   const html = byExt(/\.html?$/i);
   const markup = [...html, ...byExt(/\.(jsx|tsx|vue|svelte)$/i)];
-  const allMarkup = markup.map((f) => f.content).join("\n");
-  const css = byExt(/\.(css|scss|sass|less)$/i).map((f) => f.content).join("\n") + (allMarkup.match(/<style[\s\S]*?<\/style>/gi) ?? []).join("\n");
-  const inlineJs = (allMarkup.match(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi) ?? []).join("\n");
-  const js = byExt(/\.(m?js|cjs|ts|jsx|tsx|vue|svelte)$/i).map((f) => f.content).join("\n") + inlineJs;
+  const allMarkup = markup.map((f) => f.content).join("
+");
+  const css = byExt(/\.(css|scss|sass|less)$/i).map((f) => f.content).join("
+") + (allMarkup.match(/<style[\s\S]*?<\/style>/gi) ?? []).join("
+");
+  const inlineJs = (allMarkup.match(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi) ?? []).join("
+");
+  const js = byExt(/\.(m?js|cjs|ts|jsx|tsx|vue|svelte)$/i).map((f) => f.content).join("
+") + inlineJs;
   const text = visibleText(allMarkup);
   const semantic = new Set((allMarkup.match(/<(header|nav|main|section|article|footer|aside)\b/gi) ?? []).map((t) => t.toLowerCase())).size;
   const imgs = allMarkup.match(/<img\b[^>]*>/gi) ?? [];
   const imgsWithAlt = imgs.filter((t) => /\balt\s*=\s*["'{][^"'}]+/i.test(t)).length;
 
-  const version = Math.max(1, Number(webVersion) || 1);\n  // Rendimiento decreciente: hacen falta más versiones para cada punto adicional, con tope de 5.\n  const updatePoints = published ? Math.min(5, Math.floor(Math.log2(version))) : 0;\n\n  const checks: RankCheck[] = [
+  const version = Math.max(1, Number(webVersion) || 1);
+  // Rendimiento decreciente: hacen falta más versiones para cada punto adicional, con tope de 5.
+  const updatePoints = published ? Math.min(5, Math.floor(Math.log2(version))) : 0;
+
+  const checks: RankCheck[] = [
     { id: "inicio", label: "Página principal", max: 15, points: real.some((f) => ENTRY.test(f.path)) ? 15 : html.length ? 8 : 0 },
     { id: "titulo", label: "Título de la página", max: 10, points: /<title>\s*[^<\s][^<]*<\/title>|metadata\s*[:=][\s\S]{0,200}title\s*:/i.test(allMarkup) ? 10 : 0 },
     { id: "descripcion", label: "Descripción para buscadores", max: 10, points: /<meta[^>]+name=["']description["'][^>]+content=["'][^"']{10,}/i.test(allMarkup) || /description\s*:\s*["'`][^"'`]{10,}/i.test(allMarkup) ? 10 : 0 },
@@ -53,7 +62,8 @@ export function scoreFiles(files: RankFile[], published: boolean, webVersion: nu
     { id: "contenido", label: "Contenido real", max: 10, points: Math.min(10, Math.round(text.length / 80)) },
     { id: "estructura", label: "Estructura ordenada", max: 5, points: Math.min(5, semantic * 2) },
     { id: "imagenes", label: "Imágenes accesibles", max: 5, points: imgs.length === 0 ? 0 : Math.round((imgsWithAlt / imgs.length) * 5) },
-    { id: "publicada", label: "Publicada", max: 5, points: published ? 5 : 0 },\n    { id: "actualizaciones", label: "Mejoras y actualizaciones", max: 5, points: updatePoints },
+    { id: "publicada", label: "Publicada", max: 5, points: published ? 5 : 0 },
+    { id: "actualizaciones", label: "Mejoras y actualizaciones", max: 5, points: updatePoints },
     { id: "archivos", label: "Proyecto organizado", max: 5, points: Math.min(5, Math.max(0, real.length - 1) * 2) },
   ];
   const score = Math.max(0, Math.min(100, checks.reduce((sum, c) => sum + c.points, 0)));
