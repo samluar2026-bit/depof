@@ -123,7 +123,35 @@ async function quickCheck(url: string) {
   } catch (e) { return { reachable: false, status: 0, ms: Date.now() - started, error: e instanceof Error ? e.message : String(e) }; }
 }
 
-const GOAL = `You are a QA tester. Test this website like a real visitor: wait for it to load, scroll through the page, and click up to 3 of the main links or buttons (never submit forms, log in, pay or delete anything). Decide if the website works. Collect every real problem you see: error pages (404, 500, etc.), blank or broken pages, error messages shown on the page, broken images, layouts that are visibly broken, links or buttons that do nothing or lead to errors. Write "summary" and each item of "errors" in Spanish, short and clear. If there are no problems, "errors" must be an empty array and "ok" true.`;
+async function spanishStep(text: string): Promise<string> {
+  const clean = text.trim();
+  if (!clean) return "TinyFish está trabajando en la página.";
+  if (!GROQ_API_KEY) return clean;
+  try {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: [
+          { role: "system", content: "Traduce al español natural y claro el paso de una prueba web. Devuelve únicamente la traducción, sin explicaciones. Si ya está en español, conserva el texto. No inventes acciones ni resultados." },
+          { role: "user", content: clean }
+        ],
+        temperature: 0,
+        max_tokens: 120
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) return clean;
+    const data = await response.json().catch(() => ({}));
+    const translated = data?.choices?.[0]?.message?.content;
+    return typeof translated === "string" && translated.trim() ? translated.trim() : clean;
+  } catch {
+    return clean;
+  }
+}
+
+const GOAL = `You are a QA tester. Test this website like a real visitor: wait for it to load, scroll through the page, and click up to 3 of the main links or buttons (never submit forms, log in, pay or delete anything). Decide if the website works. Collect every real problem you see: error pages (404, 500, etc.), blank or broken pages, error messages shown on the page, broken images, layouts that are visibly broken, links or buttons that do nothing or lead to errors. IMPORTANT: all progress updates, action descriptions, "purpose" values, summary and errors must be written in Spanish. Emit concise progress updates in Spanish. Write "summary" and each item of "errors" in Spanish, short and clear. If there are no problems, "errors" must be an empty array and "ok" true.`;
 const SCHEMA = { type: "object", properties: { ok: { type: "boolean" }, summary: { type: "string" }, errors: { type: "array", items: { type: "string" } } }, required: ["ok", "summary", "errors"] };
 
 export function agentStream(url: string) {
@@ -133,10 +161,10 @@ export function agentStream(url: string) {
       const emit = (o: unknown) => ctrl.enqueue(enc.encode(JSON.stringify(o) + "\n"));
       const finish = (ok: boolean, summary: string, errors: string[]) => { emit({ type: "result", ok, summary, errors, url }); ctrl.close(); };
       try {
-        emit({ type: "step", text: "TinyFish instalado ✓ — preparando Chromium" });
+        emit({ type: "step", text: "TinyFish está listo. Preparando el navegador…" });
         const pre = await quickCheck(url);
         if (!pre.reachable) return finish(false, "La web no responde.", [`No se pudo abrir ${new URL(url).host}: ${pre.error}`]);
-        emit({ type: "step", text: `La web responde (HTTP ${pre.status}, ${pre.ms} ms)` });
+        emit({ type: "step", text: `La página responde (HTTP ${pre.status}, ${pre.ms} ms)` });
         const res = await fetch("https://agent.tinyfish.ai/v1/automation/run-sse", {
           method: "POST", headers: { "X-API-Key": API_KEY, "Content-Type": "application/json" },
           body: JSON.stringify({ url, goal: GOAL, output_schema: SCHEMA, browser_profile: "lite" }),
@@ -149,9 +177,9 @@ export function agentStream(url: string) {
             const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
             const data = chunk.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
             if (!data) continue; let ev: any; try { ev = JSON.parse(data); } catch { continue; }
-            if (ev.type === "STARTED") emit({ type: "step", text: "Agente TinyFish en marcha" });
+            if (ev.type === "STARTED") emit({ type: "step", text: "El agente TinyFish ha comenzado la prueba." });
             else if (ev.type === "STREAMING_URL") emit({ type: "live", url: ev.streaming_url });
-            else if (ev.type === "PROGRESS") emit({ type: "step", text: ev.purpose });
+            else if (ev.type === "PROGRESS") emit({ type: "step", text: await spanishStep(String(ev.purpose ?? "TinyFish está revisando la página.")) });
             else if (ev.type === "COMPLETE") {
               if (ev.status !== "COMPLETED") return finish(false, "La prueba no terminó.", [ev.error ?? ev.help_message ?? `Estado: ${ev.status}`]);
               const r = ev.result ?? {}; const errors: string[] = Array.isArray(r.errors) ? r.errors.map(String) : [];
