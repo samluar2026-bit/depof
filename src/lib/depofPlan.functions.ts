@@ -5,11 +5,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { earnedDps, PRO_PRICE_DPS, rankSpaces, sameName, type RankFile, type RankSpace, type SpaceScore } from "@/lib/depofRank";
 
-type AdminClient = typeof import("@/integrations/supabase/client.server").supabaseAdmin;
+type AdminClient = ReturnType<typeof import("@/lib/officialDb.server").getOfficialDb>;
 
 async function getAdminClient(): Promise<AdminClient> {
-  // Importa la clave secreta solo en el servidor, nunca en el bundle del navegador.
-  return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+  // Base OFICIAL de Depof (Lovable Cloud), donde están los spaces y files reales.
+  // No usar supabaseAdmin: con DEPOF_SUPABASE_URL apunta a la base secundaria, donde spaces/files están vacíos
+  // y por eso todos los DPS salían en 0. Se importa solo en el servidor.
+  return (await import("@/lib/officialDb.server")).getOfficialDb();
 }
 
 export const PLAN_FILE = ".depof/plan.json";
