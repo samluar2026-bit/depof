@@ -33,18 +33,30 @@ export function ExportGithubDialog({ spaceName, files, onClose }: { spaceName: s
   useEffect(() => { void call({ action: "config" }).then((c) => setConfig({ ready: !!c.ready, clientId: c.clientId ?? null })).catch(() => setConfig({ ready: false, clientId: null })); }, []);
 
   useEffect(() => {
-    const onMessage = async (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.data?.type !== "depof-github-code") return;
-      if (!stateRef.current || event.data.state !== stateRef.current) { setError("La autorización no coincide. Vuelve a intentarlo."); setStep("form"); return; }
+    const handle = async (data: { type?: string; code?: string; state?: string; error?: string } | null | undefined) => {
+      if (data?.type !== "depof-github-code") return;
+      if (!stateRef.current) return; // ya procesado por otra vía o sin exportación en curso
+      if (data.state !== stateRef.current) { setError("La autorización no coincide. Vuelve a intentarlo."); setStep("form"); stateRef.current = ""; return; }
       stateRef.current = "";
-      if (event.data.error) { setError("Cancelaste o GitHub rechazó la autorización."); setStep("form"); return; }
+      try { localStorage.removeItem("depof-github-code"); } catch { /* sin almacenamiento */ }
+      if (data.error) { setError("Cancelaste o GitHub rechazó la autorización."); setStep("form"); return; }
       setStep("upload");
-      const data = await call({ action: "export", code: event.data.code, redirectUri: `${window.location.origin}/github/callback`, repoName, private: isPrivate, description: `${spaceName} — creado con Depof`, files: toGithubFiles(files) }).catch((e: Error) => ({ error: e.message } as Awaited<ReturnType<typeof call>>));
-      if (data.ok && data.url) { setResult({ url: data.url, owner: data.owner ?? "", repo: data.repo ?? repoName, files: data.files ?? 0 }); setStep("done"); }
-      else { setError(data.error ?? "No se pudo exportar."); setStep("form"); }
+      const res = await call({ action: "export", code: data.code, redirectUri: `${window.location.origin}/github/callback`, repoName, private: isPrivate, description: `${spaceName} — creado con Depof`, files: toGithubFiles(files) }).catch((e: Error) => ({ error: e.message } as Awaited<ReturnType<typeof call>>));
+      if (res.ok && res.url) { setResult({ url: res.url, owner: res.owner ?? "", repo: res.repo ?? repoName, files: res.files ?? 0 }); setStep("done"); }
+      else { setError(res.error ?? "No se pudo exportar."); setStep("form"); }
     };
+    // GitHub corta window.opener (COOP), así que también escuchamos BroadcastChannel y localStorage.
+    const onMessage = (event: MessageEvent) => { if (event.origin === window.location.origin) void handle(event.data); };
+    const onStorage = (event: StorageEvent) => { if (event.key === "depof-github-code" && event.newValue) { try { void handle(JSON.parse(event.newValue)); } catch { /* valor no válido */ } } };
+    const checkStored = () => { try { const raw = localStorage.getItem("depof-github-code"); if (raw) { const d = JSON.parse(raw); if (Date.now() - (d.at ?? 0) < 10 * 60_000) void handle(d); } } catch { /* sin almacenamiento */ } };
+    const onVisible = () => { if (document.visibilityState === "visible") checkStored(); };
+    let bc: BroadcastChannel | null = null;
+    try { bc = new BroadcastChannel("depof-github"); bc.onmessage = (event) => void handle(event.data); } catch { bc = null; }
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", checkStored);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { window.removeEventListener("message", onMessage); window.removeEventListener("storage", onStorage); window.removeEventListener("focus", checkStored); document.removeEventListener("visibilitychange", onVisible); bc?.close(); };
   }, [files, isPrivate, repoName, spaceName]);
 
   const start = () => {
@@ -53,6 +65,7 @@ export function ExportGithubDialog({ spaceName, files, onClose }: { spaceName: s
     if (!count) { setError("Este espacio no tiene archivos para exportar."); return; }
     setError("");
     const state = crypto.randomUUID();
+    try { localStorage.removeItem("depof-github-code"); } catch { /* sin almacenamiento */ }
     stateRef.current = state;
     const params = new URLSearchParams({ client_id: config.clientId, redirect_uri: `${window.location.origin}/github/callback`, scope: isPrivate ? "repo" : "public_repo", state, allow_signup: "true" });
     const popup = window.open(`https://github.com/login/oauth/authorize?${params}`, "depof-github", "width=620,height=760");
