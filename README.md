@@ -66,11 +66,15 @@ Comandos disponibles:
 
 ## Inicio de sesión y próximos trabajos
 
-El acceso con Google mediante Supabase Auth ya está implementado y la pantalla temporal de mantenimiento fue retirada. Este es un primer paso: todavía falta completar y verificar que la propiedad de los espacios, los archivos, las solicitudes y los permisos de colaboración dependan de la identidad autenticada de cada persona.
+El **27 de diciembre de 2026, aproximadamente a las 4:19 p. m. (hora de Perú)** se retiró el acceso con Google de la pantalla de entrada. La experiencia prevista utiliza **nombre y contraseña**, con opciones para iniciar sesión y crear una cuenta. Las contraseñas se escriben en un campo oculto y no se muestran en pantalla.
 
-El **1 de enero de 2027** está prevista la continuación del trabajo para completar el inicio de sesión y la autorización real desde Lovable. Lovable sí puede acceder al proyecto oficial de Supabase para realizar ese trabajo. La integración completa todavía está pendiente y deberá revisarse y probarse antes de considerarla terminada.
+El formulario y la lógica de autenticación con nombre y contraseña están preparados en el repositorio. La activación completa depende de que el servidor y el proveedor oficial de Supabase estén desplegados y configurados en producción; no se debe considerar verificado hasta probar creación de cuenta, cierre de sesión y nuevo inicio de sesión.
 
-Depof continúa activo. Gracias por su paciencia mientras seguimos trabajando en estas mejoras.
+El **1 de enero de 2027** está prevista la salida del inicio de sesión real y la continuación del trabajo de identidad y autorización desde Lovable. Lovable sí puede acceder al proyecto oficial de Supabase.
+
+**Compatibilidad de cuentas anteriores:** las cuentas creadas exclusivamente con Google no reciben una contraseña automáticamente. Necesitan un proceso seguro de migración o recuperación; no se debe permitir que otra persona reclame sus nombres ni sus espacios.
+
+Depof continúa activo.
 
 
 ## Estado del proyecto
