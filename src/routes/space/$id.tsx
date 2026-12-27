@@ -366,10 +366,15 @@ function SpacePage() {
   }, [draft, previewDraft]);
   useEffect(() => { setPreviewDraft(current?.content ?? ""); }, [currentId]);
   const previewFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: previewDraft } : f)), [files, currentId, previewDraft]);
-  const preview = useMemo(
-    () => edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id }),
-    [previewFiles, currentId, id],
-  );
+  const preview = useMemo(() => {
+    const hasInterfaceCode = previewFiles.some((file) =>
+      /\\.(?:html|css|js|mjs|cjs|jsx|ts|tsx|vue|svelte)$/i.test(file.path) && !!file.content?.trim(),
+    );
+    if (!hasInterfaceCode) {
+      return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#fff;color:#111}body{min-height:100vh;display:flex;justify-content:center;align-items:flex-start;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.welcome{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14vh 20px 32px}.welcome img{width:112px;height:112px;object-fit:contain}.welcome p{margin:20px 0 0;font-size:18px;font-weight:500}</style></head><body><main class="welcome"><img src="/depof-preview-icon.svg" alt="Depof"><p>Bienvenidos a Depof desarrollar tu web</p></main></body></html>';
+    }
+    return edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id });
+  }, [previewFiles, currentId, id]);
   const historyVersions = getFileVersions(current).slice().reverse();
   const spaceUsedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]) + dbBytes;
   useEffect(() => {
@@ -1090,7 +1095,7 @@ function SpacePage() {
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTinyfishOpen({})} title="TinyFish: agente que prueba tus webs" aria-label="TinyFish"><TinyFishIcon className="size-4" /><span className="hidden sm:inline">TinyFish</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setBrowserOpen(true)} title="Browser: Chromium para navegar" aria-label="Browser"><Chromium className="size-4 text-sky-500" /><span className="hidden sm:inline">Browser</span></Button>}
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
-          <Button variant="outline" size="icon" className="shrink-0" onClick={() => { setShowPreview((v) => !v); setMobilePreview((v) => !v); }} title="Vista previa" aria-label="Vista previa"><Eye /></Button>
+          <Button variant="outline" size="icon" className="shrink-0" onClick={() => { const next = !showPreview; setShowPreview(next); setMobilePreview(next); }} title="Fix arreglar View pista previa" aria-label="Fix arreglar View pista previa"><Eye /></Button>
           <Button size="icon" className="shrink-0" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
           <Button asChild variant="outline" size="sm" className="shrink-0" title="Abre la web guardada como página real, sin iframe"><a href={`/space/${id}?vista=real`} target="_blank" rel="noopener"><Globe className="size-4" /><span className="hidden sm:inline">Vista real</span></a></Button>
         </div>
