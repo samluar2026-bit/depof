@@ -19,7 +19,7 @@ import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { getLocalWebVersion } from "@/lib/localWebVersion";
 import { takenNames } from "@/lib/depofEntry";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
-import { PencilLine, Lock, Unlock } from "lucide-react";
+import { PencilLine, Lock, Unlock, Trash2 } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -107,6 +107,7 @@ function Index() {
   const [checkingName, setCheckingName] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [renaming, setRenaming] = useState<Space | null>(null);
+  const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
   const isMine = (s: Space) => !!name && s.owner_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() === name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const [spaceSearch, setSpaceSearch] = useState("");
   const [spaceTags, setSpaceTags] = useState<Record<string, string[]>>({});
@@ -273,6 +274,26 @@ function Index() {
       </form>
     </div>
   );
+
+  const deleteSpace = async (space: Space) => {
+    if (!isMine(space) || deletingSpaceId) return;
+    if (!window.confirm(`¿Eliminar el espacio "${space.name}"? Esta acción no se puede deshacer.`)) return;
+    setDeletingSpaceId(space.id);
+    try {
+      const { data, error } = await supabase.from("spaces").delete()
+        .eq("id", space.id)
+        .eq("owner_name", space.owner_name)
+        .select("id")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("No se pudo confirmar que el espacio se haya eliminado. Comprueba que siga siendo tuyo.");
+      setSpaces((current) => current.filter((item) => item.id !== space.id));
+    } catch (error) {
+      alert("No se pudo eliminar el espacio: " + (error instanceof Error ? error.message : "Error desconocido."));
+    } finally {
+      setDeletingSpaceId(null);
+    }
+  };
 
   const create = async () => {
     if (!newSpace.trim()) return;
@@ -456,6 +477,7 @@ function Index() {
                   {s.is_private ? <Lock className="size-5" /> : <Unlock className="size-5" />}
                 </button>
                 <button type="button" onClick={() => setRenaming(s)} title="Renombrar" aria-label={`Renombrar ${s.name}`} className="absolute right-11 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"><PencilLine className="size-5" /></button>
+                <button type="button" onClick={() => void deleteSpace(s)} disabled={deletingSpaceId === s.id || deletingSpaceId !== null} title="Eliminar espacio" aria-label={`Eliminar espacio ${s.name}`} className="absolute right-20 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"><Trash2 className="size-5" /></button>
               </>
             )}
             </div>
