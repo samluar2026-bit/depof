@@ -7,6 +7,12 @@
 - **Áreas de especialización del creador:** IA sin límites, trabajar mejor y crear sitios web empresariales.
 - **Cumpleaños de Depof:** 5 de diciembre.
 
+## Salida inicial de Depof
+
+- **Primera versión registrada en GitHub:** 5 de diciembre de 2026, a las 22:54 (hora de Perú).
+- **Evidencia:** primer commit localizado del repositorio, `a69f257e`, con el mensaje «Crear depof: entrada con nombre, espacios públicos, editor, vista previa y solicitudes para unirse».
+- Esta fecha confirma el primer registro de código del proyecto en GitHub; no permite asegurar por sí sola la hora exacta en que la web se hizo pública para todos.
+
 ## Hoja de ruta
 
 ### Identidad y acceso
