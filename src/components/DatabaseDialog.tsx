@@ -25,7 +25,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
   const [tables, setTables] = useState<DbTable[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "setup" | "error">("loading");
   const [error, setError] = useState("");
-  const [view, setView] = useState<{ kind: "list" } | { kind: "create" } | { kind: "api-key" } | { kind: "proxy" } | { kind: "table"; table: DbTable }>({ kind: "list" });
+  const [view, setView] = useState<{ kind: "list" } | { kind: "create" } | { kind: "api-key" } | { kind: "proxy" } | { kind: "rls" } | { kind: "table"; table: DbTable }>({ kind: "list" });
 
   const refresh = async () => {
     try {
