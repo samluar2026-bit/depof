@@ -137,6 +137,21 @@ function Index() {
   }, [christmasGiftDismissKey]);
   const plan = useDepofPlan(name);
   const [homeMessage] = useState(() => HOME_MESSAGES[Math.floor(Math.random() * HOME_MESSAGES.length)]);
+  const [systemId, setSystemId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!name) { setSystemId(null); return; }
+    const key = `depof-system-id:${name.trim().toLocaleLowerCase()}`;
+    let id = localStorage.getItem(key);
+    if (!id) {
+      const bytes = new Uint8Array(6);
+      if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(bytes);
+      else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      id = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+      localStorage.setItem(key, id);
+    }
+    setSystemId(id);
+  }, [name]);
+
 
   const load = async () => {
     const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
@@ -351,7 +366,10 @@ function Index() {
       <header className="flex items-center justify-between border-b px-6 py-4">
         <DepofLogo className="text-2xl text-primary" />
         <div className="flex items-center gap-3 text-sm">
-          <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
+          <div className="flex flex-col items-end gap-0.5">
+            <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
+            {systemId && <span className="font-mono text-xs text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span>}
+          </div>
           <button onClick={() => setPlansOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Planes">
             <Crown className="size-[15px]" aria-hidden="true" />
             <span className="hidden sm:inline">Planes</span>
