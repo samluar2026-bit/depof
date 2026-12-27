@@ -33,7 +33,8 @@ import { TrainModelDialog } from "@/components/TrainModelDialog";
 import { BrainCircuit } from "lucide-react";
 import { BrowserDialog } from "@/components/BrowserDialog";
 import { TinyFishIcon } from "@/components/TinyFishIcon";
-import { Chromium } from "lucide-react";
+import { Chromium, Boxes } from "lucide-react";
+import { resetSpaceToStarter } from "@/lib/starterSpace";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
 import { getLocalWebVersion, syncLocalWebVersion } from "@/lib/localWebVersion";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
@@ -984,6 +985,22 @@ function SpacePage() {
     catch (e) { alert(`No se pudo cambiar depof.auth: ${(e as Error).message}`); }
     finally { setAuthBusy(false); }
   };
+  const [resettingSpace, setResettingSpace] = useState(false);
+  // «Nuevo Espacio»: deja este mismo espacio como recién creado (borra todos sus archivos).
+  const resetWholeSpace = async () => {
+    if (!isOwner || !space || resettingSpace) return;
+    if (!window.confirm(`¿Reiniciar «${space.name}» como un espacio nuevo?\n\nSe borrarán TODOS sus archivos y carpetas y empezará desde cero con index.html, readme.md y la carpeta save. No se puede deshacer.`)) return;
+    setResettingSpace(true);
+    try {
+      await resetSpaceToStarter(id, space.name);
+      setCurrentId(null); setCurrentFolderPath("");
+      void logActivity(id, name ?? "", "reinició el espacio desde cero", "");
+      await load();
+    } catch (error) {
+      alert("No se pudo reiniciar el espacio: " + (error instanceof Error ? error.message : "Error desconocido."));
+      await load();
+    } finally { setResettingSpace(false); }
+  };
   const decide = async (m: Member, ok: boolean) => { if (ok) await supabase.from("members").update({ status: "approved" }).eq("id", m.id); else await supabase.from("members").delete().eq("id", m.id); await load(); };
 
   return (
@@ -997,6 +1014,7 @@ function SpacePage() {
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${space.is_private ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"}`}>{space.is_private ? <><Lock className="size-3" />Privado</> : "Público"}</span>
         {isOwner && <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" title={space.is_private ? "Hacer público" : "Hacer privado"} aria-label={space.is_private ? "Hacer público" : "Hacer privado"} onClick={async () => { const next = !space.is_private; const { error } = await supabase.from("spaces").update({ is_private: next }).eq("id", id).eq("owner_name", space.owner_name); if (error) { alert("No se pudo cambiar la privacidad: " + error.message); return; } setSpace((current) => current ? { ...current, is_private: next } : current); }}><LockKeyhole className={space.is_private ? "size-4" : "size-4 opacity-40"} /></Button>}
 
+        {isOwner && <Button type="button" variant="outline" size="sm" className="shrink-0" disabled={resettingSpace} onClick={() => void resetWholeSpace()} title="Reiniciar este espacio desde cero" aria-label="Nuevo Espacio">{resettingSpace ? <Loader2 className="size-4 animate-spin" /> : <Boxes className="size-4" />}<span className="hidden sm:inline">Nuevo Espacio</span></Button>}
         <button type="button" onClick={() => setVersionOpen(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-primary hover:bg-primary/10" title="Ver información de la versión de esta web">
           <span>Versión</span><span>{Number(space.web_version ?? 1).toFixed(2)}</span>
         </button>

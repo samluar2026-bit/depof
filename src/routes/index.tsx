@@ -9,7 +9,7 @@ import { TinyFishIntro } from "@/components/TinyFishIntro";
 import { DepofGatewayDialog } from "@/components/DepofGatewayDialog";
 import { GatewayIcon } from "@/components/GatewayIcon";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
-import { createStarterSpace } from "@/lib/starterSpace";
+import { createStarterSpace, hiddenSpaceIds } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
 import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3 } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
@@ -19,7 +19,7 @@ import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { getLocalWebVersion } from "@/lib/localWebVersion";
 import { takenNames } from "@/lib/depofEntry";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
-import { PencilLine, Lock, Unlock, Trash2 } from "lucide-react";
+import { PencilLine, Lock, Unlock, Trash2, EyeOff } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -115,6 +115,9 @@ function Index() {
   const [liveClock, setLiveClock] = useState(Date.now());
   const [seoBySpace, setSeoBySpace] = useState<Record<string, SpaceSeo>>({});
   const [newSpace, setNewSpace] = useState("");
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
+  const [hiddenMode, setHiddenMode] = useState(() => typeof window !== "undefined" && localStorage.getItem("depof:modo-oculto") === "1");
+  const toggleHiddenMode = () => setHiddenMode((on) => { const next = !on; try { localStorage.setItem("depof:modo-oculto", next ? "1" : "0"); } catch { /* sin almacenamiento */ } return next; });
   const [supportOpen, setSupportOpen] = useState(false);
   const [licensesOpen, setLicensesOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
@@ -139,6 +142,7 @@ function Index() {
     const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
     const loadedSpaces = (data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version) })) as Space[];
     setSpaces(loadedSpaces);
+    void hiddenSpaceIds().then(setHiddenIds).catch(() => {});
     void latestSeoFor(loadedSpaces.map((row) => row.id)).then(setSeoBySpace).catch(() => {});
     const publishedIds = loadedSpaces.filter((row) => !!row.domain).map((row) => row.id);
     setSpaceTags({});
@@ -297,9 +301,46 @@ function Index() {
 
   const create = async () => {
     if (!newSpace.trim()) return;
-    try { await createStarterSpace(newSpace.trim(), name); } catch { /* El listado se recarga igualmente. */ }
+    try { await createStarterSpace(newSpace.trim(), name, hiddenMode); } catch { /* El listado se recarga igualmente. */ }
     setNewSpace(""); void load(); void plan.refresh();
   };
+
+  const matchesSearch = (s: Space) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); };
+  // Los espacios ocultos no salen nunca en la lista normal; solo su creador los ve en «Espacios ocultos».
+  const visibleSpaces = spaces.filter((s) => !hiddenIds.has(s.id) && (!s.is_private || isMine(s)) && matchesSearch(s));
+  const myHiddenSpaces = spaces.filter((s) => hiddenIds.has(s.id) && isMine(s) && matchesSearch(s));
+  const renderSpaceCard = (s: Space) => (
+            <div key={s.id} className="relative">
+            <Link to="/space/$id" params={{ id: s.id }} className="block h-full rounded-lg border bg-card p-4 hover:border-primary">
+              <div className={`break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div>
+              {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
+              {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
+              <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /><span>{spaceLiveStats[s.id]?.people ?? 1} {spaceLiveStats[s.id]?.people === 1 ? "persona" : "personas"}</span></div>
+              <span className="mt-2 inline-flex w-fit items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium tabular-nums text-primary">Versión {Number(s.web_version ?? 1).toFixed(2)}</span>
+              {(() => { const seo = seoBySpace[s.id]; return seo && (
+                <div className="mt-3 flex gap-3 border-t pt-3">
+                  {seo.images[0] && <img src={seo.images[0]} alt="" loading="lazy" className="size-16 shrink-0 rounded-md object-cover" />}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{seo.title}</p>
+                    {seo.description && <p className="line-clamp-2 text-xs text-muted-foreground">{seo.description}</p>}
+                    {seo.images.length > 1 && <div className="mt-1.5 flex gap-1">{seo.images.slice(1).map((src, i) => <img key={i} src={src} alt="" loading="lazy" className="size-7 rounded object-cover" />)}</div>}
+                  </div>
+                </div>
+              ); })()}
+              {!!s.domain && <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3" aria-label="Etiquetas detectadas en el código">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div>}
+            </Link>
+            {isMine(s) && (
+              <>
+                <button type="button" onClick={async () => { const next = !s.is_private; const { error } = await supabase.from("spaces").update({ is_private: next }).eq("id", s.id).eq("owner_name", s.owner_name); if (error) { alert("No se pudo cambiar la privacidad: " + error.message); return; } setSpaces((current) => current.map((item) => item.id === s.id ? { ...item, is_private: next } : item)); }} title={s.is_private ? "Hacer público" : "Hacer privado"} aria-label={s.is_private ? "Hacer público" : "Hacer privado"} className="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground">
+                  {s.is_private ? <Lock className="size-5" /> : <Unlock className="size-5" />}
+                </button>
+                <button type="button" onClick={() => setRenaming(s)} title="Renombrar" aria-label={`Renombrar ${s.name}`} className="absolute right-11 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"><PencilLine className="size-5" /></button>
+                <button type="button" onClick={() => void deleteSpace(s)} disabled={deletingSpaceId === s.id || deletingSpaceId !== null} title="Eliminar espacio" aria-label={`Eliminar espacio ${s.name}`} className="absolute right-20 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"><Trash2 className="size-5" /></button>
+              </>
+            )}
+            </div>
+  );
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -409,11 +450,18 @@ function Index() {
             </svg>
           </a>
         </section>
-        <h2 className="text-xl font-semibold">Crea tu espacio</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold">{hiddenMode ? "Crea tu espacio oculto" : "Crea tu espacio"}</h2>
+          <button type="button" onClick={toggleHiddenMode} aria-pressed={hiddenMode} title={hiddenMode ? "Desactivar modo oculto" : "Activar modo oculto"}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition ${hiddenMode ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
+            <EyeOff className="size-4" aria-hidden="true" />Oculta
+          </button>
+        </div>
+        {hiddenMode && <p className="mt-1 text-sm text-muted-foreground">Modo oculto activado: los espacios que crees solo los verás tú, aquí abajo en «Espacios ocultos».</p>}
         <div className="mt-3 flex gap-2">
-          <input aria-label="Nombre del espacio" value={newSpace} onChange={(e) => setNewSpace(e.target.value)} placeholder="Nombre de tu espacio"
+          <input aria-label="Nombre del espacio" value={newSpace} onChange={(e) => setNewSpace(e.target.value)} placeholder={hiddenMode ? "Nombre de tu espacio oculto" : "Nombre de tu espacio"}
             className="flex-1 rounded-md border bg-input px-3 py-2" />
-          <button onClick={create} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Crear espacio</button>
+          <button onClick={create} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">{hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
         </div>
         {(() => {
           const activeSpaces = spaces.filter((space) => space.domain && spaceLiveStats[space.id]?.active);
@@ -445,48 +493,32 @@ function Index() {
             </section>
           );
         })()}
+        {hiddenMode ? (
+          <>
+            <h2 className="mt-10 flex items-center gap-2 text-xl font-semibold"><EyeOff className="size-5 text-primary" />Espacios ocultos</h2>
+            <div className="mt-3">
+              <input aria-label="Buscar espacios ocultos" value={spaceSearch} onChange={(e) => setSpaceSearch(e.target.value)} placeholder="Buscar tus espacios ocultos..." className="w-full rounded-md border bg-input px-3 py-2" />
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {myHiddenSpaces.map(renderSpaceCard)}
+              {myHiddenSpaces.length === 0 && <p className="text-muted-foreground sm:col-span-2">No tienes espacios ocultos todavía. Crea uno arriba: solo lo verás tú.</p>}
+              {renaming && <RenameSpaceDialog open spaceId={renaming.id} currentName={renaming.name} userName={name ?? ""} onClose={() => setRenaming(null)}
+                onRenamed={(newName) => setSpaces((current) => current.map((item) => item.id === renaming.id ? { ...item, name: newName } : item))} />}
+            </div>
+          </>
+        ) : (<>
         <h2 className="mt-10 text-xl font-semibold">Espacios públicos</h2>
         <div className="mt-3">
           <input aria-label="Buscar espacios" value={spaceSearch} onChange={(e) => setSpaceSearch(e.target.value)} placeholder="Buscar espacios por nombre..." className="w-full rounded-md border bg-input px-3 py-2" />
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {spaces.filter((s) => (!s.is_private || isMine(s)) && (() => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); })()).map((s) => (
-            <div key={s.id} className="relative">
-            <Link to="/space/$id" params={{ id: s.id }} className="block h-full rounded-lg border bg-card p-4 hover:border-primary">
-              <div className={`break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div>
-              {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
-              {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
-              <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /><span>{spaceLiveStats[s.id]?.people ?? 1} {spaceLiveStats[s.id]?.people === 1 ? "persona" : "personas"}</span></div>
-              <span className="mt-2 inline-flex w-fit items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium tabular-nums text-primary">Versión {Number(s.web_version ?? 1).toFixed(2)}</span>
-              {(() => { const seo = seoBySpace[s.id]; return seo && (
-                <div className="mt-3 flex gap-3 border-t pt-3">
-                  {seo.images[0] && <img src={seo.images[0]} alt="" loading="lazy" className="size-16 shrink-0 rounded-md object-cover" />}
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{seo.title}</p>
-                    {seo.description && <p className="line-clamp-2 text-xs text-muted-foreground">{seo.description}</p>}
-                    {seo.images.length > 1 && <div className="mt-1.5 flex gap-1">{seo.images.slice(1).map((src, i) => <img key={i} src={src} alt="" loading="lazy" className="size-7 rounded object-cover" />)}</div>}
-                  </div>
-                </div>
-              ); })()}
-              {!!s.domain && <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3" aria-label="Etiquetas detectadas en el código">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div>}
-            </Link>
-            {isMine(s) && (
-              <>
-                <button type="button" onClick={async () => { const next = !s.is_private; const { error } = await supabase.from("spaces").update({ is_private: next }).eq("id", s.id).eq("owner_name", s.owner_name); if (error) { alert("No se pudo cambiar la privacidad: " + error.message); return; } setSpaces((current) => current.map((item) => item.id === s.id ? { ...item, is_private: next } : item)); }} title={s.is_private ? "Hacer público" : "Hacer privado"} aria-label={s.is_private ? "Hacer público" : "Hacer privado"} className="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground">
-                  {s.is_private ? <Lock className="size-5" /> : <Unlock className="size-5" />}
-                </button>
-                <button type="button" onClick={() => setRenaming(s)} title="Renombrar" aria-label={`Renombrar ${s.name}`} className="absolute right-11 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"><PencilLine className="size-5" /></button>
-                <button type="button" onClick={() => void deleteSpace(s)} disabled={deletingSpaceId === s.id || deletingSpaceId !== null} title="Eliminar espacio" aria-label={`Eliminar espacio ${s.name}`} className="absolute right-20 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"><Trash2 className="size-5" /></button>
-              </>
-            )}
-            </div>
-          ))}
+          {visibleSpaces.map(renderSpaceCard)}
           {spaces.length === 0 && <p className="text-muted-foreground">Aún no hay espacios.</p>}
           {renaming && <RenameSpaceDialog open spaceId={renaming.id} currentName={renaming.name} userName={name ?? ""} onClose={() => setRenaming(null)}
             onRenamed={(newName) => setSpaces((current) => current.map((item) => item.id === renaming.id ? { ...item, name: newName } : item))} />}
-          {spaces.length > 0 && spaces.filter((s) => (!s.is_private || isMine(s)) && (() => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); })()).length === 0 && <p className="text-muted-foreground">No se encontraron espacios con ese nombre.</p>}
+          {spaces.length > 0 && visibleSpaces.length === 0 && <p className="text-muted-foreground">No se encontraron espacios con ese nombre.</p>}
         </div>
+        </>)}
       </main>
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
       {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}
