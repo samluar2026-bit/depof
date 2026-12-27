@@ -1,6 +1,30 @@
-# Depof account, collaboration, and AI connection
+# Depof
 
-- [ ] Add optional Google sign-in with a Google-derived profile name while keeping guest entry available.
-- [ ] Bind new space ownership, collaboration requests, approvals, and invitations to authenticated identities; preserve legacy spaces safely.
-- [ ] Add a protected OAuth ChatGPT connector with per-user/per-space permissions, owner authorization, server-enforced 30-day access, and preview-only reads unless writing is granted.
-- [ ] Verify Google sign-in does not claim age verification; test sign-in, ownership, collaboration, and connector permission boundaries.
+## Identidad del proyecto
+
+- **Fecha de creación:** 5 de diciembre de 2026, a las 22:51 (hora de Perú).
+- **Creador:** SammyB37.
+- **Áreas de especialización del creador:** IA sin límites, trabajar mejor y crear sitios web empresariales.
+- **Cumpleaños de Depof:** 5 de diciembre.
+
+## Hoja de ruta
+
+### Identidad y acceso
+
+- [ ] Reemplazar el acceso principal basado únicamente en un nombre por un sistema de inicio de sesión real, con identidad autenticada y verificación adecuada.
+- [ ] Vincular la propiedad de nuevos espacios, las solicitudes y aprobaciones de colaboración y las invitaciones a identidades autenticadas; conservar de forma segura los espacios existentes.
+- [ ] Mantener una transición segura para los usuarios que actualmente entran con un nombre, sin perder sus espacios ni sus archivos.
+- [ ] Probar el inicio de sesión, la recuperación de acceso, la propiedad de espacios y los permisos de colaboración antes de habilitar el nuevo sistema.
+
+### Integración con IA
+
+- [ ] Añadir un conector OAuth protegido para ChatGPT, con permisos por usuario y espacio, autorización del propietario y acceso limitado en el tiempo.
+- [ ] Verificar los límites de lectura y escritura del conector y probar sus permisos.
+
+## Aviso sobre el inicio de sesión con Google
+
+El 22 de diciembre se incorporó una opción de inicio de sesión con Google. Sin embargo, esa implementación no proporcionaba el nivel de identificación de usuario que Depof necesitaba. Por ese motivo, se retiró.
+
+Pedimos disculpas por haber presentado esa opción antes de contar con una identificación adecuada. El acceso mediante nombre continúa siendo provisional. La tarea pendiente es implementar un inicio de sesión real con identidad autenticada y comprobar su seguridad antes de sustituir el método actual.
+
+**Fecha objetivo orientativa:** 2 de enero de 2027, si la implementación y las pruebas de seguridad están listas. La fecha puede cambiar para evitar publicar un sistema incompleto.
