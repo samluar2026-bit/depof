@@ -70,6 +70,7 @@ export function DatabaseRlsPanel() {
       </div>
 
       <section className="space-y-2">
+        <p className="text-xs text-amber-700">El SQL elimina las políticas existentes de cada tabla seleccionada y las sustituye por la opción elegida. No lo ejecutes sin revisar primero los permisos actuales.</p>
         <h3 className="text-sm font-semibold">1. Selecciona las tablas</h3>
         {TABLES.map((table) => (
           <label key={table.id} className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm">
