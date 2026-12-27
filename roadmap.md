@@ -1,13 +1,16 @@
 # Depof
 
-## Identidad del proyecto
+## Identidad y origen del proyecto
 
+### Ficha del proyecto
+
+- **Nombre:** Depof.
 - **Fecha de creación:** 5 de diciembre de 2026, a las 22:51 (hora de Perú).
 - **Creador:** SammyB37.
-- **Áreas de especialización del creador:** IA sin límites, trabajar mejor y crear sitios web empresariales.
-- **Cumpleaños de Depof:** 5 de diciembre.
+- **Especialización del creador:** inteligencia artificial sin límites, mejorar la forma de trabajar y creación de sitios web empresariales.
+- **Cumpleaños de Depof:** 5 de diciembre de cada año.
 
-## Salida inicial de Depof
+### Primera salida registrada
 
 - **Primera versión registrada en GitHub:** 5 de diciembre de 2026, a las 22:54 (hora de Perú).
 - **Evidencia:** primer commit localizado del repositorio, `a69f257e`, con el mensaje «Crear depof: entrada con nombre, espacios públicos, editor, vista previa y solicitudes para unirse».
