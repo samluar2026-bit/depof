@@ -1,5 +1,6 @@
-// Identidad de Depof: cada persona usa una cuenta autenticada y un nombre único.
-
+// Identidad real de Depof: cada persona entra con su cuenta (Google en Lovable Cloud / Supabase Auth)
+// y su nombre de Depof queda ligado a esa cuenta en app_metadata (solo el servidor puede escribirlo).
+// Así nadie puede "ponerse" el nombre de otra persona que ya tiene cuenta.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -83,38 +84,4 @@ export const isNameClaimed = createServerFn({ method: "POST" })
     const db = await admin();
     const claimed = await claimedNames(db);
     return { claimed: claimed.has(norm(data.name)) };
-  });
-
-
-/** Registra una cuenta con nombre y contraseña en la autenticación oficial de Depof. */
-export const createDepofAccount = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({
-    name: z.string().min(3).max(32).regex(/^[\p{L}\p{N}._-]+$/u),
-    password: z.string().min(8).max(72),
-  }).parse(d))
-  .handler(async ({ data }) => {
-    const db = await admin();
-    const name = clean(data.name);
-    const normalized = norm(name);
-    const claimed = await claimedNames(db);
-    if (claimed.has(normalized)) throw new Error("Ese nombre ya pertenece a una cuenta.");
-    const [spaces, members] = await Promise.all([
-      db.from("spaces").select("owner_name").ilike("owner_name", name).limit(1),
-      db.from("members").select("user_name").ilike("user_name", name).limit(1),
-    ]);
-    if (spaces.error || members.error) throw new Error("No se pudo comprobar el nombre. Inténtalo de nuevo.");
-    if ((spaces.data?.length ?? 0) || (members.data?.length ?? 0)) {
-      throw new Error("Ese nombre ya está en uso. Usa otro nombre o recupera tu cuenta anterior.");
-    }
-    const emailLocal = normalized.replace(/[^\p{L}\p{N}._-]/gu, "");
-    const email = emailLocal + "@accounts.depof.invalid";
-    const { data: created, error } = await db.auth.admin.createUser({
-      email,
-      password: data.password,
-      email_confirm: true,
-      app_metadata: { depof_name: name },
-      user_metadata: { depof_name: name },
-    });
-    if (error || !created.user) throw new Error("No se pudo crear la cuenta. Comprueba si el nombre ya está registrado.");
-    return { created: true };
   });
