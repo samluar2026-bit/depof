@@ -23,7 +23,7 @@
 - [x] Inicio de sesión real de personas mediante Google y Supabase Auth.
 - [x] Vincular el nombre de Depof a la identidad autenticada mediante `app_metadata`, escrito desde el servidor, para impedir que otra cuenta reclame el nombre de una persona.
 - [ ] **Previsto para el 1 de enero de 2027:** continuar desde Lovable la implementación de la identidad y autorización completas para que la propiedad de espacios, archivos, solicitudes, aprobaciones e invitaciones dependan de cuentas autenticadas.
-- [ ] Acceder al proyecto oficial de Supabase y revisar sus tablas, políticas RLS y funciones antes de realizar cambios.
+- [ ] Desde Lovable, revisar el proyecto oficial de Supabase, sus tablas, políticas RLS y funciones antes de realizar cambios.
 - [ ] Probar recuperación de acceso, propiedad de espacios y permisos de colaboración de extremo a extremo.
 
 
@@ -36,4 +36,4 @@
 
 El acceso con Google mediante Supabase Auth ya está implementado y la pantalla temporal de mantenimiento fue retirada. Sin embargo, el trabajo de identidad y autorización no está completo: todavía falta vincular y verificar de extremo a extremo la propiedad de espacios, archivos y permisos de colaboración con las cuentas autenticadas.
 
-La continuación de este trabajo está prevista para el **1 de enero de 2027**, desde Lovable. Actualmente no se dispone de acceso al proyecto oficial de Supabase para inspeccionar y verificar esa integración; por ello, las tareas correspondientes permanecen pendientes. Depof continúa activo y el trabajo seguirá avanzando.
+La continuación de este trabajo está prevista para el **1 de enero de 2027**, desde Lovable. Lovable sí puede acceder al proyecto oficial de Supabase; desde allí se revisarán y completarán las partes pendientes de identidad y autorización. Las tareas permanecerán pendientes hasta que la integración se implemente y se pruebe. Depof continúa activo y el trabajo seguirá avanzando.
