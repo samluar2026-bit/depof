@@ -367,7 +367,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     react: "https://esm.sh/react@" + reactVersion,
     "react/": "https://esm.sh/react@" + reactVersion + "/",
     "react-dom": "https://esm.sh/react-dom@" + reactDomVersion + "?external=react",
-    "react-dom/": "https://esm.sh/*react-dom@" + reactDomVersion + "/",
+    "react-dom/": "https://esm.sh/react-dom@" + reactDomVersion + "/",
     ...(usesThree ? { three: "https://esm.sh/three@" + threeVersion, "three/": "https://esm.sh/three@" + threeVersion + "/" } : {}),
     scheduler: "https://esm.sh/scheduler@" + (reactDomVersion.startsWith("18") ? "0.23.2" : reactDomVersion.startsWith("19.0") || reactDomVersion.startsWith("19.1") ? "0.26.0" : "0.27.0"),
   } }) + '</script>';
