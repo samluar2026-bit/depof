@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdvancedDesignerRouteImport } from './routes/advanced-designer'
 import { Route as DefRouteImport } from './routes/def'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
+import { Route as GithubCallbackRouteImport } from './routes/github.callback'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
 import { Route as V1ModelsRouteImport } from './routes/v1/models'
@@ -48,6 +49,11 @@ const DefRoute = DefRouteImport.update({
 const AuthGoogleRoute = AuthGoogleRouteImport.update({
   id: '/auth/google',
   path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GithubCallbackRoute = GithubCallbackRouteImport.update({
+  id: '/github/callback',
+  path: '/github/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PDomainRoute = PDomainRouteImport.update({
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/advanced-designer': typeof AdvancedDesignerRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
+  '/github/callback': typeof GithubCallbackRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/advanced-designer': typeof AdvancedDesignerRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
+  '/github/callback': typeof GithubCallbackRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/advanced-designer': typeof AdvancedDesignerRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
+  '/github/callback': typeof GithubCallbackRoute
   '/p/$domain': typeof PDomainRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
@@ -205,6 +214,7 @@ export interface FileRouteTypes {
     | '/advanced-designer'
     | '/def'
     | '/auth/google'
+    | '/github/callback'
     | '/p/$domain'
     | '/space/$id'
     | '/v1/models'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/advanced-designer'
     | '/def'
     | '/auth/google'
+    | '/github/callback'
     | '/p/$domain'
     | '/space/$id'
     | '/v1/models'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/advanced-designer'
     | '/def'
     | '/auth/google'
+    | '/github/callback'
     | '/p/$domain'
     | '/space/$id'
     | '/v1/models'
@@ -272,6 +284,7 @@ export interface RootRouteChildren {
   AdvancedDesignerRoute: typeof AdvancedDesignerRoute
   DefRoute: typeof DefRoute
   AuthGoogleRoute: typeof AuthGoogleRoute
+  GithubCallbackRoute: typeof GithubCallbackRoute
   PDomainRoute: typeof PDomainRoute
   SpaceIdRoute: typeof SpaceIdRoute
   V1ModelsRoute: typeof V1ModelsRoute
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/google'
       fullPath: '/auth/google'
       preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/github/callback': {
+      id: '/github/callback'
+      path: '/github/callback'
+      fullPath: '/github/callback'
+      preLoaderRoute: typeof GithubCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$domain': {
@@ -440,6 +460,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdvancedDesignerRoute: AdvancedDesignerRoute,
   DefRoute: DefRoute,
   AuthGoogleRoute: AuthGoogleRoute,
+  GithubCallbackRoute: GithubCallbackRoute,
   PDomainRoute: PDomainRoute,
   SpaceIdRoute: SpaceIdRoute,
   V1ModelsRoute: V1ModelsRoute,

@@ -47,6 +47,15 @@ import { DEPOF_DB_HOST, spaceDbBytes } from "@/lib/depofDb";
 import { CollaboratorChat } from "@/components/CollaboratorChat";
 import { ReportUsersDialog } from "@/components/ReportUsersDialog";
 import { ProToolsDialog } from "@/components/pro/ProToolsDialog";
+import { ExportGithubDialog } from "@/components/godmode/ExportGithubDialog";
+import { SecurityAuditDialog } from "@/components/godmode/SecurityAuditDialog";
+import { ImageOptimizerDialog } from "@/components/godmode/ImageOptimizerDialog";
+import { ThemeDialog } from "@/components/godmode/ThemeDialog";
+import { I18nDialog } from "@/components/godmode/I18nDialog";
+import { ToggleRuntimeDialog } from "@/components/godmode/ToggleRuntimeDialog";
+import { A11Y_PATH, SEARCH_PATH, a11yRuntime, searchRuntime } from "@/components/godmode/runtimes";
+import { buildSearchIndex } from "@/components/godmode/texts";
+import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearch } from "lucide-react";
 import { logActivity } from "@/lib/depofMeta";
 import { isNetworkError, queueChange, readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
@@ -144,6 +153,8 @@ function SpacePage() {
   const [compileOpen, setCompileOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [edgeOpen, setEdgeOpen] = useState(false);
+  // Herramientas "modo dios": cada una con su propio botón.
+  const [godTool, setGodTool] = useState<null | "github" | "security" | "images" | "theme" | "i18n" | "a11y" | "search">(null);
   const [stripeOpen, setStripeOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
@@ -1050,6 +1061,7 @@ function SpacePage() {
           </>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setReportUsersOpen(true)}><Flag className="size-4" /><span className="hidden sm:inline">Reportar usuarios</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("github")} title="Crea un repositorio en tu cuenta de GitHub con todos los archivos" aria-label="Exportar a GitHub"><Github /><span className="hidden sm:inline">Exportar GitHub</span></Button>
           {canEdit && <><Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishGithubOpen(true)} aria-label="Publicar con servidor"><Github /><span className="hidden sm:inline">Publicar con servidor</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishNetlifyOpen(true)} aria-label="Publicar en Netlify"><CloudUpload /><span className="hidden sm:inline">Netlify</span></Button>
@@ -1058,11 +1070,17 @@ function SpacePage() {
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setDesignOpen(true)} title="Depof Design: más de 900.000 secciones, temas, interfaces, bloques, iconos y textos" aria-label="Depof Design"><Palette className="size-4 text-primary" /><span className="hidden sm:inline">Depof Design</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setSeoOpen(true)} title="SEO: nombre, descripción e imágenes de tu web" aria-label="SEO"><SearchCheck /><span className="hidden sm:inline">SEO</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setIndexOpen(true)} title="Indexea: pide que Google muestre tu web publicada" aria-label="Indexea"><Radar /><span className="hidden sm:inline">Indexea</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("theme")} title="Temas globales: colores y fuentes de toda la web en un solo lugar" aria-label="Temas"><Paintbrush className="size-4 text-pink-500" /><span className="hidden sm:inline">Temas</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("i18n")} title="Multidioma: tu web en varios idiomas con selector" aria-label="Multidioma"><Languages className="size-4 text-emerald-500" /><span className="hidden sm:inline">Multidioma</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("search")} title="Buscador: búsqueda instantánea en toda tu web" aria-label="Buscador"><TextSearch className="size-4 text-violet-500" /><span className="hidden sm:inline">Buscador</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("a11y")} title="Accesibilidad: texto grande, contraste y lectura en voz alta para tus visitantes" aria-label="Accesibilidad"><Accessibility className="size-4 text-blue-500" /><span className="hidden sm:inline">Accesibilidad</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("images")} title="Optimizador de imágenes: tu web carga más rápido" aria-label="Optimizar imágenes"><ImageDown className="size-4 text-sky-500" /><span className="hidden sm:inline">Optimizar imágenes</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setWatermarkOpen(true)} title="Marca de agua de tu web" aria-label="Marca de agua"><Stamp /><span className="hidden sm:inline">Marca de agua</span></Button>
             {isOwner && <Button variant={passwordOn ? "default" : "outline"} size="sm" className={`shrink-0 ${passwordOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} onClick={() => setPasswordOpen(true)} title={passwordOn ? "Tu web publicada pide contraseña" : "Poner contraseña a la web publicada"} aria-label="Contraseña de web"><LockKeyhole /><span className="hidden sm:inline">Contraseña de web</span></Button>}
             <Button variant={authOn ? "default" : "outline"} size="icon" className={`shrink-0 ${authOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} disabled={authBusy} onClick={() => void toggleAuth()} title={authOn ? "depof.auth activado en la web publicada (toca para desactivar)" : "Activar depof.auth en la web publicada"} aria-label={authOn ? "Desactivar depof.auth" : "Activar depof.auth"} aria-pressed={authOn}>{authOn ? <ShieldCheck /> : <ShieldOff />}</Button></>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setInspectorOpen(true)} title="Depof Inspector: busca errores reales en tu web" aria-label="Depof Inspector"><Flame className="size-4 text-orange-500" /><span className="hidden sm:inline">Depof Inspector</span></Button>
+          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("security")} title="Auditoría de seguridad: claves expuestas y código peligroso" aria-label="Seguridad"><ShieldAlert className="size-4 text-red-500" /><span className="hidden sm:inline">Seguridad</span></Button>}
           {isOwner && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setStripeOpen(true)} title="Pagos con Stripe: cobra de verdad en tu web" aria-label="Pagos con Stripe"><CreditCard className="size-4 text-[#635BFF]" /><span className="hidden sm:inline">Pagos Stripe</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setEdgeOpen(true)} title="Depof Cloudflare y Redis: caché, sesiones, almacenamiento, CDN, protección, DNS y distribución" aria-label="Depof Cloudflare y Redis"><CloudflareIcon className="h-4 w-8" /><span className="hidden sm:inline">Depof Cloudflare y Redis</span></Button>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
@@ -1231,6 +1249,16 @@ function SpacePage() {
       {watermarkOpen && <WatermarkDialog spaceId={id} userName={name} ownerName={space.owner_name} canEdit={canEdit} wm={wm} onSaved={setWm} onClose={() => setWatermarkOpen(false)} />}
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
+      {godTool === "github" && <ExportGithubDialog spaceName={space.name} files={files} onClose={() => setGodTool(null)} />}
+      {godTool === "security" && canEdit && <SecurityAuditDialog files={files} onClose={() => setGodTool(null)} />}
+      {godTool === "images" && canEdit && <ImageOptimizerDialog spaceId={id} files={files} onClose={() => setGodTool(null)} onDone={() => void load()} />}
+      {godTool === "theme" && canEdit && <ThemeDialog spaceId={id} files={files} onClose={() => setGodTool(null)} onDone={() => void load()} />}
+      {godTool === "i18n" && canEdit && <I18nDialog spaceId={id} files={files} onClose={() => setGodTool(null)} onDone={() => void load()} />}
+      {godTool === "a11y" && canEdit && <ToggleRuntimeDialog title="Accesibilidad" icon={<Accessibility className="size-5 text-blue-500" />} path={A11Y_PATH} build={a11yRuntime} spaceId={id} files={files} onClose={() => setGodTool(null)} onDone={() => void load()}
+        description={<>Añade un botón ♿ a tu web para que cada visitante pueda agrandar el texto, subir el contraste, resaltar enlaces, quitar animaciones, separar letras, usar cursor grande y <b>escuchar la página en voz alta</b>. Se recuerda en su navegador.</>} />}
+      {godTool === "search" && canEdit && <ToggleRuntimeDialog title="Buscador" icon={<TextSearch className="size-5 text-violet-500" />} path={SEARCH_PATH} build={() => searchRuntime(buildSearchIndex(files))} spaceId={id} files={files} onClose={() => setGodTool(null)} onDone={() => void load()} refreshLabel="Actualizar índice"
+        description={<>Búsqueda instantánea en <b>todas las páginas</b> de tu web: botón 🔍 o <kbd>Ctrl</kbd>+<kbd>K</kbd>, resultados por sección y salto directo al lugar. Funciona sin APIs. Cuando cambies textos, toca <b>Actualizar índice</b>.</>}
+        extra={<p className="text-xs text-muted-foreground">Índice actual: {buildSearchIndex(files).length} secciones en {files.filter((f) => !f.is_folder && /\.html?$/i.test(f.path) && !f.path.startsWith(".depof")).length} páginas.</p>} />}
       {publishGithubOpen && <PublishGithubDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishGithubOpen(false)} />}
       {publishNetlifyOpen && <PublishNetlifyDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishNetlifyOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
