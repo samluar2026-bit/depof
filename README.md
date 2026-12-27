@@ -68,7 +68,7 @@ Comandos disponibles:
 
 El acceso con Google mediante Supabase Auth ya está implementado y la pantalla temporal de mantenimiento fue retirada. Este es un primer paso: todavía falta completar y verificar que la propiedad de los espacios, los archivos, las solicitudes y los permisos de colaboración dependan de la identidad autenticada de cada persona.
 
-El **1 de enero de 2027** está prevista la continuación del trabajo para completar el inicio de sesión y la autorización real, trabajando desde Lovable. Por ahora no se dispone de acceso al proyecto oficial de Supabase necesario para revisar y verificar toda esa integración; por eso, esta parte sigue pendiente y no se presenta como terminada.
+El **1 de enero de 2027** está prevista la continuación del trabajo para completar el inicio de sesión y la autorización real desde Lovable. Lovable sí puede acceder al proyecto oficial de Supabase para realizar ese trabajo. La integración completa todavía está pendiente y deberá revisarse y probarse antes de considerarla terminada.
 
 Depof continúa activo. Gracias por su paciencia mientras seguimos trabajando en estas mejoras.
 
