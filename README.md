@@ -64,6 +64,14 @@ Comandos disponibles:
 - npm run lint: revisión ESLint.
 - npm test: ejecución de pruebas con Vitest.
 
+## Mantenimiento del inicio de sesión
+
+**Estado: iniciado el 27 de diciembre de 2026 (hora de Perú).** La identificación real de las personas mediante Google y Supabase Auth ya está conectada. Durante este mantenimiento, la pantalla de entrada para nuevas sesiones muestra un aviso centrado, una rueda animada y una cuenta regresiva.
+
+El estado no se guarda en el navegador: la fuente de verdad es `public.depof_maintenance` del proyecto Supabase **Depof** (`gcvxwimitqytrracyjlt`). La tabla contiene `is_active`, `message`, `started_at` y `ends_at`. La estimación inicial es de **1000 segundos (unos 16 minutos y 40 segundos)** y el contador se calcula con `ends_at` en Supabase. Cuando llega a cero, la pantalla de mantenimiento desaparece y vuelve a mostrarse el flujo de inicio de sesión. La tabla permite lectura pública de solo lectura; los cambios de mantenimiento se hacen desde el backend o Supabase.
+
+Este bloqueo solo reemplaza la pantalla de entrada cuando todavía no hay una identidad de Depof activa en el navegador. No modifica el sistema de autenticación ni las sesiones que ya están dentro.
+
 ## Estado del proyecto
 
 Depof está en desarrollo activo. Las funciones, límites y requisitos pueden cambiar. La documentación describe el código y los recursos públicos del repositorio; no representa una certificación independiente de seguridad, disponibilidad o madurez comercial.

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { DEPOF_DB_KEY, DEPOF_DB_REST } from "@/lib/depofDb";
 import { useUserName } from "@/lib/user";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DefHolidayLogo } from "@/components/DefHolidayLogo";
@@ -12,7 +13,7 @@ import { GatewayIcon } from "@/components/GatewayIcon";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace, hiddenSpaceIds } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
-import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3 } from "lucide-react";
+import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
@@ -42,6 +43,7 @@ type Space = { id: string; name: string; owner_name: string; created_at: string;
 type SpaceCodeFile = { space_id: string; path: string; content: string; is_folder: boolean };
 type SpaceActivity = { id?: string; at: string; user?: string; action?: string; path?: string; detail?: string };
 type SpaceLiveStats = { people: number; active: boolean; startedAt: number | null; lastAt: number | null; user: string; action: string };
+type MaintenanceState = { is_active: boolean; message: string; started_at: string; ends_at: string };
 
 function elapsedLabel(startedAt: number, now: number) {
   const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
@@ -93,6 +95,8 @@ function Index() {
   const [checkingName, setCheckingName] = useState(false);
   const [automated, setAutomated] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [maintenance, setMaintenance] = useState<MaintenanceState | null>(null);
+  const [maintenanceLoaded, setMaintenanceLoaded] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [renaming, setRenaming] = useState<Space | null>(null);
   const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
@@ -170,6 +174,27 @@ function Index() {
   useEffect(() => {
     const timer = window.setInterval(() => setLiveClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refreshMaintenance = async () => {
+      try {
+        const response = await fetch(`${DEPOF_DB_REST}/depof_maintenance?select=is_active,message,started_at,ends_at&id=eq.1`, {
+          headers: { apikey: DEPOF_DB_KEY },
+        });
+        if (!response.ok) throw new Error("No se pudo consultar el estado de mantenimiento.");
+        const rows = await response.json() as MaintenanceState[];
+        if (!cancelled) setMaintenance(rows[0] ?? null);
+      } catch {
+        if (!cancelled) setMaintenance(null);
+      } finally {
+        if (!cancelled) setMaintenanceLoaded(true);
+      }
+    };
+    void refreshMaintenance();
+    const timer = window.setInterval(() => void refreshMaintenance(), 5000);
+    return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
 
   useEffect(() => {
@@ -258,6 +283,30 @@ function Index() {
   }, []);
 
   if (!ready) return <div className="min-h-screen bg-background" />;
+
+  if (!name && !maintenanceLoaded) return (
+    <div className="flex min-h-screen items-center justify-center bg-background" aria-label="Comprobando el estado del servicio">
+      <LoaderCircle className="size-9 animate-spin text-primary" />
+    </div>
+  );
+
+  const maintenanceRemaining = maintenance?.is_active
+    ? Math.max(0, Math.ceil((Date.parse(maintenance.ends_at) - liveClock) / 1000))
+    : 0;
+  const maintenanceTime = `${String(Math.floor(maintenanceRemaining / 60)).padStart(2, "0")}:${String(maintenanceRemaining % 60).padStart(2, "0")}`;
+
+  if (!name && maintenance?.is_active && maintenanceRemaining > 0) return (
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <section className="w-full max-w-md rounded-xl border bg-card px-8 py-10 text-center shadow-sm">
+        <LoaderCircle className="mx-auto mb-6 size-12 animate-spin text-primary" aria-hidden="true" />
+        <h1 className="text-3xl font-bold text-foreground">En mantenimiento</h1>
+        <p className="mt-4 text-base text-muted-foreground">{maintenance.message}</p>
+        <p className="mt-7 text-sm text-muted-foreground">Tiempo estimado para terminar</p>
+        <p className="mt-1 font-mono text-3xl font-semibold tabular-nums text-foreground">{maintenanceTime}</p>
+        <p className="mt-3 text-xs text-muted-foreground">La estimación es aproximada. Esta pantalla se actualizará automáticamente.</p>
+      </section>
+    </main>
+  );
 
   const enterWithGoogle = async () => {
     if (googleBusy) return;

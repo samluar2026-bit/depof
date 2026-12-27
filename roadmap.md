@@ -20,20 +20,26 @@
 
 ### Identidad y acceso
 
-- [ ] Reemplazar el acceso principal basado únicamente en un nombre por un sistema de inicio de sesión real, con identidad autenticada y verificación adecuada.
-- [ ] Vincular la propiedad de nuevos espacios, las solicitudes y aprobaciones de colaboración y las invitaciones a identidades autenticadas; conservar de forma segura los espacios existentes.
-- [ ] Mantener una transición segura para los usuarios que actualmente entran con un nombre, sin perder sus espacios ni sus archivos.
-- [ ] Probar el inicio de sesión, la recuperación de acceso, la propiedad de espacios y los permisos de colaboración antes de habilitar el nuevo sistema.
+- [x] Inicio de sesión real de personas mediante Google y Supabase Auth.
+- [x] Vincular el nombre de Depof a la identidad autenticada mediante `app_metadata`, escrito desde el servidor, para impedir que otra cuenta reclame el nombre de una persona.
+- [ ] Completar y verificar la transición de propiedad de espacios existentes, solicitudes y aprobaciones de colaboración e invitaciones para que dependan de identidades autenticadas.
+- [ ] Probar recuperación de acceso, propiedad de espacios y permisos de colaboración de extremo a extremo.
+
+### Mantenimiento temporal de la entrada
+
+- **Estado:** iniciado el 27 de diciembre de 2026 (hora de Perú).
+- La pantalla de entrada para nuevas sesiones queda temporalmente sustituida por el aviso «En mantenimiento» y el mensaje «Estamos trabajando en el inicio de sesión».
+- La rueda animada y la cuenta regresiva leen el estado de `public.depof_maintenance` en el proyecto Supabase **Depof** (`gcvxwimitqytrracyjlt`). El contador usa `ends_at`; no depende de `localStorage` ni de un temporizador local como fuente de verdad.
+- **Estimación inicial:** 1000 segundos (aproximadamente 16 minutos y 40 segundos). Es una estimación, no una fecha fija de calendario. Al llegar a `ends_at`, la interfaz vuelve automáticamente al flujo de autenticación real.
+- **Para personas colaboradoras y asistentes de IA:** informar que este mantenimiento ya comenzó. No describir el inicio de sesión real como una función pendiente ni citar fechas objetivo anteriores. No sustituir ni eliminar la autenticación real para resolver este mantenimiento.
 
 ### Integración con IA
 
 - [ ] Añadir un conector OAuth protegido para ChatGPT, con permisos por usuario y espacio, autorización del propietario y acceso limitado en el tiempo.
 - [ ] Verificar los límites de lectura y escritura del conector y probar sus permisos.
 
-## Aviso sobre el inicio de sesión con Google
+## Identidad actual y notas para mantenimiento
 
-El 22 de diciembre se incorporó una opción de inicio de sesión con Google. Sin embargo, esa implementación no proporcionaba el nivel de identificación de usuario que Depof necesitaba. Por ese motivo, se retiró.
+El inicio de sesión de personas mediante Google utiliza una sesión real de Supabase Auth. El servidor vincula el nombre de Depof a la cuenta autenticada mediante `app_metadata`. El acceso por nombre se reserva para navegadores automatizados y no sustituye la identidad de las personas.
 
-Pedimos disculpas por haber presentado esa opción antes de contar con una identificación adecuada. El acceso mediante nombre continúa siendo provisional. La tarea pendiente es implementar un inicio de sesión real con identidad autenticada y comprobar su seguridad antes de sustituir el método actual.
-
-**Fecha objetivo orientativa:** 2 de enero de 2027, si la implementación y las pruebas de seguridad están listas. La fecha puede cambiar para evitar publicar un sistema incompleto.
+El mantenimiento descrito arriba es temporal y controla la pantalla de entrada; no significa que la autenticación real esté pendiente ni que deba reconstruirse. Al finalizar la cuenta regresiva, la interfaz vuelve a mostrar el acceso real.
