@@ -18,8 +18,6 @@ import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { getLocalWebVersion } from "@/lib/localWebVersion";
-import { createDepofAccount } from "@/lib/depofIdentity.functions";
-import { resolveUserName } from "@/lib/user";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff } from "lucide-react";
 
@@ -86,10 +84,8 @@ const HOME_MESSAGES = [
 ];
 
 function Index() {
-  const { name, ready, error: accountError } = useUserName();
+  const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
-  const [password, setPassword] = useState("");
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [nameError, setNameError] = useState("");
   const [checkingName, setCheckingName] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
@@ -246,22 +242,20 @@ function Index() {
 
   if (!ready) return <div className="min-h-screen bg-background" />;
 
-  const enterWithAccount = async () => {
-    const candidate = input.trim().normalize("NFC");
-    if (!candidate || !password || checkingName) return;
+  const enterWithName = async () => {
+    const candidate = input.trim();
+    if (!candidate || checkingName) return;
     setCheckingName(true);
     setNameError("");
     try {
-      const emailName = candidate.toLocaleLowerCase().replace(/[^\p{L}\p{N}._-]/gu, "");
-      const email = emailName + "@accounts.depof.invalid";
-      if (authMode === "register") {
-        await createDepofAccount({ data: { name: candidate, password } });
+      const taken = await takenNames();
+      if (taken.has(candidate.toLocaleLowerCase())) {
+        setNameError("Por seguridad, ese nombre ya existe. Intenta con otro.");
+        return;
       }
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw new Error(authMode === "register" ? "La cuenta se creó, pero no se pudo iniciar sesión. Comprueba la configuración de autenticación." : "Nombre o contraseña incorrectos.");
-      await resolveUserName(true);
-    } catch (e) {
-      setNameError(e instanceof Error ? e.message : "No se pudo completar el acceso. Inténtalo de nuevo.");
+      save(candidate);
+    } catch {
+      setNameError("No se pudo comprobar el nombre. Inténtalo de nuevo.");
     } finally {
       setCheckingName(false);
     }
@@ -271,22 +265,14 @@ function Index() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <TinyFishIntro />
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
-        onSubmit={(e) => { e.preventDefault(); void enterWithAccount(); }}>
+        onSubmit={(e) => { e.preventDefault(); void enterWithName(); }}>
         <h2 className="mb-5 text-center text-2xl font-bold leading-tight text-primary sm:text-3xl">¡Te deseamos una feliz Navidad! ¡Feliz Navidad para todos! ¡Feliz Navidad 🎄!!!</h2>
         <h1 className="text-4xl font-bold text-primary"><DepofLogo /></h1>
-        <p className="mt-2 text-sm text-muted-foreground">{authMode === "register" ? "Crea tu cuenta de Depof con un nombre y una contraseña." : "Inicia sesión en Depof con tu nombre y contraseña."}</p>
-        <label className="mt-6 block text-sm font-medium text-foreground" htmlFor="depof-account-name">Nombre</label>
-        <input id="depof-account-name" autoComplete="username" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Tu nombre"
-          className="mt-2 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
-        <label className="mt-4 block text-sm font-medium text-foreground" htmlFor="depof-account-password">Contraseña</label>
-        <input id="depof-account-password" type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} value={password} onChange={(e) => { setPassword(e.target.value); setNameError(""); }} placeholder="••••••••"
-          className="mt-2 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
-        {authMode === "register" && <p className="mt-2 text-xs text-muted-foreground">Usa entre 8 y 72 caracteres. La contraseña se mantiene oculta.</p>}
-        {(nameError || accountError) && <p role="alert" className="mt-3 text-sm text-red-600">{nameError || accountError}</p>}
-        <button disabled={checkingName || !input.trim() || !password} className="mt-5 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">{checkingName ? "Comprobando…" : authMode === "register" ? "Crear cuenta" : "Iniciar sesión"}</button>
-        <button type="button" onClick={() => { setAuthMode((mode) => mode === "login" ? "register" : "login"); setNameError(""); }} className="mt-4 w-full text-sm text-primary underline underline-offset-4">
-          {authMode === "login" ? "¿No tienes cuenta? Crear cuenta" : "¿Ya tienes cuenta? Iniciar sesión"}
-        </button>
+        <p className="mt-2 text-sm text-muted-foreground">Escribe tu nombre para entrar.</p>
+        <input aria-label="Tu nombre" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Tu nombre"
+          className="mt-6 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
+        {nameError && <p role="alert" className="mt-2 text-sm text-red-600">{nameError}</p>}
+        <button disabled={checkingName || !input.trim()} className="mt-4 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">{checkingName ? "Comprobando…" : "Entrar"}</button>
       </form>
     </div>
   );
