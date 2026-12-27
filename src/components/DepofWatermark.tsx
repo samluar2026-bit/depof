@@ -29,14 +29,24 @@ export function useWatermark(spaceId: string, owner: string | undefined) {
 
 /** Marca de agua discreta abajo a la derecha de la vista previa. Tocar el icono abre el panel. */
 export function WatermarkBadge({ wm, onOpen }: { wm: Watermark | null; onOpen: () => void }) {
-  if (!wm?.show) return null;
+  const [dismissed, setDismissed] = useState(false);
+  if (!wm?.show || dismissed) return null;
   return (
     <div className="pointer-events-none absolute bottom-2.5 right-4 z-10 flex max-w-[calc(100%-66px)]">
-      <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(9,12,16,.78)] py-1 pl-1 pr-2.5 text-[11px] font-medium leading-tight text-[#e8fff4] opacity-85 shadow-md backdrop-blur transition-opacity hover:opacity-100">
+      <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(9,12,16,.78)] py-1 pl-1 pr-1.5 text-[11px] font-medium leading-tight text-[#e8fff4] opacity-85 shadow-md backdrop-blur transition-opacity hover:opacity-100">
         <button type="button" onClick={onOpen} className="shrink-0 rounded-[5px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Marca de agua" aria-label="Cambiar la marca de agua">
           <img src={wm.icon} alt="" className="size-[18px] rounded-[5px] object-cover" />
         </button>
         <span className="truncate" title={wm.text}>{wm.text}</span>
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          className="ml-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/10 hover:text-white/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/50"
+          title="Cerrar marca de agua"
+          aria-label="Cerrar marca de agua"
+        >
+          <X className="size-3" />
+        </button>
       </div>
     </div>
   );
