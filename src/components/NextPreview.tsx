@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Info, X } from "lucide-react";
+import { AlertCircle, Info, Server, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { inlinePublicAssets } from "@/lib/preview";
 import { withGameDependencies } from "@/lib/previewExtras";
@@ -16,6 +16,8 @@ type NextPreviewProps = {
   title: string;
   className?: string;
   forceFallback?: boolean;
+  /** Página /node/<espacio> que ejecuta el proyecto con Node.js real (WebContainer). */
+  nodeUrl?: string;
 };
 
 const NODEBOX_MODULE_URL = "https://esm.sh/@codesandbox/nodebox@0.1.9";
@@ -79,7 +81,7 @@ function getProjectBackground(files: PreviewFile[]) {
   const background = bodyBackground || findBackground("body") || findBackground("html") || findBackground(":root");
   return background ? resolveVariables(background) : undefined;
 }
-export function NextPreview({ files, fallback, title, className, forceFallback = false }: NextPreviewProps) {
+export function NextPreview({ files, fallback, title, className, forceFallback = false, nodeUrl }: NextPreviewProps) {
   const version = getNextVersion(files);
   const isNextProject = version !== null && !forceFallback;
   const supported = !!version && isVerifiedVersion(version);
@@ -233,6 +235,11 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
               ? "Vista previa Next.js mediante Nodebox. La integración inicial está verificada para Next.js 12.1.6."
               : `Este proyecto usa Next.js ${version}. La integración inicial de Depof solo está preparada para Next.js 12.1.6; esta versión todavía no está verificada.`}
           </p>
+          {nodeUrl && (
+            <a href={nodeUrl} target="_blank" rel="noopener" className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground hover:opacity-90" title="Ejecutar con Node.js real (WebContainer): cualquier versión de Next.js y API routes">
+              <Server className="size-3.5" />Node.js real
+            </a>
+          )}
           <Button
             type="button"
             variant="ghost"
@@ -294,7 +301,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
             </>
           ) : (
             <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-              La vista previa no se inició porque esta versión de Next.js aún no está verificada en Nodebox.
+              {nodeUrl ? <span>Esta versión de Next.js corre con Node.js real. <a href={nodeUrl} target="_blank" rel="noopener" className="font-medium text-primary underline">Abrir con Node.js real</a></span> : "La vista previa no se inició porque esta versión de Next.js aún no está verificada en Nodebox."}
             </div>
           )}
         </div>

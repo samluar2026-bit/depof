@@ -44,6 +44,16 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+// /node/* ejecuta Node.js con WebContainer, que necesita SharedArrayBuffer (aislamiento COOP/COEP).
+// Solo se aplica a esas páginas para no afectar al resto de Depof.
+function withNodeIsolation(request: Request, response: Response): Response {
+  if (!new URL(request.url).pathname.startsWith("/node/")) return response;
+  const isolated = new Response(response.body, response);
+  isolated.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  isolated.headers.set("Cross-Origin-Embedder-Policy", "credentialless");
+  return isolated;
+}
+
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
@@ -51,8 +61,8 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const response = await normalizeCatastrophicSsrResponse(await handler.fetch(request, env, ctx));
+      return withNodeIsolation(request, response);
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

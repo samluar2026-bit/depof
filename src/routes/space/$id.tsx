@@ -1412,7 +1412,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} relative min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <NextPreview files={previewFiles} fallback={preview} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
+            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
             <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />
           </section>
         )}
@@ -1441,7 +1441,7 @@ function SpacePage() {
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <NextPreview files={previewFiles} fallback={preview} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
+            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
             <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />
           </div>
         </div>

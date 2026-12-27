@@ -3,7 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, Loader2, Copy, Check } from "lucide-react";
+import { Github, Loader2, Copy, Check, Server, ExternalLink } from "lucide-react";
+import { detectCommand, fetchWebContainerKey, readManifest } from "@/lib/webcontainer";
 import { ServerEnvPanel } from "@/components/ServerEnvPanel";
 import { connectGithubRepoToVercel, getVercelDeploymentStatus, publishSpaceToGithub } from "@/lib/publish-github.functions";
 
@@ -49,6 +50,8 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
   const [error, setError] = useState("");
   const [publishedUrl, setPublishedUrl] = useState("");
   const [copied, setCopied] = useState(false);
+  const [mode, setMode] = useState<"node" | "vercel">("node");
+  const [doneVia, setDoneVia] = useState<"node" | "vercel">("node");
   const cleanDomain = domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\.vercel\.app$/, "").replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
   const publish = useServerFn(publishSpaceToGithub);
   const connectVercel = useServerFn(connectGithubRepoToVercel);
@@ -74,7 +77,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
         if ("error" in deployment) throw new Error(deployment.error);
         if (deployment.state === "READY" && deployment.url) {
           setPublishedUrl(deployment.url.startsWith("http") ? deployment.url : `https://${deployment.url}`);
-          setState("done"); finished = true; break;
+          setDoneVia("vercel"); setState("done"); finished = true; break;
         }
         if (deployment.state === "ERROR" || deployment.state === "CANCELED") throw new Error(deployment.errorMessage || "Vercel no pudo completar la compilación.");
         setStatusText(deployment.state === "BUILDING" ? "Compilando tu web…" : "Esperando a que Vercel inicie la compilación…");
@@ -82,6 +85,26 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       if (!finished) throw new Error("La publicación sigue pendiente en Vercel. No se ha confirmado que la web esté lista; vuelve a intentarlo más tarde.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo completar la publicación.");
+      setState("form");
+    }
+  };
+
+  // Node.js con WebContainer: el proyecto corre con Node.js real (API routes incluidas) en /node/<espacio>.
+  const publishNode = async () => {
+    setError(""); setState("publishing"); setStatusText("Consultando la licencia de WebContainer…");
+    try {
+      const license = await fetchWebContainerKey();
+      if (!license.configured) throw new Error(license.error ? `No se pudo consultar la licencia de WebContainer: ${license.error}` : "Todavía no está configurada la licencia de WebContainer (WEBCONTAINER_API_KEY). Guárdala en los secretos de las funciones edge de Supabase y vuelve a intentarlo.");
+      setStatusText("Revisando tu proyecto Node.js…");
+      const { data, error: filesError } = await supabase.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%");
+      if (filesError) throw new Error(`No se pudieron leer los archivos: ${filesError.message}`);
+      const files = data ?? [];
+      if (!readManifest(files)) throw new Error("Este espacio no tiene un package.json válido. Node.js necesita un proyecto Node (Next.js, Express, Vite…).");
+      if (!detectCommand(files)) throw new Error("Añade un script «dev» o «start» a package.json (o un server.js) para que Node.js sepa cómo arrancar.");
+      setPublishedUrl(`${window.location.origin}/node/${spaceId}?full=1`);
+      setDoneVia("node"); setState("done");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo publicar con Node.js.");
       setState("form");
     }
   };
@@ -97,9 +120,29 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Github className="size-5" />Publicar con servidor</DialogTitle>
-          <DialogDescription>Escribe el nombre de dominio de tu web. Depof la subirá a GitHub y esperará a que Vercel termine la publicación.</DialogDescription>
+          <DialogDescription>{mode === "node" ? "Tu proyecto corre con Node.js real (WebContainer): Next.js con API routes, Express, Vite y más." : "Escribe el nombre de dominio de tu web. Depof la subirá a GitHub y esperará a que Vercel termine la publicación."}</DialogDescription>
         </DialogHeader>
         {state === "form" && (
+          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">
+            <button type="button" role="tab" aria-selected={mode === "node"} onClick={() => { setMode("node"); setError(""); }} className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 font-medium ${mode === "node" ? "bg-background shadow-sm" : "text-muted-foreground"}`}><Server className="size-4" />Node.js</button>
+            <button type="button" role="tab" aria-selected={mode === "vercel"} onClick={() => { setMode("vercel"); setError(""); }} className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 font-medium ${mode === "vercel" ? "bg-background shadow-sm" : "text-muted-foreground"}`}><Github className="size-4" />GitHub + Vercel</button>
+          </div>
+        )}
+        {state === "form" && mode === "node" && (
+          <div className="space-y-3">
+            <ul className="space-y-1 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+              <li>• Instala las dependencias con npm y arranca tu script <code>dev</code> o <code>start</code>.</li>
+              <li>• API routes (<code>pages/api</code>, <code>app/api/…/route.ts</code>) y servidores Express funcionan.</li>
+              <li>• Corre en el navegador de cada visitante: mejor en Chrome o Edge de computadora; la primera carga tarda más.</li>
+            </ul>
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" className="flex-1" onClick={onClose}>Cancelar</Button>
+              <Button type="button" className="flex-1" onClick={() => void publishNode()}><Server className="size-4" />Publicar con Node.js</Button>
+            </div>
+          </div>
+        )}
+        {state === "form" && mode === "vercel" && (
           <form onSubmit={(event) => void submit(event)} className="space-y-3">
             <label className="block text-sm">Dominio de tu web
               <input value={domain} onChange={(event) => setDomain(event.target.value)} maxLength={100} required pattern="[A-Za-z0-9][A-Za-z0-9.-]*" className="mt-1 w-full rounded-md border bg-background px-3 py-2 font-mono text-sm" placeholder="mi-web" />
@@ -112,7 +155,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
             </div>
           </form>
         )}
-        {state === "form" && (
+        {state === "form" && mode === "vercel" && (
           <ServerEnvPanel spaceId={spaceId} userName={userName} />
         )}
         {state === "publishing" && (
@@ -132,10 +175,11 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
             <div className="flex flex-col items-center gap-2 text-center">
               <Check className="size-12 text-primary" />
               <p className="font-semibold">¡Tu web está publicada!</p>
-              <p className="text-xs text-muted-foreground">Vercel confirmó que la compilación terminó correctamente.</p>
+              <p className="text-xs text-muted-foreground">{doneVia === "node" ? "Licencia de WebContainer y proyecto Node.js comprobados. Al abrir el enlace, Node.js instala y arranca tu servidor." : "Vercel confirmó que la compilación terminó correctamente."}</p>
             </div>
             <div className="break-all rounded-md border bg-muted p-3 font-mono text-sm">{publishedUrl}</div>
             <Button onClick={() => void copy()} className="w-full">{copied ? <><Check className="size-4" />Copiado</> : <><Copy className="size-4" />Copiar enlace</>}</Button>
+            {doneVia === "node" && <Button variant="secondary" className="w-full" onClick={() => window.open(publishedUrl, "_blank", "noopener")}><ExternalLink className="size-4" />Abrir web con Node.js</Button>}
             <Button variant="outline" className="w-full" onClick={onClose}>Cerrar</Button>
           </div>
         )}
