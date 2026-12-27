@@ -1,6 +1,6 @@
 # Depof
 
-**Depof es un entorno web para crear, editar, organizar, previsualizar y publicar sitios web desde espacios de trabajo propios.** Reúne un editor de archivos, vista previa, colaboración, herramientas de publicación y utilidades para desarrollar proyectos web.
+**Depof es una plataforma web para crear, editar, organizar, previsualizar y publicar sitios web.** Incluye espacios de trabajo colaborativos, editor de código y archivos, gestión de carpetas, integraciones de bases de datos, herramientas de SEO y publicación, integraciones de IA, Depof Gateway, Depof App Kit y Depof UI. La disponibilidad de cada función depende de los permisos, la configuración y los servicios conectados.
 
 - **Aplicación:** https://depof.lovable.app
 - **Repositorio:** https://github.com/samluar2026-bit/depof
