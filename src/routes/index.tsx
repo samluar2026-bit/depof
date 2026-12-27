@@ -347,12 +347,12 @@ function Index() {
       <div className="depof-snowfall" aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => <span key={i} className="depof-snowfall__flake" />)}
       </div>
-      <header className="flex items-center justify-between border-b px-6 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b px-4 py-4 sm:px-6">
         <DepofLogo className="text-2xl text-primary" />
-        <div className="flex items-center gap-3 text-sm">
-          <div className="flex flex-col items-end gap-0.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-3 text-sm">
+          <div className="flex min-w-0 flex-col items-end gap-0.5">
             <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
-            {systemId && <span className="font-mono text-xs text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span>}
+            {systemId && <span className="break-all text-right font-mono text-xs text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span>}
           </div>
           <button onClick={() => setPlansOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Planes">
             <Crown className="size-[15px]" aria-hidden="true" />
