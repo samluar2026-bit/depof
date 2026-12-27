@@ -347,11 +347,11 @@ function Index() {
       <div className="depof-snowfall" aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => <span key={i} className="depof-snowfall__flake" />)}
       </div>
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b px-4 py-4 sm:px-6">
+      <header className="relative isolate flex flex-wrap items-center justify-between gap-4 border-b px-4 py-4 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-28 before:bg-[radial-gradient(ellipse_at_top,rgba(74,222,128,0.10),transparent_70%)] sm:px-6">
         <DepofLogo className="text-2xl text-primary" />
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-3 text-sm">
-          <div className="flex min-w-0 flex-col items-end gap-0.5">
-            <span className="flex items-center gap-1.5 text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
+          <div className="flex min-w-0 max-w-full flex-col items-end gap-0.5">
+            <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 break-words text-right text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
             {systemId && <span className="break-all text-right font-mono text-xs text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span>}
           </div>
           <button onClick={() => setPlansOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Planes">
