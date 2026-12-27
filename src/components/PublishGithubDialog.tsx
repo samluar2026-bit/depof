@@ -99,7 +99,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       const { data, error: filesError } = await supabase.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%");
       if (filesError) throw new Error(`No se pudieron leer los archivos: ${filesError.message}`);
       const files = data ?? [];
-      if (!readManifest(files)) throw new Error("Este espacio no tiene un package.json válido. Node.js necesita un proyecto Node (Next.js, Express, Vite…).");
+      if (!readManifest(files)) throw new Error("Este espacio no tiene un package.json válido. Necesito un proyecto Node (Next.js, Express, Vite…) para funcionar, por favor.");
       if (!detectCommand(files)) throw new Error("Añade un script «dev» o «start» a package.json (o un server.js) para que Node.js sepa cómo arrancar.");
       setPublishedUrl(`${window.location.origin}/node/${spaceId}?full=1`);
       setDoneVia("node"); setState("done");
