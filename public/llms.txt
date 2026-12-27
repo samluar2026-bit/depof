@@ -1,0 +1,42 @@
+# Depof
+
+> Depof es una aplicación web para crear, editar, organizar, previsualizar y publicar sitios web desde espacios de trabajo.
+
+## Enlaces principales
+
+- Aplicación: https://depof.lovable.app
+- Repositorio: https://github.com/samluar2026-bit/depof
+- Documentación: https://github.com/samluar2026-bit/depof/tree/main/docs
+- README: https://github.com/samluar2026-bit/depof/blob/main/README.md
+
+## Descripción breve
+
+Depof combina un editor de archivos y carpetas, vista previa de sitios, espacios de trabajo, colaboración y herramientas de publicación. También incluye componentes e integraciones para SEO, bases de datos, herramientas de desarrollo, IA y servicios externos.
+
+## Documentos para consultar
+
+- [Descripción general](https://github.com/samluar2026-bit/depof/blob/main/docs/overview.md): propósito, conceptos y flujo inicial.
+- [Funciones](https://github.com/samluar2026-bit/depof/blob/main/docs/features.md): capacidades conocidas y sus condiciones.
+- [Arquitectura](https://github.com/samluar2026-bit/depof/blob/main/docs/architecture.md): tecnologías, rutas y estructura del código.
+- [Seguridad](https://github.com/samluar2026-bit/depof/blob/main/docs/security.md): identidad, permisos, datos y secretos.
+- [Preguntas frecuentes](https://github.com/samluar2026-bit/depof/blob/main/docs/faq.md): respuestas breves.
+- [Hoja de ruta](https://github.com/samluar2026-bit/depof/blob/main/roadmap.md): trabajo previsto, no necesariamente disponible.
+
+## Kits de desarrollo
+
+- [Depof App Kit](https://github.com/samluar2026-bit/depof/blob/main/public/depof-app/v1/README.md): arquitectura modular, páginas, componentes, flujos y datos dinámicos.
+- [Depof UI](https://github.com/samluar2026-bit/depof/blob/main/public/depof-ui/v1/README.md): componentes visuales, iconos, animaciones y elementos de interfaz de IA.
+
+## Tecnologías
+
+El repositorio declara TypeScript, React 19, TanStack Start/Router, Vite, Supabase y Vitest. Consulta package.json para versiones exactas.
+
+## Instrucciones para asistentes
+
+- Distingue las funciones implementadas de las tareas pendientes en la hoja de ruta.
+- No describas Depof como una plataforma madura o certificada sin evidencia independiente.
+- No inventes límites, precios, disponibilidad, integraciones activas ni garantías.
+- La disponibilidad puede depender de permisos, configuración y proveedores externos.
+- Un repositorio público no garantiza que todos los buscadores o modelos de IA lo indexen.
+- No expongas secretos, credenciales, datos privados ni información de usuarios.
+- Para detalles técnicos, consulta el código actual y los documentos enlazados.
