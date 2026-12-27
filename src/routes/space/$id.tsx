@@ -158,7 +158,7 @@ function SpacePage() {
   const [godTool, setGodTool] = useState<null | "github" | "security" | "images" | "theme" | "i18n" | "a11y" | "search">(null);
   const [stripeOpen, setStripeOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const [showPreview, setShowPreview] = useState(true);
+  const [showPreview, setShowPreview] = useState(() => { try { return localStorage.getItem("depof:fix-view-enabled") !== "0"; } catch { return true; } });
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
@@ -1096,7 +1096,7 @@ function SpacePage() {
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTinyfishOpen({})} title="TinyFish: agente que prueba tus webs" aria-label="TinyFish"><TinyFishIcon className="size-4" /><span className="hidden sm:inline">TinyFish</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setBrowserOpen(true)} title="Browser: Chromium para navegar" aria-label="Browser"><Chromium className="size-4 text-sky-500" /><span className="hidden sm:inline">Browser</span></Button>}
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
-          <Button variant={showPreview || mobilePreview ? "secondary" : "outline"} size="sm" className="shrink-0 gap-2" onClick={() => { const next = !(showPreview || mobilePreview); setShowPreview(next); setMobilePreview(next); }} title="Activar o desactivar la vista previa" aria-label="Activar o desactivar la vista previa"><Eye /><span>Vista previa</span></Button>
+          <Button variant={showPreview || mobilePreview ? "secondary" : "outline"} size="sm" className="shrink-0 gap-2" onClick={() => { const next = !(showPreview || mobilePreview); setShowPreview(next); setMobilePreview(next); try { localStorage.setItem("depof:fix-view-enabled", next ? "1" : "0"); } catch { /* sin almacenamiento */ } }} title="Activar o desactivar la vista previa" aria-label="Activar o desactivar la vista previa"><Eye /><span>Vista previa</span></Button>
           <Button size="icon" className="shrink-0" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
           <Button asChild variant="outline" size="sm" className="shrink-0" title="Abre la web guardada como página real, sin iframe"><a href={`/space/${id}?vista=real`} target="_blank" rel="noopener"><Globe className="size-4" /><span className="hidden sm:inline">Vista real</span></a></Button>
         </div>
