@@ -59,7 +59,7 @@ function NodeRunnerPage() {
         setName(space.data.name ?? "");
         const files = (filesRes.data ?? []) as NodeFile[];
         const command = detectCommand(files);
-        if (!files.some((f) => f.path === "package.json")) throw new Error("Este espacio no tiene package.json. Node.js necesita un proyecto Node (Next.js, Express, Vite…). Para una web simple usa «Publicar».");
+        if (!files.some((f) => f.path === "package.json")) throw new Error("Este espacio no tiene package.json. Necesito un proyecto Node (Next.js, Express, Vite…) para funcionar, por favor. Para una web simple usa «Publicar».");
         if (!command) throw new Error("El package.json no tiene un script «dev» o «start», ni hay un server.js / index.js para arrancar.");
 
         setStep(1);
