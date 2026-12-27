@@ -20,7 +20,7 @@ import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { getLocalWebVersion } from "@/lib/localWebVersion";
 import { takenNames } from "@/lib/depofEntry";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
-import { PencilLine, Lock, Unlock, Trash2, Eye, EyeOff } from "lucide-react";
+import { PencilLine, Lock, Unlock, Trash2, EyeOff } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -102,8 +102,6 @@ function Index() {
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [hiddenMode, setHiddenMode] = useState(() => typeof window !== "undefined" && localStorage.getItem("depof:modo-oculto") === "1");
   const toggleHiddenMode = () => setHiddenMode((on) => { const next = !on; try { localStorage.setItem("depof:modo-oculto", next ? "1" : "0"); } catch { /* sin almacenamiento */ } return next; });
-  const [fixViewEnabled, setFixViewEnabled] = useState(() => { try { return localStorage.getItem("depof:fix-view-enabled") !== "0"; } catch { return true; } });
-  const toggleFixView = () => setFixViewEnabled((enabled) => { const next = !enabled; try { localStorage.setItem("depof:fix-view-enabled", next ? "1" : "0"); } catch { /* sin almacenamiento */ } return next; });
   const [supportOpen, setSupportOpen] = useState(false);
   const [licensesOpen, setLicensesOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
@@ -456,9 +454,6 @@ function Index() {
         </section>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold">{hiddenMode ? "Crea tu espacio oculto" : "Crea tu espacio"}</h2>
-          <button type="button" onClick={toggleFixView} aria-pressed={fixViewEnabled} title={fixViewEnabled ? "Desactivar Fix View" : "Activar Fix View"} className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition ${fixViewEnabled ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
-            {fixViewEnabled ? <Eye className="size-4" aria-hidden="true" /> : <EyeOff className="size-4" aria-hidden="true" />}Fix View: {fixViewEnabled ? "Activado" : "Desactivado"}
-          </button>
           <button type="button" onClick={toggleHiddenMode} aria-pressed={hiddenMode} title={hiddenMode ? "Desactivar modo oculto" : "Activar modo oculto"}
             className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition ${hiddenMode ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
             <EyeOff className="size-4" aria-hidden="true" />Oculta
