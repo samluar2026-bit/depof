@@ -41,11 +41,11 @@ export function WatermarkBadge({ wm, onOpen }: { wm: Watermark | null; onOpen: (
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="ml-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/10 hover:text-white/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/50"
+          className="ml-0.5 flex size-7 shrink-0 touch-manipulation items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/10 hover:text-white/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/50"
           title="Cerrar marca de agua"
           aria-label="Cerrar marca de agua"
         >
-          <X className="size-3" />
+          <X className="size-4" />
         </button>
       </div>
     </div>
