@@ -27,12 +27,12 @@ export function useWatermark(spaceId: string, owner: string | undefined) {
   return { wm, setWm, refresh };
 }
 
-/** Marca de agua discreta abajo a la derecha de la vista previa. Tocar el icono abre el panel. */
+/** Marca de agua discreta arriba a la derecha de la vista previa. Tocar el icono abre el panel. */
 export function WatermarkBadge({ wm, onOpen }: { wm: Watermark | null; onOpen: () => void }) {
   const [dismissed, setDismissed] = useState(false);
   if (!wm?.show || dismissed) return null;
   return (
-    <div className="pointer-events-none absolute bottom-2.5 right-5 z-10 flex max-w-[calc(100%-66px)]">
+    <div className="pointer-events-none absolute top-2.5 right-5 z-10 flex max-w-[calc(100%-66px)]">
       <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(9,12,16,.78)] py-1 pl-1 pr-1.5 text-[11px] font-medium leading-tight text-[#e8fff4] opacity-85 shadow-md backdrop-blur transition-opacity hover:opacity-100">
         <button type="button" onClick={onOpen} className="shrink-0 rounded-[5px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Marca de agua" aria-label="Cambiar la marca de agua">
           <img src={wm.icon} alt="" className="size-[18px] rounded-[5px] object-cover" />
@@ -129,7 +129,7 @@ export function WatermarkDialog({ spaceId, userName, ownerName, canEdit, wm, onS
         </div>
         <div className="space-y-4 p-4">
           <div className="rounded-md border bg-muted/40 p-3">
-            <p className="mb-2 text-xs text-muted-foreground">Así se ve abajo a la derecha de tu web:</p>
+            <p className="mb-2 text-xs text-muted-foreground">Así se ve arriba a la derecha de tu web:</p>
             {hidden && editable
               ? <p className="text-sm text-muted-foreground">Sin marca de agua.</p>
               : <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(9,12,16,.78)] py-1 pl-1 pr-2.5 text-[11px] font-medium text-[#e8fff4]">
