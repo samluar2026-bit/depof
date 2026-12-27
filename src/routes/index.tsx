@@ -18,8 +18,7 @@ import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { getLocalWebVersion } from "@/lib/localWebVersion";
-import { finishGoogleEntry, isAutomatedClient, startGoogleEntry, takenNames } from "@/lib/depofEntry";
-import { isNameClaimed } from "@/lib/depofIdentity.functions";
+import { createDepofAccount } from "@/lib/depofIdentity.functions";
 import { resolveUserName } from "@/lib/user";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff } from "lucide-react";
@@ -89,10 +88,10 @@ const HOME_MESSAGES = [
 function Index() {
   const { name, ready, save, error: accountError } = useUserName();
   const [input, setInput] = useState("");
+  const [password, setPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [nameError, setNameError] = useState("");
   const [checkingName, setCheckingName] = useState(false);
-  const [automated, setAutomated] = useState(false);
-  const [googleBusy, setGoogleBusy] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [renaming, setRenaming] = useState<Space | null>(null);
   const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
@@ -245,53 +244,24 @@ function Index() {
     return () => clearInterval(timer);
   }, [name]);
 
-  useEffect(() => { setAutomated(isAutomatedClient()); }, []);
-  useEffect(() => {
-    let pending = false;
-    try { pending = !!sessionStorage.getItem("depof-entry-google-pending"); } catch { /* */ }
-    if (!pending) return;
-    setGoogleBusy(true);
-    void finishGoogleEntry()
-      .then((ok) => (ok ? resolveUserName(true) : null))
-      .catch((e) => setNameError(e instanceof Error ? e.message : "No se pudo entrar con Google."))
-      .finally(() => setGoogleBusy(false));
-  }, []);
-
   if (!ready) return <div className="min-h-screen bg-background" />;
 
-  const enterWithGoogle = async () => {
-    if (googleBusy) return;
-    setGoogleBusy(true);
-    setNameError("");
-    try {
-      const ok = await startGoogleEntry();
-      if (!ok) return; // se fue a Google; al volver termina solo
-      await resolveUserName(true);
-    } catch (e) {
-      setNameError(e instanceof Error ? e.message : "No se pudo entrar con Google.");
-    }
-    setGoogleBusy(false);
-  };
-
-  const enterWithName = async () => {
-    const candidate = input.trim();
-    if (!candidate || checkingName) return;
+  const enterWithAccount = async () => {
+    const candidate = input.trim().normalize("NFC");
+    if (!candidate || !password || checkingName) return;
     setCheckingName(true);
     setNameError("");
     try {
-      const taken = await takenNames();
-      if (taken.has(candidate.toLocaleLowerCase())) {
-        setNameError("Por seguridad, ese nombre ya existe. Intenta con otro.");
-        return;
+      const emailName = candidate.toLocaleLowerCase().replace(/[^\p{L}\p{N}._-]/gu, "");
+      const email = emailName + "@accounts.depof.invalid";
+      if (authMode === "register") {
+        await createDepofAccount({ data: { name: candidate, password } });
       }
-      const { claimed } = await isNameClaimed({ data: { name: candidate } });
-      if (claimed) {
-        setNameError("Ese nombre pertenece a una cuenta. Entra con Google.");
-        return;
-      }
-      save(candidate);
-    } catch {
-      setNameError("No se pudo comprobar el nombre. Inténtalo de nuevo.");
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(authMode === "register" ? "La cuenta se creó, pero no se pudo iniciar sesión. Comprueba la configuración de autenticación." : "Nombre o contraseña incorrectos.");
+      await resolveUserName(true);
+    } catch (e) {
+      setNameError(e instanceof Error ? e.message : "No se pudo completar el acceso. Inténtalo de nuevo.");
     } finally {
       setCheckingName(false);
     }
@@ -301,29 +271,22 @@ function Index() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <TinyFishIntro />
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
-        onSubmit={(e) => { e.preventDefault(); void enterWithName(); }}>
+        onSubmit={(e) => { e.preventDefault(); void enterWithAccount(); }}>
         <h2 className="mb-5 text-center text-2xl font-bold leading-tight text-primary sm:text-3xl">¡Te deseamos una feliz Navidad! ¡Feliz Navidad para todos! ¡Feliz Navidad 🎄!!!</h2>
         <h1 className="text-4xl font-bold text-primary"><DepofLogo /></h1>
-        <p className="mt-2 text-sm text-muted-foreground">Entra con tu cuenta de Google. Tu nombre y tus espacios quedan ligados a tu cuenta.</p>
-        <button type="button" onClick={() => void enterWithGoogle()} disabled={googleBusy}
-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-md border border-[#dadce0] bg-white px-4 py-2 text-sm font-medium text-[#3c4043] shadow-sm hover:bg-[#f8f9fa] disabled:opacity-60">
-          <svg viewBox="0 0 48 48" className="size-[18px]" aria-hidden="true">
-            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-          </svg>
-          {googleBusy ? "Conectando con Google…" : "Continuar con Google"}
+        <p className="mt-2 text-sm text-muted-foreground">{authMode === "register" ? "Crea tu cuenta de Depof con un nombre y una contraseña." : "Inicia sesión en Depof con tu nombre y contraseña."}</p>
+        <label className="mt-6 block text-sm font-medium text-foreground" htmlFor="depof-account-name">Nombre</label>
+        <input id="depof-account-name" autoComplete="username" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Tu nombre"
+          className="mt-2 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
+        <label className="mt-4 block text-sm font-medium text-foreground" htmlFor="depof-account-password">Contraseña</label>
+        <input id="depof-account-password" type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} value={password} onChange={(e) => { setPassword(e.target.value); setNameError(""); }} placeholder="••••••••"
+          className="mt-2 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
+        {authMode === "register" && <p className="mt-2 text-xs text-muted-foreground">Usa entre 8 y 72 caracteres. La contraseña se mantiene oculta.</p>}
+        {(nameError || accountError) && <p role="alert" className="mt-3 text-sm text-red-600">{nameError || accountError}</p>}
+        <button disabled={checkingName || !input.trim() || !password} className="mt-5 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">{checkingName ? "Comprobando…" : authMode === "register" ? "Crear cuenta" : "Iniciar sesión"}</button>
+        <button type="button" onClick={() => { setAuthMode((mode) => mode === "login" ? "register" : "login"); setNameError(""); }} className="mt-4 w-full text-sm text-primary underline underline-offset-4">
+          {authMode === "login" ? "¿No tienes cuenta? Crear cuenta" : "¿Ya tienes cuenta? Iniciar sesión"}
         </button>
-        {(nameError || accountError) && <p role="alert" className="mt-2 text-sm text-red-600">{nameError || accountError}</p>}
-        {automated && (
-          <>
-            <p className="mt-6 text-sm text-muted-foreground">Detectamos un navegador automatizado (bot o IA). Puedes entrar con un nombre que no sea de ninguna cuenta.</p>
-            <input aria-label="Tu nombre" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Nombre del bot o IA"
-              className="mt-3 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
-            <button disabled={checkingName || !input.trim()} className="mt-3 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">{checkingName ? "Comprobando…" : "Entrar con nombre"}</button>
-          </>
-        )}
       </form>
     </div>
   );
