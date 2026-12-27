@@ -1,6 +1,6 @@
 # Depof
 
-**Depof es una plataforma web para crear, editar, organizar, previsualizar y publicar sitios web.** Incluye espacios de trabajo colaborativos, editor de código y archivos, gestión de carpetas, integraciones de bases de datos, herramientas de SEO y publicación, integraciones de IA, Depof Gateway, Depof App Kit y Depof UI. La disponibilidad de cada función depende de los permisos, la configuración y los servicios conectados.
+**Depof es una plataforma web para crear, editar, organizar, previsualizar y publicar sitios web.** Incluye espacios de trabajo colaborativos, editor de código y archivos, gestión de carpetas, una base de datos integrada por espacios, herramientas de SEO y publicación, integraciones de IA, Depof Gateway, Depof App Kit y Depof UI. La disponibilidad de cada función depende de los permisos y la configuración.
 
 - **Aplicación:** https://depof.lovable.app
 - **Repositorio:** https://github.com/samluar2026-bit/depof
@@ -12,10 +12,20 @@
 - Crear espacios de trabajo y organizar proyectos con archivos y carpetas.
 - Editar código y consultar una vista previa del sitio.
 - Trabajar con colaboradores y solicitudes de acceso a espacios.
-- Conectar y gestionar datos mediante las herramientas de base de datos disponibles.
+- Crear tablas y administrar datos desde la base de datos integrada de Depof.
 - Publicar sitios y configurar opciones de dominio, SEO y protección con contraseña.
 - Usar herramientas de IA, Depof Gateway y utilidades de desarrollo cuando estén configuradas y habilitadas.
 - Ampliar los proyectos con Depof App Kit y crear interfaces con Depof UI.
+
+## Base de datos integrada de Depof
+
+La opción **Base de datos** del espacio no es un formulario genérico para conectar cualquier servidor externo. Es una base de datos integrada de Depof, respaldada por Supabase. Cada espacio organiza sus propias tablas y filas mediante las tablas internas `depof_db_tables` y `depof_db_rows`, asociadas al identificador del espacio.
+
+Desde el diálogo de base de datos, los usuarios con permiso de edición pueden crear tablas, definir columnas y añadir, consultar, actualizar o eliminar filas. Los sitios del espacio pueden utilizar esos datos mediante la API JavaScript `depof.db` (por ejemplo, `depof.db.list()`, `add()`, `update()` y `remove()`).
+
+**Configuración:** el esquema de esta base de datos se define en [supabase-depof-db.sql](supabase-depof-db.sql). Si el proyecto Supabase del entorno aún no tiene las tablas requeridas, el propietario debe ejecutar ese archivo una vez en el SQL Editor de ese proyecto. La interfaz muestra un aviso de configuración cuando detecta que faltan las tablas.
+
+**Límite importante:** el código revisado no demuestra compatibilidad con conexiones arbitrarias a PostgreSQL, MySQL u otros servidores externos desde ese diálogo. El elemento separado **Proxy Server** sirve para que webs externas hagan solicitudes HTTP a través del proxy de Depof; no debe confundirse con un conector universal de bases de datos.
 
 Consulta [la descripción de funciones](docs/features.md) para conocer el alcance y las condiciones de cada herramienta.
 
