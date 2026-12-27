@@ -87,7 +87,6 @@ export function DatabaseRlsPanel() {
           {MODES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
         <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{description}</p>
-        {mode === "private" && <p className="text-xs text-amber-700">Atención: la base de datos del navegador dejará de funcionar hasta que exista un backend autorizado para estas operaciones.</p>}
         {mode === "authenticated" && <p className="text-xs text-amber-700">Atención: el acceso actual por nombre no equivale a una sesión autenticada de Supabase. Podrías bloquear el acceso actual.</p>}
       </section>
 
