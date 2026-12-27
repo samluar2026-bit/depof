@@ -66,17 +66,11 @@ Comandos disponibles:
 
 ## Inicio de sesión y próximos trabajos
 
-El **27 de diciembre de 2026, aproximadamente a las 4:19 p. m. (hora de Perú)** se retiró el acceso con Google de la pantalla de entrada. La experiencia prevista utiliza **nombre y contraseña**, con opciones para iniciar sesión y crear una cuenta. Las contraseñas se escriben en un campo oculto y no se muestran en pantalla.
+El **27 de diciembre de 2026, aproximadamente a las 4:19 p. m. (hora de Perú)** se retiró el acceso con Google de la pantalla de entrada. Mientras se termina y verifica el inicio de sesión real, Depof vuelve temporalmente a la entrada anterior: **escribir un nombre y pulsar «Entrar»**, sin contraseña ni proveedor de Google.
 
-El formulario y la lógica de autenticación con nombre y contraseña están preparados en el repositorio. La activación completa depende de que el servidor y el proveedor oficial de Supabase estén desplegados y configurados en producción; no se debe considerar verificado hasta probar creación de cuenta, cierre de sesión y nuevo inicio de sesión.
-
-El **1 de enero de 2027** está prevista la salida del inicio de sesión real y la continuación del trabajo de identidad y autorización desde Lovable. Lovable sí puede acceder al proyecto oficial de Supabase.
-
-**Compatibilidad de cuentas anteriores:** las cuentas creadas exclusivamente con Google no reciben una contraseña automáticamente. Necesitan un proceso seguro de migración o recuperación; no se debe permitir que otra persona reclame sus nombres ni sus espacios.
+El **1 de enero de 2027** está prevista la salida del inicio de sesión real. Hasta que esté corregido, el acceso con Google permanecerá fuera de la pantalla. La identidad y los permisos completos deberán revisarse y probarse desde Lovable con el proyecto oficial de Supabase.
 
 Depof continúa activo.
-
-
 ## Estado del proyecto
 
 Depof está en desarrollo activo. Las funciones, límites y requisitos pueden cambiar. La documentación describe el código y los recursos públicos del repositorio; no representa una certificación independiente de seguridad, disponibilidad o madurez comercial.
