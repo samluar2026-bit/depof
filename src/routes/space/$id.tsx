@@ -183,6 +183,7 @@ function SpacePage() {
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [storageFullOpen, setStorageFullOpen] = useState(false);
   const [storageFullDismissed, setStorageFullDismissed] = useState(false);
+  const [resettingSpace, setResettingSpace] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const assetInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
@@ -985,7 +986,6 @@ function SpacePage() {
     catch (e) { alert(`No se pudo cambiar depof.auth: ${(e as Error).message}`); }
     finally { setAuthBusy(false); }
   };
-  const [resettingSpace, setResettingSpace] = useState(false);
   // «Nuevo Espacio»: deja este mismo espacio como recién creado (borra todos sus archivos).
   const resetWholeSpace = async () => {
     if (!isOwner || !space || resettingSpace) return;
