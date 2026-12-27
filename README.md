@@ -1,26 +1,63 @@
 # Depof
 
-Crear una web llamado depof una web donde arriba sale un. Botón icono pista previa y abajo sale nuevo achivo y crear un archivo cualquier ejemblo hola.tsx y crear tu web en una tabla de computadora y abajo sale conecta base de datos y tambien puedes ver tu sitio web arriba un botón pista previa completa también crear carpetas y hacer tu propio espacio de reposito y también tu puedes crear la tuya tu espacio la puedes dale un nombre y ser publica automáticamente en espacios públicos y todos las gentes etc la ver y le sale unir pero debe ser autorizado cuando uno ser quiere unir sale en el espacio ejemblo mio alguien está entrado a tu espacio quieres autorizar (nombre de la persona) que quiere entra su nombre será de su. Inicio de sesión pero sin nada de lovable ni nada solo te pide un nombre y ya para entra
+**Depof es un entorno web para crear, editar, organizar, previsualizar y publicar sitios web desde espacios de trabajo propios.** Reúne un editor de archivos, vista previa, colaboración, herramientas de publicación y utilidades para desarrollar proyectos web.
 
-This project was built with [Lovable](https://lovable.dev).
+- **Aplicación:** https://depof.lovable.app
+- **Repositorio:** https://github.com/samluar2026-bit/depof
+- **Documentación:** [docs/](docs/overview.md)
+- **Para asistentes de IA:** [llms.txt](llms.txt)
 
-**Live app**: https://depof.lovable.app
+## Qué puedes hacer con Depof
 
-## Build with Lovable
+- Crear espacios de trabajo y organizar proyectos con archivos y carpetas.
+- Editar código y consultar una vista previa del sitio.
+- Trabajar con colaboradores y solicitudes de acceso a espacios.
+- Conectar y gestionar datos mediante las herramientas de base de datos disponibles.
+- Publicar sitios y configurar opciones de dominio, SEO y protección con contraseña.
+- Usar herramientas de IA, Depof Gateway y utilidades de desarrollo cuando estén configuradas y habilitadas.
+- Ampliar los proyectos con Depof App Kit y crear interfaces con Depof UI.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/17c627bf-bf88-429e-b9a4-fd5c99e167bd).
+Consulta [la descripción de funciones](docs/features.md) para conocer el alcance y las condiciones de cada herramienta.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Documentación
 
-## Development
+| Documento | Contenido |
+| --- | --- |
+| [Descripción general](docs/overview.md) | Qué es Depof, a quién sirve y cómo se usa |
+| [Funciones](docs/features.md) | Capacidades del editor, espacios, publicación e integraciones |
+| [Arquitectura](docs/architecture.md) | Tecnologías y organización técnica |
+| [Seguridad](docs/security.md) | Identidad, permisos, secretos y límites |
+| [Preguntas frecuentes](docs/faq.md) | Respuestas rápidas sobre Depof |
+| [Hoja de ruta](roadmap.md) | Trabajo previsto, no necesariamente disponible |
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Tecnologías
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+El repositorio utiliza TypeScript, React 19, TanStack Start/Router, Vite y Supabase. La configuración y las dependencias pueden evolucionar; consulta package.json y los archivos de configuración para los detalles actuales.
+
+## Probar Depof
+
+Abre la [aplicación web](https://depof.lovable.app) para conocer la experiencia disponible. Algunas funciones dependen de la configuración del espacio, permisos, servicios externos o credenciales propias.
+
+## Desarrollo
+
+Requisitos: Node.js y npm.
+
+    git clone https://github.com/samluar2026-bit/depof.git
+    cd depof
+    npm install
+    npm run dev
+
+Comandos disponibles:
+
+- npm run dev: servidor de desarrollo.
+- npm run build: compilación de producción.
+- npm run lint: revisión ESLint.
+- npm test: ejecución de pruebas con Vitest.
+
+## Estado del proyecto
+
+Depof está en desarrollo activo. Las funciones, límites y requisitos pueden cambiar. La documentación describe el código y los recursos públicos del repositorio; no representa una certificación independiente de seguridad, disponibilidad o madurez comercial.
+
+## Licencia
+
+No se ha identificado una licencia de código abierto en los metadatos actuales del repositorio. No asumas que el código puede reutilizarse, modificarse o redistribuirse libremente sin una licencia explícita.
