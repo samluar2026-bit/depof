@@ -10,7 +10,7 @@ export function GodShell({ title, icon, onClose, children, wide }: { title: stri
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-3" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`relative flex max-h-[92dvh] w-full ${wide ? "max-w-3xl" : "max-w-lg"} flex-col rounded-lg border bg-background shadow-lg`}>
+      <div className={`relative flex max-h-[92dvh] w-full ${wide ? "max-w-2xl" : "max-w-lg"} flex-col rounded-lg border bg-background shadow-lg`}>
         <div className="flex items-center gap-2 border-b px-4 py-3">
           {icon}
           <h2 className="font-semibold">{title}</h2>
