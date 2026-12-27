@@ -11,7 +11,11 @@
 
 ## Descripción breve
 
-Depof combina un editor de archivos y carpetas, vista previa de sitios, espacios de trabajo, colaboración y herramientas de publicación. También incluye componentes e integraciones para SEO, bases de datos, herramientas de desarrollo, IA y servicios externos.
+Depof combina un editor de archivos y carpetas, vista previa de sitios, espacios de trabajo, colaboración y herramientas de publicación. También incluye SEO, una base de datos integrada por espacio respaldada por Supabase, herramientas de desarrollo, IA y servicios externos.
+
+## Base de datos
+
+La opción Base de datos de un espacio es la base de datos integrada de Depof. Cada espacio organiza sus tablas y filas en Supabase. Los usuarios con permiso de edición pueden crear tablas, definir columnas y administrar filas. Los sitios del espacio acceden a esos datos mediante `depof.db.list()`, `depof.db.add()`, `depof.db.update()` y `depof.db.remove()`. No es un conector genérico para conectar cualquier servidor PostgreSQL, MySQL u otro motor externo. Proxy Server es una función HTTP separada, no un conector de bases de datos.
 
 ## Documentos para consultar
 
