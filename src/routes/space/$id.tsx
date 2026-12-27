@@ -368,7 +368,7 @@ function SpacePage() {
   const previewFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: previewDraft } : f)), [files, currentId, previewDraft]);
   const preview = useMemo(() => {
     const hasInterfaceCode = previewFiles.some((file) =>
-      /\\.(?:html|css|js|mjs|cjs|jsx|ts|tsx|vue|svelte)$/i.test(file.path) && !!file.content?.trim(),
+      /\.(?:html|css|js|mjs|cjs|jsx|ts|tsx|vue|svelte)$/i.test(file.path) && !!file.content?.trim(),
     );
     if (!hasInterfaceCode) {
       return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#fff;color:#111}body{min-height:100vh;display:flex;justify-content:center;align-items:flex-start;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.welcome{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14vh 20px 32px}.welcome img{width:112px;height:112px;object-fit:contain}.welcome p{margin:20px 0 0;font-size:18px;font-weight:500}</style></head><body><main class="welcome"><img src="/depof-preview-icon.svg" alt="Depof"><p>Bienvenidos a Depof desarrollar tu web</p></main></body></html>';
