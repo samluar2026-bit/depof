@@ -159,7 +159,6 @@ function SpacePage() {
   const [stripeOpen, setStripeOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [showPreview, setShowPreview] = useState(true);
-  const [fixViewEnabled] = useState(() => { try { return localStorage.getItem("depof:fix-view-enabled") !== "0"; } catch { return true; } });
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
@@ -369,14 +368,8 @@ function SpacePage() {
   useEffect(() => { setPreviewDraft(current?.content ?? ""); }, [currentId]);
   const previewFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: previewDraft } : f)), [files, currentId, previewDraft]);
   const preview = useMemo(() => {
-    const hasInterfaceCode = previewFiles.some((file) =>
-      /\.(?:html|css|js|mjs|cjs|jsx|ts|tsx|vue|svelte)$/i.test(file.path) && !!file.content?.trim(),
-    );
-    if (!hasInterfaceCode && fixViewEnabled) {
-      return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:#fff}body{min-height:100vh;display:flex;justify-content:center;align-items:flex-start;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.welcome{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14vh 20px 32px}.welcome img{width:112px;height:112px;object-fit:contain}.welcome p{margin:20px 0 0;font-size:18px;font-weight:500}</style></head><body><main class="welcome"><svg viewBox="0 0 160 160" role="img" aria-label="Depof" style="width:112px;height:112px" xmlns="http://www.w3.org/2000/svg"><path fill="#002d23" d="M19 14h75c38 0 59 25 59 66s-22 66-60 66H19z"/><path fill="#00e99a" d="M29 25h63c31 0 50 20 50 55s-19 55-50 55H29z"/><path fill="#002d23" d="M62 53h28c18 0 29 10 29 27S108 107 90 107H62z"/><path fill="#00100e" d="M72 63h17c12 0 19 6 19 17s-7 17-19 17H72z"/></svg><p>Bienvenidos a Depof desarrollar tu web</p></main></body></html>';
-    }
     return edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id });
-  }, [previewFiles, currentId, id, fixViewEnabled]);
+  }, [previewFiles, currentId, id]);
   const historyVersions = getFileVersions(current).slice().reverse();
   const spaceUsedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]) + dbBytes;
   useEffect(() => {
