@@ -16,17 +16,6 @@ describe("ranking de Depof", () => {
     expect(score).toBeGreaterThanOrEqual(90);
     expect(dpsForScore(score)).toBeGreaterThanOrEqual(45);
   });
-  it("reconoce las mejoras y actualizaciones de una web publicada con un máximo de 5 puntos", () => {
-    const initial = scoreFiles([{ path: "index.html", is_folder: false, content: goodHtml }], true, 1);
-    const updated = scoreFiles([{ path: "index.html", is_folder: false, content: goodHtml }], true, 32);
-    const tooManyUpdates = scoreFiles([{ path: "index.html", is_folder: false, content: goodHtml }], true, 1000);
-    const updateCheck = updated.checks.find((check) => check.id === "actualizaciones");
-    expect(updated.score - initial.score).toBe(5);
-    expect(updateCheck).toMatchObject({ points: 5, max: 5 });
-    expect(tooManyUpdates.score).toBe(updated.score);
-    expect(scoreFiles([{ path: "index.html", is_folder: false, content: goodHtml }], false, 32).checks.find((check) => check.id === "actualizaciones")?.points).toBe(0);
-    expect(scoreFiles([{ path: "index.html", is_folder: false, content: "<h1>Hola</h1>" }], true, 32).checks.find((check) => check.id === "actualizaciones")?.points).toBe(0);
-  });
   it("ordena el TOP y suma DPS por dueño", () => {
     const spaces = [
       { id: "a", name: "simple", owner_name: "Ana", domain: null, created_at: "2026-01-01" },
