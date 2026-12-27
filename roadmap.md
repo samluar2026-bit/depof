@@ -21,14 +21,10 @@
 ### Identidad y acceso
 
 - [x] Retirar el acceso con Google de la pantalla principal el **27 de diciembre de 2026, aproximadamente a las 4:19 p. m. (hora de Perú)**.
-- [x] Preparar el formulario con nombre y contraseña, con opciones para iniciar sesión y crear una cuenta.
-- [x] Mantener la contraseña oculta y crear las cuentas desde el servidor.
-- [ ] Desplegar y verificar la autenticación con nombre y contraseña en el proyecto oficial de Supabase.
-- [ ] **Previsto para el 1 de enero de 2027:** salida del inicio de sesión real y continuación desde Lovable de la identidad y autorización completas para que la propiedad de espacios, archivos, solicitudes, aprobaciones e invitaciones dependa de cuentas autenticadas.
-- [ ] Desde Lovable, revisar el proyecto oficial de Supabase, sus tablas, políticas RLS y funciones antes de realizar cambios.
-- [ ] Definir una migración segura para las cuentas antiguas creadas con Google; no asignarles contraseñas ni permitir reclamar nombres sin verificar la identidad.
-- [ ] Probar creación de cuenta, inicio y cierre de sesión, recuperación de acceso, propiedad de espacios y permisos de colaboración de extremo a extremo.
-
+- [x] Restaurar temporalmente la entrada anterior: escribir un nombre y pulsar «Entrar», sin contraseña.
+- [ ] **Previsto para el 1 de enero de 2027:** publicar el inicio de sesión real cuando esté corregido y verificado.
+- [ ] Desde Lovable, revisar el proyecto oficial de Supabase, sus tablas, políticas RLS y funciones antes de completar la identidad y autorización.
+- [ ] Probar creación o recuperación de cuenta, inicio y cierre de sesión, propiedad de espacios y permisos de colaboración de extremo a extremo.
 
 ### Integración con IA
 
@@ -37,8 +33,6 @@
 
 ## Identidad actual y notas para mantenimiento
 
-El **27 de diciembre de 2026, aproximadamente a las 4:19 p. m. (hora de Perú)** se retiró el acceso con Google de la pantalla de entrada. El repositorio prepara el acceso mediante nombre y contraseña, tanto para iniciar sesión como para crear una cuenta. La activación en producción y las pruebas completas siguen pendientes.
+El acceso con Google está retirado de la pantalla de Depof. Hasta que el inicio de sesión real esté corregido, las personas entran temporalmente escribiendo su nombre, como en la versión anterior. No se solicita contraseña ni se inicia sesión con Google.
 
-Las cuentas antiguas creadas exclusivamente con Google no tienen una contraseña creada automáticamente. Se necesita un proceso seguro de migración o recuperación antes de que esas personas puedan entrar con el nuevo método.
-
-La salida del inicio de sesión real está prevista para el **1 de enero de 2027**, junto con la continuación del trabajo desde Lovable sobre identidad y autorización. Lovable sí puede acceder al proyecto oficial de Supabase. Las tareas seguirán pendientes hasta que la integración se despliegue y se pruebe. Depof continúa activo.
+La salida del inicio de sesión real está prevista para el **1 de enero de 2027**. Lovable puede acceder al proyecto oficial de Supabase para completar y probar la integración. Depof continúa activo.
