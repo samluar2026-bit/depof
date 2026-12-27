@@ -86,7 +86,7 @@ const HOME_MESSAGES = [
 ];
 
 function Index() {
-  const { name, ready, save, error: accountError } = useUserName();
+  const { name, ready, error: accountError } = useUserName();
   const [input, setInput] = useState("");
   const [password, setPassword] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
