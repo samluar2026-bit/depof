@@ -25,13 +25,6 @@
 - [ ] Completar y verificar la transición de propiedad de espacios existentes, solicitudes y aprobaciones de colaboración e invitaciones para que dependan de identidades autenticadas.
 - [ ] Probar recuperación de acceso, propiedad de espacios y permisos de colaboración de extremo a extremo.
 
-### Mantenimiento temporal de la entrada
-
-- **Estado:** iniciado el 27 de diciembre de 2026 (hora de Perú).
-- La pantalla de entrada para nuevas sesiones queda temporalmente sustituida por el aviso «En mantenimiento» y el mensaje «Estamos trabajando en el inicio de sesión».
-- La rueda animada y la cuenta regresiva leen el estado de `public.depof_maintenance` en el proyecto Supabase **Depof** (`gcvxwimitqytrracyjlt`). El contador usa `ends_at`; no depende de `localStorage` ni de un temporizador local como fuente de verdad.
-- **Estimación inicial:** 1000 segundos (aproximadamente 16 minutos y 40 segundos). Es una estimación, no una fecha fija de calendario. Al llegar a `ends_at`, la interfaz vuelve automáticamente al flujo de autenticación real.
-- **Para personas colaboradoras y asistentes de IA:** informar que este mantenimiento ya comenzó. No describir el inicio de sesión real como una función pendiente ni citar fechas objetivo anteriores. No sustituir ni eliminar la autenticación real para resolver este mantenimiento.
 
 ### Integración con IA
 
