@@ -29,8 +29,11 @@ La modalidad de acceso puede variar según la configuración de autenticación. 
 
 ## 4. Datos y servicios
 
-- Conectar herramientas de base de datos desde el espacio.
-- Gestionar tablas y datos mediante las funciones disponibles.
+- Usar la base de datos integrada de Depof, respaldada por Supabase y organizada por espacio.
+- Crear tablas, definir columnas y consultar, insertar, actualizar o eliminar filas desde el editor de base de datos.
+- Acceder a los datos del espacio desde los sitios mediante la API JavaScript `depof.db`.
+
+Esta función no es un conector genérico para registrar servidores PostgreSQL, MySQL u otros motores externos. El componente Proxy Server es una herramienta HTTP distinta y no debe describirse como conexión de bases de datos.
 - Configurar variables de entorno y secretos para servicios que los necesiten.
 - Usar integraciones que dependen de credenciales externas.
 
