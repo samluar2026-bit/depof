@@ -66,6 +66,8 @@ async function exchangeGoogle(spaceId: string, accessToken: string) {
 
 // La sesión de Google solo sirve para entrar a depof.auth: no se queda guardada en depof.
 export async function dropCloudSession() {
+  // Si esta persona tiene abierta su cuenta de Depof en este navegador, no la cerramos.
+  try { if (localStorage.getItem("depof-account-session") === "1") return; } catch { /* */ }
   await supabase.auth.signOut({ scope: "local" }).catch(() => {});
 }
 

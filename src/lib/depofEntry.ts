@@ -1,6 +1,6 @@
-// Entrada a Depof: los navegadores automatizados (bots / IA en Linux, sandbox, Playwright,
-// Chromium headless, nube) ponen su propio nombre; las personas entran con Google
-// mediante el Google gestionado de Lovable Cloud (sin claves ni credenciales propias).
+// Entrada a Depof: las personas entran con Google (Google gestionado de Lovable Cloud, Supabase Auth)
+// y su sesión es real. Los navegadores automatizados (bots / IA) además pueden entrar con un nombre
+// que no pertenezca a ninguna cuenta.
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -37,44 +37,26 @@ export async function takenNames(): Promise<Set<string>> {
 
 const pendingKey = "depof-entry-google-pending";
 
-// Con la sesión de Google ya abierta: devuelve el nombre de Depof de esa cuenta.
-// La primera vez usa su nombre de Google (con número si ya existe) y lo recuerda en la cuenta.
-async function nameFromGoogleSession(): Promise<string> {
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
-  if (!user) throw new Error("No se completó el inicio de sesión con Google. Inténtalo de nuevo.");
-  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-  const saved = typeof meta.depof_name === "string" ? meta.depof_name.trim() : "";
-  if (saved) return saved;
-  const raw = String(meta.full_name || meta.name || (user.email ?? "").split("@")[0] || "Usuario").trim().slice(0, 60);
-  const taken = await takenNames();
-  let candidate = raw;
-  for (let i = 2; taken.has(norm(candidate)); i++) candidate = `${raw} ${i}`;
-  await supabase.auth.updateUser({ data: { depof_name: candidate } });
-  return candidate;
-}
-
-async function finish(): Promise<string> {
-  try { return await nameFromGoogleSession(); }
-  finally { await supabase.auth.signOut({ scope: "local" }).catch(() => {}); }
-}
-
-// Devuelve el nombre si Google responde aquí mismo, o null si la página se va a Google.
-export async function startGoogleEntry(): Promise<string | null> {
+// Las personas entran con Google (Lovable Cloud). La sesión de Supabase Auth se QUEDA abierta:
+// es la identidad real. El nombre de Depof lo decide el servidor (ver depofIdentity.functions.ts).
+// Devuelve true si la sesión ya está lista aquí mismo, o false si la página se va a Google.
+export async function startGoogleEntry(): Promise<boolean> {
   try { sessionStorage.setItem(pendingKey, "1"); } catch { /* */ }
   const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/" });
-  if (result.redirected) return null;
+  if (result.redirected) return false;
   try { sessionStorage.removeItem(pendingKey); } catch { /* */ }
   if (result.error) throw result.error;
-  return finish();
+  return true;
 }
 
-// Al volver de Google: termina la entrada. null si no había una entrada pendiente.
-export async function finishGoogleEntry(): Promise<string | null> {
+// Al volver de Google: limpia la URL. true si había una entrada pendiente.
+export async function finishGoogleEntry(): Promise<boolean> {
   let pending: string | null = null;
   try { pending = sessionStorage.getItem(pendingKey); } catch { /* */ }
-  if (!pending) return null;
+  if (!pending) return false;
   try { sessionStorage.removeItem(pendingKey); } catch { /* */ }
   if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
-  return finish();
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("No se completó el inicio de sesión con Google. Inténtalo de nuevo.");
+  return true;
 }
