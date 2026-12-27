@@ -10,7 +10,7 @@ const KEEP_ON_RESET = new Set([".depof", ".depof/plan.json", HIDDEN_SPACE_FILE])
 
 async function seedStarterFiles(spaceId: string, spaceName: string) {
   const { error } = await supabase.from("files").insert([
-    { space_id: spaceId, path: "index.html", content: "<h1>Hola desde " + spaceName + "</h1>\n<p>Edita este archivo.</p>" },
+    { space_id: spaceId, path: "index.html", content: '<h1 style="color:#000;font-size:2em;font-weight:700;display:block;margin-block:0.67em">Hola desde ' + spaceName + '</h1>\n<p>Edita este archivo.</p>' },
     { space_id: spaceId, path: "readme.md", content: STARTER_README },
   ]);
   if (error) throw new Error(error.message);
