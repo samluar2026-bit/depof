@@ -348,7 +348,7 @@ function Index() {
         {Array.from({ length: 12 }, (_, i) => <span key={i} className="depof-snowfall__flake" />)}
       </div>
       <header className="relative isolate flex flex-wrap items-center justify-between gap-4 border-b px-4 py-4 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-28 before:bg-[radial-gradient(ellipse_at_top,rgba(74,222,128,0.10),transparent_70%)] sm:px-6">
-        <DepofLogo className="text-2xl text-primary" />
+        <DepofLogo className="shrink-0 text-xl text-primary sm:text-2xl" />
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-3 text-sm">
           <div className="flex min-w-0 max-w-full flex-col items-end gap-0.5">
             <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 break-words text-right text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
