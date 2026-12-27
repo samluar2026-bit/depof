@@ -87,7 +87,6 @@ function Index() {
   const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
   const [nameError, setNameError] = useState("");
-  const [checkingName, setCheckingName] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [renaming, setRenaming] = useState<Space | null>(null);
   const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
@@ -242,23 +241,11 @@ function Index() {
 
   if (!ready) return <div className="min-h-screen bg-background" />;
 
-  const enterWithName = async () => {
+  const enterWithName = () => {
     const candidate = input.trim();
-    if (!candidate || checkingName) return;
-    setCheckingName(true);
+    if (!candidate) return;
     setNameError("");
-    try {
-      const taken = await takenNames();
-      if (taken.has(candidate.toLocaleLowerCase())) {
-        setNameError("Por seguridad, ese nombre ya existe. Intenta con otro.");
-        return;
-      }
-      save(candidate);
-    } catch {
-      setNameError("No se pudo comprobar el nombre. Inténtalo de nuevo.");
-    } finally {
-      setCheckingName(false);
-    }
+    save(candidate);
   };
 
   if (!name) return (
@@ -272,7 +259,7 @@ function Index() {
         <input aria-label="Tu nombre" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Tu nombre"
           className="mt-6 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
         {nameError && <p role="alert" className="mt-2 text-sm text-red-600">{nameError}</p>}
-        <button disabled={checkingName || !input.trim()} className="mt-4 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">{checkingName ? "Comprobando…" : "Entrar"}</button>
+        <button disabled={!input.trim()} className="mt-4 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">Entrar</button>
       </form>
     </div>
   );
