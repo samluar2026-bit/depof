@@ -75,6 +75,7 @@ import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearc
 import { logActivity, isMetaPath, writeMeta, metaPath } from "@/lib/depofMeta";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { ArrowDownAZ } from "lucide-react";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
 
 export const Route = createFileRoute("/space/$id")({
@@ -179,6 +180,10 @@ function SpacePage() {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [currentFolderPath, setCurrentFolderPath] = useState("");
   const [fileSearch, setFileSearch] = useState("");
+  // Botón «Organizar»: al tocarlo se ordenan todos los archivos (carpetas primero, luego por tipo y nombre) y se oculta su texto.
+  const [filesOrganized, setFilesOrganized] = useState(false);
+  useEffect(() => { try { setFilesOrganized(localStorage.getItem(`depof:organize-files:${id}`) === "1"); } catch { /* sin almacenamiento */ } }, [id]);
+  const organizeFiles = () => { setFilesOrganized(true); try { localStorage.setItem(`depof:organize-files:${id}`, "1"); } catch { /* sin almacenamiento */ } };
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
   const [imagePreviewFile, setImagePreviewFile] = useState<FileRow | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -406,7 +411,17 @@ function SpacePage() {
     if (!query) return [];
     return files.filter((file) => displayName(file).toLocaleLowerCase().includes(query) || file.path.toLocaleLowerCase().includes(query));
   }, [files, fileSearch, renamedNames]);
-  const filesToDisplay = fileSearch.trim() ? searchedFiles : visibleFiles;
+  const filesToDisplay = useMemo(() => {
+    const list = fileSearch.trim() ? searchedFiles : visibleFiles;
+    if (!filesOrganized) return list;
+    const ext = (file: FileRow) => { const n = displayName(file); const dot = n.lastIndexOf("."); return dot > 0 ? n.slice(dot + 1).toLocaleLowerCase() : ""; };
+    return [...list].sort((a, b) => {
+      if (a.is_folder !== b.is_folder) return a.is_folder ? -1 : 1;
+      const byType = ext(a).localeCompare(ext(b), "es");
+      if (byType !== 0) return byType;
+      return displayName(a).localeCompare(displayName(b), "es", { numeric: true, sensitivity: "base" });
+    });
+  }, [fileSearch, searchedFiles, visibleFiles, filesOrganized, renamedNames]);
   useEffect(() => { setDraft(current?.content ?? ""); }, [currentId]);
 
   const infoDate = infoFile?.updated_at ?? infoFile?.created_at ?? null;
@@ -1354,6 +1369,12 @@ function SpacePage() {
             <div className="flex h-9 w-full items-center gap-2 rounded-md border bg-background px-2 text-muted-foreground focus-within:ring-1 focus-within:ring-ring">
               <Search className="size-4 shrink-0" aria-hidden="true" />
               <input type="search" value={fileSearch} onChange={(event) => setFileSearch(event.target.value)} placeholder="Buscar archivos y carpetas" aria-label="Buscar archivos y carpetas" className="min-w-0 w-full bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground" />
+              {canEdit && (
+                <button type="button" onClick={organizeFiles} title="Organizar todos los archivos" aria-label="Organizar archivos" className="flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted">
+                  <ArrowDownAZ className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  {!filesOrganized && <span>Organizar</span>}
+                </button>
+              )}
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-auto p-1 font-mono text-sm sm:p-2">
