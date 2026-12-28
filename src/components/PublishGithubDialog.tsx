@@ -121,7 +121,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Github className="size-5" />Publicar con servidor</DialogTitle>
-          <DialogDescription>{mode === "node" ? "Tu proyecto corre con Node.js real (WebContainer): Next.js con API routes, Express, Vite y más." : "Escribe el nombre de dominio de tu web. Depof la subirá a GitHub y esperará a que Vercel termine la publicación."}</DialogDescription>
+          <DialogDescription>{mode === "node" ? "Tu proyecto corre con Node.js real (WebContainer): TanStack Start/Router, Next.js con API routes, Express, Vite y más." : "Depof conserva tu proyecto TanStack Start/Router y lo sube a GitHub para que Vercel lo compile y publique."}</DialogDescription>
         </DialogHeader>
         {state === "form" && (
           <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">
@@ -132,8 +132,8 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
         {state === "form" && mode === "node" && (
           <div className="space-y-3">
             <ul className="space-y-1 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
-              <li>• Instala las dependencias con npm y arranca tu script <code>dev</code> o <code>start</code>.</li>
-              <li>• API routes (<code>pages/api</code>, <code>app/api/…/route.ts</code>) y servidores Express funcionan.</li>
+              <li>• Instala las dependencias con npm y arranca tu script <code>dev</code> o <code>start</code>. También detecta TanStack Start y Router con Vite.</li>
+              <li>• API routes (<code>pages/api</code>, <code>app/api/…/route.ts</code>), TanStack Start y servidores Express funcionan si sus dependencias y scripts están configurados.</li>
               <li>• Corre en el navegador de cada visitante: mejor en Chrome o Edge de computadora; la primera carga tarda más.</li>
             </ul>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
