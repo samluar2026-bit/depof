@@ -133,7 +133,7 @@ export function ImageEditor({ ctx }: { ctx: ProContext }) {
     const data = c.toDataURL("image/png");
     if (data.length > 7_000_000) { setStatus("La imagen es demasiado grande. Redúcela antes de guardar."); return; }
     try {
-      await saveProjectFile(ctx.spaceId, ctx.files, path, data);
+      await saveProjectFile(ctx.spaceId, ctx.files, path, data, ctx.stageChanges);
       void logActivity(ctx.spaceId, ctx.userName, "guardó una imagen editada", path);
       await ctx.reload();
       setStatus(`🟢 Guardada en ${path}. Úsala con <img src="/assets/${clean}.png">`);
