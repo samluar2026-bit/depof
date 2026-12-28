@@ -9,7 +9,7 @@ import { buildPublishRestoreOperations, listPublishHistory, savePublishSnapshot,
 const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const formatDate = (iso: string) => { try { return new Date(iso).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; } };
 
-export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, canRestore = false, storageLeftBytes = Infinity, onPublished, onRestored, onStageChanges, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; canRestore?: boolean; storageLeftBytes?: number; onPublished: (d: string) => void; onRestored?: () => void; onStageChanges: (ops: { action: "create" | "update" | "delete"; path: string; content?: string; is_folder?: boolean }[]) => void; onClose: () => void }) {
+export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, canRestore = false, storageLeftBytes = Infinity, onPublished, onRestored, onStageChanges, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; canRestore?: boolean; storageLeftBytes?: number; onPublished: (d: string) => void; onRestored?: () => void; onStageChanges: (ops: ({ action: "create" | "update"; path: string; content: string; is_folder?: boolean } | { action: "delete"; path: string })[]) => void; onClose: () => void }) {
   const [domain, setDomain] = useState(initialDomain ?? currentDomain);
   const autoPublishStarted = useRef(false);
   const [error, setError] = useState("");
