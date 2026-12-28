@@ -29,6 +29,22 @@ type NextPreviewProps = {
 const NODEBOX_MODULE_URL = "https://esm.sh/@codesandbox/nodebox@0.1.9";
 const VERIFIED_NEXT_VERSION = "12.1.6";
 
+function isTanStackProject(files: PreviewFile[]) {
+  const manifest = files.find((file) => file.path === "package.json" && !file.is_folder);
+  if (!manifest) return false;
+  try {
+    const packageJson = JSON.parse(manifest.content);
+    const dependencies = {
+      ...packageJson?.dependencies,
+      ...packageJson?.devDependencies,
+      ...packageJson?.peerDependencies,
+    };
+    return Boolean(dependencies["@tanstack/react-start"] || dependencies["@tanstack/start"] || dependencies["@tanstack/react-router"]);
+  } catch {
+    return false;
+  }
+}
+
 function getNextVersion(files: PreviewFile[]) {
   const manifest = files.find((file) => file.path === "package.json" && !file.is_folder);
   if (!manifest) return null;
@@ -90,7 +106,10 @@ function getProjectBackground(files: PreviewFile[]) {
 export function NextPreview({ files, fallback, title, className, forceFallback = false, nodeUrl, previewBase, pagePath = "index.html", buildPage }: NextPreviewProps) {
   const version = getNextVersion(files);
   const isNextProject = version !== null && !forceFallback;
-  const supported = !!version && isVerifiedVersion(version);
+  const isTanStack = isTanStackProject(files) && !forceFallback;
+  const isNodeboxProject = (isNextProject || isTanStack) && !forceFallback;
+  const supported = isTanStack || (!!version && isVerifiedVersion(version));
+  const runtimeLabel = isTanStack ? "TanStack" : version ?? "Next.js";
   const bridgeFrameRef = useRef<HTMLIFrameElement>(null);
   const previewFrameRef = useRef<HTMLIFrameElement>(null);
   const runtimeRef = useRef<any>(null);
@@ -101,7 +120,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
   const [error, setError] = useState("");
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
   const [runtimeBackground, setRuntimeBackground] = useState<string | null>(null);
-  const noticeVisible = dismissedVersion !== version;
+  const noticeVisible = dismissedVersion !== runtimeLabel;
   const projectBackground = useMemo(() => getProjectBackground(files), [files]);
   const previewCanvasBackground = runtimeBackground ?? projectBackground ?? "transparent";
 
@@ -168,7 +187,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
   }, [files]);
 
   useEffect(() => {
-    if (!isNextProject || !supported || !bridgeFrameRef.current) return;
+    if (!isNodeboxProject || !supported || !bridgeFrameRef.current) return;
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
@@ -176,7 +195,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
         try {
           setError("");
           setPreviewUrl("");
-          setStatus("Conectando con Nodebox…");
+          setStatus(isTanStack ? "Conectando con el entorno TanStack…" : "Conectando con Nodebox…");
 
           let runtime = runtimeRef.current;
           if (!runtime) {
@@ -202,17 +221,24 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
           }
 
           const manifest = withGameDependencies(JSON.parse(projectFiles["package.json"] ?? "{}"), Object.entries(projectFiles).filter(([path]) => /\.(?:[cm]?[jt]sx?)$/.test(path)).map(([, code]) => code));
-          manifest.dependencies = {
-            ...(manifest.dependencies ?? {}),
-            next: VERIFIED_NEXT_VERSION,
-            react: manifest.dependencies?.react ?? "18.2.0",
-            "react-dom": manifest.dependencies?.["react-dom"] ?? "18.2.0",
-            "@next/swc-wasm-nodejs": "12.1.6",
-          };
-          manifest.scripts = {
-            ...(manifest.scripts ?? {}),
-            dev: manifest.scripts?.dev ?? "next dev",
-          };
+          if (isTanStack) {
+            manifest.scripts = {
+              ...(manifest.scripts ?? {}),
+              dev: manifest.scripts?.dev ?? "vite dev --host 0.0.0.0",
+            };
+          } else {
+            manifest.dependencies = {
+              ...(manifest.dependencies ?? {}),
+              next: VERIFIED_NEXT_VERSION,
+              react: manifest.dependencies?.react ?? "18.2.0",
+              "react-dom": manifest.dependencies?.["react-dom"] ?? "18.2.0",
+              "@next/swc-wasm-nodejs": "12.1.6",
+            };
+            manifest.scripts = {
+              ...(manifest.scripts ?? {}),
+              dev: manifest.scripts?.dev ?? "next dev",
+            };
+          }
 
           await runtime.fs.init({
             ...projectFiles,
@@ -221,7 +247,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
           previousPathsRef.current = nextPaths;
           if (cancelled) return;
 
-          setStatus("Iniciando Next.js 12.1.6…");
+          setStatus(isTanStack ? "Iniciando TanStack…" : "Iniciando Next.js 12.1.6…");
           const shell = runtime.shell.create();
           shellRef.current = shell;
           const process = await shell.runCommand("npm", ["run", "dev"]);
@@ -230,14 +256,14 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
             return;
           }
 
-          setStatus("Esperando a que Next.js esté listo…");
+          setStatus(isTanStack ? "Esperando a que TanStack esté listo…" : "Esperando a que Next.js esté listo…");
           const preview = await runtime.preview.getByShellId(process.id, 60000);
           if (cancelled) return;
           setPreviewUrl(preview.url);
           setStatus("");
         } catch (cause) {
           if (cancelled) return;
-          setError(cause instanceof Error ? cause.message : "No se pudo iniciar la vista previa de Next.js.");
+          setError(cause instanceof Error ? cause.message : isTanStack ? "No se pudo iniciar la vista previa de TanStack." : "No se pudo iniciar la vista previa de Next.js.");
           setStatus("");
         }
       })();
@@ -251,13 +277,13 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
         shellRef.current = null;
       }
     };
-  }, [isNextProject, supported, projectFiles]);
+  }, [isNodeboxProject, isTanStack, supported, projectFiles]);
 
   const frameClassName = className ?? "min-h-0 h-full w-full flex-1 border-0";
 
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
-      {noticeVisible && isNextProject && (
+      {noticeVisible && isNodeboxProject && (
         <div
           role="status"
           className="flex shrink-0 items-start gap-2 border-b border-border bg-card px-3 py-2 text-card-foreground"
@@ -269,7 +295,9 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
           )}
           <p className="min-w-0 flex-1 text-xs leading-relaxed">
             {supported
-              ? "Vista previa Next.js mediante Nodebox. La integración inicial está verificada para Next.js 12.1.6."
+              ? isTanStack
+                ? "Vista previa de TanStack mediante el entorno Nodebox, ejecutando el script dev del proyecto."
+                : "Vista previa Next.js mediante Nodebox. La integración inicial está verificada para Next.js 12.1.6."
               : `Este proyecto usa Next.js ${version}. La integración inicial de Depof solo está preparada para Next.js 12.1.6; esta versión todavía no está verificada.`}
           </p>
           {nodeUrl && (
@@ -282,7 +310,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
             variant="ghost"
             size="icon"
             className="size-6 shrink-0"
-            onClick={() => setDismissedVersion(version)}
+            onClick={() => setDismissedVersion(runtimeLabel)}
             aria-label="Cerrar aviso"
             title="Cerrar aviso"
           >
@@ -291,10 +319,10 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
         </div>
       )}
 
-      {isNextProject && (
+      {isNodeboxProject && (
         <iframe
           ref={bridgeFrameRef}
-          title="Nodebox runtime"
+          title={isTanStack ? "TanStack runtime" : "Nodebox runtime"}
           aria-hidden="true"
           tabIndex={-1}
           className="pointer-events-none absolute h-px w-px border-0 opacity-0"
@@ -317,7 +345,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
               className={frameClassName}
               style={{ background: previewCanvasBackground }}
             />
-          ) : !isNextProject ? (
+          ) : !isNodeboxProject ? (
             <iframe
               title={title}
               sandbox="allow-scripts allow-forms allow-modals"
