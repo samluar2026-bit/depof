@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrainCircuit, Check, Download, ImagePlus, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +11,7 @@ import {
 } from "@/lib/depofModel";
 
 type SpaceFile = { id: string; path: string; is_folder: boolean; content: string };
+type StageOperation = { action: "update" | "create"; path: string; content: string; is_folder?: boolean };
 const bytes = (s: string | null | undefined) => new Blob([s ?? ""]).size;
 const TEXT_FILE = /\.(txt|md|markdown|json|csv|html?|css|m?[jt]sx?|py|yml|yaml|xml|sql)$/i;
 const MAX_KNOWLEDGE = 200_000;
@@ -35,11 +35,12 @@ function ModelIcon({ icon, className = "size-10 text-3xl" }: { icon: string; cla
 }
 
 /** «Entrenar modelo»: crea un modelo de texto propio (transformers.js + tokenizers.js) en el espacio y lo importa en la web. */
-export function TrainModelDialog({ spaceId, userName, files, fitsInStorage, onSaved, onClose }: {
+export function TrainModelDialog({ spaceId, userName, files, fitsInStorage, onStageChanges, onSaved, onClose }: {
   spaceId: string;
   userName: string;
   files: SpaceFile[];
   fitsInStorage: (addedBytes: number) => boolean;
+  onStageChanges: (operations: StageOperation[]) => void;
   onSaved: () => Promise<void> | void;
   onClose: () => void;
 }) {
@@ -80,13 +81,7 @@ export function TrainModelDialog({ spaceId, userName, files, fitsInStorage, onSa
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); });
 
   const writeFile = async (path: string, content: string, current?: SpaceFile) => {
-    if (current) {
-      const { error: e } = await supabase.rpc("save_file_version", { p_file_id: current.id, p_space_id: spaceId, p_content: content });
-      if (e) throw new Error(`No se pudo guardar ${path}: ${e.message}`);
-    } else {
-      const { error: e } = await supabase.from("files").insert({ space_id: spaceId, path, is_folder: false, content, version_initialized: true });
-      if (e) throw new Error(`No se pudo crear ${path}: ${e.message}`);
-    }
+    onStageChanges([{ action: current ? "update" : "create", path, content, is_folder: false }]);
   };
 
   const save = async () => {
