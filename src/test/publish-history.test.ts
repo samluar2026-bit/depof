@@ -36,7 +36,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { listPublishHistory, restorePublishSnapshot, savePublishSnapshot } from "@/lib/publishHistory";
+import { buildPublishRestoreOperations, listPublishHistory, savePublishSnapshot } from "@/lib/publishHistory";
 const S = "space-1";
 const add = (path: string, content = "", is_folder = false) => db.files.push({ id: `f${++db.n}`, space_id: S, path, content, is_folder });
 const web = () => db.files.filter((f) => f.space_id === S && !f.path.startsWith(".depof")).map((f) => `${f.path}=${f.content}`).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -55,13 +55,28 @@ describe("historial de publicaciones", () => {
     await savePublishSnapshot(S, "mi-web", "sammy");
     expect((await listPublishHistory(S)).length).toBe(2);
 
-    await restorePublishSnapshot(S, first!, "sammy", "mi-web");
+    await savePublishSnapshot(S, "mi-web", "sammy (antes de restaurar)", Infinity, "backup");
+    const operations = await buildPublishRestoreOperations(S, first!);
+    expect(operations).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: "update", path: "index.html", content: "<h1>v1</h1>" }),
+      expect.objectContaining({ action: "create", path: "css/a.css", content: "a{}" }),
+      expect.objectContaining({ action: "delete", path: "nuevo.js" }),
+    ]));
+    for (const op of operations) {
+      if (op.action === "delete") db.files = db.files.filter((file) => file.space_id !== S || !(file.path === op.path || file.path.startsWith(op.path + "/")));
+      else if (op.action === "update") { const file = db.files.find((item) => item.space_id === S && item.path === op.path)!; file.content = op.content ?? ""; }
+      else db.files.push({ id: `f${++db.n}`, space_id: S, path: op.path, is_folder: !!op.is_folder, content: op.content ?? "" });
+    }
     expect(web()).toEqual(["css=", "css/a.css=a{}", "index.html=<h1>v1</h1>"].sort());
     const list = await listPublishHistory(S);
     expect(list.length).toBe(3);
     expect(list[0].kind).toBe("backup");
-    // La copia "antes de restaurar" permite deshacer
-    await restorePublishSnapshot(S, list[0], "sammy", "mi-web");
+    const undo = await buildPublishRestoreOperations(S, list[0]);
+    for (const op of undo) {
+      if (op.action === "delete") db.files = db.files.filter((file) => file.space_id !== S || !(file.path === op.path || file.path.startsWith(op.path + "/")));
+      else if (op.action === "update") { const file = db.files.find((item) => item.space_id === S && item.path === op.path)!; file.content = op.content ?? ""; }
+      else db.files.push({ id: `f${++db.n}`, space_id: S, path: op.path, is_folder: !!op.is_folder, content: op.content ?? "" });
+    }
     expect(web()).toEqual(["css=", "index.html=<h1>v2</h1>", "nuevo.js=x"].sort());
   });
 
