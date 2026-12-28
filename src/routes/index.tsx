@@ -472,7 +472,7 @@ function Index() {
               {SPACE_ICONS.map((item) => (
                 <button key={item.id} type="button" aria-label={item.label} title={item.label} aria-pressed={newSpaceIcon === item.id}
                   onClick={() => setNewSpaceIcon(item.id)}
-                  className={\`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border p-2 text-xs transition-colors ${newSpaceIcon === item.id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"}\`}>
+                  className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border p-2 text-xs transition-colors ${newSpaceIcon === item.id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"}`}>
                   <SpaceIcon name={item.id} className="size-5" />
                   <span className="max-w-full truncate">{item.label}</span>
                 </button>
