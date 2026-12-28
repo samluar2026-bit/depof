@@ -2,12 +2,12 @@ import { useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GodShell, type GodFile } from "./Shell";
-import { deleteSpaceFile, writeTextFile } from "./files";
+
 
 // Activa o quita un script de Depof dentro del espacio (accesibilidad, buscador…).
-export function ToggleRuntimeDialog({ title, icon, path, build, description, extra, spaceId, files, onClose, onDone, refreshLabel }: {
+export function ToggleRuntimeDialog({ title, icon, path, build, description, extra, spaceId, files, onClose, onDone, onStageChanges, refreshLabel }: {
   title: string; icon: ReactNode; path: string; build: () => string; description: ReactNode; extra?: ReactNode; refreshLabel?: string;
-  spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void;
+  spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: { action: "create" | "update" | "delete"; path: string; content?: string; is_folder?: boolean }[]) => void;
 }) {
   const on = files.some((f) => f.path === path);
   const [busy, setBusy] = useState(false);
@@ -15,9 +15,8 @@ export function ToggleRuntimeDialog({ title, icon, path, build, description, ext
   const act = async (enable: boolean) => {
     setBusy(true); setMsg("");
     try {
-      if (enable) await writeTextFile(spaceId, path, build()); else await deleteSpaceFile(spaceId, path);
-      setMsg(enable ? "✅ Listo. Ya está en tu web (vista previa y al publicar)." : "Quitado de tu web.");
-      onDone();
+      onStageChanges([enable ? { action: on ? "update" : "create", path, content: build(), is_folder: false } : { action: "delete", path }]);
+      setMsg(enable ? "Preparado. Pulsa «Publish Changes» para enviarlo a revisión." : "Eliminación preparada. Pulsa «Publish Changes» para enviarla a revisión.");
     } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); }
   };
   return (
