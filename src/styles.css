@@ -345,6 +345,18 @@
   animation: depof-brain-rays 850ms linear infinite;
   pointer-events: none;
 }
+.depof-agent-icon {
+  transform-origin: center;
+  animation: depof-agent-scan 1.15s ease-in-out infinite;
+}
+@keyframes depof-agent-scan {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-2px) rotate(5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .depof-agent-icon { animation: none !important; }
+}
+
 @keyframes depof-brain-rays {
   to { transform: rotate(360deg); }
 }
