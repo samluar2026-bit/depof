@@ -25,10 +25,10 @@ const ruta = { ruta: { type: "string", description: "Ruta relativa del archivo, 
 
 const TOOLS = [
   fn("listar_espacios", "Lista espacios de Depof con su id, nombre de la web/proyecto, dueño, slug de publicación (si existe) y si el usuario puede editarlos. El nombre de la web y el slug publicado son datos distintos. No necesita autorización.", { filtro: { type: "string", enum: ["mios", "todos"] }, buscar: { type: "string", description: "Texto opcional para filtrar por nombre." } }, ["filtro"]),
-  fn("crear_espacio", "Crea un espacio nuevo del usuario con index.html, readme.md y carpeta save. No necesita autorización.", { nombre: { type: "string" } }, ["nombre"]),
-  fn("solicitar_autorizacion", "Muestra al usuario una tarjeta de autorización y bloquea el chat hasta que acepte o rechace. Obligatorio ANTES de: ver/editar archivos de un espacio (tipo acceso_espacio, una vez por espacio), publicar (tipo publicar) y renombrar un espacio (tipo renombrar; en el mensaje di el nombre actual y el nuevo).", {
+  fn("crear_espacio", "Antes de crear, muestra una tarjeta de autorización obligatoria. Solo crea el espacio si el usuario acepta; si rechaza, no lo crees.", { nombre: { type: "string" } }, ["nombre"]),
+  fn("solicitar_autorizacion", "Muestra al usuario una tarjeta de autorización y bloquea el chat hasta que acepte o rechace. Obligatorio ANTES de: ver/editar archivos de un espacio (tipo acceso_espacio, una vez por espacio), eliminar archivos (tipo eliminar), eliminar un espacio propio (tipo eliminar_espacio; exige escribir ELIMINAR), publicar (tipo publicar) y renombrar un espacio (tipo renombrar). La creación solicita su propia tarjeta obligatoria.", {
     ...sid,
-    tipo: { type: "string", enum: ["acceso_espacio", "publicar", "renombrar"] },
+    tipo: { type: "string", enum: ["acceso_espacio", "eliminar", "eliminar_espacio", "publicar", "renombrar"] },
     titulo: { type: "string", description: "Título de la tarjeta, lo decides tú." },
     mensaje: { type: "string", description: "Explica en 1-2 frases qué quieres hacer y por qué." },
   }, ["espacio_id", "tipo", "titulo", "mensaje"]),
@@ -39,6 +39,7 @@ const TOOLS = [
   fn("escribir_archivo", "Crea un archivo o reemplaza todo su contenido (guarda versión). Requiere acceso_espacio y permiso de edición.", { ...sid, ...ruta, contenido: { type: "string" } }, ["espacio_id", "ruta", "contenido"]),
   fn("crear_carpeta", "Crea una carpeta. Requiere acceso_espacio y permiso de edición.", { ...sid, ...ruta }, ["espacio_id", "ruta"]),
   fn("renombrar_archivo", "Renombra o mueve un archivo o carpeta. Requiere acceso_espacio y permiso de edición.", { ...sid, ...ruta, nueva_ruta: { type: "string" } }, ["espacio_id", "ruta", "nueva_ruta"]),
+  fn("eliminar_espacio", "Elimina un espacio completo. Solo permite eliminar espacios cuyo dueño sea el usuario actual. Requiere solicitar_autorizacion con tipo eliminar_espacio y escribir ELIMINAR en la tarjeta.", { ...sid }, ["espacio_id"]),
   fn("renombrar_espacio", "Cambia el NOMBRE del espacio (no los archivos ni el slug publicado). Requiere autorización tipo renombrar del mismo espacio. En espacios propios basta aceptar la tarjeta; en espacios públicos de otros el usuario debe escribir AUTORIZO en la tarjeta.", { ...sid, nombre: { type: "string", description: "Nuevo nombre, máx 80 caracteres." } }, ["espacio_id", "nombre"]),
   fn("publicar_espacio", "Publica la web del espacio en /p/<slug>. El parámetro técnico se llama dominio, pero su valor es únicamente el slug de la URL pública (por ejemplo, mi-portafolio), no el nombre ni el título de la web. Requiere autorización tipo publicar.", { ...sid, dominio: { type: "string", description: "Slug de la URL pública: solo letras, números y guiones. No es el nombre, título ni contenido de la web." } }, ["espacio_id", "dominio"]),
   fn("configurar_seo", "Guarda el SEO del espacio (título y descripción para buscadores y tarjetas). Requiere acceso_espacio y permiso de edición.", { ...sid, titulo: { type: "string", description: "Máx 70 caracteres" }, descripcion: { type: "string", description: "Máx 300 caracteres" } }, ["espacio_id", "titulo", "descripcion"]),
