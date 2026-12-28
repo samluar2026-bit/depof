@@ -26,7 +26,7 @@ async function role(spaceId: string, name: string): Promise<"owner" | "collabora
   return members.some((m: { user_name: string }) => norm(m.user_name) === norm(name)) ? "collaborator" : null;
 }
 function validOps(ops: unknown) {
-  if (!Array.isArray(ops) || ops.length < 1 || ops.length > 500) return false;
+  if (!Array.isArray(ops) || ops.length < 1 || ops.length > 4000) return false;
   return ops.every((o) => o && typeof o === "object" && ["create", "update", "delete"].includes(o.action) && typeof o.path === "string" && o.path.trim() && !o.path.includes("..") && !o.path.startsWith("/"));
 }
 async function getRequest(id: string) {
