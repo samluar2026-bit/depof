@@ -1070,7 +1070,7 @@ function SpacePage() {
       )}
       {designOpen && canEdit && name && (
         <Suspense fallback={<div className="fixed inset-0 z-[70] grid place-items-center bg-zinc-950 text-zinc-200"><span className="flex items-center gap-2"><Loader2 className="size-5 animate-spin" />Abriendo Depof Design…</span></div>}>
-          <DepofDesign spaceId={id} userName={name} files={files} fitsInStorage={fitsInStorage} onClose={() => setDesignOpen(false)} onSaved={async (path) => {
+          <DepofDesign spaceId={id} userName={name} files={files} fitsInStorage={fitsInStorage} onStageChanges={stageSpaceOperations} onClose={() => setDesignOpen(false)} onSaved={async (path) => {
             await load();
             const saved = (await supabase.from("files").select("id").eq("space_id", id).eq("path", path).maybeSingle()).data;
             if (saved) setCurrentId(saved.id);
@@ -1164,7 +1164,7 @@ function SpacePage() {
       <DepofInspectorDialog open={inspectorOpen} files={liveFiles} spaceId={id} onClose={() => setInspectorOpen(false)} />
       {passwordOpen && isOwner && <SitePasswordDialog spaceId={id} domain={space.domain} onClose={() => setPasswordOpen(false)} onChanged={setPasswordOn} />}
       {apiTesterOpen && canEdit && <ApiTesterDialog domain={space.domain} onClose={() => setApiTesterOpen(false)} />}
-      {trainOpen && canEdit && <TrainModelDialog spaceId={id} userName={name} files={files} fitsInStorage={fitsInStorage} onSaved={load} onClose={() => setTrainOpen(false)} />}
+      {trainOpen && canEdit && <TrainModelDialog spaceId={id} userName={name} files={files} fitsInStorage={fitsInStorage} onStageChanges={stageSpaceOperations} onSaved={load} onClose={() => setTrainOpen(false)} />}
       {tinyfishOpen && <TinyFishDialog spaceId={id} initialMessage={tinyfishOpen.message} onClose={() => setTinyfishOpen(null)} />}
       {browserOpen && <BrowserDialog spaceId={id} onClose={() => setBrowserOpen(false)} onAutomate={(url) => setTinyfishOpen({ message: `Prueba ${url}` })} />}
       {terminalOpen && <TerminalDialog spaceId={id} spaceName={space.name} userName={name} canEdit={canEdit} onClose={() => setTerminalOpen(false)} onFilesChanged={() => void load()} />}
