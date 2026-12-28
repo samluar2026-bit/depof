@@ -12,7 +12,10 @@ create table if not exists public.space_change_requests (
 create index if not exists space_change_requests_space_created_idx on public.space_change_requests(space_id, created_at desc);
 alter table public.space_change_requests enable row level security;
 drop policy if exists space_change_requests_public_access on public.space_change_requests;
-create policy space_change_requests_public_access on public.space_change_requests for all to anon, authenticated using (true) with check (true);
+drop policy if exists space_change_requests_read_public on public.space_change_requests;
+create policy space_change_requests_read_public on public.space_change_requests for select to anon, authenticated using (true);
+revoke all on public.space_change_requests from anon, authenticated;
+grant select on public.space_change_requests to anon, authenticated;
 
 create or replace function public.review_space_change(p_request_id uuid, p_reviewer text, p_action text)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -63,3 +66,23 @@ begin
 end; $$;
 revoke all on function public.review_space_change(uuid,text,text) from public;
 grant execute on function public.review_space_change(uuid,text,text) to anon,authenticated;
+
+create or replace function public.submit_space_change(p_space_id uuid,p_author_name text,p_summary text,p_operations jsonb)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare v_owner text; v_request_id uuid;
+begin
+  if p_author_name is null or length(trim(p_author_name))<1 or length(trim(p_author_name))>40 then raise exception 'Nombre no válido.'; end if;
+  if p_summary is null or length(trim(p_summary))<1 or length(trim(p_summary))>240 then raise exception 'Descripción no válida.'; end if;
+  if jsonb_typeof(p_operations)<>'array' or jsonb_array_length(p_operations)<1 or jsonb_array_length(p_operations)>500 then raise exception 'Lista de cambios no válida.'; end if;
+  select owner_name into v_owner from public.spaces where id=p_space_id;
+  if not found then raise exception 'El espacio no existe.'; end if;
+  if lower(trim(v_owner))<>lower(trim(p_author_name)) and not exists(select 1 from public.members where space_id=p_space_id and status='approved' and lower(trim(user_name))=lower(trim(p_author_name))) then
+    raise exception 'Solo el propietario y los colaboradores autorizados pueden publicar cambios.';
+  end if;
+  insert into public.space_change_requests(space_id,author_name,summary,operations)
+  values(p_space_id,trim(p_author_name),trim(p_summary),p_operations)
+  returning id into v_request_id;
+  return v_request_id;
+end; $$;
+revoke all on function public.submit_space_change(uuid,text,text,jsonb) from public;
+grant execute on function public.submit_space_change(uuid,text,text,jsonb) to anon,authenticated;
