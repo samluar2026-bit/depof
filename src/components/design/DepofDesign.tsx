@@ -21,8 +21,8 @@ const nf = new Intl.NumberFormat("es-PE");
 const uid = () => Math.random().toString(36).slice(2, 10);
 const storeKey = (spaceId: string) => `depof:design:${spaceId}`;
 
-export default function DepofDesign({ spaceId, userName, files, fitsInStorage, onClose, onSaved }: {
-  spaceId: string; userName: string; files: FileLite[]; fitsInStorage: (bytes: number) => boolean; onClose: () => void; onSaved: (path: string) => void | Promise<void>;
+export default function DepofDesign({ spaceId, userName, files, fitsInStorage, onStageChanges, onClose, onSaved }: {
+  spaceId: string; userName: string; files: FileLite[]; fitsInStorage: (bytes: number) => boolean; onStageChanges: (operations: { action: "create" | "update"; path: string; content: string; is_folder?: boolean }[]) => void; onClose: () => void; onSaved: (path: string) => void | Promise<void>;
 }) {
   const plan = useDepofPlan(userName);
   const [els, setEls] = useState<El[]>(() => { try { return JSON.parse(localStorage.getItem(storeKey(spaceId)) || "[]") as El[]; } catch { return []; } });
@@ -186,13 +186,7 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
       const existing = files.find((f) => f.path === path && !f.is_folder);
       const bytes = new Blob([html]).size - new Blob([existing?.content ?? ""]).size;
       if (!fitsInStorage(bytes)) { setSaving("idle"); return; }
-      if (existing) {
-        const { error } = await supabase.rpc("save_file_version", { p_file_id: existing.id, p_space_id: spaceId, p_content: html });
-        if (error) throw new Error(error.message);
-      } else {
-        const { error } = await supabase.from("files").insert({ space_id: spaceId, path, is_folder: false, content: html, version_initialized: true });
-        if (error) throw new Error(error.message);
-      }
+      onStageChanges([{ action: existing ? "update" : "create", path, content: html, is_folder: false }]);
       void logActivity(spaceId, userName, "cargó un diseño de Depof Design en", path);
       await onSaved(path);
       setSaving("done"); window.setTimeout(() => setSaving("idle"), 2500);
