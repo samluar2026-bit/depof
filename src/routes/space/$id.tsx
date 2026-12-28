@@ -70,6 +70,7 @@ import { buildSearchIndex } from "@/components/godmode/texts";
 import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearch, ListChecks } from "lucide-react";
 import { logActivity, isMetaPath, writeMeta, metaPath } from "@/lib/depofMeta";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
 
 export const Route = createFileRoute("/space/$id")({
@@ -97,7 +98,7 @@ function RealPreview() {
   const [error, setError] = useState("");
   useEffect(() => {
     void (async () => {
-      const { data, error: err } = await supabase.from("files").select("path, content, is_folder").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path");
+      const { data, error: err } = await fetchAllRows((from, to) => supabase.from("files").select("path, content, is_folder").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to));
       if (err) { setError(err.message); return; }
       const list = (data ?? []).filter((f) => !f.is_folder).map((f) => ({ path: f.path, content: f.content ?? "" }));
       if (!list.length) { setError("Este espacio todavía no tiene archivos."); return; }
@@ -324,7 +325,7 @@ function SpacePage() {
   const load = async () => {
     const [s, f, m] = await Promise.all([
       supabase.from("spaces").select("*").eq("id", id).maybeSingle(),
-      supabase.from("files").select("*").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path"),
+      fetchAllRows((from, to) => supabase.from("files").select("*").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to)),
       supabase.from("members").select("*").eq("space_id", id),
     ]);
     let localLogo: string | null = null;
@@ -371,7 +372,7 @@ function SpacePage() {
   useEffect(() => { void load(); const t = setInterval(() => { void supabase.from("members").select("*").eq("space_id", id).then((r) => setMembers(r.data ?? [])); }, 4000); return () => clearInterval(t); }, [id]);
   // Refresca los archivos para que todos vean en vivo cuánto espacio compartido se ha gastado.
   useEffect(() => {
-    const t = setInterval(() => { if (!navigator.onLine) return; void readQueue(id).then((q) => { if (q.length) return; void supabase.from("files").select("*").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path").then((r) => { if (r.data) setFiles(r.data); }); }); }, 10000);
+    const t = setInterval(() => { if (!navigator.onLine) return; void readQueue(id).then((q) => { if (q.length) return; void fetchAllRows((from, to) => supabase.from("files").select("*").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to)).then((r) => { if (r.data) setFiles(r.data); }); }); }, 10000);
     return () => clearInterval(t);
   }, [id]);
   useEffect(() => {

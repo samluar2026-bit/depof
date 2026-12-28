@@ -2,6 +2,7 @@
 // Se guardan como archivos JSON dentro de la carpeta .depof/ del propio espacio, así los ven
 // el dueño y los colaboradores sin necesitar tablas nuevas.
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export const META_DIR = ".depof";
 export const metaPath = (name: string) => `${META_DIR}/${name}.json`;
@@ -115,13 +116,13 @@ export function slugify(text: string) {
 
 // Copia archivos de un espacio a otro (para plantillas y entornos de prueba).
 export async function copyFiles(sourceSpaceId: string, targetSpaceId: string, prefix = "", skipMeta = true) {
-  const { data, error } = await supabase.from("files").select("path, is_folder, content").eq("space_id", sourceSpaceId).not("path", "like", ".depof/publicaciones/%").order("path");
+  const { data, error } = await fetchAllRows((from, to) => supabase.from("files").select("path, is_folder, content").eq("space_id", sourceSpaceId).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to));
   if (error) throw new Error(error.message);
   const rows = (data ?? []).filter((file) => !(skipMeta && isMetaPath(file.path)));
   const base = prefix.replace(/^\/+|\/+$/g, "");
   const parents = new Set<string>();
   if (base) { const parts = base.split("/"); for (let i = 1; i <= parts.length; i++) parents.add(parts.slice(0, i).join("/")); }
-  const { data: existing } = await supabase.from("files").select("path").eq("space_id", targetSpaceId);
+  const { data: existing } = await fetchAllRows((from, to) => supabase.from("files").select("path").eq("space_id", targetSpaceId).order("path").range(from, to));
   const known = new Set((existing ?? []).map((file) => file.path));
   const inserts = [
     ...[...parents].filter((path) => !known.has(path)).map((path) => ({ space_id: targetSpaceId, path, is_folder: true, content: "", version_initialized: false })),

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CloudUpload, Loader2, Copy, Check, FileText } from "lucide-react";
 import { publishSpaceToNetlify, getNetlifyDeploymentStatus } from "@/lib/publish-github.functions";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 type Snapshot = {
   space: { id: string; name: string; owner_name: string };
@@ -41,7 +42,7 @@ export function PublishNetlifyDialog({ spaceId, spaceName, userName, onClose }: 
       const [spaceResult, membersResult, filesResult] = await Promise.all([
         supabase.from("spaces").select("id, name, owner_name").eq("id", spaceId).maybeSingle(),
         supabase.from("members").select("user_name, status").eq("space_id", spaceId),
-        supabase.from("files").select("path, is_folder, content").eq("space_id", spaceId).not("path", "like", ".depof/publicaciones/%").order("path"),
+        fetchAllRows((from, to) => supabase.from("files").select("path, is_folder, content").eq("space_id", spaceId).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to)),
       ]);
       if (spaceResult.error || !spaceResult.data) throw new Error(spaceResult.error?.message || "No se encontró el espacio.");
       if (membersResult.error) throw new Error(membersResult.error.message);

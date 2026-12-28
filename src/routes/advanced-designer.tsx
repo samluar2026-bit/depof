@@ -14,6 +14,7 @@ import {
   isNextProject, nextImportChange, parseDeclarations, parseDesigner, ruleKey, selectorFor, validName,
   type Breakpoint, type DesignerData, type StyleProps,
 } from "@/lib/designer";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export const Route = createFileRoute("/advanced-designer")({
   validateSearch: (search: Record<string, unknown>) => ({ space: typeof search.space === "string" ? search.space : "" }),
@@ -170,7 +171,7 @@ function AdvancedDesigner() {
     if (!spaceId) { setLoading(false); return; }
     const [s, f, m] = await Promise.all([
       supabase.from("spaces").select("id,name,owner_name,domain").eq("id", spaceId).maybeSingle(),
-      supabase.from("files").select("id,path,content,is_folder").eq("space_id", spaceId).not("path", "like", ".depof/publicaciones/%").order("path"),
+      fetchAllRows((from, to) => supabase.from("files").select("id,path,content,is_folder").eq("space_id", spaceId).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to)),
       supabase.from("members").select("user_name,status").eq("space_id", spaceId),
     ]);
     if (s.error || f.error) { setLoadError("No se pudo cargar el espacio. Revisa tu conexión."); setLoading(false); return; }

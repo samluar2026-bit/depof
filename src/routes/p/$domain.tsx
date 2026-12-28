@@ -11,6 +11,7 @@ import { showRealPage } from "@/lib/realPage";
 import { withWatermark, type Watermark } from "@/lib/depofWatermark";
 import { bumpEdgeStats, challengePassed, clearSession, edgeFromFiles, edgeRuntimeScript, readSession, readSiteCache, solveChallenge, writeSession, writeSiteCache, EDGE_DEFAULTS, type EdgeConfig } from "@/lib/depofEdge";
 import { currentUser, finishGoogleSignIn, getAuthEnabled, injectAuth, signIn, signOut, signUp, startGoogleSignIn, type DepofAuthUser } from "@/lib/depofAuth";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export const Route = createFileRoute("/p/$domain")({
   head: ({ params }) => ({
@@ -60,7 +61,7 @@ function PublishedPage() {
         const { data: space } = await supabase.from("spaces").select("id").eq("domain", domain.toLowerCase()).maybeSingle();
         if (!space) { setMissing(true); return; }
         sid = space.id;
-        const { data: files } = await supabase.from("files").select("path, content").eq("space_id", sid).not("path", "like", ".depof/publicaciones/%");
+        const { data: files } = await fetchAllRows((from, to) => supabase.from("files").select("path, content").eq("space_id", sid).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to));
         list = (files ?? []).map((f) => ({ path: f.path, content: f.content ?? "" }));
         writeSiteCache(domain, sid, list);
         if (edgeFromFiles(list).cache) bumpEdgeStats(sid, { misses: 1 });

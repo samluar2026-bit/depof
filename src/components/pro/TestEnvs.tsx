@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { copyFiles, formatDate, isMetaPath, logActivity, readMeta, writeMeta } from "@/lib/depofMeta";
 import type { ProContext } from "./types";
 import { useMeta } from "./useMeta";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 type Env = { id: string; name: string; createdBy: string; createdAt: string };
 type EnvInfo = { principal: string; principalName: string; createdAt: string };
@@ -72,7 +73,7 @@ function InsideTest({ ctx, info }: { ctx: ProContext; info: EnvInfo }) {
   const [busy, setBusy] = useState(false);
   const loadMain = async () => {
     const [{ data: files }, { data: sp }, { data: member }] = await Promise.all([
-      supabase.from("files").select("id, path, is_folder, content").eq("space_id", info.principal),
+      fetchAllRows((from, to) => supabase.from("files").select("id, path, is_folder, content").eq("space_id", info.principal).order("path").range(from, to)),
       supabase.from("spaces").select("owner_name").eq("id", info.principal).maybeSingle(),
       supabase.from("members").select("status").eq("space_id", info.principal).eq("user_name", ctx.userName).maybeSingle(),
     ]);

@@ -6,6 +6,7 @@
 // - Otros archivos (CSS, JSON, imágenes…): los sirve tal cual con su tipo.
 // Todo va con CSP sandbox: el código del espacio corre en un origen aislado, sin acceso a Depof.
 import { createFileRoute } from "@tanstack/react-router";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SANDBOX = "sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-pointer-lock";
@@ -38,7 +39,7 @@ async function handle(request: Request, splat: string) {
 
   const { getOfficialDb } = await import("@/lib/officialDb.server");
   const db = getOfficialDb();
-  const { data, error } = await db.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%").order("path");
+  const { data, error } = await fetchAllRows((from, to) => db.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%").order("path").range(from, to));
   if (error) return html("<h1>No se pudo leer el espacio</h1>", 500);
   const files = (data ?? []).filter((f) => !f.is_folder).map((f) => ({ path: f.path as string, content: (f.content as string | null) ?? "" }));
   if (!files.length) return html("<p style='font-family:system-ui;padding:16px'>Este espacio todavía no tiene archivos.</p>", 404);

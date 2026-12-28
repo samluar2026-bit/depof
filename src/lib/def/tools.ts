@@ -5,6 +5,7 @@ import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { createStarterSpace } from "@/lib/starterSpace";
 import { addSpaceSeo, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "@/lib/depofSeo";
 import { logActivity } from "@/lib/depofMeta";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export type AuthRequest = { spaceId: string; spaceName: string; kind: "acceso_espacio" | "eliminar" | "eliminar_espacio" | "crear_espacio" | "publicar" | "renombrar"; title: string; message: string; icon: string; ownerName?: string; requireText?: string };
 export type ToolCtx = {
@@ -68,7 +69,7 @@ async function needEdit(ctx: ToolCtx, spaceId: unknown) {
 }
 
 async function listFiles(spaceId: string): Promise<FileRow[]> {
-  const { data, error } = await supabase.from("files").select("id, path, is_folder, content, updated_at").eq("space_id", spaceId).order("path");
+  const { data, error } = await fetchAllRows((from, to) => supabase.from("files").select("id, path, is_folder, content, updated_at").eq("space_id", spaceId).order("path").range(from, to));
   if (error) throw new Error("No se pudieron leer los archivos.");
   return (data ?? []) as FileRow[];
 }

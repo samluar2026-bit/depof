@@ -7,6 +7,7 @@ import { Github, Loader2, Copy, Check, Server, ExternalLink } from "lucide-react
 import { detectCommand, fetchWebContainerKey, readManifest } from "@/lib/webcontainer";
 import { ServerEnvPanel } from "@/components/ServerEnvPanel";
 import { connectGithubRepoToVercel, getVercelDeploymentStatus, publishSpaceToGithub } from "@/lib/publish-github.functions";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 type LocalPublishAccess = { space: { id: string; name: string; owner_name: string }; members: { user_name: string; status: string }[] };
 type LocalPublishSnapshot = LocalPublishAccess & { files: { path: string; is_folder: boolean; content: string | null }[] };
@@ -25,7 +26,7 @@ async function loadLocalPublishSnapshot(spaceId: string): Promise<LocalPublishSn
   const [spaceResult, membersResult, filesResult] = await Promise.all([
     supabase.from("spaces").select("id, name, owner_name").eq("id", spaceId).maybeSingle(),
     supabase.from("members").select("user_name, status").eq("space_id", spaceId),
-    supabase.from("files").select("path, is_folder, content").eq("space_id", spaceId).not("path", "like", ".depof/publicaciones/%").order("path"),
+    fetchAllRows((from, to) => supabase.from("files").select("path, is_folder, content").eq("space_id", spaceId).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to)),
   ]);
   let access: LocalPublishAccess | null = null;
   if (!spaceResult.error && spaceResult.data && !membersResult.error) {
@@ -96,7 +97,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       const license = await fetchWebContainerKey();
       if (!license.configured) throw new Error(license.error ? `No se pudo consultar la licencia de WebContainer: ${license.error}` : "Todavía no está configurada la licencia de WebContainer (WEBCONTAINER_API_KEY). Guárdala en los secretos de las funciones edge de Supabase y vuelve a intentarlo.");
       setStatusText("Revisando tu proyecto Node.js…");
-      const { data, error: filesError } = await supabase.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%");
+      const { data, error: filesError } = await fetchAllRows((from, to) => supabase.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%").order("path").range(from, to));
       if (filesError) throw new Error(`No se pudieron leer los archivos: ${filesError.message}`);
       const files = data ?? [];
       if (!readManifest(files)) throw new Error("Este espacio no tiene un package.json válido. Necesito un proyecto Node (Next.js, Express, Vite…) para funcionar, por favor.");

@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isBlocked } from "@/lib/spaceRoles";
 import { Blocked404 } from "@/components/roles/SadRobot404";
 import { bootWebContainer, detectCommand, stripAnsi, toFileTree, type NodeFile } from "@/lib/webcontainer";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 type Search = { full?: boolean | undefined };
 
@@ -55,7 +56,7 @@ function NodeRunnerPage() {
         setError(""); setUrl(""); setStep(0); setLog("");
         const [space, filesRes] = await Promise.all([
           supabase.from("spaces").select("name").eq("id", id).maybeSingle(),
-          supabase.from("files").select("path, content, is_folder").eq("space_id", id).not("path", "like", ".depof/%").order("path"),
+          fetchAllRows((from, to) => supabase.from("files").select("path, content, is_folder").eq("space_id", id).not("path", "like", ".depof/%").order("path").range(from, to)),
         ]);
         if (cancelled) return;
         if (space.error || !space.data) throw new Error("No encontramos este espacio.");
