@@ -40,14 +40,14 @@ input, textarea, select, .card { border-radius: var(--depof-radius) !important; 
 `;
 }
 
-export function ThemeDialog({ spaceId, files, onClose, onDone }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void }) {
+export function ThemeDialog({ spaceId, files, onClose, onDone, onStageChanges }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: { action: "create" | "update"; path: string; content: string }[]) => void }) {
   const existing = files.find((f) => f.path === THEME_PATH);
   const saved = useMemo<Theme>(() => { try { return { ...DEFAULT, ...JSON.parse(/\/\* Depof Temas globales[^{]*(\{.*?\}) \*\//.exec(existing?.content ?? "")?.[1] ?? "{}") }; } catch { return DEFAULT; } }, [existing]);
   const [t, setT] = useState<Theme>(saved);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const set = (patch: Partial<Theme>) => setT((c) => ({ ...c, ...patch }));
-  const save = async () => { setBusy(true); setMsg(""); try { await writeTextFile(spaceId, THEME_PATH, css(t)); setMsg("🎨 Tema aplicado a toda la web."); onDone(); } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); } };
+  const save = async () => { setBusy(true); setMsg(""); try { onStageChanges([{ action: files.some((f) => f.path === THEME_PATH) ? "update" : "create", path: THEME_PATH, content: css(t) }]); setMsg("Tema preparado. Pulsa «Publish Changes» para enviarlo a revisión."); } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); } };
   const remove = async () => { setBusy(true); try { await deleteSpaceFile(spaceId, THEME_PATH); setMsg("Tema quitado."); onDone(); } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); } };
   const color = (key: keyof Theme, label: string) => (
     <label className="flex items-center gap-2 text-sm"><input type="color" value={t[key] as string} onChange={(e) => set({ [key]: e.target.value })} className="size-8 cursor-pointer rounded border" /><span>{label}</span></label>
