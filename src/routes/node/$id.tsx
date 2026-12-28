@@ -5,6 +5,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, ExternalLink, Loader2, RotateCw, Server, SquareTerminal, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isBlocked } from "@/lib/spaceRoles";
+import { Blocked404 } from "@/components/roles/SadRobot404";
 import { bootWebContainer, detectCommand, stripAnsi, toFileTree, type NodeFile } from "@/lib/webcontainer";
 
 type Search = { full?: boolean | undefined };
@@ -30,6 +32,7 @@ function NodeRunnerPage() {
   const [log, setLog] = useState("");
   const [showLog, setShowLog] = useState(false);
   const [run, setRun] = useState(0);
+  const [denied, setDenied] = useState(false);
   const logRef = useRef<HTMLPreElement>(null);
 
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [log, showLog]);
@@ -56,6 +59,9 @@ function NodeRunnerPage() {
         ]);
         if (cancelled) return;
         if (space.error || !space.data) throw new Error("No encontramos este espacio.");
+        // Rol del colaborador: si el dueño le bloqueó «Publicar con servidor», ve el 404 del robot.
+        if (await isBlocked(id, "block_server")) { if (!cancelled) setDenied(true); return; }
+        if (cancelled) return;
         setName(space.data.name ?? "");
         const files = (filesRes.data ?? []) as NodeFile[];
         const command = detectCommand(files);
@@ -93,6 +99,7 @@ function NodeRunnerPage() {
   const ready = !!url && !error;
   const loading = !url && !error;
 
+  if (denied) return <Blocked404 />;
   return (
     <div className="fixed inset-0 flex flex-col bg-background text-foreground">
       {(!full || !ready) && (

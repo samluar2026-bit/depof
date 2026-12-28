@@ -6,6 +6,9 @@ import { TestsDialog } from "@/components/godmode/TestsDialog";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
+import { roleKey, useSpaceRoles, type RolePermissions } from "@/lib/spaceRoles";
+import { RoleDialog } from "@/components/roles/RoleDialog";
+import { RoleNotices } from "@/components/roles/RoleNotices";
 import { Button } from "@/components/ui/button";
 import { PublishDialog } from "@/components/PublishDialog";
 import { AppInstallDialog } from "@/components/AppInstallDialog";
@@ -25,7 +28,7 @@ import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DepofLogo } from "@/components/DepofLogo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
+import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
@@ -146,6 +149,8 @@ function getContentSize(content: string | null | undefined) {
 function SpacePage() {
   const { id } = Route.useParams();
   const { name, ready } = useUserName();
+  const { roles, refresh: refreshRoles } = useSpaceRoles(id);
+  const [roleFor, setRoleFor] = useState<string | null>(null);
   const [space, setSpace] = useState<Space | null>(null);
   const [files, setFiles] = useState<FileRow[]>([]);
   const [renamedNames, setRenamedNames] = useState<Record<string, string>>({});
@@ -390,7 +395,12 @@ function SpacePage() {
   const normalizeUserName = (value: string | null | undefined) => (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const isOwner = !!space && normalizeUserName(space.owner_name) === normalizeUserName(name);
   const me = members.find((m) => normalizeUserName(m.user_name) === normalizeUserName(name));
-  const canEdit = isOwner || me?.status === "approved";
+  // Permisos que el dueño fijó para este colaborador (el dueño nunca tiene restricciones).
+  const myPerms: RolePermissions = isOwner ? {} : roles.find((r) => r.member_key === roleKey(name))?.permissions ?? {};
+  const canEdit = isOwner || (me?.status === "approved" && !myPerms.block_edit);
+  const canPublish = canEdit && !myPerms.block_publish;
+  const canExport = !myPerms.block_export;
+  const roleOf = (user: string) => roles.find((r) => r.member_key === roleKey(user));
   const pending = members.filter((m) => m.status === "pending");
   const collaborators = members.filter((m) => m.status === "approved" && m.user_name !== space?.owner_name);
   // Marca de agua: la misma que se ve en la web publicada y en «Publicar con servidor».
@@ -995,12 +1005,12 @@ function SpacePage() {
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setImportUrlOpen(true)} title="Importar archivos de una web por su URL" aria-label="Importar archivos por URL"><Link2 /><span className="hidden sm:inline">Importar archivos por URL</span></Button>
           </>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setReportUsersOpen(true)}><Flag className="size-4" /><span className="hidden sm:inline">Reportar usuarios</span></Button>
-          <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>
-          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("github")} title="Crea un repositorio en tu cuenta de GitHub con todos los archivos" aria-label="Exportar a GitHub"><Github /><span className="hidden sm:inline">Exportar GitHub</span></Button>
-          {canEdit && <><Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>
+          {canExport && <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>}
+          {canExport && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("github")} title="Crea un repositorio en tu cuenta de GitHub con todos los archivos" aria-label="Exportar a GitHub"><Github /><span className="hidden sm:inline">Exportar GitHub</span></Button>}
+          {canEdit && <>{canPublish && <><Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishGithubOpen(true)} aria-label="Publicar con servidor"><Github /><span className="hidden sm:inline">Publicar con servidor</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishNetlifyOpen(true)} aria-label="Publicar en Netlify"><CloudUpload /><span className="hidden sm:inline">Netlify</span></Button>
-            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button></>}
             <DesignerButton spaceId={id} preview={preview} />
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setDesignOpen(true)} title="Depof Design: más de 900.000 secciones, temas, interfaces, bloques, iconos y textos" aria-label="Depof Design"><Palette className="size-4 text-primary" /><span className="hidden sm:inline">Depof Design</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setSeoOpen(true)} title="SEO: nombre, descripción e imágenes de tu web" aria-label="SEO"><SearchCheck /><span className="hidden sm:inline">SEO</span></Button>
@@ -1026,7 +1036,7 @@ function SpacePage() {
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTrainOpen(true)} title="Entrenar modelo de texto propio" aria-label="Entrenar modelo"><BrainCircuit className="size-4" /><span className="hidden sm:inline">Entrenar modelo</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTinyfishOpen({})} title="TinyFish: agente que prueba tus webs" aria-label="TinyFish"><TinyFishIcon className="size-4" /><span className="hidden sm:inline">TinyFish</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setBrowserOpen(true)} title="Browser: Chromium para navegar" aria-label="Browser"><Chromium className="size-4 text-sky-500" /><span className="hidden sm:inline">Browser</span></Button>}
-          {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
+          {canEdit && !myPerms.block_ai && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setChangesOpen(true)} title="Ver y revisar cambios"><GitPullRequest /><span>Cambios</span></Button>
           {canEdit && stagedOperations.length > 0 && <Button size="sm" className="shrink-0" onClick={() => void publishChanges()}><CloudUpload /><span>Publish Changes ({stagedOperations.length})</span></Button>}
           <Button variant={showPreview || mobilePreview ? "secondary" : "outline"} size="sm" className="shrink-0 gap-2" onClick={() => { const next = !(showPreview || mobilePreview); setShowPreview(next); setMobilePreview(next); }} title="Activar o desactivar la vista previa" aria-label="Activar o desactivar la vista previa"><Eye /><span>Vista previa</span></Button>
@@ -1362,12 +1372,17 @@ function SpacePage() {
         {collaborators.map((m) => (
           <span key={m.id} className="flex shrink-0 items-center gap-1 rounded-full border bg-background py-0.5 pl-2 pr-1">
             <AiAvatar name={m.user_name} size={16} />{m.user_name}
+            {roleOf(m.user_name)?.role_name && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold text-primary" title="Rol">{roleOf(m.user_name)?.role_name}</span>}
+            {isOwner && roleOf(m.user_name)?.status === "pending" && <span className="text-[10px] text-muted-foreground">(pendiente)</span>}
+            {isOwner && <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs" onClick={() => setRoleFor(m.user_name)} title={`Rol y permisos de ${m.user_name}`} aria-label={`Rol y permisos de ${m.user_name}`}><Tag className="size-3" />Rol</Button>}
             {isOwner && <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-destructive hover:text-destructive" onClick={() => void removeCollaborator(m)} title={`Quitar a ${m.user_name}`} aria-label={`Quitar a ${m.user_name}`}><UserMinus className="size-3" />Quitar</Button>}
           </span>
         ))}
         {collaborators.length === 0 && <span className="shrink-0 text-muted-foreground">{isOwner ? "Aún no has invitado a nadie." : "Todavía no hay colaboradores."}</span>}
       </footer>
 
+      <RoleNotices spaceId={id} me={name} isOwner={isOwner} roles={roles} onChanged={() => void refreshRoles()} />
+      {isOwner && roleFor && <RoleDialog open onClose={() => setRoleFor(null)} spaceId={id} owner={name ?? ""} member={roleFor} role={roleOf(roleFor)} onChanged={() => void refreshRoles()} />}
       <CollaboratorChat spaceId={id} myName={name} ownerName={space.owner_name} spaceName={space.name} members={members} open={collaboratorChatOpen} onOpen={() => setCollaboratorChatOpen(true)} onClose={() => setCollaboratorChatOpen(false)} />
       <ReportUsersDialog spaceId={id} myName={name} ownerName={space.owner_name} members={members} open={reportUsersOpen} onClose={() => setReportUsersOpen(false)} />
 

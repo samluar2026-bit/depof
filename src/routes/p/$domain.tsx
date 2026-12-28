@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { Download, LockKeyhole, Share, ShieldCheck, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isBlocked } from "@/lib/spaceRoles";
+import { Blocked404 } from "@/components/roles/SadRobot404";
 import { buildPreview } from "@/lib/preview";
 import { siteUnlocked, trackVisit, unlockSite } from "@/lib/depofSite";
 import { applySeoToDocument, listSpaceSeo, type SpaceSeo } from "@/lib/depofSeo";
@@ -41,6 +43,9 @@ function PublishedPage() {
   const [seo, setSeo] = useState<SpaceSeo | null>(null);
   const [edge, setEdge] = useState<EdgeConfig>(EDGE_DEFAULTS);
   const [challenged, setChallenged] = useState(false);
+  // Rol del colaborador: si el dueño le bloqueó ver la web publicada, ve el 404 del robot.
+  const [denied, setDenied] = useState<boolean | null>(null);
+  useEffect(() => { if (!spaceId) return; let alive = true; void isBlocked(spaceId, "block_web").then((b) => { if (alive) setDenied(b); }); return () => { alive = false; }; }, [spaceId]);
   useEffect(() => {
     void (async () => {
       // Depof Redis → Caché: si la web está guardada y vigente, no se vuelve a consultar.
@@ -113,7 +118,8 @@ function PublishedPage() {
       <div className="space-y-3"><h1 className="font-mono text-2xl font-bold">No existe /p/{domain}</h1><p className="text-muted-foreground">Nadie ha publicado una web con ese dominio todavía.</p><Link to="/" className="text-primary underline">Ir a depof</Link></div>
     </main>
   );
-  if (html === null || checking) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
+  if (denied) return <Blocked404 />;
+  if (html === null || checking || (spaceId && denied === null)) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
   if (!challenged && spaceId) return <ChallengeScreen domain={domain} spaceId={spaceId} onDone={() => setChallenged(true)} />;
   if (locked && spaceId) return <PasswordScreen domain={domain} spaceId={spaceId} onUnlocked={() => { writeSession(spaceId, "unlocked", true, edge); setLocked(false); }} />;
   if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={(u) => { writeSession(spaceId, "user", u, edge); setUser(u); }} initialError={googleError} />;
