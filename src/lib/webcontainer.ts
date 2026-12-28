@@ -47,14 +47,15 @@ const SERVER_FILES = ["server.js", "server.mjs", "index.js", "index.mjs", "app.j
 export function detectCommand(files: NodeFile[]): NodeCommand | null {
   const manifest = readManifest(files);
   const scripts = manifest?.scripts ?? {};
-  if (scripts["dev"]) return { cmd: "npm", args: ["run", "dev"], label: "npm run dev" };
-  if (scripts["start"]) return { cmd: "npm", args: ["start"], label: "npm start" };
   const deps = { ...(manifest?.dependencies ?? {}), ...(manifest?.devDependencies ?? {}) };
   const isTanStackStart = !!(deps["@tanstack/react-start"] || deps["@tanstack/start"]);
   const isTanStackRouter = !!(deps["@tanstack/react-router"] || deps["@tanstack/router-plugin"]);
   if ((isTanStackStart || isTanStackRouter) && deps["vite"]) {
+    if (scripts["dev"]) return { cmd: "npm", args: ["run", "dev", "--", "--host", "0.0.0.0"], label: "npm run dev (TanStack)" };
     return { cmd: "npx", args: ["vite", "--host", "0.0.0.0"], label: "vite (TanStack)" };
   }
+  if (scripts["dev"]) return { cmd: "npm", args: ["run", "dev"], label: "npm run dev" };
+  if (scripts["start"]) return { cmd: "npm", args: ["start"], label: "npm start" };
   if (deps["next"]) return { cmd: "npx", args: ["next", "dev", "--hostname", "0.0.0.0"], label: "next dev" };
   if (deps["vite"]) return { cmd: "npx", args: ["vite", "--host", "0.0.0.0"], label: "vite" };
   const entry = SERVER_FILES.find((name) => files.some((f) => f.path === name && !f.is_folder));
