@@ -140,7 +140,7 @@ function Index() {
 
   const load = async () => {
     const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
-    const loadedSpaces = (data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version), icon: "folder" })) as Space[];
+    const loadedSpaces = (data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version) })) as Space[];
     if (loadedSpaces.length) {
       const { data: iconRows } = await supabase.from("files").select("space_id, content")
         .in("space_id", loadedSpaces.map((row) => row.id)).eq("path", ".depof/icon.json");
@@ -158,7 +158,7 @@ function Index() {
       }
       for (const space of loadedSpaces) {
         const saved = metadata.get(space.id);
-        space.icon = typeof saved?.icon === "string" && SPACE_ICONS.some((item) => item.id === saved.icon) ? saved.icon : "folder";
+        space.icon = typeof saved?.icon === "string" && SPACE_ICONS.some((item) => item.id === saved.icon) ? saved.icon : undefined;
         space.decoration = typeof saved?.decoration === "string" ? saved.decoration : "clean";
       }
     }
@@ -323,7 +323,7 @@ function Index() {
             <Link to="/space/$id" params={{ id: s.id }} className="group block h-full rounded-lg border bg-card p-4 hover:border-primary">
               {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
               <div className="pointer-events-none absolute right-3 top-2 select-none text-xl opacity-50" aria-hidden="true">{s.decoration === "christmas" ? "❄️ 🎄" : s.decoration === "newyear2027" ? "✨ 2027" : s.decoration === "sticker" ? "✦" : s.decoration === "sparkle" ? "✧ ✦" : s.decoration === "geometric" ? "◈ ◌" : ""}</div>
-              <div className="flex min-w-0 items-center gap-2"><span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon ?? "folder"} className="size-5" /></span><div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div></div>
+              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div></div>
               {(s.decoration === "christmas" || s.decoration === "newyear2027") && <span className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${s.decoration === "christmas" ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300" : "border-amber-500/40 bg-amber-400/15 text-amber-700 dark:text-amber-300"}`}>{s.decoration === "christmas" ? "Navidad" : "Año Nuevo 2027"}</span>}
               {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
               {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
