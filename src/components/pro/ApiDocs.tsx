@@ -84,7 +84,7 @@ export function ApiDocs({ ctx }: { ctx: ProContext }) {
   const [open, setOpen] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const save = async () => {
-    try { await saveProjectFile(ctx.spaceId, ctx.files, "docs/api.md", toMarkdown(endpoints, ctx.spaceName)); await ctx.reload(); setStatus("🟢 Guardado en docs/api.md"); }
+    try { await saveProjectFile(ctx.spaceId, ctx.files, "docs/api.md", toMarkdown(endpoints, ctx.spaceName), ctx.stageChanges); await ctx.reload(); setStatus("🟢 Guardado en docs/api.md"); }
     catch (e) { setStatus(e instanceof Error ? e.message : "No se pudo guardar."); }
   };
   return (
