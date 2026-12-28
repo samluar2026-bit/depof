@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Paintbrush, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GodShell, type GodFile } from "./Shell";
-import { deleteSpaceFile, writeTextFile } from "./files";
+
 
 export const THEME_PATH = "depof-theme.css";
 type Theme = { primary: string; bg: string; text: string; surface: string; font: string; radius: number; strong: boolean };
@@ -40,7 +40,7 @@ input, textarea, select, .card { border-radius: var(--depof-radius) !important; 
 `;
 }
 
-export function ThemeDialog({ spaceId, files, onClose, onDone, onStageChanges }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: { action: "create" | "update"; path: string; content: string }[]) => void }) {
+export function ThemeDialog({ spaceId, files, onClose, onDone, onStageChanges }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: { action: "create" | "update" | "delete"; path: string; content?: string }[]) => void }) {
   const existing = files.find((f) => f.path === THEME_PATH);
   const saved = useMemo<Theme>(() => { try { return { ...DEFAULT, ...JSON.parse(/\/\* Depof Temas globales[^{]*(\{.*?\}) \*\//.exec(existing?.content ?? "")?.[1] ?? "{}") }; } catch { return DEFAULT; } }, [existing]);
   const [t, setT] = useState<Theme>(saved);
@@ -48,7 +48,7 @@ export function ThemeDialog({ spaceId, files, onClose, onDone, onStageChanges }:
   const [msg, setMsg] = useState("");
   const set = (patch: Partial<Theme>) => setT((c) => ({ ...c, ...patch }));
   const save = async () => { setBusy(true); setMsg(""); try { onStageChanges([{ action: files.some((f) => f.path === THEME_PATH) ? "update" : "create", path: THEME_PATH, content: css(t) }]); setMsg("Tema preparado. Pulsa «Publish Changes» para enviarlo a revisión."); } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); } };
-  const remove = async () => { setBusy(true); try { await deleteSpaceFile(spaceId, THEME_PATH); setMsg("Tema quitado."); onDone(); } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); } };
+  const remove = async () => { setBusy(true); try { onStageChanges([{ action: "delete", path: THEME_PATH }]); setMsg("Tema preparado para quitarse. Pulsa «Publish Changes» para enviarlo a revisión."); } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); } };
   const color = (key: keyof Theme, label: string) => (
     <label className="flex items-center gap-2 text-sm"><input type="color" value={t[key] as string} onChange={(e) => set({ [key]: e.target.value })} className="size-8 cursor-pointer rounded border" /><span>{label}</span></label>
   );
