@@ -1,5 +1,7 @@
 # Depof
 
+> **Aviso:** Lamentablemente, nuestro creador, **SammyB37**, se encuentra enfermo. Por este motivo, el desarrollo y las actualizaciones de Depof quedan temporalmente pausados. Aún no hay una fecha confirmada para reanudarlos. Gracias por su comprensión.
+
 **Depof es una plataforma web para crear, editar, organizar, previsualizar y publicar sitios web.** Incluye espacios de trabajo colaborativos, editor de código y archivos, gestión de carpetas, una base de datos integrada por espacios, herramientas de SEO y publicación, integraciones de IA, Depof Gateway, Depof App Kit y Depof UI. La disponibilidad de cada función depende de los permisos y la configuración.
 
 - **Aplicación:** https://depof.lovable.app
