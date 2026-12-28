@@ -322,8 +322,7 @@ function Index() {
             <div key={s.id} className="relative">
             <Link to="/space/$id" params={{ id: s.id }} className="group block h-full rounded-lg border bg-card p-4 hover:border-primary">
               {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
-              <div className="pointer-events-none absolute right-3 top-2 select-none text-xl opacity-50" aria-hidden="true">{s.decoration === "christmas" ? "❄️ 🎄" : s.decoration === "newyear2027" ? "✨ 2027" : s.decoration === "sticker" ? "✦" : s.decoration === "sparkle" ? "✧ ✦" : s.decoration === "geometric" ? "◈ ◌" : ""}</div>
-              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div></div>
+              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div><span className="shrink-0 text-lg" aria-hidden="true">{s.decoration === "pastel" ? "🌸" : s.decoration === "geometric" ? "🔷🔶" : s.decoration === "glass" ? "🫧" : s.decoration === "sticker" ? "⭐" : s.decoration === "sparkle" ? "✨" : s.decoration === "banner" ? "🎀" : s.decoration === "christmas" ? "🎄❄️" : s.decoration === "newyear2027" ? "🎆" : ""}</span></div>
               {(s.decoration === "christmas" || s.decoration === "newyear2027") && <span className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${s.decoration === "christmas" ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300" : "border-amber-500/40 bg-amber-400/15 text-amber-700 dark:text-amber-300"}`}>{s.decoration === "christmas" ? "Navidad" : "Año Nuevo 2027"}</span>}
               {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
               {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
@@ -502,10 +501,10 @@ function Index() {
             <p className="mb-2 text-sm font-medium">Decoración de la tarjeta</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {[
-                ["clean", "Clásica"], ["pastel", "Pastel"], ["geometric", "Geométrica"],
-                ["glass", "Cristal"], ["sticker", "Pegatinas"], ["sparkle", "Destellos"],
-                ["banner", "Franja superior"], ["christmas", "Navidad 🎄"], ["newyear2027", "Año Nuevo 2027 ✨"],
-              ].map(([id, label]) => <button key={id} type="button" aria-pressed={newSpaceDecoration === id} onClick={() => setNewSpaceDecoration(id)} className={`rounded-lg border px-3 py-2 text-sm transition-colors ${newSpaceDecoration === id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50"}`}>{label}</button>)}
+                ["clean", "Clásica", " "], ["pastel", "Pastel", "🌸"], ["geometric", "Geométrica", "🔷"],
+                ["glass", "Cristal", "🫧"], ["sticker", "Pegatinas", "⭐"], ["sparkle", "Destellos", "✨"],
+                ["banner", "Franja superior", "🎀"], ["christmas", "Navidad", "🎄"], ["newyear2027", "Año Nuevo 2027", "🎆"],
+              ].map(([id, label, emoji]) => <button key={id} type="button" aria-pressed={newSpaceDecoration === id} onClick={() => setNewSpaceDecoration(id)} className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${newSpaceDecoration === id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50"}`}><span aria-hidden="true">{emoji}</span>{label}</button>)}
             </div>
           </div>
         </div>
