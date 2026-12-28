@@ -30,6 +30,7 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
   const restore = async (entry: PublishEntry) => {
     setRestoring(true); setHistoryError("");
     try {
+      await savePublishSnapshot(spaceId, currentDomain, `${name || "Alguien"} (antes de restaurar)`, storageLeftBytes, "backup");
       const operations = await buildPublishRestoreOperations(spaceId, entry);
       if (!operations.length) { setHistoryError("La publicación seleccionada ya coincide con los archivos actuales."); return; }
       onStageChanges(operations);
