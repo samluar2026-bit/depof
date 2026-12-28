@@ -50,8 +50,13 @@ export function detectCommand(files: NodeFile[]): NodeCommand | null {
   if (scripts["dev"]) return { cmd: "npm", args: ["run", "dev"], label: "npm run dev" };
   if (scripts["start"]) return { cmd: "npm", args: ["start"], label: "npm start" };
   const deps = { ...(manifest?.dependencies ?? {}), ...(manifest?.devDependencies ?? {}) };
-  if (deps["next"]) return { cmd: "npx", args: ["next", "dev"], label: "next dev" };
-  if (deps["vite"]) return { cmd: "npx", args: ["vite"], label: "vite" };
+  const isTanStackStart = !!(deps["@tanstack/react-start"] || deps["@tanstack/start"]);
+  const isTanStackRouter = !!(deps["@tanstack/react-router"] || deps["@tanstack/router-plugin"]);
+  if ((isTanStackStart || isTanStackRouter) && deps["vite"]) {
+    return { cmd: "npx", args: ["vite", "--host", "0.0.0.0"], label: "vite (TanStack)" };
+  }
+  if (deps["next"]) return { cmd: "npx", args: ["next", "dev", "--hostname", "0.0.0.0"], label: "next dev" };
+  if (deps["vite"]) return { cmd: "npx", args: ["vite", "--host", "0.0.0.0"], label: "vite" };
   const entry = SERVER_FILES.find((name) => files.some((f) => f.path === name && !f.is_folder));
   if (entry) return { cmd: "node", args: [entry], label: `node ${entry}` };
   return null;
