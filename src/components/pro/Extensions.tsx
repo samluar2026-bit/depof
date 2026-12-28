@@ -47,7 +47,7 @@ export function Extensions({ ctx }: { ctx: ProContext }) {
     const file = ctx.files.find((f) => f.path === target);
     if (!file) { setStatus("Primero crea un archivo HTML (por ejemplo index.html)."); return; }
     try {
-      await saveProjectFile(ctx.spaceId, ctx.files, target, addExtension(file.content, id, tags));
+      await saveProjectFile(ctx.spaceId, ctx.files, target, addExtension(file.content, id, tags), ctx.stageChanges);
       await update((list) => [...(Array.isArray(list) ? list : []).filter((e) => !(e.id === id && e.target === target)), { id, name, target, tags, custom, at: new Date().toISOString(), by: ctx.userName }]);
       void logActivity(ctx.spaceId, ctx.userName, "instaló la extensión", target, name);
       await ctx.reload();
