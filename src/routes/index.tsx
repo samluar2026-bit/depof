@@ -147,9 +147,14 @@ function Index() {
       const metadata = new Map<string, { icon?: string; decoration?: string }>();
       for (const row of iconRows ?? []) {
         try {
-          const parsed = JSON.parse(row.content ?? "{}");
-          metadata.set(row.space_id, parsed);
-        } catch { /* Los espacios antiguos usan los valores predeterminados. */ }
+          const raw = row.content ?? "";
+          const parsed = JSON.parse(raw);
+          const icon = typeof parsed === "string" ? parsed : parsed?.icon;
+          const decoration = typeof parsed === "object" && parsed !== null ? parsed.decoration : undefined;
+          metadata.set(row.space_id, { icon, decoration });
+        } catch {
+          if (SPACE_ICONS.some((item) => item.id === row.content)) metadata.set(row.space_id, { icon: row.content });
+        }
       }
       for (const space of loadedSpaces) {
         const saved = metadata.get(space.id);
@@ -315,7 +320,7 @@ function Index() {
   const myHiddenSpaces = spaces.filter((s) => hiddenIds.has(s.id) && isMine(s) && matchesSearch(s));
   const renderSpaceCard = (s: Space) => (
             <div key={s.id} className="relative">
-            <Link to="/space/$id" params={{ id: s.id }} className={`group relative block h-full overflow-hidden rounded-lg border p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${s.decoration === "pastel" ? "border-sky-200 bg-gradient-to-br from-sky-50 via-violet-50 to-pink-50 text-slate-800 dark:border-sky-900 dark:from-slate-900 dark:via-violet-950 dark:to-pink-950 dark:text-slate-100" : s.decoration === "geometric" ? "border-primary/30 bg-[radial-gradient(circle_at_90%_10%,hsl(var(--primary)/.16)_0_2px,transparent_3px),linear-gradient(135deg,hsl(var(--card)),hsl(var(--muted)))] [background-size:18px_18px,auto]" : s.decoration === "glass" ? "border-white/30 bg-gradient-to-br from-card/90 to-muted/70 shadow-inner backdrop-blur-md" : s.decoration === "sticker" ? "border-amber-300/60 bg-gradient-to-br from-amber-50 via-card to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20" : s.decoration === "sparkle" ? "border-violet-300/50 bg-[radial-gradient(ellipse_at_top_right,hsl(var(--primary)/.18),transparent_55%),hsl(var(--card))]" : s.decoration === "banner" ? "border-primary/30 bg-[linear-gradient(180deg,hsl(var(--primary)/.12)_0_9px,hsl(var(--card))_9px)]" : s.decoration === "christmas" ? "border-emerald-600/40 bg-[radial-gradient(circle_at_90%_12%,rgba(220,38,38,.13),transparent_34%),linear-gradient(135deg,rgba(22,101,52,.10),hsl(var(--card))_65%)] dark:border-emerald-400/30" : s.decoration === "newyear2027" ? "border-amber-400/50 bg-[radial-gradient(circle_at_90%_12%,rgba(250,204,21,.20),transparent_35%),linear-gradient(135deg,rgba(99,102,241,.12),hsl(var(--card))_65%)]" : "border-border bg-card"} hover:border-primary`}>
+            <Link to="/space/$id" params={{ id: s.id }} className="group block h-full rounded-lg border bg-card p-4 hover:border-primary">
               {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
               <div className="pointer-events-none absolute right-3 top-2 select-none text-xl opacity-50" aria-hidden="true">{s.decoration === "christmas" ? "❄️ 🎄" : s.decoration === "newyear2027" ? "✨ 2027" : s.decoration === "sticker" ? "✦" : s.decoration === "sparkle" ? "✧ ✦" : s.decoration === "geometric" ? "◈ ◌" : ""}</div>
               <div className="flex min-w-0 items-center gap-2"><span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon ?? "folder"} className="size-5" /></span><div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div></div>
