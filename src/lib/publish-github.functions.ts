@@ -62,8 +62,36 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
     try { manifest = JSON.parse(manifestFile.content); }
     catch { throw new Error("El package.json del espacio no contiene JSON válido."); }
   }
-  const hasNextDependency = typeof manifest.dependencies?.next === "string" ||
-    typeof manifest.devDependencies?.next === "string";
+  const dependencies = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) };
+  const hasTanStackStart = typeof dependencies["@tanstack/react-start"] === "string" ||
+    typeof dependencies["@tanstack/start"] === "string";
+  const hasTanStackRouter = typeof dependencies["@tanstack/react-router"] === "string" ||
+    typeof dependencies["@tanstack/router-plugin"] === "string";
+  const hasTanStackEntry = files.some((file) =>
+    /^(src\/)?(routes\/__root|routes\/index|router|main)\.(tsx|ts|jsx|js)$/.test(file.path)
+  );
+  if ((hasTanStackStart || hasTanStackRouter) && hasTanStackEntry) {
+    if (authSpaceId) throw new Error("depof.auth todavía no se puede combinar con un proyecto TanStack propio.");
+    // Conserva la aplicación TanStack y su configuración Vite para que Vercel detecte su runtime nativo.
+    const safeFiles = files.filter((file) =>
+      !file.path.startsWith(".") &&
+      !/(^|\/)\.env(?:\.|$)/i.test(file.path) &&
+      !/(^|\/)(node_modules|\.git)(\/|$)/i.test(file.path) &&
+      !/(^|\/)(package-lock\.json|bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/i.test(file.path)
+    );
+    const withGames = withGameDependencies(
+      manifest,
+      safeFiles.filter((file) => /\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content)
+    );
+    return withGames === manifest
+      ? safeFiles
+      : safeFiles.map((file) => file.path === "package.json"
+        ? { ...file, content: JSON.stringify(withGames, null, 2) }
+        : file);
+  }
+
+  const hasNextDependency = typeof dependencies.next === "string" ||
+    typeof dependencies.next === "undefined" && typeof manifest.devDependencies?.next === "string";
   const hasNextEntry = files.some((file) => /^(app|src\/app|pages|src\/pages)\/(page|index)\.(tsx|ts|jsx|js)$/.test(file.path));
   if (hasNextDependency && hasNextEntry) {
     if (authSpaceId) throw new Error("depof.auth está activado, pero este espacio ya es un proyecto Next.js propio. Por ahora depof.auth con servidor solo funciona en webs con index.html.");
