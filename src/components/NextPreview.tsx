@@ -116,7 +116,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
   const shellRef = useRef<any>(null);
   const previousPathsRef = useRef<string[]>([]);
   const [previewUrl, setPreviewUrl] = useState("");
-  const [status, setStatus] = useState("Preparando la vista previa de Next.js…");
+  const [status, setStatus] = useState("Preparando la vista previa…");
   const [error, setError] = useState("");
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
   const [runtimeBackground, setRuntimeBackground] = useState<string | null>(null);
@@ -334,7 +334,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
           className="flex h-full w-full min-h-0 flex-col overflow-hidden bg-background"
           style={{ background: previewCanvasBackground }}
         >
-          {!isNextProject && previewBase ? (
+          {!isNodeboxProject && previewBase ? (
             <iframe
               key={reloadKey}
               ref={urlFrameRef}
