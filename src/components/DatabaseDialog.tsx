@@ -4,8 +4,8 @@ import { APIKeysDialog } from "@/components/APIKeysDialog";
 import { DatabaseRlsPanel } from "@/components/DatabaseRlsPanel";
 import { ArrowLeft, Check, ChevronRight, Copy, Database, KeyRound, Loader2, Plus, Save, Server, ShieldCheck, Table2, Trash2, X } from "lucide-react";
 import {
-  COLUMN_TYPES, DEPOF_DB_HOST, DbSetupError, NAME_RE, coerce, createTable, dbRuntimeScript, deleteRows, deleteTable, insertRows,
-  listRows, listTables, normalizeName, sizeOf, updateRow, updateTableColumns,
+  COLUMN_TYPES, DEPOF_DB_HOST, DbSetupError, NAME_RE, coerce, createTable, dbRuntimeScript, deleteTable,
+  listRows, listTables, normalizeName, saveRows, setDbEditor, sizeOf, updateTableColumns,
   type DbColumn, type DbColumnType, type DbRow, type DbTable,
 } from "@/lib/depofDb";
 
@@ -15,13 +15,16 @@ type Props = {
   onClose: () => void;
   fitsInStorage: (addedBytes: number) => boolean;
   onChanged: () => void;
+  userName: string;
+  isOwner: boolean;
 };
 
 type EditRow = { key: string; id?: string; data: Record<string, unknown> };
 
 const inputCls = "h-8 w-full min-w-0 rounded-md border bg-background px-2 text-sm outline-none focus:ring-2 focus:ring-primary disabled:opacity-70";
 
-export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onChanged }: Props) {
+export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onChanged, userName, isOwner }: Props) {
+  setDbEditor(spaceId, userName);
   const [tables, setTables] = useState<DbTable[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "setup" | "error">("loading");
   const [error, setError] = useState("");
@@ -79,7 +82,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
             <APIKeysDialog spaceId={spaceId} onClose={() => setView({ kind: "list" })} />
           )}
           {status === "ok" && view.kind === "proxy" && <ProxyPanel spaceId={spaceId} />}
-          {status === "ok" && view.kind === "rls" && canEdit && <DatabaseRlsPanel />}
+          {status === "ok" && view.kind === "rls" && canEdit && <DatabaseRlsPanel tables={tables ?? []} isOwner={isOwner} onApplied={() => void refresh()} />}
           {status === "ok" && view.kind === "create" && canEdit && (
             <CreateTable
               existing={(tables ?? []).map((t) => t.name)}
@@ -134,7 +137,7 @@ function TableList({ tables, canEdit, onOpen, onCreate, onApiKey, onProxy, onRls
           {tables.map((t) => (
             <button key={t.id} type="button" onClick={() => onOpen(t)} className="flex items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary">
               <Table2 className="size-5 shrink-0 text-primary" />
-              <span className="min-w-0"><b className="block truncate font-mono">{t.name}</b><span className="text-xs text-muted-foreground">{t.columns.length} columna{t.columns.length === 1 ? "" : "s"}</span></span>
+              <span className="min-w-0"><b className="block truncate font-mono">{t.name}</b><span className="text-xs text-muted-foreground">{t.columns.length} columna{t.columns.length === 1 ? "" : "s"}{t.access === "privada" ? " · 🔒 Privada" : t.access === "lectura" ? " · 👁️ Solo lectura" : ""}</span></span>
             </button>
           ))}
         </div>
@@ -286,9 +289,7 @@ function TableEditor({ table, spaceId, canEdit, fitsInStorage, onTableChanged, o
     if (!fitsInStorage(after - before)) return;
     setSaving(true);
     try {
-      await deleteRows(removed);
-      for (const r of changed) await updateRow(r.id!, r.data);
-      await insertRows(table.id, spaceId, added.map((r) => r.data));
+      await saveRows(table.id, spaceId, removed, changed.map((r) => ({ id: r.id!, data: r.data })), added.map((r) => r.data));
       await load();
       onRowsChanged();
       setMsg("✅ Guardado");

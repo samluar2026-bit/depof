@@ -9,7 +9,28 @@ export const DEPOF_DB_KEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
 
 export type DbColumnType = "texto" | "numero" | "si_no" | "fecha";
 export type DbColumn = { name: string; type: DbColumnType };
-export type DbTable = { id: string; space_id: string; name: string; columns: DbColumn[]; created_at: string };
+export type DbAccess = "publica" | "lectura" | "privada";
+export type DbTable = { id: string; space_id: string; name: string; columns: DbColumn[]; created_at: string; access?: DbAccess };
+
+// Tablas con RLS «lectura» o «privada»: la base bloquea la clave pública, así que el editor
+// de Depof las lee y edita a través del servidor (dbEditor), que comprueba dueño/colaborador.
+const accessById = new Map<string, DbAccess>();
+let editor: { spaceId: string; user: string } | null = null;
+export const setDbEditor = (spaceId: string, user: string) => { editor = { spaceId, user }; };
+const isProtected = (tableId: string) => (accessById.get(tableId) ?? "publica") !== "publica";
+async function viaServer<T = { ok: true }>(payload: Record<string, unknown>): Promise<T> {
+  if (!editor?.user) throw new Error("Entra con tu nombre de Depof para editar tablas protegidas.");
+  const { dbEditor } = await import("@/lib/dbAccess.functions");
+  const res = (await dbEditor({ data: { spaceId: editor.spaceId, user: editor.user, ...payload } as never })) as { error?: string } & T;
+  if (res?.error) throw new Error(res.error);
+  return res;
+}
+
+/** Aplica el RLS de una tabla al momento (solo el dueño). */
+export async function setTableAccess(tableId: string, access: DbAccess) {
+  await viaServer({ action: "set_access", tableId, access });
+  accessById.set(tableId, access);
+}
 export type DbRow = { id: string; table_id: string; space_id: string; data: Record<string, unknown>; created_at: string; updated_at: string };
 
 export const COLUMN_TYPES: { value: DbColumnType; label: string }[] = [
@@ -42,19 +63,22 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const enc = encodeURIComponent;
 
-export const listTables = (spaceId: string) =>
-  req<DbTable[]>(`depof_db_tables?select=*&space_id=eq.${enc(spaceId)}&order=created_at`);
+export const listTables = async (spaceId: string) => {
+  const tables = await req<DbTable[]>(`depof_db_tables?select=*&space_id=eq.${enc(spaceId)}&order=created_at`);
+  for (const t of tables) accessById.set(t.id, t.access ?? "publica");
+  return tables;
+};
 
 export const createTable = async (spaceId: string, name: string, columns: DbColumn[]) =>
   (await req<DbTable[]>("depof_db_tables", { method: "POST", body: JSON.stringify({ space_id: spaceId, name, columns }) }))[0];
 
-export const updateTableColumns = (tableId: string, columns: DbColumn[]) =>
+export const updateTableColumns = (tableId: string, columns: DbColumn[]) => isProtected(tableId) ? viaServer({ action: "update_columns", tableId, columns }) :
   req<DbTable[]>(`depof_db_tables?id=eq.${enc(tableId)}`, { method: "PATCH", body: JSON.stringify({ columns }) });
 
-export const deleteTable = (tableId: string) =>
+export const deleteTable = (tableId: string) => isProtected(tableId) ? viaServer({ action: "delete_table", tableId }) :
   req<null>(`depof_db_tables?id=eq.${enc(tableId)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
 
-export const listRows = (tableId: string) =>
+export const listRows = async (tableId: string): Promise<DbRow[]> => isProtected(tableId) ? (await viaServer<{ rows: DbRow[] }>({ action: "list_rows", tableId })).rows :
   req<DbRow[]>(`depof_db_rows?select=*&table_id=eq.${enc(tableId)}&order=created_at&limit=1000`);
 
 export const insertRows = (tableId: string, spaceId: string, rows: Record<string, unknown>[]) =>
@@ -62,6 +86,14 @@ export const insertRows = (tableId: string, spaceId: string, rows: Record<string
 
 export const updateRow = (rowId: string, data: Record<string, unknown>) =>
   req<DbRow[]>(`depof_db_rows?id=eq.${enc(rowId)}`, { method: "PATCH", body: JSON.stringify({ data }) });
+
+/** Guarda de una vez lo borrado, cambiado y añadido de una tabla. */
+export async function saveRows(tableId: string, spaceId: string, removed: string[], changed: { id: string; data: Record<string, unknown> }[], added: Record<string, unknown>[]) {
+  if (isProtected(tableId)) { await viaServer({ action: "save_rows", tableId, removed, changed, added }); return; }
+  await deleteRows(removed);
+  for (const r of changed) await updateRow(r.id, r.data);
+  await insertRows(tableId, spaceId, added);
+}
 
 export const deleteRows = (ids: string[]) =>
   ids.length ? req<null>(`depof_db_rows?id=in.(${ids.map(enc).join(",")})`, { method: "DELETE", headers: { Prefer: "return=minimal" } }) : Promise.resolve(null);
@@ -120,17 +152,25 @@ export function dbRuntimeScript(spaceId: string) {
   };
   const tableId = async (name) => {
     if (ids[name]) return ids[name];
-    const t = await call("depof_db_tables?select=id&space_id=eq." + encodeURIComponent(C.space) + "&name=eq." + encodeURIComponent(name));
+    const t = await call("depof_db_tables?select=*&space_id=eq." + encodeURIComponent(C.space) + "&name=eq." + encodeURIComponent(name));
     if (!t || !t[0]) throw new Error('No existe la tabla "' + name + '". Créala en Base de datos.');
+    access[name] = t[0].access || "publica";
     return (ids[name] = t[0].id);
+  };
+  const access = {};
+  const need = async (name, write) => {
+    const id = await tableId(name);
+    if (access[name] === "privada") throw new Error('La tabla "' + name + '" es privada (RLS): la web no puede leerla.');
+    if (write && access[name] === "lectura") throw new Error('La tabla "' + name + '" es de solo lectura (RLS): la web no puede cambiarla.');
+    return id;
   };
   const flat = (r) => ({ ...(r.data || {}), id: r.id, created_at: r.created_at });
   window.depof = window.depof || {};
   window.depof.db = {
-    async list(name) { const id = await tableId(name); return (await call("depof_db_rows?select=*&table_id=eq." + id + "&order=created_at&limit=1000")).map(flat); },
-    async add(name, data) { const id = await tableId(name); const { id: _i, created_at: _c, ...clean } = data || {}; return flat((await call("depof_db_rows", { method: "POST", body: JSON.stringify({ table_id: id, space_id: C.space, data: clean }) }))[0]); },
-    async update(name, rowId, data) { await tableId(name); const cur = await call("depof_db_rows?select=data&id=eq." + encodeURIComponent(rowId)); if (!cur[0]) throw new Error("Fila no encontrada"); const { id: _i, created_at: _c, ...clean } = data || {}; return flat((await call("depof_db_rows?id=eq." + encodeURIComponent(rowId), { method: "PATCH", body: JSON.stringify({ data: { ...cur[0].data, ...clean } }) }))[0]); },
-    async remove(name, rowId) { await tableId(name); await call("depof_db_rows?id=eq." + encodeURIComponent(rowId), { method: "DELETE", headers: { Prefer: "return=minimal" } }); return true; },
+    async list(name) { const id = await need(name, false); return (await call("depof_db_rows?select=*&table_id=eq." + id + "&order=created_at&limit=1000")).map(flat); },
+    async add(name, data) { const id = await need(name, true); const { id: _i, created_at: _c, ...clean } = data || {}; return flat((await call("depof_db_rows", { method: "POST", body: JSON.stringify({ table_id: id, space_id: C.space, data: clean }) }))[0]); },
+    async update(name, rowId, data) { await need(name, true); const cur = await call("depof_db_rows?select=data&id=eq." + encodeURIComponent(rowId)); if (!cur[0]) throw new Error("Fila no encontrada"); const { id: _i, created_at: _c, ...clean } = data || {}; return flat((await call("depof_db_rows?id=eq." + encodeURIComponent(rowId), { method: "PATCH", body: JSON.stringify({ data: { ...cur[0].data, ...clean } }) }))[0]); },
+    async remove(name, rowId) { await need(name, true); await call("depof_db_rows?id=eq." + encodeURIComponent(rowId), { method: "DELETE", headers: { Prefer: "return=minimal" } }); return true; },
   };
 })();
 </script>`;

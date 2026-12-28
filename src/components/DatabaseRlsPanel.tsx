@@ -1,104 +1,67 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Check, Copy, ShieldCheck, ShieldAlert } from "lucide-react";
+import { Check, Eye, Globe, Loader2, Lock, ShieldCheck, ShieldAlert } from "lucide-react";
+import { setTableAccess, type DbAccess, type DbTable } from "@/lib/depofDb";
 
-type PolicyMode = "private" | "read_only" | "public_crud" | "authenticated";
-
-const TABLES = [
-  { id: "depof_db_tables", label: "Definiciones de tablas" },
-  { id: "depof_db_rows", label: "Filas y datos" },
-] as const;
-
-const MODES: { value: PolicyMode; label: string; description: string }[] = [
-  { value: "private", label: "Privada", description: "Bloquea el acceso de anon y authenticated. Solo procesos de servidor con service_role podrán acceder." },
-  { value: "read_only", label: "Lectura pública", description: "Cualquiera puede leer; solo el servidor puede escribir." },
-  { value: "authenticated", label: "Solo usuarios autenticados", description: "Permite lectura y escritura a sesiones Supabase autenticadas. El login actual por nombre de Depof no crea esas sesiones." },
-  { value: "public_crud", label: "Pública (lectura y escritura)", description: "Permite todas las operaciones a anon y authenticated. Es el comportamiento abierto actual y no se recomienda para datos privados." },
+const MODES: { value: DbAccess; label: string; icon: typeof Globe; description: string }[] = [
+  { value: "publica", label: "Pública", icon: Globe, description: "Tu web puede leer y escribir (depof.db.list/add/update/remove)." },
+  { value: "lectura", label: "Solo lectura", icon: Eye, description: "Tu web puede leer, pero no cambiar nada. Solo tú y tus colaboradores editan desde aquí." },
+  { value: "privada", label: "Privada", icon: Lock, description: "Tu web no puede leer ni escribir. Solo tú y tus colaboradores la ven desde aquí." },
 ];
 
-function buildSql(mode: PolicyMode, selected: string[]) {
-  const roles = mode === "authenticated" ? "authenticated" : "anon, authenticated";
-  const commands: string[] = [
-    "-- Depof: configuración RLS generada desde Base de datos",
-    "-- Revisa este SQL antes de ejecutarlo en Supabase SQL Editor.",
-  ];
-  for (const table of selected) {
-    commands.push(
-      `alter table public.${table} enable row level security;`,
-      `do $rls$ declare p record; begin
-  for p in select policyname from pg_policies
-    where schemaname = 'public' and tablename = '${table}'
-  loop
-    execute format('drop policy if exists %I on public.${table}', p.policyname);
-  end loop;
-end $rls$;`,
-    );
-    if (mode === "read_only") {
-      commands.push(`create policy "depof_${table}_select" on public.${table} for select to ${roles} using (true);`);
-    } else if (mode === "public_crud" || mode === "authenticated") {
-      commands.push(`create policy "depof_${table}_access" on public.${table} for all to ${roles} using (true) with check (true);`);
-    }
-  }
-  commands.push("notify pgrst, 'reload schema';");
-  return commands.join("\n\n");
-}
+/** RLS automático: el dueño elige el acceso de cada tabla y se aplica en la base al momento. */
+export function DatabaseRlsPanel({ tables, isOwner, onApplied }: { tables: DbTable[]; isOwner: boolean; onApplied: () => void }) {
+  const [choice, setChoice] = useState<Record<string, DbAccess>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+  useEffect(() => { setChoice(Object.fromEntries(tables.map((t) => [t.id, t.access ?? "publica"]))); }, [tables]);
 
-export function DatabaseRlsPanel() {
-  const [mode, setMode] = useState<PolicyMode>("private");
-  const [selected, setSelected] = useState<string[]>(TABLES.map((t) => t.id));
-  const [copied, setCopied] = useState(false);
-  const sql = useMemo(() => buildSql(mode, selected), [mode, selected]);
-  const toggle = (id: string) => setSelected((current) =>
-    current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
-  );
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(sql);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
+  const apply = async (t: DbTable) => {
+    const access = choice[t.id] ?? "publica";
+    setBusy(t.id); setErr(""); setDone(null);
+    try { await setTableAccess(t.id, access); setDone(t.id); onApplied(); }
+    catch (e) { setErr(`${t.name}: ${e instanceof Error ? e.message : String(e)}`); }
+    finally { setBusy(null); }
   };
-  const description = MODES.find((item) => item.value === mode)?.description ?? "";
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-        <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
-        <div><b>Configuración manual y protegida</b><p className="mt-1 text-muted-foreground">Depof genera el SQL; no ejecuta cambios de seguridad automáticamente. Copia el código y ejecútalo en el SQL Editor del proyecto Supabase secundario.</p></div>
+      <div className="flex items-start gap-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+        <div><b>RLS automático</b><p className="mt-1 text-muted-foreground">Elige quién puede usar cada tabla y toca <b>Aplicar</b>: la base de datos lo hace cumplir al momento. No tienes que copiar ni ejecutar SQL.</p></div>
       </div>
-
-      <section className="space-y-2">
-        <p className="text-xs text-amber-700">El SQL elimina las políticas existentes de cada tabla seleccionada y las sustituye por la opción elegida. No lo ejecutes sin revisar primero los permisos actuales.</p>
-        <h3 className="text-sm font-semibold">1. Selecciona las tablas</h3>
-        {TABLES.map((table) => (
-          <label key={table.id} className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm">
-            <input type="checkbox" checked={selected.includes(table.id)} onChange={() => toggle(table.id)} className="size-4 accent-primary" />
-            <span>{table.label}</span>
-            <code className="ml-auto text-xs text-muted-foreground">{table.id}</code>
-          </label>
-        ))}
-      </section>
-
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold">2. Selecciona la política RLS</h3>
-        <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={mode} onChange={(e) => setMode(e.target.value as PolicyMode)}>
-          {MODES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-        </select>
-        <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{description}</p>
-        {mode === "authenticated" && <p className="text-xs text-amber-700">Atención: el acceso actual por nombre no equivale a una sesión autenticada de Supabase. Podrías bloquear el acceso actual.</p>}
-      </section>
-
-      <section className="space-y-2">
-        <div className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /><h3 className="text-sm font-semibold">3. SQL generado</h3></div>
-        {selected.length === 0 ? <p className="text-sm text-destructive">Selecciona al menos una tabla para generar el SQL.</p> : (
-          <>
-            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted p-3 text-xs leading-relaxed">{sql}</pre>
-            <Button className="w-full" onClick={() => void copy()} disabled={!sql}>{copied ? <Check /> : <Copy />}{copied ? "SQL copiado" : "Copiar SQL"}</Button>
-          </>
-        )}
-      </section>
+      {!isOwner && <p className="flex items-center gap-2 rounded-md bg-muted p-3 text-sm text-muted-foreground"><ShieldAlert className="size-4" />Solo el dueño del espacio puede cambiar el RLS.</p>}
+      {tables.length === 0 && <p className="text-sm text-muted-foreground">Todavía no hay tablas. Crea una primero.</p>}
+      {tables.map((t) => {
+        const current = t.access ?? "publica";
+        const picked = choice[t.id] ?? current;
+        return (
+          <section key={t.id} className="space-y-2 rounded-lg border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <code className="truncate text-sm font-semibold">{t.name}</code>
+              <span className="text-xs text-muted-foreground">Ahora: {MODES.find((m) => m.value === current)?.label}</span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={`Acceso de ${t.name}`}>
+              {MODES.map((m) => (
+                <button key={m.value} type="button" role="radio" aria-checked={picked === m.value} disabled={!isOwner || !!busy}
+                  onClick={() => setChoice((c) => ({ ...c, [t.id]: m.value }))}
+                  className={`rounded-md border p-2 text-left text-sm transition-colors disabled:opacity-60 ${picked === m.value ? "border-primary bg-primary/10" : "hover:bg-muted"}`}>
+                  <span className="flex items-center gap-1.5 font-medium"><m.icon className="size-4" />{m.label}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{m.description}</span>
+                </button>
+              ))}
+            </div>
+            {isOwner && (
+              <Button size="sm" className="w-full" onClick={() => void apply(t)} disabled={!!busy || picked === current}>
+                {busy === t.id ? <><Loader2 className="animate-spin" />Aplicando…</> : done === t.id && picked === current ? <><Check />Aplicado</> : "Aplicar"}
+              </Button>
+            )}
+          </section>
+        );
+      })}
+      {err && <p className="text-sm text-destructive">{err}</p>}
+      <p className="text-xs text-muted-foreground">El editor de Depof comprueba dueño y colaboradores por su nombre de Depof, igual que el resto de la app.</p>
     </div>
   );
 }

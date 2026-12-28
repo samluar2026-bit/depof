@@ -31,6 +31,8 @@ import { DesignerButton } from "@/components/DesignerButton";
 import { TerminalDialog } from "@/components/TerminalDialog";
 import { TinyFishDialog } from "@/components/TinyFishDialog";
 import { TrainModelDialog } from "@/components/TrainModelDialog";
+import { ApiTesterDialog } from "@/components/ApiTesterDialog";
+import { Send } from "lucide-react";
 import { BrainCircuit } from "lucide-react";
 import { BrowserDialog } from "@/components/BrowserDialog";
 import { TinyFishIcon } from "@/components/TinyFishIcon";
@@ -174,6 +176,7 @@ function SpacePage() {
   const [tinyfishOpen, setTinyfishOpen] = useState<null | { message?: string }>(null);
   const [browserOpen, setBrowserOpen] = useState(false);
   const [trainOpen, setTrainOpen] = useState(false);
+  const [apiTesterOpen, setApiTesterOpen] = useState(false);
   const [seoOpen, setSeoOpen] = useState(false);
   const [indexOpen, setIndexOpen] = useState(false);
   const [watermarkOpen, setWatermarkOpen] = useState(false);
@@ -1086,6 +1089,7 @@ function SpacePage() {
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProOpen(true)} title="Herramientas Pro: Marketplace, multiventana, tareas, diagramas y más" aria-label="Herramientas Pro"><LayoutGrid className="size-4 text-primary" /><span className="hidden sm:inline">Pro</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTerminalOpen(true)} title="Terminal de comandos bash con node y npm" aria-label="Terminal"><SquareTerminal className="size-4" /><span className="hidden sm:inline">Terminal</span></Button>
+          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setApiTesterOpen(true)} title="Probador de API: envía HTTP y mira la respuesta" aria-label="Probador de API"><Send className="size-4" /><span className="hidden sm:inline">Probar API</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTrainOpen(true)} title="Entrenar modelo de texto propio" aria-label="Entrenar modelo"><BrainCircuit className="size-4" /><span className="hidden sm:inline">Entrenar modelo</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTinyfishOpen({})} title="TinyFish: agente que prueba tus webs" aria-label="TinyFish"><TinyFishIcon className="size-4" /><span className="hidden sm:inline">TinyFish</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setBrowserOpen(true)} title="Browser: Chromium para navegar" aria-label="Browser"><Chromium className="size-4 text-sky-500" /><span className="hidden sm:inline">Browser</span></Button>}
@@ -1161,7 +1165,7 @@ function SpacePage() {
         openInspector: () => setInspectorOpen(true),
         saveOfflineCopy: async () => { await saveSnapshot(id, { space, files, members }); },
       }} />}
-      {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
+      {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} userName={name} isOwner={isOwner} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
       <Dialog open={proxyDialogOpen} onOpenChange={setProxyDialogOpen}>
         <DialogContent>
@@ -1240,6 +1244,7 @@ function SpacePage() {
       {canEdit && <DepofEdgeDialog open={edgeOpen} onClose={() => { setEdgeOpen(false); void load(); }} spaceId={id} userName={name ?? ""} canEdit={canEdit} domain={space.domain} />}
       <DepofInspectorDialog open={inspectorOpen} files={liveFiles} spaceId={id} onClose={() => setInspectorOpen(false)} />
       {passwordOpen && isOwner && <SitePasswordDialog spaceId={id} domain={space.domain} onClose={() => setPasswordOpen(false)} onChanged={setPasswordOn} />}
+      {apiTesterOpen && canEdit && <ApiTesterDialog domain={space.domain} onClose={() => setApiTesterOpen(false)} />}
       {trainOpen && canEdit && <TrainModelDialog spaceId={id} userName={name} files={files} fitsInStorage={fitsInStorage} onSaved={load} onClose={() => setTrainOpen(false)} />}
       {tinyfishOpen && <TinyFishDialog spaceId={id} initialMessage={tinyfishOpen.message} onClose={() => setTinyfishOpen(null)} />}
       {browserOpen && <BrowserDialog spaceId={id} onClose={() => setBrowserOpen(false)} onAutomate={(url) => setTinyfishOpen({ message: `Prueba ${url}` })} />}
