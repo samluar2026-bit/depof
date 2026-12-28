@@ -1,5 +1,7 @@
 # Depof
 
+> **Aviso:** Lamentablemente, nuestro creador, **SammyB37**, se encuentra enfermo. Por este motivo, el desarrollo y las actualizaciones de Depof quedan temporalmente pausados. Aún no hay una fecha confirmada para reanudarlos. Gracias por su comprensión.
+
 ## Identidad y origen del proyecto
 
 ### Ficha del proyecto
