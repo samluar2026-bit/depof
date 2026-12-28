@@ -37,7 +37,7 @@ import { BrainCircuit } from "lucide-react";
 import { BrowserDialog } from "@/components/BrowserDialog";
 import { TinyFishIcon } from "@/components/TinyFishIcon";
 import { Chromium, Boxes } from "lucide-react";
-import { resetSpaceToStarter } from "@/lib/starterSpace";
+import { STARTER_README } from "@/lib/starterSpace";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
 import { getLocalWebVersion, syncLocalWebVersion } from "@/lib/localWebVersion";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
@@ -281,7 +281,8 @@ function SpacePage() {
   };
   const publishChanges = async () => {
     if (!canEdit || !name || !stagedOperations.length) return;
-    const summary = stagedOperations.map((item) => item.action === "create" ? "creó" : item.action === "update" ? "editó" : "eliminó").join(", ") + " " + stagedOperations.length + (stagedOperations.length === 1 ? " archivo/cambio" : " archivos/cambios");
+    const actions = stagedOperations.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
+    const summary = `Propuso ${actions.create ?? 0} creaciones, ${actions.update ?? 0} ediciones y ${actions.delete ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
     const { error } = await (supabase.from("space_change_requests" as never) as any).insert({ space_id: id, author_name: name, summary, operations: stagedOperations });
     if (error) { alert("No se pudieron publicar los cambios: " + error.message); return; }
     setStagedOperations([]);
@@ -317,14 +318,10 @@ function SpacePage() {
   const flushOffline = async () => {
     const queue = await readQueue(id);
     if (!queue.length) { setPendingOffline(0); return; }
-    const left = [];
-    for (const change of queue) {
-      const { error } = await supabase.rpc("save_file_version", { p_file_id: change.fileId, p_space_id: id, p_content: change.content });
-      if (error) left.push(change); else void logActivity(id, name ?? "", "sincronizó un cambio hecho sin conexión", change.path);
-    }
-    await writeQueue(id, left);
-    setPendingOffline(left.length);
-    await load();
+    stageSpaceOperations(queue.map((change) => ({ action: "update" as const, path: change.path, content: change.content })));
+    await writeQueue(id, []);
+    setPendingOffline(0);
+    setOffline(false);
   };
   useEffect(() => {
     const goOnline = () => { void flushOffline(); };
@@ -925,22 +922,8 @@ function SpacePage() {
       path = `${parent}${stem.slice(0, maxStemLength)}${suffix}${extension}`;
     } while (files.some((other) => other.path === path));
     if (!fitsInStorage(getContentSize(file.content))) return;
-    const { data, error } = await supabase.from("files").insert({
-      space_id: id,
-      path,
-      is_folder: false,
-      content: file.content ?? "",
-      version_initialized: true,
-    }).select("id").single();
-    if (error || !data) {
-      alert(`No se pudo duplicar el archivo: ${error?.message ?? "Error desconocido"}`);
-      return;
-    }
-    void logActivity(id, name, "duplicó", file.path, path);
-    await load();
+    stageSpaceOperations([{ action: "create", path, content: file.content ?? "", is_folder: false }]);
     if (slash >= 0) setCurrentFolderPath(file.path.slice(0, slash));
-    setCurrentId(data.id);
-    setDraft(file.content ?? "");
   };
   const del = async (f: FileRow) => {
     const descendants = f.is_folder ? files.filter((item) => item.path.startsWith(`${f.path}/`)) : [];
@@ -975,9 +958,17 @@ function SpacePage() {
     if (!window.confirm(`¿Reiniciar «${space.name}» como un espacio nuevo?\n\nSe borrarán TODOS sus archivos y carpetas y empezará desde cero con index.html, readme.md y la carpeta save. No se puede deshacer.`)) return;
     setResettingSpace(true);
     try {
-      await resetSpaceToStarter(id, space.name);
+      const keep = new Set([".depof", ".depof/plan.json", ".depof/oculto.json"]);
+      const deletable = files.filter((file) => !keep.has(file.path)).sort((a, b) => a.path.length - b.path.length);
+      const deleteRoots = deletable.filter((file) => !deletable.some((parent) => parent.is_folder && file.path.startsWith(parent.path + "/")));
+      stageSpaceOperations([
+        ...deleteRoots.map((file) => ({ action: "delete" as const, path: file.path })),
+        { action: "create" as const, path: "index.html", content: "<h1>Hola desde " + space.name + "</h1>\\n<p>Edita este archivo.</p>", is_folder: false },
+        { action: "create" as const, path: "readme.md", content: STARTER_README, is_folder: false },
+        { action: "create" as const, path: "save", content: "", is_folder: true },
+      ]);
       setCurrentId(null); setCurrentFolderPath("");
-      void logActivity(id, name ?? "", "reinició el espacio desde cero", "");
+      void logActivity(id, name ?? "", "preparó el reinicio del espacio para revisión", "");
       await load();
     } catch (error) {
       alert("No se pudo reiniciar el espacio: " + (error instanceof Error ? error.message : "Error desconocido."));
