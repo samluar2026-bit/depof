@@ -20,7 +20,7 @@ function FilePane({ ctx, path }: { ctx: ProContext; path: string }) {
   if (!file) return <p className="p-3 text-sm text-muted-foreground">Elige un archivo.</p>;
   const dirty = draft !== original.current;
   const save = async () => {
-    try { await saveProjectFile(ctx.spaceId, ctx.files, path, draft); original.current = draft; void logActivity(ctx.spaceId, ctx.userName, "editó", path, "desde multiventana"); await ctx.reload(); setStatus("Guardado"); }
+    try { await saveProjectFile(ctx.spaceId, ctx.files, path, draft, ctx.stageChanges); original.current = draft; void logActivity(ctx.spaceId, ctx.userName, "editó", path, "desde multiventana"); await ctx.reload(); setStatus("Guardado"); }
     catch (e) { setStatus(e instanceof Error ? e.message : "No se pudo guardar."); }
   };
   return (
