@@ -57,7 +57,7 @@ export function Extensions({ ctx }: { ctx: ProContext }) {
   const uninstall = async (ext: Installed) => {
     const file = ctx.files.find((f) => f.path === ext.target);
     try {
-      if (file) await saveProjectFile(ctx.spaceId, ctx.files, ext.target, removeExtension(file.content, ext.id));
+      if (file) await saveProjectFile(ctx.spaceId, ctx.files, ext.target, removeExtension(file.content, ext.id), ctx.stageChanges);
       await update((list) => (Array.isArray(list) ? list : []).filter((e) => !(e.id === ext.id && e.target === ext.target)));
       void logActivity(ctx.spaceId, ctx.userName, "desinstaló la extensión", ext.target, ext.name);
       await ctx.reload();
