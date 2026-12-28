@@ -5,7 +5,7 @@ import { createStarterSpace } from "@/lib/starterSpace";
 import { addSpaceSeo, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "@/lib/depofSeo";
 import { logActivity } from "@/lib/depofMeta";
 
-export type AuthRequest = { spaceId: string; spaceName: string; kind: "acceso_espacio" | "eliminar" | "publicar" | "renombrar"; title: string; message: string; icon: string; ownerName?: string; requireText?: string };
+export type AuthRequest = { spaceId: string; spaceName: string; kind: "acceso_espacio" | "eliminar" | "eliminar_espacio" | "crear_espacio" | "publicar" | "renombrar"; title: string; message: string; icon: string; ownerName?: string; requireText?: string };
 export type ToolCtx = {
   userName: string;
   startedAt: number;
@@ -220,19 +220,23 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
       case "crear_espacio": {
         const nombre = str(args.nombre, 80).trim();
         if (!nombre) throw new Error("Falta el nombre del espacio.");
+        const granted = await ctx.authorize({ spaceId: "", spaceName: nombre, kind: "crear_espacio", title: "Crear un espacio nuevo", message: "Def quiere crear el espacio «" + nombre + "» con sus archivos iniciales.", icon: "crear" });
+        if (!granted) return { ok: true, denied: true, result: { autorizado: false, nota: "El usuario rechazó la creación. No crees el espacio." }, summary: "El usuario rechazó crear el espacio" };
         const space = await createStarterSpace(nombre, ctx.userName);
         ctx.grants.add(`acceso_espacio:${space.id}`);
         return { ok: true, result: { creado: true, espacio_id: space.id, nombre: space.name, archivos: ["index.html", "readme.md", "save/"] }, summary: `Espacio «${space.name}» creado` };
       }
       case "solicitar_autorizacion": {
         const space = await getSpace(args.espacio_id);
-        const kind = (["acceso_espacio", "eliminar", "publicar", "renombrar"].includes(String(args.tipo)) ? args.tipo : "acceso_espacio") as AuthRequest["kind"];
+        const kind = (["acceso_espacio", "eliminar", "eliminar_espacio", "publicar", "renombrar"].includes(String(args.tipo)) ? args.tipo : "acceso_espacio") as AuthRequest["kind"];
         const key = `${kind}:${space.id}`;
         // Renombrar se autoriza cada vez (no se reutiliza un permiso anterior).
         if (kind !== "renombrar" && ctx.grants.has(key)) return { ok: true, result: { autorizado: true, nota: "Ya tenías esta autorización." }, summary: "Ya estaba autorizado" };
         // Espacio público de otra persona: autorización escrita (hay que escribir AUTORIZO).
+        if (kind === "eliminar_espacio" && space.owner_name !== ctx.userName) throw new Error("Solo el dueño puede eliminar este espacio.");
         const foreign = kind === "renombrar" && !(await canEdit(space.id, space.owner_name, ctx.userName));
-        const granted = await ctx.authorize({ spaceId: space.id, spaceName: space.name, kind, title: str(args.titulo, 80) || "Def necesita tu permiso", message: str(args.mensaje, 400), icon: str(args.icono, 20) || (kind === "renombrar" ? "renombrar" : "escudo"), ownerName: space.owner_name, ...(foreign ? { requireText: "AUTORIZO" } : {}) });
+        const requireText = kind === "eliminar_espacio" ? "ELIMINAR" : foreign ? "AUTORIZO" : undefined;
+        const granted = await ctx.authorize({ spaceId: space.id, spaceName: space.name, kind, title: str(args.titulo, 80) || "Def necesita tu permiso", message: str(args.mensaje, 400), icon: str(args.icono, 20) || (kind === "renombrar" ? "renombrar" : "escudo"), ownerName: space.owner_name, ...(requireText ? { requireText } : {}) });
         if (granted) {
           ctx.grants.add(key);
           if (kind !== "acceso_espacio" && kind !== "renombrar") ctx.grants.add(`acceso_espacio:${space.id}`);
@@ -358,6 +362,16 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
         }
         void logActivity(space.id, ctx.userName, target.is_folder ? "borró la carpeta con Def" : "borró con Def", path);
         return { ok: true, result: { eliminado: path, elementos: deletedCount, confirmado: true }, summary: `Eliminé ${path} y confirmé ${deletedCount} elemento(s)` };
+      }
+      case "eliminar_espacio": {
+        const space = await getSpace(args.espacio_id);
+        if (space.owner_name !== ctx.userName) throw new Error("Solo el dueño puede eliminar este espacio.");
+        if (!ctx.grants.has(`eliminar_espacio:${space.id}`)) throw new Error(`Falta autorización. Llama a solicitar_autorizacion con tipo eliminar_espacio y espacio_id ${space.id}.`);
+        ctx.grants.delete(`eliminar_espacio:${space.id}`);
+        const { data, error } = await supabase.from("spaces").delete().eq("id", space.id).eq("owner_name", ctx.userName).select("id").maybeSingle();
+        if (error) throw new Error(`No se pudo eliminar el espacio: ${error.message}`);
+        if (!data) throw new Error("La base de datos no confirmó que el espacio se haya eliminado.");
+        return { ok: true, result: { eliminado: true, espacio_id: space.id, nombre: space.name, confirmado: true }, summary: `Eliminé el espacio «${space.name}» y confirmé el cambio` };
       }
       case "renombrar_espacio": {
         const space = await getSpace(args.espacio_id);
