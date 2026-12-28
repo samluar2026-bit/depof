@@ -35,7 +35,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Space = { id: string; name: string; owner_name: string; created_at: string; domain?: string | null; web_version?: number | string | null; is_private?: boolean; icon?: string };
+type Space = { id: string; name: string; owner_name: string; created_at: string; domain?: string | null; web_version?: number | string | null; is_private?: boolean; icon?: string; decoration?: string };
 
 type SpaceCodeFile = { space_id: string; path: string; content: string; is_folder: boolean };
 type SpaceActivity = { id?: string; at: string; user?: string; action?: string; path?: string; detail?: string };
@@ -99,6 +99,7 @@ function Index() {
   const [seoBySpace, setSeoBySpace] = useState<Record<string, SpaceSeo>>({});
   const [newSpace, setNewSpace] = useState("");
   const [newSpaceIcon, setNewSpaceIcon] = useState("folder");
+  const [newSpaceDecoration, setNewSpaceDecoration] = useState("clean");
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [hiddenMode, setHiddenMode] = useState(() => typeof window !== "undefined" && localStorage.getItem("depof:modo-oculto") === "1");
   const toggleHiddenMode = () => setHiddenMode((on) => { const next = !on; try { localStorage.setItem("depof:modo-oculto", next ? "1" : "0"); } catch { /* sin almacenamiento */ } return next; });
@@ -143,14 +144,18 @@ function Index() {
     if (loadedSpaces.length) {
       const { data: iconRows } = await supabase.from("files").select("space_id, content")
         .in("space_id", loadedSpaces.map((row) => row.id)).eq("path", ".depof/icon.json");
-      const icons = new Map<string, string>();
+      const metadata = new Map<string, { icon?: string; decoration?: string }>();
       for (const row of iconRows ?? []) {
         try {
           const parsed = JSON.parse(row.content ?? "{}");
-          if (typeof parsed.icon === "string" && SPACE_ICONS.some((item) => item.id === parsed.icon)) icons.set(row.space_id, parsed.icon);
-        } catch { /* Los espacios antiguos usan el icono predeterminado. */ }
+          metadata.set(row.space_id, parsed);
+        } catch { /* Los espacios antiguos usan los valores predeterminados. */ }
       }
-      for (const space of loadedSpaces) space.icon = icons.get(space.id) ?? "folder";
+      for (const space of loadedSpaces) {
+        const saved = metadata.get(space.id);
+        space.icon = typeof saved?.icon === "string" && SPACE_ICONS.some((item) => item.id === saved.icon) ? saved.icon : "folder";
+        space.decoration = typeof saved?.decoration === "string" ? saved.decoration : "clean";
+      }
     }
     setSpaces(loadedSpaces);
     void hiddenSpaceIds().then(setHiddenIds).catch(() => {});
@@ -300,8 +305,8 @@ function Index() {
 
   const create = async () => {
     if (!newSpace.trim()) return;
-    try { await createStarterSpace(newSpace.trim(), name, hiddenMode, newSpaceIcon); } catch { /* El listado se recarga igualmente. */ }
-    setNewSpace(""); setNewSpaceIcon("folder"); void load(); void plan.refresh();
+    try { await createStarterSpace(newSpace.trim(), name, hiddenMode, newSpaceIcon, newSpaceDecoration); } catch { /* El listado se recarga igualmente. */ }
+    setNewSpace(""); setNewSpaceIcon("folder"); setNewSpaceDecoration("clean"); void load(); void plan.refresh();
   };
 
   const matchesSearch = (s: Space) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); };
@@ -310,8 +315,11 @@ function Index() {
   const myHiddenSpaces = spaces.filter((s) => hiddenIds.has(s.id) && isMine(s) && matchesSearch(s));
   const renderSpaceCard = (s: Space) => (
             <div key={s.id} className="relative">
-            <Link to="/space/$id" params={{ id: s.id }} className="block h-full rounded-lg border bg-card p-4 hover:border-primary">
-              <div className="flex min-w-0 items-center gap-2"><span className="grid size-10 shrink-0 place-items-center rounded-lg border bg-background text-primary"><SpaceIcon name={s.icon ?? "folder"} className="size-5" /></span><div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div></div>
+            <Link to="/space/$id" params={{ id: s.id }} className={`group relative block h-full overflow-hidden rounded-lg border p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${s.decoration === "pastel" ? "border-sky-200 bg-gradient-to-br from-sky-50 via-violet-50 to-pink-50 text-slate-800 dark:border-sky-900 dark:from-slate-900 dark:via-violet-950 dark:to-pink-950 dark:text-slate-100" : s.decoration === "geometric" ? "border-primary/30 bg-[radial-gradient(circle_at_90%_10%,hsl(var(--primary)/.16)_0_2px,transparent_3px),linear-gradient(135deg,hsl(var(--card)),hsl(var(--muted)))] [background-size:18px_18px,auto]" : s.decoration === "glass" ? "border-white/30 bg-gradient-to-br from-card/90 to-muted/70 shadow-inner backdrop-blur-md" : s.decoration === "sticker" ? "border-amber-300/60 bg-gradient-to-br from-amber-50 via-card to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20" : s.decoration === "sparkle" ? "border-violet-300/50 bg-[radial-gradient(ellipse_at_top_right,hsl(var(--primary)/.18),transparent_55%),hsl(var(--card))]" : s.decoration === "banner" ? "border-primary/30 bg-[linear-gradient(180deg,hsl(var(--primary)/.12)_0_9px,hsl(var(--card))_9px)]" : s.decoration === "christmas" ? "border-emerald-600/40 bg-[radial-gradient(circle_at_90%_12%,rgba(220,38,38,.13),transparent_34%),linear-gradient(135deg,rgba(22,101,52,.10),hsl(var(--card))_65%)] dark:border-emerald-400/30" : s.decoration === "newyear2027" ? "border-amber-400/50 bg-[radial-gradient(circle_at_90%_12%,rgba(250,204,21,.20),transparent_35%),linear-gradient(135deg,rgba(99,102,241,.12),hsl(var(--card))_65%)]" : "border-border bg-card"} hover:border-primary`}>
+              {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
+              <div className="pointer-events-none absolute right-3 top-2 select-none text-xl opacity-50" aria-hidden="true">{s.decoration === "christmas" ? "❄️ 🎄" : s.decoration === "newyear2027" ? "✨ 2027" : s.decoration === "sticker" ? "✦" : s.decoration === "sparkle" ? "✧ ✦" : s.decoration === "geometric" ? "◈ ◌" : ""}</div>
+              <div className="flex min-w-0 items-center gap-2"><span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon ?? "folder"} className="size-5" /></span><div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div></div>
+              {(s.decoration === "christmas" || s.decoration === "newyear2027") && <span className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${s.decoration === "christmas" ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300" : "border-amber-500/40 bg-amber-400/15 text-amber-700 dark:text-amber-300"}`}>{s.decoration === "christmas" ? "Navidad" : "Año Nuevo 2027"}</span>}
               {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
               {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
               <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
@@ -477,6 +485,16 @@ function Index() {
                   <span className="max-w-full truncate">{item.label}</span>
                 </button>
               ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">Decoración de la tarjeta</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {[
+                ["clean", "Clásica"], ["pastel", "Pastel"], ["geometric", "Geométrica"],
+                ["glass", "Cristal"], ["sticker", "Pegatinas"], ["sparkle", "Destellos"],
+                ["banner", "Franja superior"], ["christmas", "Navidad 🎄"], ["newyear2027", "Año Nuevo 2027 ✨"],
+              ].map(([id, label]) => <button key={id} type="button" aria-pressed={newSpaceDecoration === id} onClick={() => setNewSpaceDecoration(id)} className={`rounded-lg border px-3 py-2 text-sm transition-colors ${newSpaceDecoration === id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50"}`}>{label}</button>)}
             </div>
           </div>
         </div>
