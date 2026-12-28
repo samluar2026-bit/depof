@@ -15,6 +15,7 @@ export type ProContext = {
   reload: () => Promise<void>;
   openInspector: () => void;
   saveOfflineCopy: () => Promise<void>;
+  stageChanges: (operations: { action: "create" | "update"; path: string; content: string; is_folder?: boolean }[]) => void;
 };
 
 export function teamNames(ctx: ProContext) {
