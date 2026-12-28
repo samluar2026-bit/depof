@@ -370,3 +370,16 @@
     transform: none !important;
   }
 }
+
+/* Compartir y Plantillas: iconos animados y entrada de apartados */
+@keyframes depof-share-wiggle { 0%, 100% { transform: rotate(0) scale(1); } 30% { transform: rotate(-14deg) scale(1.15); } 60% { transform: rotate(10deg) scale(1.1); } }
+@keyframes depof-template-flip { 0%, 100% { transform: perspective(60px) rotateY(0); } 50% { transform: perspective(60px) rotateY(180deg); } }
+@keyframes depof-pop { from { opacity: 0; transform: translate(-50%, -48%) scale(.94); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes depof-card-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.depof-share-icon { animation: depof-share-wiggle 2.8s ease-in-out infinite; }
+.group:hover .depof-share-icon, .group:active .depof-share-icon { animation-duration: .6s; }
+.depof-template-icon { animation: depof-template-flip 3.2s ease-in-out infinite; }
+.group:hover .depof-template-icon, .group:active .depof-template-icon { animation-duration: .8s; }
+.depof-pop-in { animation: depof-pop .28s cubic-bezier(.2,.8,.2,1); }
+.depof-card-in { animation: depof-card-in .35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .depof-share-icon, .depof-template-icon, .depof-pop-in, .depof-card-in { animation: none; } }

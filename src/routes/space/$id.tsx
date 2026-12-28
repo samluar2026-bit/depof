@@ -9,6 +9,10 @@ import { useUserName } from "@/lib/user";
 import { roleKey, useSpaceRoles, type RolePermissions } from "@/lib/spaceRoles";
 import { RoleDialog } from "@/components/roles/RoleDialog";
 import { RoleNotices } from "@/components/roles/RoleNotices";
+import { RolesListDialog } from "@/components/roles/RolesListDialog";
+import { ShareButton, ShareSpaceDialog } from "@/components/ShareSpaceDialog";
+import { TemplatesButton, TemplatesDialog } from "@/components/TemplatesDialog";
+import type { TemplateFiles } from "@/lib/depofTemplates";
 import { Button } from "@/components/ui/button";
 import { PublishDialog } from "@/components/PublishDialog";
 import { AppInstallDialog } from "@/components/AppInstallDialog";
@@ -164,6 +168,9 @@ function SpacePage() {
   const { name, ready } = useUserName();
   const { roles, refresh: refreshRoles } = useSpaceRoles(id);
   const [roleFor, setRoleFor] = useState<string | null>(null);
+  const [rolesListOpen, setRolesListOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [space, setSpace] = useState<Space | null>(null);
   const [files, setFiles] = useState<FileRow[]>([]);
   const [renamedNames, setRenamedNames] = useState<Record<string, string>>({});
@@ -705,6 +712,16 @@ function SpacePage() {
     stageSpaceOperations(additions.map((item) => ({ action: "create" as const, path: item.path, content: item.content, is_folder: item.is_folder })));
     void logActivity(id, name ?? "", "importó un repositorio de GitHub", undefined, `${result.repo}@${result.branch}`);
   };
+  const applyTemplate = (templateFiles: TemplateFiles, template: { name: string }) => {
+    if (!canEdit) throw new Error("No tienes permiso para editar este espacio.");
+    const operations: PendingSpaceOperation[] = Object.entries(templateFiles).map(([path, content]) => {
+      const existing = files.find((file) => file.path === path);
+      if (existing?.is_folder) throw new Error(`Ya hay una carpeta llamada ${path}.`);
+      return existing ? { action: "update" as const, path, content } : { action: "create" as const, path, content, is_folder: false };
+    });
+    stageSpaceOperations(operations);
+    void logActivity(id, name ?? "", "usó una plantilla", undefined, template.name);
+  };
   const attachImage = async (file?: File) => {
     if (!file || !canEdit) return;
     const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
@@ -1074,6 +1091,9 @@ function SpacePage() {
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
         <div onWheel={(event) => { if (window.matchMedia("(min-width: 768px)").matches && Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft += event.deltaY; }} className="ml-auto flex w-full min-w-0 shrink-0 touch-pan-x items-center justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap md:overflow-x-scroll md:[scrollbar-width:thin] md:[&::-webkit-scrollbar]:h-2 md:[&::-webkit-scrollbar-thumb]:rounded-full md:[&::-webkit-scrollbar-thumb]:bg-border"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           <LiveAvatars peers={live.peers} connected={live.connected} />
+          <ShareButton onClick={() => setShareOpen(true)} />
+          {canEdit && <TemplatesButton onClick={() => setTemplatesOpen(true)} />}
+          {isOwner && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setRolesListOpen(true)} title="Roles y permisos de tus colaboradores" aria-label="Roles"><Tag className="size-4 text-primary" /><span className="hidden sm:inline">Roles</span></Button>}
           {canEdit && <>
             <input ref={importInputRef} type="file" multiple className="hidden" onChange={(event) => void importFiles(event.target.files)} />
             <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar archivos"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
@@ -1459,6 +1479,9 @@ function SpacePage() {
       </footer>
 
       <RoleNotices spaceId={id} me={name} isOwner={isOwner} roles={roles} onChanged={() => void refreshRoles()} />
+      {isOwner && <RolesListDialog open={rolesListOpen} onClose={() => setRolesListOpen(false)} collaborators={collaborators} roleOf={roleOf} onPick={(user) => setRoleFor(user)} />}
+      <ShareSpaceDialog open={shareOpen} onClose={() => setShareOpen(false)} spaceId={id} spaceName={space.name} isPrivate={!!space.is_private} />
+      <TemplatesDialog open={templatesOpen} onClose={() => setTemplatesOpen(false)} onApply={applyTemplate} canEdit={canEdit} />
       {isOwner && roleFor && <RoleDialog open onClose={() => setRoleFor(null)} spaceId={id} owner={name ?? ""} member={roleFor} role={roleOf(roleFor)} onChanged={() => void refreshRoles()} />}
       <CollaboratorChat spaceId={id} myName={name} ownerName={space.owner_name} spaceName={space.name} members={members} open={collaboratorChatOpen} onOpen={() => setCollaboratorChatOpen(true)} onClose={() => setCollaboratorChatOpen(false)} />
       <ReportUsersDialog spaceId={id} myName={name} ownerName={space.owner_name} members={members} open={reportUsersOpen} onClose={() => setReportUsersOpen(false)} />
