@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { submitSpaceChangeResult } from "@/lib/spaceChanges";
+import { useLiveCollab } from "@/components/live/useLiveCollab";
+import { LiveAvatars, LiveFileBanner } from "@/components/live/LiveBar";
+import { TestsDialog } from "@/components/godmode/TestsDialog";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
@@ -60,7 +63,7 @@ import { I18nDialog } from "@/components/godmode/I18nDialog";
 import { ToggleRuntimeDialog } from "@/components/godmode/ToggleRuntimeDialog";
 import { A11Y_PATH, SEARCH_PATH, a11yRuntime, searchRuntime } from "@/components/godmode/runtimes";
 import { buildSearchIndex } from "@/components/godmode/texts";
-import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearch } from "lucide-react";
+import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearch, ListChecks } from "lucide-react";
 import { logActivity } from "@/lib/depofMeta";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
@@ -160,7 +163,7 @@ function SpacePage() {
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [edgeOpen, setEdgeOpen] = useState(false);
   // Herramientas "modo dios": cada una con su propio botón.
-  const [godTool, setGodTool] = useState<null | "github" | "security" | "images" | "theme" | "i18n" | "a11y" | "search">(null);
+  const [godTool, setGodTool] = useState<null | "github" | "security" | "images" | "theme" | "i18n" | "a11y" | "search" | "tests">(null);
   const [stripeOpen, setStripeOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [changesOpen, setChangesOpen] = useState(false);
@@ -393,6 +396,8 @@ function SpacePage() {
   // Marca de agua: la misma que se ve en la web publicada y en «Publicar con servidor».
   const { wm, setWm } = useWatermark(id, space?.owner_name);
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
+  // Multijugador en vivo: quién está aquí, qué archivo tiene abierto y lo que escribe.
+  const live = useLiveCollab({ spaceId: id, name: name ?? "", path: current && !current.is_folder ? current.path : "", draft, dirty: !!current && draft !== current.content, canEdit });
   // Vista previa sin tirones: se reconstruye cuando dejas de escribir 250 ms (no en cada tecla),
   // así el editor responde al instante y la web de la vista previa no se recarga a cada letra.
   const [previewDraft, setPreviewDraft] = useState(draft);
@@ -976,6 +981,7 @@ function SpacePage() {
         )}
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
         <div onWheel={(event) => { if (window.matchMedia("(min-width: 768px)").matches && Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft += event.deltaY; }} className="ml-auto flex w-full min-w-0 shrink-0 touch-pan-x items-center justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap md:overflow-x-scroll md:[scrollbar-width:thin] md:[&::-webkit-scrollbar]:h-2 md:[&::-webkit-scrollbar-thumb]:rounded-full md:[&::-webkit-scrollbar-thumb]:bg-border"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
+          <LiveAvatars peers={live.peers} connected={live.connected} />
           {canEdit && <>
             <input ref={importInputRef} type="file" multiple className="hidden" onChange={(event) => void importFiles(event.target.files)} />
             <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar archivos"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
@@ -1002,6 +1008,7 @@ function SpacePage() {
             <Button variant={authOn ? "default" : "outline"} size="icon" className={`shrink-0 ${authOn ? "bg-green-600 text-white hover:bg-green-700" : ""}`} disabled={authBusy} onClick={() => void toggleAuth()} title={authOn ? "depof.auth activado en la web publicada (toca para desactivar)" : "Activar depof.auth en la web publicada"} aria-label={authOn ? "Desactivar depof.auth" : "Activar depof.auth"} aria-pressed={authOn}>{authOn ? <ShieldCheck /> : <ShieldOff />}</Button></>}
           <Button variant="outline" size="icon" className="shrink-0" onClick={() => { if (current && !current.is_folder) setInfoFile(current); }} disabled={!current || current.is_folder} title="Información del archivo seleccionado" aria-label="Información del archivo seleccionado"><Info /></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setInspectorOpen(true)} title="Depof Inspector: busca errores reales en tu web" aria-label="Depof Inspector"><Flame className="size-4 text-orange-500" /><span className="hidden sm:inline">Depof Inspector</span></Button>
+          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("tests")} title="Depof Tests: graba pruebas de tu web y repítelas solas" aria-label="Depof Tests"><ListChecks className="size-4 text-green-500" /><span className="hidden sm:inline">Tests</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("security")} title="Auditoría de seguridad: claves expuestas y código peligroso" aria-label="Seguridad"><ShieldAlert className="size-4 text-red-500" /><span className="hidden sm:inline">Seguridad</span></Button>}
           {isOwner && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setStripeOpen(true)} title="Pagos con Stripe: cobra de verdad en tu web" aria-label="Pagos con Stripe"><CreditCard className="size-4 text-[#635BFF]" /><span className="hidden sm:inline">Pagos Stripe</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setEdgeOpen(true)} title="Depof Cloudflare y Redis: caché, sesiones, almacenamiento, CDN, protección, DNS y distribución" aria-label="Depof Cloudflare y Redis"><CloudflareIcon className="h-4 w-8" /><span className="hidden sm:inline">Depof Cloudflare y Redis</span></Button>}
@@ -1177,6 +1184,7 @@ function SpacePage() {
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onStageChanges={stageSpaceOperations} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
       {godTool === "github" && <ExportGithubDialog spaceName={space.name} files={files} onClose={() => setGodTool(null)} />}
+      {godTool === "tests" && canEdit && <TestsDialog spaceId={id} files={files} onClose={() => setGodTool(null)} />}
       {godTool === "security" && canEdit && <SecurityAuditDialog files={files} onClose={() => setGodTool(null)} />}
       {godTool === "images" && canEdit && <ImageOptimizerDialog spaceId={id} files={files} onStageChanges={stageSpaceOperations} onClose={() => setGodTool(null)} onDone={() => void load()} />}
       {godTool === "theme" && canEdit && <ThemeDialog spaceId={id} files={files} onStageChanges={stageSpaceOperations} onClose={() => setGodTool(null)} onDone={() => void load()} />}
@@ -1280,6 +1288,7 @@ function SpacePage() {
                   {canEdit && <Button size="icon" className="h-8 w-8 shrink-0" onClick={() => void saveFile()} title="Guardar" aria-label="Guardar"><Save /></Button>}
                 </div>
               </div>
+              <LiveFileBanner samePath={live.samePath} remote={live.remote} currentDraft={draft} canEdit={canEdit} onApply={(content) => { live.markApplied(content); setDraft(content); }} onDismiss={live.clearRemote} />
               <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} />
               {canEdit && <>
                 <input
