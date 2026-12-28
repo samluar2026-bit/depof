@@ -21,7 +21,7 @@ import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DepofLogo } from "@/components/DepofLogo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
@@ -1011,7 +1011,7 @@ function SpacePage() {
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTinyfishOpen({})} title="TinyFish: agente que prueba tus webs" aria-label="TinyFish"><TinyFishIcon className="size-4" /><span className="hidden sm:inline">TinyFish</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setBrowserOpen(true)} title="Browser: Chromium para navegar" aria-label="Browser"><Chromium className="size-4 text-sky-500" /><span className="hidden sm:inline">Browser</span></Button>}
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
-          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setChangesOpen(true)} title="Ver y revisar cambios"><History /><span>Cambios</span></Button>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setChangesOpen(true)} title="Ver y revisar cambios"><GitPullRequest /><span>Cambios</span></Button>
           {canEdit && stagedOperations.length > 0 && <Button size="sm" className="shrink-0" onClick={() => void publishChanges()}><CloudUpload /><span>Publish Changes ({stagedOperations.length})</span></Button>}
           <Button variant={showPreview || mobilePreview ? "secondary" : "outline"} size="sm" className="shrink-0 gap-2" onClick={() => { const next = !(showPreview || mobilePreview); setShowPreview(next); setMobilePreview(next); }} title="Activar o desactivar la vista previa" aria-label="Activar o desactivar la vista previa"><Eye /><span>Vista previa</span></Button>
           <Button size="icon" className="shrink-0" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
