@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { ImageDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { saveProjectFile } from "@/lib/depofMeta";
 import { GodShell, isMeta, type GodFile } from "./Shell";
 
 type Row = { file: GodFile; mime: string; before: number; after?: number; status?: string };
@@ -23,7 +22,7 @@ async function optimize(dataUrl: string, mime: string, maxSide: number, quality:
   return canvas.toDataURL(mime, quality);
 }
 
-export function ImageOptimizerDialog({ spaceId, files, onClose, onDone }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void }) {
+export function ImageOptimizerDialog({ spaceId, files, onClose, onDone, onStageChanges }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (operations: { action: "update"; path: string; content: string }[]) => void }) {
   const initial = useMemo<Row[]>(() => files.flatMap((file) => {
     const m = /^data:(image\/(png|jpeg|jpg|webp));base64,/i.exec(file.content ?? "");
     if (file.is_folder || isMeta(file.path) || !m) return [];
@@ -47,7 +46,7 @@ export function ImageOptimizerDialog({ spaceId, files, onClose, onDone }: { spac
         const out = await optimize(r.file.content, r.mime, maxSide, quality);
         const after = bytesOf(out);
         if (after < r.before * 0.95) {
-          await saveProjectFile(spaceId, files, r.file.path, out);
+          onStageChanges([{ action: "update", path: r.file.path, content: out }]);
           next[i] = { ...r, after, status: "✅ optimizada" }; changed = true;
         } else next[i] = { ...r, after: r.before, status: "👌 ya estaba bien" };
       } catch (e) { next[i] = { ...r, status: `⚠️ ${e instanceof Error ? e.message : "error"}` }; }
