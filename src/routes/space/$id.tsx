@@ -1108,7 +1108,7 @@ function SpacePage() {
           <button className="shrink-0 text-muted-foreground hover:text-foreground" onClick={() => saveUrlImportNotice(null)} aria-label="Cerrar aviso"><X className="size-4" /></button>
         </div>
       )}
-      {importUrlOpen && canEdit && <ImportUrlDialog spaceId={id} files={files} fitsInStorage={fitsInStorage} onClose={() => setImportUrlOpen(false)} onImported={async (result) => {
+      {importUrlOpen && canEdit && <ImportUrlDialog spaceId={id} userName={name} files={files} fitsInStorage={fitsInStorage} onClose={() => setImportUrlOpen(false)} onImported={async (result) => {
         saveUrlImportNotice(result.warnings.length ? { url: result.url, warnings: result.warnings } : null);
         void logActivity(id, name, "importó por URL", result.path, result.url);
         await load();
