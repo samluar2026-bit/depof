@@ -4,6 +4,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { DEPOF_DB_KEY } from "@/lib/depofDb";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 const INDEPENDENT_URL = "https://gcvxwimitqytrracyjlt.supabase.co";
 const CHANGES_FN = `${INDEPENDENT_URL}/functions/v1/depof-changes`;
@@ -59,11 +60,76 @@ async function applyOperation(spaceId: string, op: ChangeOperation) {
   } else throw new Error("Tipo de operación no admitido.");
 }
 
+// Reintenta una operación de red unas veces antes de rendirse (los repositorios grandes hacen muchas
+// peticiones seguidas y una sola caída no debe dejar la importación a medias).
+async function withRetry<T>(fn: () => Promise<T>, tries = 3): Promise<T> {
+  let last: unknown;
+  for (let attempt = 0; attempt < tries; attempt++) {
+    try { return await fn(); } catch (e) { last = e; await new Promise((r) => setTimeout(r, 600 * (attempt + 1))); }
+  }
+  throw last;
+}
+
+const CREATE_BATCH = 100;
+
+// Aplica una tanda de creaciones seguidas. Es idempotente: si una ruta ya existe (por ejemplo porque un
+// intento anterior se cortó a la mitad), la carpeta se respeta y el archivo se actualiza con el contenido
+// propuesto, en vez de fallar con «ya existe». Así volver a aprobar siempre termina la importación.
+async function applyCreates(spaceId: string, ops: ChangeOperation[]) {
+  const { data: rows, error } = await fetchAllRows((from, to) => supabase.from("files").select("id, path, is_folder").eq("space_id", spaceId).order("path").range(from, to));
+  if (error) throw new Error(error.message);
+  type Row = { id: string; path: string; is_folder: boolean };
+  const existing = new Map<string, Row>(((rows ?? []) as unknown as Row[]).map((row) => [row.path, { ...row, is_folder: !!row.is_folder }]));
+  const inserts: { space_id: string; path: string; is_folder: boolean; content: string; version_initialized: boolean }[] = [];
+  for (const op of ops) {
+    const isFolder = !!op.is_folder;
+    const found = existing.get(op.path);
+    if (found) {
+      if (isFolder && found.is_folder) continue;
+      if (!isFolder && !found.is_folder) {
+        await withRetry(async () => {
+          const { error: e } = await supabase.rpc("save_file_version", { p_file_id: found.id, p_space_id: spaceId, p_content: op.content ?? "" });
+          if (e) throw new Error(e.message);
+        });
+        continue;
+      }
+      throw new Error(`La ruta ${op.path} ya existe con otro tipo (archivo/carpeta).`);
+    }
+    existing.set(op.path, { id: "", path: op.path, is_folder: isFolder });
+    inserts.push({ space_id: spaceId, path: op.path, is_folder: isFolder, content: isFolder ? "" : op.content ?? "", version_initialized: !isFolder });
+  }
+  for (let i = 0; i < inserts.length; i += CREATE_BATCH) {
+    const chunk = inserts.slice(i, i + CREATE_BATCH);
+    await withRetry(async () => {
+      const { error: e } = await supabase.from("files").insert(chunk);
+      if (!e) return;
+      // Si la tanda falla (p. ej. una parte ya entró en un intento anterior), se inserta una por una.
+      for (const row of chunk) {
+        const { data: there } = await supabase.from("files").select("id").eq("space_id", spaceId).eq("path", row.path).maybeSingle();
+        if (there) continue;
+        const { error: e2 } = await supabase.from("files").insert(row);
+        if (e2) throw new Error(`${row.path}: ${e2.message}`);
+      }
+    });
+  }
+}
+
 export async function reviewSpaceChange(requestId: string, reviewer: string, action: "approve" | "delete") {
   if (action === "delete") { await call({ action: "delete", requestId, reviewer }); return; }
   const claim = await call<{ spaceId: string; operations: ChangeOperation[] }>({ action: "claim", requestId, reviewer });
   try {
-    for (const op of claim.operations) await applyOperation(claim.spaceId, op);
+    const ops = claim.operations;
+    for (let i = 0; i < ops.length;) {
+      if (ops[i]?.action === "create") {
+        let j = i;
+        while (j < ops.length && ops[j]?.action === "create") j++;
+        await applyCreates(claim.spaceId, ops.slice(i, j));
+        i = j;
+      } else {
+        const op = ops[i++]!;
+        await withRetry(() => applyOperation(claim.spaceId, op));
+      }
+    }
   } catch (e) {
     await call({ action: "release", requestId, reviewer }).catch(() => undefined);
     throw e;
