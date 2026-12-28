@@ -47,8 +47,27 @@ export async function writeMeta(spaceId: string, name: string, value: unknown) {
 }
 
 // Guarda un archivo del proyecto conservando la versión anterior en el historial.
-export async function saveProjectFile(spaceId: string, files: ProFile[], path: string, content: string) {
+export async function saveProjectFile(
+  spaceId: string,
+  files: ProFile[],
+  path: string,
+  content: string,
+  stageChanges?: (operations: { action: "create" | "update"; path: string; content: string; is_folder?: boolean }[]) => void,
+) {
   const existing = files.find((file) => file.path === path && !file.is_folder);
+  if (stageChanges) {
+    const operations: { action: "create" | "update"; path: string; content: string; is_folder?: boolean }[] = [];
+    const parts = path.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      const folderPath = parts.slice(0, i).join("/");
+      if (!files.some((file) => file.path === folderPath && file.is_folder)) {
+        operations.push({ action: "create", path: folderPath, content: "", is_folder: true });
+      }
+    }
+    operations.push({ action: existing ? "update" : "create", path, content, is_folder: false });
+    stageChanges(operations);
+    return;
+  }
   if (existing) {
     const { error } = await supabase.rpc("save_file_version", { p_file_id: existing.id, p_space_id: spaceId, p_content: content });
     if (error) throw new Error(error.message);
