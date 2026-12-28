@@ -360,7 +360,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
         {pendingChanges.length > 0 && (
           <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 text-sm">
             <b className="block">Cambios preparados</b>
-            <p className="mt-1 text-muted-foreground">Depof AI ha preparado {pendingChanges.length} cambio(s). Revisa los archivos y aplícalos para actualizar el editor y la vista previa.</p>
+            <p className="mt-1 text-muted-foreground">Depof AI ha preparado {pendingChanges.length} cambio(s). Al enviarlos, quedarán pendientes de autorización del propietario.</p>
             <ul className="my-2 list-disc pl-5">
               {pendingChanges.map((change, index) => <li key={index}><code>{change.path}</code> · {change.action === "update" ? "Editar" : change.action === "create" ? "Crear" : "Eliminar"}</li>)}
             </ul>
@@ -370,13 +370,13 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
               try {
                 await onApplyChanges(pendingChanges);
                 setPendingChanges([]);
-                setMessages((current) => [...current, { role: "assistant", content: "Cambios aplicados. El editor y la vista previa se han actualizado." }]);
+                setMessages((current) => [...current, { role: "assistant", content: "Cambios enviados a la sección «Cambios». El propietario debe autorizarlos antes de aplicarse." }]);
               } catch (cause) {
                 setError(cause instanceof Error ? cause.message : "No se pudieron aplicar los cambios.");
               } finally {
                 setApplying(false);
               }
-            }}>{applying ? "Aplicando cambios…" : "Aplicar cambios"}</Button>
+            }}>{applying ? "Enviando cambios…" : "Publish Changes"}</Button>
           </div>
         )}
         {error && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"><b className="mb-1 block">No se pudo completar la solicitud</b>{error}</div>}
