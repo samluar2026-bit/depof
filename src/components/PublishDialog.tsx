@@ -80,7 +80,7 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
             <Button type="submit" className="w-full" disabled={!clean}>Publicar</Button>
             <div className="border-t pt-3">
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" /> Publicaciones anteriores</h3>
-              {restoredAt && <p className="mb-2 rounded-md bg-green-600/10 p-2 text-xs text-green-700 dark:text-green-400">✅ Restaurada la publicación del {formatDate(restoredAt)}. Tu web ya muestra esa versión.</p>}
+              {restoredAt && <p className="mb-2 rounded-md bg-green-600/10 p-2 text-xs text-green-700 dark:text-green-400">✅ Restaurada la publicación del {formatDate(restoredAt)}. La restauración está preparada y espera autorización en «Cambios».</p>}
               {historyError && <p className="mb-2 text-xs text-destructive">{historyError}</p>}
               {history === null ? (
                 <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" /> Cargando…</p>
