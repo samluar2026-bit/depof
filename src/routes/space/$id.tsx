@@ -1175,7 +1175,7 @@ function SpacePage() {
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
       {godTool === "github" && <ExportGithubDialog spaceName={space.name} files={files} onClose={() => setGodTool(null)} />}
       {godTool === "security" && canEdit && <SecurityAuditDialog files={files} onClose={() => setGodTool(null)} />}
-      {godTool === "images" && canEdit && <ImageOptimizerDialog spaceId={id} files={files} onClose={() => setGodTool(null)} onDone={() => void load()} />}
+      {godTool === "images" && canEdit && <ImageOptimizerDialog spaceId={id} files={files} onStageChanges={stageSpaceOperations} onClose={() => setGodTool(null)} onDone={() => void load()} />}
       {godTool === "theme" && canEdit && <ThemeDialog spaceId={id} files={files} onClose={() => setGodTool(null)} onDone={() => void load()} />}
       {godTool === "i18n" && canEdit && <I18nDialog spaceId={id} files={files} onClose={() => setGodTool(null)} onDone={() => void load()} />}
       {godTool === "a11y" && canEdit && <ToggleRuntimeDialog title="Accesibilidad" icon={<Accessibility className="size-5 text-blue-500" />} path={A11Y_PATH} build={a11yRuntime} spaceId={id} files={files} onClose={() => setGodTool(null)} onDone={() => void load()}
