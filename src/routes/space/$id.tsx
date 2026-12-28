@@ -512,7 +512,6 @@ function SpacePage() {
     const t = setInterval(refresh, 15000);
     return () => clearInterval(t);
   }, [id, publishedDomain]);
-  if (!ready) return <div className="min-h-screen bg-background" />;
   // Logos antiguos guardados solo en este navegador: si quien edita tiene uno y el espacio aún no tiene
   // logo compartido, se sube una vez para que lo vean todos.
   useEffect(() => {
@@ -523,6 +522,7 @@ function SpacePage() {
     if (!local || local !== space.logo_url) return;
     void writeMeta(id, "space-logo", { logo: local, by: name, at: new Date().toISOString() }).catch(() => {});
   }, [space?.logo_url, canEdit, offline, files, id, name]);
+  if (!ready) return <div className="min-h-screen bg-background" />;
   if (!name) return <div className="p-8">Primero <Link to="/" className="text-primary underline">entra con tu nombre</Link>.</div>;
   if (!space) return <div className="p-8 text-muted-foreground">Cargando…</div>;
   if (space.is_private && !isOwner) return <main className="grid min-h-screen place-items-center p-6 text-center"><div><LockKeyhole className="mx-auto mb-3 size-10 text-muted-foreground" /><h1 className="text-xl font-semibold">Espacio privado</h1><p className="mt-2 text-sm text-muted-foreground">Este espacio solo está disponible para su creador.</p><Button asChild variant="outline" className="mt-4"><Link to="/">Volver</Link></Button></div></main>;
