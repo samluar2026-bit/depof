@@ -39,7 +39,7 @@ export function ImportGithubDialog({ onClose, onImport }: { onClose: () => void;
   const [summary, setSummary] = useState("");
   const stateRef = useRef("");
 
-  useEffect(() => { void call({ action: "config" }).then((c) => setConfig({ ready: !!c.ready, clientId: c.clientId ?? null })); }, []);
+  useEffect(() => { void call({ action: "config" }).then((c) => { if (!c.ready) setError(c.error ?? "La app de GitHub de Depof aún no tiene sus claves (GITHUB_OAUTH_CLIENT_ID y GITHUB_OAUTH_CLIENT_SECRET) en la función depof-github-import."); setConfig({ ready: !!c.ready, clientId: c.clientId ?? null }); }); }, []);
 
   useEffect(() => {
     const handle = async (data: { type?: string; code?: string; state?: string; error?: string } | null | undefined) => {
