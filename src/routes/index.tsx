@@ -84,6 +84,23 @@ const HOME_MESSAGES = [
   "Tu creatividad merece un lugar propio. Empieza tu próxima web en Depof.",
 ];
 
+
+function DecorationMark({ name, className = "size-5" }: { name: string; className?: string }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" {...common}>
+      {name === "pastel" && <g><circle cx="16" cy="8" r="4" /><circle cx="23" cy="13" r="4" /><circle cx="20" cy="22" r="4" /><circle cx="12" cy="22" r="4" /><circle cx="9" cy="13" r="4" /><circle cx="16" cy="16" r="3" /></g>}
+      {name === "geometric" && <g><path d="M8 16 16 5 24 16 16 27Z" /><path d="M16 5v22M8 16h16" /><path d="m23 7 5 5-5 5-5-5Z" /></g>}
+      {name === "glass" && <g><circle cx="13" cy="16" r="9" /><circle cx="20" cy="12" r="7" /><path d="M9 11c2-3 5-4 8-3" /></g>}
+      {name === "sticker" && <path d="m16 3 3.8 8 8.7 1.2-6.3 6.1 1.5 8.7-7.7-4.1-7.7 4.1 1.5-8.7-6.3-6.1 8.7-1.2Z" />}
+      {name === "sparkle" && <g><path d="M16 3 19 13 29 16 19 19 16 29 13 19 3 16 13 13Z" /><path d="m26 3 1.2 3.8L31 8l-3.8 1.2L26 13l-1.2-3.8L21 8l3.8-1.2Z" /></g>}
+      {name === "banner" && <path d="M5 7h22v15l-5-3-6 5-6-5-5 3Z" />}
+      {name === "christmas" && <g><path d="m16 3-7 9h4l-6 8h7v7h4v-7h7l-6-8h4Z" /><path d="M25 4v5m-2.5-2.5h5" /></g>}
+      {name === "newyear2027" && <g><path d="M16 16 6 6m10 10 0-13m0 13L27 6m-11 10 10 10m-10-10v13m0-13L5 26" /><circle cx="16" cy="16" r="3" /><path d="m6 2 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" /></g>}
+    </svg>
+  );
+}
+
 function Index() {
   const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
@@ -322,7 +339,7 @@ function Index() {
             <div key={s.id} className="relative">
             <Link to="/space/$id" params={{ id: s.id }} className="group block h-full rounded-lg border bg-card p-4 hover:border-primary">
               {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
-              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div><span className="shrink-0 text-lg" aria-hidden="true">{s.decoration === "pastel" ? "🌸" : s.decoration === "geometric" ? "🔷🔶" : s.decoration === "glass" ? "🫧" : s.decoration === "sticker" ? "⭐" : s.decoration === "sparkle" ? "✨" : s.decoration === "banner" ? "🎀" : s.decoration === "christmas" ? "🎄❄️" : s.decoration === "newyear2027" ? "🎆" : ""}</span></div>
+              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div>{s.decoration !== "clean" && <DecorationMark name={s.decoration ?? "clean"} className="size-6 shrink-0" />}</div>
               {(s.decoration === "christmas" || s.decoration === "newyear2027") && <span className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${s.decoration === "christmas" ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300" : "border-amber-500/40 bg-amber-400/15 text-amber-700 dark:text-amber-300"}`}>{s.decoration === "christmas" ? "Navidad" : "Año Nuevo 2027"}</span>}
               {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
               {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
@@ -501,10 +518,10 @@ function Index() {
             <p className="mb-2 text-sm font-medium">Decoración de la tarjeta</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {[
-                ["clean", "Clásica", " "], ["pastel", "Pastel", "🌸"], ["geometric", "Geométrica", "🔷"],
-                ["glass", "Cristal", "🫧"], ["sticker", "Pegatinas", "⭐"], ["sparkle", "Destellos", "✨"],
-                ["banner", "Franja superior", "🎀"], ["christmas", "Navidad", "🎄"], ["newyear2027", "Año Nuevo 2027", "🎆"],
-              ].map(([id, label, emoji]) => <button key={id} type="button" aria-pressed={newSpaceDecoration === id} onClick={() => setNewSpaceDecoration(id)} className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${newSpaceDecoration === id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50"}`}><span aria-hidden="true">{emoji}</span>{label}</button>)}
+                ["clean", "Clásica"], ["pastel", "Pastel"], ["geometric", "Geométrica"],
+                ["glass", "Cristal"], ["sticker", "Pegatinas"], ["sparkle", "Destellos"],
+                ["banner", "Franja superior"], ["christmas", "Navidad"], ["newyear2027", "Año Nuevo 2027"],
+              ].map(([id, label]) => <button key={id} type="button" aria-pressed={newSpaceDecoration === id} onClick={() => setNewSpaceDecoration(id)} className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${newSpaceDecoration === id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50"}`}><DecorationMark name={id} className="size-5 shrink-0" />{label}</button>)}
             </div>
           </div>
         </div>
