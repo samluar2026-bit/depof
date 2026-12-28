@@ -98,7 +98,7 @@ function Index() {
   const [liveClock, setLiveClock] = useState(Date.now());
   const [seoBySpace, setSeoBySpace] = useState<Record<string, SpaceSeo>>({});
   const [newSpace, setNewSpace] = useState("");
-  const [newSpaceIcon, setNewSpaceIcon] = useState("folder");
+  const [newSpaceIcon, setNewSpaceIcon] = useState("none");
   const [newSpaceDecoration, setNewSpaceDecoration] = useState("clean");
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [hiddenMode, setHiddenMode] = useState(() => typeof window !== "undefined" && localStorage.getItem("depof:modo-oculto") === "1");
@@ -311,7 +311,7 @@ function Index() {
   const create = async () => {
     if (!newSpace.trim()) return;
     try { await createStarterSpace(newSpace.trim(), name, hiddenMode, newSpaceIcon, newSpaceDecoration); } catch { /* El listado se recarga igualmente. */ }
-    setNewSpace(""); setNewSpaceIcon("folder"); setNewSpaceDecoration("clean"); void load(); void plan.refresh();
+    setNewSpace(""); setNewSpaceIcon("none"); setNewSpaceDecoration("clean"); void load(); void plan.refresh();
   };
 
   const matchesSearch = (s: Space) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); };
@@ -482,6 +482,12 @@ function Index() {
           <div>
             <p className="mb-2 text-sm font-medium">Icono del espacio</p>
             <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
+              <button type="button" aria-label="Sin icono" title="Sin icono" aria-pressed={newSpaceIcon === "none"}
+                onClick={() => setNewSpaceIcon("none")}
+                className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border p-2 text-xs transition-colors ${newSpaceIcon === "none" ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"}`}>
+                <span className="size-5" aria-hidden="true" />
+                <span className="max-w-full truncate">Sin icono</span>
+              </button>
               {SPACE_ICONS.map((item) => (
                 <button key={item.id} type="button" aria-label={item.label} title={item.label} aria-pressed={newSpaceIcon === item.id}
                   onClick={() => setNewSpaceIcon(item.id)}
