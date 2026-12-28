@@ -293,7 +293,7 @@ function SpacePage() {
     if (!canEdit || !name || !stagedOperations.length) return;
     const actions = stagedOperations.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
     const summary = `Propuso ${actions.create ?? 0} creaciones, ${actions.update ?? 0} ediciones y ${actions.delete ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
-    const { error } = await (supabase.from("space_change_requests" as never) as any).insert({ space_id: id, author_name: name, summary, operations: stagedOperations });
+    const { error } = await supabase.rpc("submit_space_change" as never, { p_space_id: id, p_author_name: name, p_summary: summary, p_operations: stagedOperations } as never);
     if (error) { alert("No se pudieron publicar los cambios: " + error.message); return; }
     setStagedOperations([]);
     setChangesRefresh((value) => value + 1);
@@ -1058,10 +1058,9 @@ function SpacePage() {
       )}
       {importUrlOpen && canEdit && <ImportUrlDialog spaceId={id} userName={name} files={files} fitsInStorage={fitsInStorage} onClose={() => setImportUrlOpen(false)} onImported={async (result) => {
         saveUrlImportNotice(result.warnings.length ? { url: result.url, warnings: result.warnings } : null);
-        void logActivity(id, name, "importó por URL", result.path, result.url);
-        await load();
-        const imported = (await supabase.from("files").select("id").eq("space_id", id).eq("path", result.path).maybeSingle()).data;
-        if (imported) setCurrentId(imported.id);
+        void logActivity(id, name, "envió una importación por URL a revisión", result.path, result.url);
+        setChangesRefresh((value) => value + 1);
+        setChangesOpen(true);
       }} />}
       {offline && (
         <div className="flex shrink-0 items-center gap-2 border-b border-orange-500/40 bg-orange-500/10 px-3 py-1 text-xs" role="status">
