@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Check, Download, Link2, Loader2, TriangleAlert, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { importWebFromUrl, normalizeImportUrl } from "@/lib/importFromUrl";
 
 type SpaceFile = { id: string; path: string; is_folder: boolean; content: string };
 
-export function ImportUrlDialog({ spaceId, files, fitsInStorage, onImported, onClose }: {
+export function ImportUrlDialog({ spaceId, userName, files, fitsInStorage, onImported, onClose }: {
   spaceId: string;
+  userName: string;
   files: SpaceFile[];
   fitsInStorage: (addedBytes: number) => boolean;
   onImported: (result: { url: string; path: string; files: number; warnings: string[] }) => void | Promise<void>;
@@ -48,13 +48,18 @@ export function ImportUrlDialog({ spaceId, files, fitsInStorage, onImported, onC
 
       const addedBytes = rows.reduce((sum, row) => sum + new Blob([row.content]).size, 0) + (replaceIndex && rootIndex ? new Blob([result.html]).size - new Blob([rootIndex.content ?? ""]).size : 0);
       if (!fitsInStorage(addedBytes)) { setStep("form"); return; }
-      if (rows.length) {
-        const { error: insertError } = await supabase.from("files").insert(rows);
-        if (insertError) throw new Error(`No se pudieron guardar los archivos: ${insertError.message}`);
-      }
-      if (replaceIndex && rootIndex) {
-        const { error: saveError } = await supabase.rpc("save_file_version", { p_file_id: rootIndex.id, p_space_id: spaceId, p_content: result.html });
-        if (saveError) throw new Error(`No se pudo guardar index.html: ${saveError.message}`);
+      const operations = [
+        ...rows.map((row) => ({ action: "create", path: row.path, content: row.content, is_folder: row.is_folder })),
+        ...(replaceIndex && rootIndex ? [{ action: "update", path: rootIndex.path, content: result.html }] : []),
+      ];
+      if (operations.length) {
+        const { error: requestError } = await (supabase.from("space_change_requests" as never) as any).insert({
+          space_id: spaceId,
+          author_name: userName,
+          summary: `Importó una web desde ${result.host} (${operations.length} operaciones)`,
+          operations,
+        });
+        if (requestError) throw new Error(`No se pudieron enviar los cambios a revisión: ${requestError.message}`);
       }
       setWarnings(finalWarnings);
       await onImported({ url: result.pageUrl, path: htmlTarget, files: result.assets.length + 1, warnings: finalWarnings });
@@ -87,7 +92,7 @@ export function ImportUrlDialog({ spaceId, files, fitsInStorage, onImported, onC
           </div>
           {step === "done" && (
             <div className="space-y-2">
-              <p className="text-center text-sm text-muted-foreground">Listo. Ya puedes salir y ver los archivos de la web y su código.</p>
+              <p className="text-center text-sm text-muted-foreground">La importación se envió a «Cambios». Los archivos aparecerán cuando el propietario la autorice.</p>
               {warnings.length > 0 && <p className="flex items-center justify-center gap-1 text-xs text-orange-500"><TriangleAlert className="size-3.5" />Hay {warnings.length} aviso{warnings.length === 1 ? "" : "s"} arriba en tu espacio.</p>}
               <Button type="button" variant="outline" className="w-full" onClick={onClose}>Salir</Button>
             </div>
