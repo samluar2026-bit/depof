@@ -96,27 +96,23 @@ function InsideTest({ ctx, info }: { ctx: ProContext; info: EnvInfo }) {
     if (!diff || !canApply) return;
     const total = diff.added.length + diff.changed.length + (includeDeletes ? diff.removed.length : 0);
     if (!total) { setStatus("No hay cambios que aplicar."); return; }
-    if (!confirm(`¿Aplicar ${total} cambios a «${info.principalName}»? Los archivos editados guardan su versión anterior en el historial.`)) return;
+    if (!confirm(`¿Enviar ${total} cambios de prueba a revisión en «${info.principalName}»? El propietario decidirá si se aplican.`)) return;
     setBusy(true); setStatus("");
     try {
-      const folders = diff.added.filter((f) => f.is_folder).sort((a, b) => a.path.length - b.path.length);
-      const newFiles = diff.added.filter((f) => !f.is_folder);
-      if (folders.length) { const { error } = await supabase.from("files").insert(folders.map((f) => ({ space_id: info.principal, path: f.path, is_folder: true, content: "", version_initialized: false }))); if (error) throw new Error(error.message); }
-      for (let i = 0; i < newFiles.length; i += 100) {
-        const { error } = await supabase.from("files").insert(newFiles.slice(i, i + 100).map((f) => ({ space_id: info.principal, path: f.path, is_folder: false, content: f.content, version_initialized: true })));
-        if (error) throw new Error(error.message);
-      }
-      for (const change of diff.changed) {
-        const { error } = await supabase.rpc("save_file_version", { p_file_id: change.main.id, p_space_id: info.principal, p_content: change.test.content });
-        if (error) throw new Error(`${change.test.path}: ${error.message}`);
-      }
-      if (includeDeletes && diff.removed.length) {
-        const { error } = await supabase.from("files").delete().in("id", diff.removed.map((f) => f.id));
-        if (error) throw new Error(error.message);
-      }
-      void logActivity(info.principal, ctx.userName, "aplicó cambios desde un entorno de prueba", undefined, `${ctx.spaceName}: ${total} cambios`);
-      setStatus(`🟢 Se aplicaron ${total} cambios a la versión principal.`);
-      await loadMain();
+      const operations = [
+        ...diff.added.map((file) => ({ action: "create", path: file.path, content: file.is_folder ? "" : file.content, is_folder: file.is_folder })),
+        ...diff.changed.map((change) => ({ action: "update", path: change.test.path, content: change.test.content })),
+        ...(includeDeletes ? diff.removed.map((file) => ({ action: "delete", path: file.path })) : []),
+      ];
+      const { error } = await supabase.rpc("submit_space_change" as never, {
+        p_space_id: info.principal,
+        p_author_name: ctx.userName,
+        p_summary: `Entorno de prueba «${ctx.spaceName}»: ${diff.added.length} creaciones, ${diff.changed.length} ediciones y ${includeDeletes ? diff.removed.length : 0} eliminaciones.`,
+        p_operations: operations,
+      } as never);
+      if (error) throw new Error(error.message);
+      void logActivity(info.principal, ctx.userName, "envió cambios del entorno de prueba a revisión", undefined, `${ctx.spaceName}: ${total} cambios`);
+      setStatus(`Cambios enviados a «Cambios» en ${info.principalName}. El propietario debe autorizarlos.`);
     } catch (e) { setStatus(e instanceof Error ? e.message : "No se pudo aplicar."); }
     finally { setBusy(false); }
   };
@@ -132,7 +128,7 @@ function InsideTest({ ctx, info }: { ctx: ProContext; info: EnvInfo }) {
             {diff.removed.map((f) => <li key={`r${f.path}`} className="text-red-400">- {f.path}</li>)}
           </ul>
           <label className="flex items-center gap-2"><input type="checkbox" checked={includeDeletes} onChange={(e) => setIncludeDeletes(e.target.checked)} />También borrar en la principal los archivos que no están aquí</label>
-          {canApply ? <Button size="sm" disabled={busy} onClick={() => void apply()}><GitMerge />{busy ? "Aplicando…" : "Aplicar cambios a la versión principal"}</Button>
+          {canApply ? <Button size="sm" disabled={busy} onClick={() => void apply()}><GitMerge />{busy ? "Enviando…" : "Publish Changes"}</Button>
             : <p className="text-muted-foreground">Solo el dueño o un colaborador aprobado del espacio principal puede aplicar los cambios.</p>}
         </div>
       )}
