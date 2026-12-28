@@ -7,7 +7,7 @@ import { GodShell, type GodFile } from "./Shell";
 // Activa o quita un script de Depof dentro del espacio (accesibilidad, buscador…).
 export function ToggleRuntimeDialog({ title, icon, path, build, description, extra, spaceId, files, onClose, onDone, onStageChanges, refreshLabel }: {
   title: string; icon: ReactNode; path: string; build: () => string; description: ReactNode; extra?: ReactNode; refreshLabel?: string;
-  spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: { action: "create" | "update" | "delete"; path: string; content?: string; is_folder?: boolean }[]) => void;
+  spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: ({ action: "create" | "update"; path: string; content: string; is_folder?: boolean } | { action: "delete"; path: string })[]) => void;
 }) {
   const on = files.some((f) => f.path === path);
   const [busy, setBusy] = useState(false);
