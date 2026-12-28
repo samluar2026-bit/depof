@@ -70,7 +70,7 @@ export function BackupsPack({ ctx }: { ctx: ProContext }) {
     setBusy(true); setErr(""); setMsg("");
     try {
       const byPath = new Map(b.files.map((f) => [f.path, f]));
-      for (const p of d.changed) await saveProjectFile(ctx.spaceId, ctx.files, p, byPath.get(p)!.content);
+      for (const p of d.changed) await saveProjectFile(ctx.spaceId, ctx.files, p, byPath.get(p)!.content, ctx.stageChanges);
       for (const p of d.missing) await writeTextFile(ctx.spaceId, p, byPath.get(p)!.content);
       void logActivity(ctx.spaceId, ctx.userName, "restauró una copia", undefined, b.name);
       await ctx.reload(); setMsg(`✓ Copia «${b.name}» restaurada.`);
