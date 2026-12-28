@@ -104,7 +104,7 @@ export function FormsPack({ ctx }: { ctx: ProContext }) {
     if (index.content.includes(`data-depof-form="${t.name}"`)) { setStatus(`Este formulario ya está en ${index.path}.`); return; }
     const code = snippetFor(t.name, fieldsOf(t));
     const html = /<\/body>/i.test(index.content) ? index.content.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${code}\n</body>`) : `${index.content}\n${code}`;
-    try { await saveProjectFile(ctx.spaceId, ctx.files, index.path, html); await ctx.reload(); setStatus(`✓ Insertado al final de ${index.path} (la versión anterior queda en el historial).`); }
+    try { await saveProjectFile(ctx.spaceId, ctx.files, index.path, html, ctx.stageChanges); await ctx.reload(); setStatus(`✓ Insertado al final de ${index.path} (la versión anterior queda en el historial).`); }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
   const removeForm = async (t: DbTable) => {
