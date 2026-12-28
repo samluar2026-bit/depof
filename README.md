@@ -7,6 +7,12 @@
 - **Documentación:** [docs/](docs/overview.md)
 - **Para asistentes de IA:** [llms.txt](llms.txt)
 
+## En memoria de Samuel
+
+Este proyecto guarda también el recuerdo de Samuel, quien dedicó tiempo, creatividad y curiosidad a construir Depof. Disfrutaba explorar la programación, experimentar con nuevas tecnologías y convertir sus ideas en proyectos. Su interés por crear y mejorar Depof forma parte de la historia de este proyecto.
+
+Este homenaje permanece aquí como reconocimiento a su creatividad y a todo lo que compartió.
+
 ## Qué puedes hacer con Depof
 
 - Crear espacios de trabajo y organizar proyectos con archivos y carpetas.
