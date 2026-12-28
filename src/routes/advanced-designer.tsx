@@ -136,6 +136,7 @@ function AdvancedDesigner() {
   const [past, setPast] = useState<DesignerData[]>([]);
   const [future, setFuture] = useState<DesignerData[]>([]);
   const [dirty, setDirty] = useState(false);
+  const [pendingChanges, setPendingChanges] = useState<{ action: "create" | "update"; path: string; content: string; is_folder: false }[]>([]);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [bp, setBp] = useState<Breakpoint>("pc");
@@ -407,26 +408,38 @@ function AdvancedDesigner() {
       ];
       const nextChange = nextImportChange(files);
       if (nextChange) changes.push(nextChange);
-      for (const change of changes) {
+      const staged = changes.flatMap((change) => {
         const existing = files.find((file) => file.path === change.path && !file.is_folder);
-        if (existing) {
-          if (existing.content === change.content) continue;
-          const { error } = await supabase.rpc("save_file_version", { p_file_id: existing.id, p_space_id: spaceId, p_content: change.content });
-          if (error) throw new Error(`No se pudo guardar ${change.path}: ${error.message}`);
-        } else {
-          const { error } = await supabase.from("files").insert({ space_id: spaceId, path: change.path, is_folder: false, content: change.content, version_initialized: true });
-          if (error) throw new Error(`No se pudo crear ${change.path}: ${error.message}`);
+        if (existing?.content === change.content) return [];
+        return [{ action: existing ? "update" as const : "create" as const, path: change.path, content: change.content, is_folder: false as const }];
+      });
+      setPendingChanges((current) => {
+        const next = [...current];
+        for (const operation of staged) {
+          const index = next.findIndex((item) => item.path === operation.path);
+          if (index >= 0) next[index] = operation; else next.push(operation);
         }
-      }
-      void logActivity(spaceId, name ?? "", "guardó el diseño con Advanced Designer", DESIGNER_CSS);
-      await load();
+        return next;
+      });
       setDirty(false);
-      setNotice(nextChange ? `Guardado. También añadí el import del CSS en ${nextChange.path}.` : "Guardado. Ya se ve en la vista previa y al publicar.");
+      setNotice("Cambios preparados. Pulsa «Publish Changes» para enviarlos a revisión.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "No se pudo guardar el diseño.");
     } finally {
       setSaving(false);
     }
+  };
+
+  const publishChanges = async () => {
+    if (!canEdit || !spaceId || !name || !pendingChanges.length) return;
+    setSaving(true);
+    const summary = `Advanced Designer: ${pendingChanges.length} archivos preparados: ${pendingChanges.slice(0, 3).map((item) => item.path).join(", ")}${pendingChanges.length > 3 ? " y más" : ""}.`;
+    const { error } = await supabase.rpc("submit_space_change" as never, {
+      p_space_id: spaceId, p_author_name: name, p_summary: summary, p_operations: pendingChanges,
+    } as never);
+    if (error) setNotice(error.message);
+    else { setPendingChanges([]); setNotice("Cambios enviados a la sección «Cambios» del espacio. Todavía esperan autorización."); }
+    setSaving(false);
   };
 
   // ---- Pantallas especiales ----
@@ -526,6 +539,7 @@ function AdvancedDesigner() {
         <button type="button" onClick={redo} disabled={!future.length} className="inline-flex size-8 shrink-0 items-center justify-center rounded hover:bg-white/10 disabled:opacity-30" aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)"><Redo2 className="size-4" /></button>
         <button type="button" onClick={() => setShowCss((v) => !v)} className={`inline-flex size-8 shrink-0 items-center justify-center rounded hover:bg-white/10 ${showCss ? "bg-white/15" : ""}`} aria-label="Ver CSS generado" title="Ver CSS generado"><Code2 className="size-4" /></button>
         {canEdit && <button type="button" onClick={() => void save()} disabled={saving || !dirty} className="inline-flex h-8 shrink-0 items-center gap-1 rounded bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"><Save className="size-4" />{saving ? "Guardando…" : dirty ? "Guardar" : "Guardado"}</button>}
+        {canEdit && pendingChanges.length > 0 && <button type="button" onClick={() => void publishChanges()} disabled={saving} className="inline-flex h-8 shrink-0 items-center gap-1 rounded border border-primary px-3 text-sm font-medium text-primary disabled:opacity-50">Publish Changes ({pendingChanges.length})</button>}
       </header>
 
       {/* Barra de vista */}
