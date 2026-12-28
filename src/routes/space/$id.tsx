@@ -279,9 +279,10 @@ function SpacePage() {
         if (previous.action === "create" && operation.action === "delete") { next.splice(index, 1); continue; }
         if (previous.action === "create" && operation.action === "update") { next[index] = { ...previous, content: operation.content }; continue; }
         if (previous.action === "delete" && operation.action === "create") {
-          next[index] = files.some((file) => file.path === operation.path)
-            ? { action: "update", path: operation.path, content: operation.content }
-            : operation;
+          const existing = files.find((file) => file.path === operation.path);
+          if (existing && !existing.is_folder) next[index] = { action: "update", path: operation.path, content: operation.content };
+          else if (existing?.is_folder) next.push(operation);
+          else next[index] = operation;
           continue;
         }
         next[index] = operation;
