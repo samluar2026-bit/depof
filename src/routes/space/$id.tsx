@@ -61,7 +61,8 @@ import { ImportUrlDialog } from "@/components/ImportUrlDialog";
 import { DEPOF_DB_HOST, spaceDbBytes } from "@/lib/depofDb";
 import { CollaboratorChat } from "@/components/CollaboratorChat";
 import { ReportUsersDialog } from "@/components/ReportUsersDialog";
-import { ProToolsDialog } from "@/components/pro/ProToolsDialog";
+import { ProToolsDialog, type ToolId as ProToolId } from "@/components/pro/ProToolsDialog";
+import { Brain, Gauge } from "lucide-react";
 import { ExportGithubDialog } from "@/components/godmode/ExportGithubDialog";
 import { ImportGithubDialog, type GithubImportResult } from "@/components/godmode/ImportGithubDialog";
 import { SecurityAuditDialog } from "@/components/godmode/SecurityAuditDialog";
@@ -206,6 +207,7 @@ function SpacePage() {
   const [collaboratorChatOpen, setCollaboratorChatOpen] = useState(false);
   const [reportUsersOpen, setReportUsersOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
+  const [proInitialTool, setProInitialTool] = useState<ProToolId | undefined>(undefined);
   const [designOpen, setDesignOpen] = useState(false);
   const [offline, setOffline] = useState(false);
   const [pendingOffline, setPendingOffline] = useState(0);
@@ -1141,7 +1143,9 @@ function SpacePage() {
           {isOwner && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setStripeOpen(true)} title="Pagos con Stripe: cobra de verdad en tu web" aria-label="Pagos con Stripe"><CreditCard className="size-4 text-[#635BFF]" /><span className="hidden sm:inline">Pagos Stripe</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setEdgeOpen(true)} title="Depof Cloudflare y Redis: caché, sesiones, almacenamiento, CDN, protección, DNS y distribución" aria-label="Depof Cloudflare y Redis"><CloudflareIcon className="h-4 w-8" /><span className="hidden sm:inline">Depof Cloudflare y Redis</span></Button>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
-          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProOpen(true)} title="Herramientas Pro: Marketplace, multiventana, tareas, diagramas y más" aria-label="Herramientas Pro"><LayoutGrid className="size-4 text-primary" /><span className="hidden sm:inline">Pro</span></Button>
+          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => { setProInitialTool("memoria"); setProOpen(true); }} title="Memoria inteligente: lo que este espacio recuerda" aria-label="Memoria inteligente"><Brain className="size-4 text-primary" /><span className="hidden sm:inline">Memoria</span></Button>}
+          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => { setProInitialTool("rendimiento"); setProOpen(true); }} title="Panel de rendimiento: velocidad y problemas de carga de tus páginas" aria-label="Rendimiento"><Gauge className="size-4 text-primary" /><span className="hidden sm:inline">Rendimiento</span></Button>}
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => { setProInitialTool(undefined); setProOpen(true); }} title="Herramientas Pro: Marketplace, multiventana, tareas, diagramas y más" aria-label="Herramientas Pro"><LayoutGrid className="size-4 text-primary" /><span className="hidden sm:inline">Pro</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTerminalOpen(true)} title="Terminal de comandos bash con node y npm" aria-label="Terminal"><SquareTerminal className="size-4" /><span className="hidden sm:inline">Terminal</span></Button>
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setApiTesterOpen(true)} title="Probador de API: envía HTTP y mira la respuesta" aria-label="Probador de API"><Send className="size-4" /><span className="hidden sm:inline">Probar API</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTrainOpen(true)} title="Entrenar modelo de texto propio" aria-label="Entrenar modelo"><BrainCircuit className="size-4" /><span className="hidden sm:inline">Entrenar modelo</span></Button>}
@@ -1214,7 +1218,7 @@ function SpacePage() {
           }} />
         </Suspense>
       )}
-      {proOpen && <ProToolsDialog onClose={() => setProOpen(false)} ctx={{
+      {proOpen && <ProToolsDialog initialTool={proInitialTool} onClose={() => setProOpen(false)} ctx={{
         spaceId: id, spaceName: space.name, ownerName: space.owner_name, userName: name, canEdit, isOwner, domain: space.domain,
         files: liveFiles, members, offline, pendingOffline, reload: load,
         openInspector: () => setInspectorOpen(true),

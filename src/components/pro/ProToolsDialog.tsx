@@ -1,6 +1,6 @@
 // Herramientas avanzadas de depof: un panel con todas las funciones de entorno de desarrollo.
 import { useState } from "react";
-import { Activity, AppWindow, Archive, ArrowLeft, BookOpen, Bug, ClipboardList, CopyX, FileCode2, ShieldCheck, FlaskConical, Gauge, Image as ImageIcon, KeyRound, ListTodo, MessageSquareText, Network, Puzzle, Store, WifiOff, X } from "lucide-react";
+import { Activity, AppWindow, Brain, Archive, ArrowLeft, BookOpen, Bug, ClipboardList, CopyX, FileCode2, ShieldCheck, FlaskConical, Gauge, Image as ImageIcon, KeyRound, ListTodo, MessageSquareText, Network, Puzzle, Store, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ActivityLog } from "./ActivityLog";
 import { ApiDocs } from "./ApiDocs";
@@ -13,6 +13,7 @@ import { ImageEditor } from "./ImageEditor";
 import { Marketplace } from "./Marketplace";
 import { MultiWindow } from "./MultiWindow";
 import { Performance } from "./Performance";
+import { SmartMemory } from "./SmartMemory";
 import { Tasks } from "./Tasks";
 import { TestEnvs } from "./TestEnvs";
 import { BackupsPack } from "./packs/BackupsPack";
@@ -21,8 +22,9 @@ import { QualityPack } from "./packs/QualityPack";
 import { SnippetsPack } from "./packs/SnippetsPack";
 import type { ProContext } from "./types";
 
-type ToolId = "marketplace" | "multiventana" | "duplicados" | "diagramas" | "entorno" | "rendimiento" | "extensiones" | "actividad" | "tareas" | "imagenes" | "offline" | "errores" | "api" | "pruebas" | "comentarios" | "pack-formularios" | "pack-calidad" | "pack-copias" | "pack-fragmentos";
+export type ToolId = "memoria" | "marketplace" | "multiventana" | "duplicados" | "diagramas" | "entorno" | "rendimiento" | "extensiones" | "actividad" | "tareas" | "imagenes" | "offline" | "errores" | "api" | "pruebas" | "comentarios" | "pack-formularios" | "pack-calidad" | "pack-copias" | "pack-fragmentos";
 const TOOLS: { id: ToolId; title: string; description: string; icon: typeof Store; pack?: boolean }[] = [
+  { id: "memoria", title: "Memoria inteligente", description: "Lo que el espacio aprende solo y lo que tu equipo decide recordar.", icon: Brain, pack: true },
   { id: "pack-formularios", title: "Pack Formularios", description: "Formularios para tu web con respuestas en su propia tabla y exportación CSV.", icon: ClipboardList, pack: true },
   { id: "pack-calidad", title: "Pack Calidad", description: "Auditoría de accesibilidad, SEO y enlaces rotos con puntuación.", icon: ShieldCheck, pack: true },
   { id: "pack-copias", title: "Pack Copias", description: "Copias completas en la base de datos Depof: compara, descarga o restaura.", icon: Archive, pack: true },
@@ -63,8 +65,8 @@ function Offline({ ctx }: { ctx: ProContext }) {
   );
 }
 
-export function ProToolsDialog({ ctx, onClose }: { ctx: ProContext; onClose: () => void }) {
-  const [tool, setTool] = useState<ToolId | null>(null);
+export function ProToolsDialog({ ctx, onClose, initialTool }: { ctx: ProContext; onClose: () => void; initialTool?: ToolId }) {
+  const [tool, setTool] = useState<ToolId | null>(initialTool ?? null);
   const current = TOOLS.find((t) => t.id === tool);
   const open = (id: ToolId) => {
     if (id === "errores") { onClose(); ctx.openInspector(); return; }
@@ -93,6 +95,7 @@ export function ProToolsDialog({ ctx, onClose }: { ctx: ProContext; onClose: () 
               })}
             </div>
           )}
+          {tool === "memoria" && <SmartMemory ctx={ctx} />}
           {tool === "marketplace" && <Marketplace ctx={ctx} />}
           {tool === "multiventana" && <MultiWindow ctx={ctx} />}
           {tool === "duplicados" && <DuplicateCode ctx={ctx} />}
