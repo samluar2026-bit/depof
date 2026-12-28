@@ -942,7 +942,7 @@ function SpacePage() {
   const decide = async (m: Member, ok: boolean) => { if (ok) await supabase.from("members").update({ status: "approved" }).eq("id", m.id); else await supabase.from("members").delete().eq("id", m.id); await load(); };
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className="depof-space-ui flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="text-xl text-primary"><DepofLogo /></Link>
         <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>
@@ -1016,7 +1016,7 @@ function SpacePage() {
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProOpen(true)} title="Herramientas Pro: Marketplace, multiventana, tareas, diagramas y más" aria-label="Herramientas Pro"><LayoutGrid className="size-4 text-primary" /><span className="hidden sm:inline">Pro</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTerminalOpen(true)} title="Terminal de comandos bash con node y npm" aria-label="Terminal"><SquareTerminal className="size-4" /><span className="hidden sm:inline">Terminal</span></Button>
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setApiTesterOpen(true)} title="Probador de API: envía HTTP y mira la respuesta" aria-label="Probador de API"><Send className="size-4" /><span className="hidden sm:inline">Probar API</span></Button>}
-          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTrainOpen(true)} title="Entrenar modelo de texto propio" aria-label="Entrenar modelo"><BrainCircuit className="size-4" /><span className="hidden sm:inline">Entrenar modelo</span></Button>}
+          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTrainOpen(true)} title="Entrenar modelo de texto propio" aria-label="Entrenar modelo"><span className="depof-training-brain"><BrainCircuit className="size-4" /></span><span className="hidden sm:inline">Entrenar modelo</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTinyfishOpen({})} title="TinyFish: agente que prueba tus webs" aria-label="TinyFish"><TinyFishIcon className="size-4" /><span className="hidden sm:inline">TinyFish</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setBrowserOpen(true)} title="Browser: Chromium para navegar" aria-label="Browser"><Chromium className="size-4 text-sky-500" /><span className="hidden sm:inline">Browser</span></Button>}
           {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
