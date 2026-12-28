@@ -30,6 +30,7 @@ import { Route as ApiPublicWatermarkRouteImport } from './routes/api/public/wate
 import { Route as V1ChatCompletionsRouteImport } from './routes/v1/chat/completions'
 import { Route as V1ImagesGenerationsRouteImport } from './routes/v1/images/generations'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
+import { Route as ApiPublicPreviewSplatRouteImport } from './routes/api/public/preview.$'
 import { Route as ApiPublicPwaSplatRouteImport } from './routes/api/public/pwa.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -137,6 +138,11 @@ const ApiPublicGroqSplatRoute = ApiPublicGroqSplatRouteImport.update({
   path: '/api/public/groq/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPreviewSplatRoute = ApiPublicPreviewSplatRouteImport.update({
+  id: '/api/public/preview/$',
+  path: '/api/public/preview/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
   id: '/api/public/pwa/$',
   path: '/api/public/pwa/$',
@@ -165,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/v1/images/generations': typeof V1ImagesGenerationsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/preview/$': typeof ApiPublicPreviewSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
 }
 export interface FileRoutesByTo {
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/v1/images/generations': typeof V1ImagesGenerationsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/preview/$': typeof ApiPublicPreviewSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
 }
 export interface FileRoutesById {
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/v1/images/generations': typeof V1ImagesGenerationsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
+  '/api/public/preview/$': typeof ApiPublicPreviewSplatRoute
   '/api/public/pwa/$': typeof ApiPublicPwaSplatRoute
 }
 export interface FileRouteTypes {
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/v1/chat/completions'
     | '/v1/images/generations'
     | '/api/public/groq/$'
+    | '/api/public/preview/$'
     | '/api/public/pwa/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/v1/chat/completions'
     | '/v1/images/generations'
     | '/api/public/groq/$'
+    | '/api/public/preview/$'
     | '/api/public/pwa/$'
   id:
     | '__root__'
@@ -288,6 +299,7 @@ export interface FileRouteTypes {
     | '/v1/chat/completions'
     | '/v1/images/generations'
     | '/api/public/groq/$'
+    | '/api/public/preview/$'
     | '/api/public/pwa/$'
   fileRoutesById: FileRoutesById
 }
@@ -313,6 +325,7 @@ export interface RootRouteChildren {
   V1ChatCompletionsRoute: typeof V1ChatCompletionsRoute
   V1ImagesGenerationsRoute: typeof V1ImagesGenerationsRoute
   ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
+  ApiPublicPreviewSplatRoute: typeof ApiPublicPreviewSplatRoute
   ApiPublicPwaSplatRoute: typeof ApiPublicPwaSplatRoute
 }
 
@@ -465,6 +478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGroqSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/preview/$': {
+      id: '/api/public/preview/$'
+      path: '/api/public/preview/$'
+      fullPath: '/api/public/preview/$'
+      preLoaderRoute: typeof ApiPublicPreviewSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/pwa/$': {
       id: '/api/public/pwa/$'
       path: '/api/public/pwa/$'
@@ -497,6 +517,7 @@ const rootRouteChildren: RootRouteChildren = {
   V1ChatCompletionsRoute: V1ChatCompletionsRoute,
   V1ImagesGenerationsRoute: V1ImagesGenerationsRoute,
   ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
+  ApiPublicPreviewSplatRoute: ApiPublicPreviewSplatRoute,
   ApiPublicPwaSplatRoute: ApiPublicPwaSplatRoute,
 }
 export const routeTree = rootRouteImport

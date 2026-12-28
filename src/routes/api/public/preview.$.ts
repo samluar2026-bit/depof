@@ -1,0 +1,73 @@
+// Depof · Vista previa con URL real: https://depof.lovable.app/api/public/preview/<espacio>/<archivo>
+// - Páginas dentro del iframe de Depof (Sec-Fetch-Dest: iframe o ?embed=1): devuelve un cargador
+//   mínimo; el editor le envía la página con tus cambios sin guardar. La dirección sigue siendo real,
+//   así los enlaces (about.html, /productos), fetch("datos.json") e imágenes van a URLs de verdad.
+// - Abierta en una pestaña: construye la versión guardada del espacio.
+// - Otros archivos (CSS, JSON, imágenes…): los sirve tal cual con su tipo.
+// Todo va con CSP sandbox: el código del espacio corre en un origen aislado, sin acceso a Depof.
+import { createFileRoute } from "@tanstack/react-router";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SANDBOX = "sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-pointer-lock";
+const BASE_HEADERS = { "Content-Security-Policy": SANDBOX, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
+const TYPES: Record<string, string> = {
+  html: "text/html; charset=utf-8", htm: "text/html; charset=utf-8", css: "text/css; charset=utf-8",
+  js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", json: "application/json; charset=utf-8",
+  txt: "text/plain; charset=utf-8", md: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8", xml: "application/xml; charset=utf-8",
+  svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", ico: "image/x-icon",
+  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", mp4: "video/mp4", webm: "video/webm",
+  woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf", wasm: "application/wasm",
+  webmanifest: "application/manifest+json", yaml: "text/plain; charset=utf-8", yml: "text/plain; charset=utf-8",
+};
+
+const LOADER = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><script>(function(){var done=false;
+addEventListener("message",function(e){var d=e.data;if(done||e.source!==parent||!d||d.__depofPreview!=="html")return;done=true;document.open();document.write(d.html);document.close();});
+function ask(){if(!done)parent.postMessage({__depofPreview:"ready",path:location.pathname,search:location.search,hash:location.hash},"*")}
+ask();setTimeout(ask,300);setTimeout(function(){if(!done){var u=new URL(location.href);u.searchParams.delete("embed");u.searchParams.set("guardada","1");location.replace(u.href)}},5000);})();</script></body></html>`;
+
+const HTML_TYPE = "text/html; charset=utf-8";
+const html = (body: string, status = 200) => new Response(body, { status, headers: { ...BASE_HEADERS, "Content-Type": HTML_TYPE } });
+
+async function handle(request: Request, splat: string) {
+  const [first, ...rest] = splat.split("/");
+  const spaceId = first ?? "";
+  if (!UUID.test(spaceId)) return html("<h1>Espacio no válido</h1>", 400);
+  const url = new URL(request.url);
+  const wanted = rest.join("/");
+  if (/(^|\/)\.depof(\/|$)/.test(decodeURIComponent(wanted))) return html("<h1>No encontrado</h1>", 404);
+
+  const { getOfficialDb } = await import("@/lib/officialDb.server");
+  const db = getOfficialDb();
+  const { data, error } = await db.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%").order("path");
+  if (error) return html("<h1>No se pudo leer el espacio</h1>", 500);
+  const files = (data ?? []).filter((f) => !f.is_folder).map((f) => ({ path: f.path as string, content: (f.content as string | null) ?? "" }));
+  if (!files.length) return html("<p style='font-family:system-ui;padding:16px'>Este espacio todavía no tiene archivos.</p>", 404);
+
+  const { resolvePreviewPath, buildPreviewPage } = await import("@/lib/preview");
+  const path = resolvePreviewPath(files, wanted);
+  const ext = (path.match(/\.([a-z0-9]+)$/i)?.[1] ?? "").toLowerCase();
+  const isPage = ext === "html" || ext === "htm";
+  if (isPage) {
+    const embedded = url.searchParams.get("embed") === "1" || (request.headers.get("sec-fetch-dest") === "iframe" && url.searchParams.get("guardada") !== "1");
+    if (embedded) return html(LOADER);
+    return html(buildPreviewPage(files, path, { spaceId }));
+  }
+  const file = files.find((f) => f.path === path);
+  if (!file) return html("<h1>404 · No existe " + path.replace(/[<>&"]/g, "") + "</h1>", 404);
+  const type = TYPES[ext] ?? "application/octet-stream";
+  const dataUrl = file.content.match(/^data:([^;,]+)?(;base64)?,([\s\S]*)$/);
+  if (dataUrl) {
+    const payload = dataUrl[3] ?? "";
+    const bytes = dataUrl[2] ? Uint8Array.from(atob(payload), (c) => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(payload));
+    return new Response(bytes.buffer as ArrayBuffer, { headers: { ...BASE_HEADERS, "Content-Type": dataUrl[1] || type, "Access-Control-Allow-Origin": "*" } });
+  }
+  return new Response(file.content, { headers: { ...BASE_HEADERS, "Content-Type": type, "Access-Control-Allow-Origin": "*" } });
+}
+
+export const Route = createFileRoute("/api/public/preview/$")({
+  server: {
+    handlers: {
+      GET: ({ request, params }) => handle(request, params._splat ?? ""),
+    },
+  },
+});

@@ -677,3 +677,31 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (md) return markdownPage(md.content, PREVIEW_STORAGE_SHIM);
   return `<pre style="font-family:monospace;padding:16px">${escHtml(current?.content ?? "") || "Crea un index.html, App.tsx, main.py, main.rb o README.md para ver tu web."}</pre>`;
 }
+
+/** Ruta de una página pedida por URL real (/about, about.html, carpeta/) → archivo del espacio. */
+export function resolvePreviewPath(files: PreviewFile[], raw: string) {
+  const path = decodeURIComponent(raw.split(/[?#]/)[0] || "").replace(/^\/+/, "");
+  const has = (p: string) => files.some((f) => f.path === p);
+  if (!path) return "index.html";
+  if (has(path)) return path;
+  if (path.endsWith("/") && has(path + "index.html")) return path + "index.html";
+  if (has(path + ".html")) return path + ".html";
+  if (has(path + "/index.html")) return path + "/index.html";
+  if (has("public/" + path)) return "public/" + path;
+  // Rutas tipo SPA (/productos/3) sin archivo: la app las resuelve desde index.html.
+  return /\.[a-z0-9]{1,8}$/i.test(path) ? path : "index.html";
+}
+
+/**
+ * Vista previa por URL real: construye la página pedida. Las páginas .html distintas de
+ * index.html se arman como si fueran la principal, así about.html se ve como about.html.
+ */
+export function buildPreviewPage(files: PreviewFile[], path: string, options: PreviewOptions = {}) {
+  const page = files.find((f) => f.path === path);
+  if (!page) return buildPreview(files, files.find((f) => f.path === "index.html") ?? files[0], options);
+  if (/\.html?$/i.test(path) && path !== "index.html" && files.some((f) => f.path === "index.html")) {
+    const list = files.map((f) => (f.path === "index.html" ? { ...f, content: page.content } : f));
+    return buildPreview(list, list.find((f) => f.path === "index.html"), options);
+  }
+  return buildPreview(files, page, options);
+}

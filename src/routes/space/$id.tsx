@@ -3,7 +3,7 @@ import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { useLiveCollab } from "@/components/live/useLiveCollab";
 import { LiveAvatars, LiveFileBanner } from "@/components/live/LiveBar";
 import { TestsDialog } from "@/components/godmode/TestsDialog";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { PublishNetlifyDialog } from "@/components/PublishNetlifyDialog";
 import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
 import { hasSecret, listProxyKeys, revokeProxyKey } from "@/lib/secrets.functions";
-import { buildPreview, getImagePreviewSource, isImagePreviewFile } from "@/lib/preview";
+import { buildPreview, buildPreviewPage, getImagePreviewSource, isImagePreviewFile, resolvePreviewPath } from "@/lib/preview";
 import { showRealPage } from "@/lib/realPage";
 import { DepofInspectorDialog } from "@/components/DepofInspectorDialog";
 import { CloudflareIcon, DepofEdgeDialog } from "@/components/DepofEdgeDialog";
@@ -25,7 +25,7 @@ import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DepofLogo } from "@/components/DepofLogo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp, Bot } from "lucide-react";
+import { Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
@@ -411,6 +411,13 @@ function SpacePage() {
   const preview = useMemo(() => {
     return edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id });
   }, [previewFiles, currentId, id]);
+  // Vista previa con URL real (/api/public/preview/<espacio>/…): páginas al navegar dentro de ella.
+  const previewBase = `/api/public/preview/${id}/`;
+  const previewPagePath = current && !current.is_folder && /\.html?$/i.test(current.path) ? current.path : "index.html";
+  const buildPreviewAt = useCallback((path: string) => {
+    const list = previewFiles.filter((f) => !f.is_folder);
+    return edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreviewPage(list, resolvePreviewPath(list, path), { spaceId: id });
+  }, [previewFiles, id]);
   const historyVersions = getFileVersions(current).slice().reverse();
   const spaceUsedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]) + dbBytes;
   useEffect(() => {
@@ -942,7 +949,7 @@ function SpacePage() {
   const decide = async (m: Member, ok: boolean) => { if (ok) await supabase.from("members").update({ status: "approved" }).eq("id", m.id); else await supabase.from("members").delete().eq("id", m.id); await load(); };
 
   return (
-    <div className="depof-space-ui flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="text-xl text-primary"><DepofLogo /></Link>
         <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>
@@ -1016,10 +1023,10 @@ function SpacePage() {
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProOpen(true)} title="Herramientas Pro: Marketplace, multiventana, tareas, diagramas y más" aria-label="Herramientas Pro"><LayoutGrid className="size-4 text-primary" /><span className="hidden sm:inline">Pro</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTerminalOpen(true)} title="Terminal de comandos bash con node y npm" aria-label="Terminal"><SquareTerminal className="size-4" /><span className="hidden sm:inline">Terminal</span></Button>
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setApiTesterOpen(true)} title="Probador de API: envía HTTP y mira la respuesta" aria-label="Probador de API"><Send className="size-4" /><span className="hidden sm:inline">Probar API</span></Button>}
-          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTrainOpen(true)} title="Entrenar modelo de texto propio" aria-label="Entrenar modelo"><span className="depof-training-brain"><BrainCircuit className="size-4" /></span><span className="hidden sm:inline">Entrenar modelo</span></Button>}
+          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTrainOpen(true)} title="Entrenar modelo de texto propio" aria-label="Entrenar modelo"><BrainCircuit className="size-4" /><span className="hidden sm:inline">Entrenar modelo</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTinyfishOpen({})} title="TinyFish: agente que prueba tus webs" aria-label="TinyFish"><TinyFishIcon className="size-4" /><span className="hidden sm:inline">TinyFish</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setBrowserOpen(true)} title="Browser: Chromium para navegar" aria-label="Browser"><Chromium className="size-4 text-sky-500" /><span className="hidden sm:inline">Browser</span></Button>}
-          {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0 depof-agent-button" onClick={() => setAgentOpen((open) => !open)}><Bot className="depof-agent-icon" aria-hidden="true" />Agente</Button>}
+          {canEdit && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setChangesOpen(true)} title="Ver y revisar cambios"><GitPullRequest /><span>Cambios</span></Button>
           {canEdit && stagedOperations.length > 0 && <Button size="sm" className="shrink-0" onClick={() => void publishChanges()}><CloudUpload /><span>Publish Changes ({stagedOperations.length})</span></Button>}
           <Button variant={showPreview || mobilePreview ? "secondary" : "outline"} size="sm" className="shrink-0 gap-2" onClick={() => { const next = !(showPreview || mobilePreview); setShowPreview(next); setMobilePreview(next); }} title="Activar o desactivar la vista previa" aria-label="Activar o desactivar la vista previa"><Eye /><span>Vista previa</span></Button>
@@ -1342,7 +1349,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} relative min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
+            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
             <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />
           </section>
         )}
@@ -1368,10 +1375,11 @@ function SpacePage() {
         <div className="fixed inset-0 z-50 flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5">
             <span className="min-w-0 truncate font-mono text-sm">{space.name}</span>
+            <a href={`${previewBase}${previewPagePath}?guardada=1`} target="_blank" rel="noopener" className="ml-auto hidden min-w-0 max-w-[50%] truncate rounded-md border bg-muted/50 px-2 py-1 font-mono text-xs text-muted-foreground hover:text-foreground sm:block" title="Dirección real de la vista previa (versión guardada)">{`depof.lovable.app${previewBase}${previewPagePath}`}</a>
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
+            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
             <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />
           </div>
         </div>

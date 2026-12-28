@@ -18,6 +18,12 @@ type NextPreviewProps = {
   forceFallback?: boolean;
   /** Página /node/<espacio> que ejecuta el proyecto con Node.js real (WebContainer). */
   nodeUrl?: string;
+  /** Vista previa con URL real: base tipo /api/public/preview/<espacio>/ (sin ella, srcdoc como antes). */
+  previewBase?: string;
+  /** Página inicial dentro de previewBase (index.html por defecto). */
+  pagePath?: string;
+  /** Construye otra página cuando navegas dentro de la vista previa (about.html, /productos…). */
+  buildPage?: (path: string) => string;
 };
 
 const NODEBOX_MODULE_URL = "https://esm.sh/@codesandbox/nodebox@0.1.9";
@@ -81,7 +87,7 @@ function getProjectBackground(files: PreviewFile[]) {
   const background = bodyBackground || findBackground("body") || findBackground("html") || findBackground(":root");
   return background ? resolveVariables(background) : undefined;
 }
-export function NextPreview({ files, fallback, title, className, forceFallback = false, nodeUrl }: NextPreviewProps) {
+export function NextPreview({ files, fallback, title, className, forceFallback = false, nodeUrl, previewBase, pagePath = "index.html", buildPage }: NextPreviewProps) {
   const version = getNextVersion(files);
   const isNextProject = version !== null && !forceFallback;
   const supported = !!version && isVerifiedVersion(version);
@@ -99,18 +105,49 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
   const projectBackground = useMemo(() => getProjectBackground(files), [files]);
   const previewCanvasBackground = runtimeBackground ?? projectBackground ?? "transparent";
 
-  const fallbackWithBackground = useMemo(() => {
+  const withReporter = (doc: string) => {
     const reporter =
       '<script>(() => { const report = () => { const styles = [getComputedStyle(document.body), getComputedStyle(document.documentElement)]; for (const style of styles) { if (style.backgroundImage && style.backgroundImage !== "none") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundImage }, "*"); return; } if (style.backgroundColor && style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundColor }, "*"); return; } } }; addEventListener("load", report); setTimeout(report, 0); })();</scr' + 'ipt>';
     const closingBody = new RegExp("<" + "/body>", "i");
-    return closingBody.test(fallback)
-      ? fallback.replace(closingBody, reporter + "</" + "body>")
-      : fallback + reporter;
-  }, [fallback]);
+    return closingBody.test(doc)
+      ? doc.replace(closingBody, reporter + "</" + "body>")
+      : doc + reporter;
+  };
+  const fallbackWithBackground = useMemo(() => withReporter(fallback), [fallback]);
+
+  // ── Vista previa con URL real ─────────────────────────────────────────────
+  // El iframe abre una dirección de verdad; esa página (un cargador) pide el HTML y el editor
+  // le manda la versión con tus cambios sin guardar. Al navegar, cada página nueva hace lo mismo.
+  const urlFrameRef = useRef<HTMLIFrameElement>(null);
+  const firstPath = previewBase ? previewBase + pagePath.split("/").map(encodeURIComponent).join("/") : "";
+  const [currentUrlPath, setCurrentUrlPath] = useState(firstPath);
+  const [reloadKey, setReloadKey] = useState(0);
+  const latest = useRef({ fallbackWithBackground, buildPage, firstPath });
+  latest.current = { fallbackWithBackground, buildPage, firstPath };
+  useEffect(() => { setCurrentUrlPath(firstPath); }, [firstPath]);
+  // Cada cambio (tecleo con pausa, guardado, otro archivo) recarga la página en la que estás.
+  useEffect(() => { if (previewBase) setReloadKey((k) => k + 1); }, [fallbackWithBackground, previewBase]);
+  useEffect(() => {
+    if (!previewBase) return;
+    const onMessage = (event: MessageEvent) => {
+      const frame = urlFrameRef.current;
+      if (!frame || event.source !== frame.contentWindow || event.data?.__depofPreview !== "ready") return;
+      const urlPath = String(event.data.path ?? "");
+      if (!urlPath.startsWith(previewBase)) return;
+      const relative = decodeURIComponent(urlPath.slice(previewBase.length));
+      const { fallbackWithBackground: initial, buildPage: build, firstPath: start } = latest.current;
+      let doc = initial;
+      if (urlPath !== start && build) { try { doc = withReporter(build(relative)); } catch { doc = initial; } }
+      if (urlPath !== start) setCurrentUrlPath(urlPath);
+      frame.contentWindow?.postMessage({ __depofPreview: "html", html: doc }, "*");
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [previewBase]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.source !== previewFrameRef.current?.contentWindow) return;
+      if (event.source !== previewFrameRef.current?.contentWindow && (!urlFrameRef.current || event.source !== urlFrameRef.current.contentWindow)) return;
       if (event.data?.type === "depof-preview-background" && typeof event.data.background === "string") {
         setRuntimeBackground(event.data.background);
       }
@@ -269,7 +306,18 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
           className="flex h-full w-full min-h-0 flex-col overflow-hidden bg-background"
           style={{ background: previewCanvasBackground }}
         >
-          {!isNextProject ? (
+          {!isNextProject && previewBase ? (
+            <iframe
+              key={reloadKey}
+              ref={urlFrameRef}
+              title={title}
+              src={`${currentUrlPath}${currentUrlPath.includes("?") ? "&" : "?"}embed=1`}
+              sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+              allow="clipboard-write; fullscreen; autoplay; microphone; camera"
+              className={frameClassName}
+              style={{ background: previewCanvasBackground }}
+            />
+          ) : !isNextProject ? (
             <iframe
               title={title}
               sandbox="allow-scripts allow-forms allow-modals"
