@@ -52,7 +52,7 @@ export function SnippetsPack({ ctx }: { ctx: ProContext }) {
     const isHtml = /\.html?$/i.test(file.path);
     const code = isHtml && s.language === "css" ? `<style>\n${s.code}\n</style>` : isHtml && (s.language === "js" || s.language === "ts") ? `<script>\n${s.code}\n</script>` : s.code;
     const content = isHtml && /<\/body>/i.test(file.content) ? file.content.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${code}\n</body>`) : `${file.content}\n${code}\n`;
-    try { await saveProjectFile(ctx.spaceId, ctx.files, file.path, content); await used(s); await ctx.reload(); setMsg(`✓ «${s.title}» insertado al final de ${file.path}.`); }
+    try { await saveProjectFile(ctx.spaceId, ctx.files, file.path, content, ctx.stageChanges); await used(s); await ctx.reload(); setMsg(`✓ «${s.title}» insertado al final de ${file.path}.`); }
     catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
   };
   const exportAll = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(items.map(({ title, language, tags, code, uses }) => ({ title, language, tags, code, uses })), null, 2)], { type: "application/json" })); a.download = "depof-fragmentos.json"; a.click(); URL.revokeObjectURL(a.href); };
