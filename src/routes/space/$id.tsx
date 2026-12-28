@@ -61,7 +61,7 @@ import { A11Y_PATH, SEARCH_PATH, a11yRuntime, searchRuntime } from "@/components
 import { buildSearchIndex } from "@/components/godmode/texts";
 import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearch } from "lucide-react";
 import { logActivity } from "@/lib/depofMeta";
-import { isNetworkError, queueChange, readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
+import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
 
 export const Route = createFileRoute("/space/$id")({
@@ -274,7 +274,17 @@ function SpacePage() {
       const next = [...current];
       for (const operation of operations) {
         const index = next.findIndex((item) => item.path === operation.path);
-        if (index >= 0) next[index] = operation; else next.push(operation);
+        if (index < 0) { next.push(operation); continue; }
+        const previous = next[index];
+        if (previous.action === "create" && operation.action === "delete") { next.splice(index, 1); continue; }
+        if (previous.action === "create" && operation.action === "update") { next[index] = { ...previous, content: operation.content }; continue; }
+        if (previous.action === "delete" && operation.action === "create") {
+          next[index] = files.some((file) => file.path === operation.path)
+            ? { action: "update", path: operation.path, content: operation.content }
+            : operation;
+          continue;
+        }
+        next[index] = operation;
       }
       return next;
     });
@@ -825,59 +835,6 @@ function SpacePage() {
     if (!fitsInStorage(addedBytes)) throw new Error("Uy, el espacio se llenó. Limpia los archivos para poder añadir más código.");
     stageSpaceOperations(prepared.map((change) => change.action === "delete" ? { action: "delete" as const, path: change.path } : { action: change.action, path: change.path, content: change.content }));
     return;
-    let selectedFileId: string | null = null;
-    let selectedContent: string | null = null;
-    let selectedPath: string | null = null;
-    for (const change of prepared) {
-      if (change.action === "delete" && change.existing) {
-        const targets = files.filter((file) => file.id === change.existing!.id || change.existing!.is_folder && file.path.startsWith(change.path + "/"));
-        const targetIds = targets.map((file) => file.id);
-        if (!targetIds.length) throw new Error(`No se encontró el archivo o contenido que se debe eliminar: ${change.path}`);
-        const { error } = await supabase.from("files").delete().eq("space_id", id).in("id", targetIds);
-        if (error) throw new Error(`No se pudo eliminar ${change.path}: ${error.message}`);
-        if (targets.some((file) => file.id === currentId)) {
-          selectedFileId = null;
-          selectedContent = null;
-          selectedPath = null;
-          setCurrentId("");
-          setDraft("");
-        }
-      } else if (change.action === "update" && change.existing) {
-        const { error } = await supabase.rpc("save_file_version", {
-          p_file_id: change.existing.id,
-          p_space_id: id,
-          p_content: change.content,
-        });
-        if (error) throw new Error(`No se pudo guardar ${change.path}: ${error.message}`);
-        if (change.existing.id === currentId) {
-          selectedFileId = change.existing.id;
-          selectedContent = change.content;
-          selectedPath = change.path;
-        }
-      } else if (change.action === "create") {
-        const { data, error } = await supabase.from("files").insert({
-          space_id: id,
-          path: change.path,
-          is_folder: false,
-          content: change.content,
-          version_initialized: true,
-        }).select("id").single();
-        if (error || !data) throw new Error(`No se pudo crear ${change.path}: ${error?.message ?? "Error desconocido"}`);
-        if (!selectedFileId) {
-          selectedFileId = data.id;
-          selectedContent = change.content;
-          selectedPath = change.path;
-        }
-      }
-    }
-    for (const change of prepared) void logActivity(id, name, change.action === "update" ? "editó con Depof AI" : change.action === "create" ? "creó con Depof AI" : "eliminó con Depof AI", change.path);
-    await load();
-    if (selectedFileId && selectedPath && selectedContent !== null) {
-      const slash = selectedPath.lastIndexOf("/");
-      if (slash >= 0) setCurrentFolderPath(selectedPath.slice(0, slash));
-      setCurrentId(selectedFileId);
-      setDraft(selectedContent);
-    }
   };
   const rename = (file: FileRow) => {
     if (!canEdit) return;
