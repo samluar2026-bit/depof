@@ -1168,7 +1168,7 @@ function SpacePage() {
               </div>
             ))}
             {historyVersions.length === 0 && (
-              <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay versiones guardadas. Se crearán cuando guardes cambios.</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay versiones guardadas de este archivo. Cada vez que un cambio se aprueba en «Cambios», la versión anterior se guarda aquí (hasta 50).</p>
             )}
           </div>
         </DialogContent>
@@ -1291,7 +1291,7 @@ function SpacePage() {
               <div className="flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1 font-mono text-sm">
                 <span className="min-w-0 truncate" title={current.path}>{displayName(current)}</span>
                 <div className="flex shrink-0 items-center gap-1">
-                  {historyVersions.length > 0 && <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setHistoryOpen(true)} title="Historial de versiones" aria-label="Historial de versiones"><History /></Button>}
+                  <Button variant="outline" size="icon" className="relative h-8 w-8" onClick={() => setHistoryOpen(true)} title="Historial de versiones" aria-label="Historial de versiones"><History />{historyVersions.length > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground">{historyVersions.length}</span>}</Button>
                   {canEdit && <Button size="icon" className="h-8 w-8 shrink-0" onClick={() => void saveFile()} title="Guardar" aria-label="Guardar"><Save /></Button>}
                 </div>
               </div>
