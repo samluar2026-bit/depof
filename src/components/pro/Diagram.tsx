@@ -93,7 +93,7 @@ export function Diagram({ ctx }: { ctx: ProContext }) {
   };
   const save = async () => {
     try {
-      await saveProjectFile(ctx.spaceId, ctx.files, `docs/diagrama-${mode}.md`, `# Diagrama de ${mode}\n\n\`\`\`mermaid\n${code}\n\`\`\`\n`);
+      await saveProjectFile(ctx.spaceId, ctx.files, `docs/diagrama-${mode}.md`, `# Diagrama de ${mode}\n\n\`\`\`mermaid\n${code}\n\`\`\`\n`, ctx.stageChanges);
       await ctx.reload();
       setSaved(`Guardado en docs/diagrama-${mode}.md`);
     } catch (e) { setSaved(e instanceof Error ? e.message : "No se pudo guardar."); }
