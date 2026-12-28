@@ -141,12 +141,12 @@ export async function runDef(input: {
         quotaWaitStep = {
           id: uid(), kind: "wait", title: "Esperando cuota del modelo", icon: "reloj",
           status: "running", startedAt: Date.now(),
-          detail: `Esperando tokens de cuota (${waitSeconds}s)`,
+          detail: `Esperando cuota del modelo (${waitSeconds}s)`,
         };
       } else {
         quotaWaitStep.status = "running";
         quotaWaitStep.endedAt = undefined;
-        quotaWaitStep.detail = `Esperando tokens de cuota (${waitSeconds}s)`;
+        quotaWaitStep.detail = `Esperando cuota del modelo (${waitSeconds}s)`;
       }
       emit(quotaWaitStep);
       await sleep(waitSeconds * 1000, signal);
