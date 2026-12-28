@@ -6,7 +6,7 @@ import { deleteSpaceFile, writeTextFile } from "./files";
 import { I18N_PATH, LANG_NAMES, i18nRuntime, readI18n, type I18nData } from "./runtimes";
 import { collectTexts } from "./texts";
 
-export function I18nDialog({ spaceId, files, onClose, onDone }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void }) {
+export function I18nDialog({ spaceId, files, onClose, onDone, onStageChanges }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: { action: "create" | "update"; path: string; content: string }[]) => void }) {
   const existing = useMemo(() => readI18n(files.find((f) => f.path === I18N_PATH)?.content), [files]);
   const [data, setData] = useState<I18nData>(() => existing ?? { base: "es", langs: ["es", "en"], entries: collectTexts(files).map((t) => ({ es: t })) });
   const [filter, setFilter] = useState("");
@@ -24,7 +24,7 @@ export function I18nDialog({ spaceId, files, onClose, onDone }: { spaceId: strin
   const setBase = (l: string) => setData((d) => ({ ...d, base: l, langs: d.langs.includes(l) ? d.langs : [l, ...d.langs], entries: d.entries.map((e) => ({ ...e, [l]: e[l] ?? e[d.base] ?? "" })) }));
   const edit = (i: number, l: string, v: string) => setData((d) => ({ ...d, entries: d.entries.map((e, j) => j === i ? { ...e, [l]: v } : e) }));
   const done = data.entries.length ? Math.round(100 * data.entries.reduce((s, e) => s + others.filter((l) => (e[l] ?? "").trim()).length, 0) / Math.max(1, data.entries.length * others.length)) : 0;
-  const save = async () => { setBusy(true); setMsg(""); try { await writeTextFile(spaceId, I18N_PATH, i18nRuntime(data)); setMsg("🌐 Multidioma guardado. Tu web ya muestra el selector de idioma."); onDone(); } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); } };
+  const save = async () => { setBusy(true); setMsg(""); try { onStageChanges([{ action: files.some((f) => f.path === I18N_PATH) ? "update" : "create", path: I18N_PATH, content: i18nRuntime(data) }]); setMsg("Multidioma preparado. Pulsa «Publish Changes» para enviarlo a revisión."); } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); } };
   const remove = async () => { setBusy(true); try { await deleteSpaceFile(spaceId, I18N_PATH); setMsg("Multidioma quitado."); onDone(); } catch (e) { setMsg(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); } };
   const visible = data.entries.map((e, i) => ({ e, i })).filter(({ e }) => !filter || Object.values(e).some((v) => v.toLowerCase().includes(filter.toLowerCase())));
 
