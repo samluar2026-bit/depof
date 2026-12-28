@@ -60,6 +60,38 @@ export async function savePublishSnapshot(spaceId: string, domain: string, user:
   return entry;
 }
 
+export type PublishRestoreOperation = { action: "create" | "update" | "delete"; path: string; content?: string; is_folder?: boolean };
+
+/** Convierte una publicación guardada en una propuesta; no modifica archivos. */
+export async function buildPublishRestoreOperations(spaceId: string, entry: PublishEntry): Promise<PublishRestoreOperation[]> {
+  const { data, error } = await supabase.from("files").select("content").eq("space_id", spaceId).eq("path", snapshotPath(entry.id)).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data?.content) throw new Error("No se encontró la copia de esta publicación.");
+  let snapshot: Snapshot;
+  try { snapshot = JSON.parse(data.content) as Snapshot; } catch { throw new Error("La copia de esta publicación está dañada."); }
+  if (!Array.isArray(snapshot.files)) throw new Error("La copia de esta publicación está dañada.");
+  const current = await readWebFiles(spaceId);
+  const byPath = new Map(current.map((file) => [file.path, file]));
+  const wantedFiles = snapshot.files.filter((file) => !isMetaPath(file.path));
+  const wanted = new Set(wantedFiles.map((file) => file.path));
+  const operations: PublishRestoreOperation[] = [];
+  for (const folder of wantedFiles.filter((file) => file.is_folder).sort((a, b) => a.path.length - b.path.length)) {
+    if (!byPath.has(folder.path)) operations.push({ action: "create", path: folder.path, content: "", is_folder: true });
+  }
+  for (const file of wantedFiles.filter((file) => !file.is_folder)) {
+    const existing = byPath.get(file.path);
+    if (existing?.is_folder) {
+      operations.push({ action: "delete", path: file.path });
+      operations.push({ action: "create", path: file.path, content: file.content ?? "", is_folder: false });
+    } else if (!existing) operations.push({ action: "create", path: file.path, content: file.content ?? "", is_folder: false });
+    else if ((existing.content ?? "") !== (file.content ?? "")) operations.push({ action: "update", path: file.path, content: file.content ?? "" });
+  }
+  const extra = current.filter((file) => !wanted.has(file.path) && (!file.is_folder || !wantedFiles.some((saved) => saved.path.startsWith(`${file.path}/`))));
+  for (const file of extra.sort((a, b) => b.path.length - a.path.length)) operations.push({ action: "delete", path: file.path });
+  if (operations.length > 500) throw new Error("Esta restauración supera el límite de 500 operaciones. Divide la restauración en varias partes.");
+  return operations;
+}
+
 /** Devuelve la web a una publicación anterior. Antes guarda una copia de cómo está ahora. */
 /** La web publicada sigue en el dominio actual; solo cambian sus archivos. */
 export async function restorePublishSnapshot(spaceId: string, entry: PublishEntry, user: string, currentDomain: string, storageLeftBytes = Infinity) {
