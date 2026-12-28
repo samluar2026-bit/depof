@@ -37,7 +37,7 @@ const SUGGESTIONS = [
   "Crea un espacio nuevo llamado Mi portafolio",
   "Ponle un buen SEO a mi web",
 ];
-const KIND_LABEL: Record<AuthRequest["kind"], string> = { acceso_espacio: "Ver y editar archivos", eliminar: "Eliminar archivos", publicar: "Publicar la web", renombrar: "Renombrar el espacio" };
+const KIND_LABEL: Record<AuthRequest["kind"], string> = { acceso_espacio: "Ver y editar archivos", eliminar: "Eliminar archivos", eliminar_espacio: "Eliminar espacio", crear_espacio: "Crear espacio", publicar: "Publicar la web", renombrar: "Renombrar el espacio" };
 
 function Rich({ text }: { text: string }) {
   const parts = text.split(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g);
