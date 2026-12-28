@@ -589,10 +589,8 @@ function SpacePage() {
         alert(skipped ? "No se importaron archivos. Los archivos binarios o las rutas no válidas se omitieron." : "No hay archivos para importar.");
         return;
       }
-      const { error } = await supabase.from("files").insert(additions);
-      if (error) throw new Error(`No se pudieron importar los archivos: ${error.message}`);
-      void logActivity(id, name, "importó", undefined, `${additions.filter((item) => !item.is_folder).length} archivos`);
-      await load();
+      stageSpaceOperations(additions.map((item) => ({ action: "create" as const, path: item.path, content: item.content, is_folder: item.is_folder })));
+      alert(`Se prepararon ${additions.length} elementos. Pulsa «Publish Changes» para enviarlos a revisión.`);
       alert(`Importación completada: ${additions.filter((item) => !item.is_folder).length} archivos y ${additions.filter((item) => item.is_folder).length} carpetas.${duplicated ? ` Se conservaron ${duplicated} nombres repetidos con el sufijo (copia).` : ""}${skipped ? ` Se omitieron ${skipped} archivos binarios o rutas no válidas.` : ""}`);
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudieron importar los archivos.");
@@ -650,10 +648,8 @@ function SpacePage() {
       ];
       const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
       if (!fitsInStorage(addedBytes)) return;
-      const { error } = await supabase.from("files").insert(additions);
-      if (error) throw new Error(`No se pudo guardar la imagen: ${error.message}`);
-      void logActivity(id, name, "adjuntó la imagen", path);
-      await load();
+      stageSpaceOperations(additions.map((item) => ({ action: "create" as const, path: item.path, content: item.content, is_folder: item.is_folder })));
+      alert(`Imagen preparada en ${path}. Pulsa «Publish Changes» para enviarla a revisión.`);
       alert(`Imagen guardada en ${path}. Úsala en tu web con: <img src="/assets/${path.split("/").pop()}" alt="Imagen">`);
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudo guardar la imagen.");
@@ -709,9 +705,8 @@ function SpacePage() {
       ];
       const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
       if (!fitsInStorage(addedBytes)) return;
-      const { error } = await supabase.from("files").insert(additions);
-      if (error) throw new Error(`No se pudo guardar el audio: ${error.message}`);
-      await load();
+      stageSpaceOperations(additions.map((item) => ({ action: "create" as const, path: item.path, content: item.content, is_folder: item.is_folder })));
+      alert(`Audio preparado en ${path}. Pulsa «Publish Changes» para enviarlo a revisión.`);
       alert(`Audio guardado en ${path}. Úsalo en tu web con: <audio controls src="/assets/${path.split("/").pop()}"></audio>`);
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudo guardar el audio.");
@@ -771,9 +766,8 @@ function SpacePage() {
       ];
       const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
       if (!fitsInStorage(addedBytes)) return;
-      const { error } = await supabase.from("files").insert(additions);
-      if (error) throw new Error(`No se pudo guardar el vídeo: ${error.message}`);
-      await load();
+      stageSpaceOperations(additions.map((item) => ({ action: "create" as const, path: item.path, content: item.content, is_folder: item.is_folder })));
+      alert(`Vídeo preparado en ${path}. Pulsa «Publish Changes» para enviarlo a revisión.`);
       alert(`Vídeo guardado en ${path}. Úsalo en tu web con: <video controls playsinline src="/assets/${path.split("/").pop()}"></video>`);
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudo guardar el vídeo.");
@@ -786,36 +780,13 @@ function SpacePage() {
   const clearFile = async () => {
     if (!current || !canEdit || !draft) return;
     if (!confirm(`¿Eliminar todo el código de "${current.path}"? El archivo seguirá existiendo y el contenido anterior quedará en el historial.`)) return;
-    if (!navigator.onLine) {
-      const count = await queueChange(id, { fileId: current.id, path: current.path, content: "", at: new Date().toISOString() });
-      setDraft("");
-      setFiles((list) => list.map((file) => (file.id === current.id ? { ...file, content: "" } : file)));
-      setPendingOffline(count); setOffline(true);
-      return;
-    }
     stageSpaceOperations([{ action: "update", path: current.path, content: "" }]);
-    if (error && isNetworkError(error.message)) {
-      const count = await queueChange(id, { fileId: current.id, path: current.path, content: "", at: new Date().toISOString() });
-      setDraft("");
-      setFiles((list) => list.map((file) => (file.id === current.id ? { ...file, content: "" } : file)));
-      setPendingOffline(count); setOffline(true);
-      return;
-    }
-    if (error) { alert(`No se pudo limpiar el archivo: ${error.message}`); return; }
     setDraft("");
-    void logActivity(id, name, "limpió", current.path);
-    await load();
   };
 
   const saveFile = async () => {
     if (!current) return;
     if (!fitsInStorage(getContentSize(draft) - getContentSize(current.content))) return;
-    const saveOfflineChange = async () => {
-      const count = await queueChange(id, { fileId: current.id, path: current.path, content: draft, at: new Date().toISOString() });
-      setFiles((list) => list.map((file) => (file.id === current.id ? { ...file, content: draft } : file)));
-      setPendingOffline(count); setOffline(true);
-    };
-    if (!navigator.onLine) { await saveOfflineChange(); return; }
     stageSpaceOperations([{ action: "update", path: current.path, content: draft }]);
   };
   const restoreVersion = async (version: FileVersion) => {
