@@ -1082,6 +1082,7 @@ function SpacePage() {
         files: liveFiles, members, offline, pendingOffline, reload: load,
         openInspector: () => setInspectorOpen(true),
         saveOfflineCopy: async () => { await saveSnapshot(id, { space, files, members }); },
+        stageChanges: stageSpaceOperations,
       }} />}
       {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} userName={name} isOwner={isOwner} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
