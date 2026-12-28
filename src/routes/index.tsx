@@ -105,6 +105,10 @@ function Index() {
   const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
   const [userIcon, setUserIcon] = useState("none");
+  useEffect(() => {
+    if (!name) { setUserIcon("none"); return; }
+    setUserIcon(localStorage.getItem(`depof-user-icon:${name.trim().toLocaleLowerCase()}`) ?? "none");
+  }, [name]);
   const [nameError, setNameError] = useState("");
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [renaming, setRenaming] = useState<Space | null>(null);
@@ -441,7 +445,7 @@ function Index() {
         </section>
         <section className="mb-6 rounded-2xl border border-primary/20 bg-card p-5 shadow-sm sm:p-6" aria-label="Mensaje de inspiración">
           <div className="text-xs font-semibold uppercase tracking-wider text-primary">Una idea para hoy</div>
-          <p className="mt-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage} {name}{systemId && <> <span className="break-all font-mono text-sm text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span></>}</p>
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold leading-relaxed sm:text-xl">{userIcon !== "none" && <SpaceIcon name={userIcon} className="size-7" />}{homeMessage} {name}{systemId && <> <span className="break-all font-mono text-sm text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span></>}</p>
           <p className="mt-2 text-sm text-muted-foreground">Empieza con una idea. Depof te da un espacio para construirla.</p>
         </section>
         <section className="mb-9 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="mcp-announcement-title">
