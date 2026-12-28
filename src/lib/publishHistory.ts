@@ -60,7 +60,7 @@ export async function savePublishSnapshot(spaceId: string, domain: string, user:
   return entry;
 }
 
-export type PublishRestoreOperation = { action: "create" | "update" | "delete"; path: string; content?: string; is_folder?: boolean };
+export type PublishRestoreOperation = { action: "create" | "update"; path: string; content: string; is_folder?: boolean } | { action: "delete"; path: string };
 
 /** Convierte una publicación guardada en una propuesta; no modifica archivos. */
 export async function buildPublishRestoreOperations(spaceId: string, entry: PublishEntry): Promise<PublishRestoreOperation[]> {
