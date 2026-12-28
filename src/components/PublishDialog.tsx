@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Globe, Loader2, Copy, Check, X, Zap, History, RotateCcw } from "lucide-react";
 import { useUserName } from "@/lib/user";
 import { cachedPlan } from "@/lib/depofPlan";
-import { listPublishHistory, restorePublishSnapshot, savePublishSnapshot, type PublishEntry } from "@/lib/publishHistory";
+import { buildPublishRestoreOperations, listPublishHistory, savePublishSnapshot, type PublishEntry } from "@/lib/publishHistory";
 
 const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const formatDate = (iso: string) => { try { return new Date(iso).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; } };
 
-export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, canRestore = false, storageLeftBytes = Infinity, onPublished, onRestored, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; canRestore?: boolean; storageLeftBytes?: number; onPublished: (d: string) => void; onRestored?: () => void; onClose: () => void }) {
+export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, canRestore = false, storageLeftBytes = Infinity, onPublished, onRestored, onStageChanges, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; canRestore?: boolean; storageLeftBytes?: number; onPublished: (d: string) => void; onRestored?: () => void; onStageChanges: (ops: { action: "create" | "update" | "delete"; path: string; content?: string; is_folder?: boolean }[]) => void; onClose: () => void }) {
   const [domain, setDomain] = useState(initialDomain ?? currentDomain);
   const autoPublishStarted = useRef(false);
   const [error, setError] = useState("");
@@ -30,8 +30,10 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
   const restore = async (entry: PublishEntry) => {
     setRestoring(true); setHistoryError("");
     try {
-      await restorePublishSnapshot(spaceId, entry, name || "Alguien", currentDomain, storageLeftBytes);
-      setRestoredAt(entry.at); setConfirmEntry(null); onRestored?.(); loadHistory();
+      const operations = await buildPublishRestoreOperations(spaceId, entry);
+      if (!operations.length) { setHistoryError("La publicación seleccionada ya coincide con los archivos actuales."); return; }
+      onStageChanges(operations);
+      setRestoredAt(entry.at); setConfirmEntry(null); loadHistory();
     } catch (e) { setHistoryError(e instanceof Error ? e.message : "No se pudo restaurar."); }
     finally { setRestoring(false); }
   };
