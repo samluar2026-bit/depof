@@ -41,6 +41,7 @@ import { resetSpaceToStarter } from "@/lib/starterSpace";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
 import { getLocalWebVersion, syncLocalWebVersion } from "@/lib/localWebVersion";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
+import { SpaceChangesDialog } from "@/components/SpaceChangesDialog";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
 import { createZip } from "@/lib/zip";
@@ -119,6 +120,7 @@ function getFileVersions(file: FileRow | null | undefined): FileVersion[] {
   return Array.isArray(file?.versions) ? file.versions as FileVersion[] : [];
 }
 type AgentFileChange = { action: "update" | "create"; path: string; content: string } | { action: "delete"; path: string };
+type PendingSpaceOperation = { action: "update" | "create"; path: string; content: string; is_folder?: boolean } | { action: "delete"; path: string };
 type Member = { id: string; user_name: string; status: string };
 type Space = { id: string; name: string; owner_name: string; domain: string | null; logo_url?: string | null; web_version?: number | string | null; is_private?: boolean };
 
@@ -160,6 +162,9 @@ function SpacePage() {
   const [godTool, setGodTool] = useState<null | "github" | "security" | "images" | "theme" | "i18n" | "a11y" | "search">(null);
   const [stripeOpen, setStripeOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [changesOpen, setChangesOpen] = useState(false);
+  const [changesRefresh, setChangesRefresh] = useState(0);
+  const [stagedOperations, setStagedOperations] = useState<PendingSpaceOperation[]>([]);
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
@@ -264,6 +269,25 @@ function SpacePage() {
   }, [id, namesLoadedFor, renamedNames]);
 
   const displayName = (file: FileRow) => renamedNames[file.id] || file.path.split("/").pop() || file.path;
+  const stageSpaceOperations = (operations: PendingSpaceOperation[]) => {
+    setStagedOperations((current) => {
+      const next = [...current];
+      for (const operation of operations) {
+        const index = next.findIndex((item) => item.path === operation.path);
+        if (index >= 0) next[index] = operation; else next.push(operation);
+      }
+      return next;
+    });
+  };
+  const publishChanges = async () => {
+    if (!canEdit || !name || !stagedOperations.length) return;
+    const summary = stagedOperations.map((item) => item.action === "create" ? "creó" : item.action === "update" ? "editó" : "eliminó").join(", ") + " " + stagedOperations.length + (stagedOperations.length === 1 ? " archivo/cambio" : " archivos/cambios");
+    const { error } = await (supabase.from("space_change_requests" as never) as any).insert({ space_id: id, author_name: name, summary, operations: stagedOperations });
+    if (error) { alert("No se pudieron publicar los cambios: " + error.message); return; }
+    setStagedOperations([]);
+    setChangesRefresh((value) => value + 1);
+    setChangesOpen(true);
+  };
   const load = async () => {
     const [s, f, m] = await Promise.all([
       supabase.from("spaces").select("*").eq("id", id).maybeSingle(),
@@ -480,12 +504,9 @@ function SpacePage() {
     if (name.includes("/")) { alert("Escribe solo el nombre. Para crear dentro de otra carpeta, primero entra en ella."); return; }
     if (storageFull) { setStorageFullOpen(true); return; }
     const path = currentFolderPath ? `${currentFolderPath}/${name}` : name;
-    const { data, error } = await supabase.from("files").insert({ space_id: id, path, is_folder: folder, version_initialized: !folder }).select().single();
-    if (error) { alert("No se pudo crear. Comprueba si ya existe un archivo o carpeta con ese nombre."); return; }
-    void logActivity(id, name, folder ? "creó la carpeta" : "creó", path);
-    await load();
-    if (data && folder) setCurrentFolderPath(data.path);
-    if (data && !folder) setCurrentId(data.id);
+    if (files.some((file) => file.path === path) || stagedOperations.some((item) => item.path === path && item.action !== "delete")) { alert("Ya existe una propuesta para esa ruta."); return; }
+    stageSpaceOperations([{ action: "create", path, content: "", is_folder: folder }]);
+    if (folder) setCurrentFolderPath(path);
   };
   const exportZip = () => {
     const entries = files.map((file) => ({ path: file.is_folder ? `${file.path}/` : file.path, content: file.content ?? "", isFolder: file.is_folder }));
@@ -772,11 +793,7 @@ function SpacePage() {
       setPendingOffline(count); setOffline(true);
       return;
     }
-    const { error } = await supabase.rpc("save_file_version", {
-      p_file_id: current.id,
-      p_space_id: id,
-      p_content: "",
-    });
+    stageSpaceOperations([{ action: "update", path: current.path, content: "" }]);
     if (error && isNetworkError(error.message)) {
       const count = await queueChange(id, { fileId: current.id, path: current.path, content: "", at: new Date().toISOString() });
       setDraft("");
@@ -799,29 +816,14 @@ function SpacePage() {
       setPendingOffline(count); setOffline(true);
     };
     if (!navigator.onLine) { await saveOfflineChange(); return; }
-    const { error } = await supabase.rpc("save_file_version", {
-      p_file_id: current.id,
-      p_space_id: id,
-      p_content: draft,
-    });
-    if (error && isNetworkError(error.message)) { await saveOfflineChange(); return; }
-    if (error) { alert(`No se pudo guardar el archivo: ${error.message}`); return; }
-    void logActivity(id, name, "editó", current.path);
-    await load();
+    stageSpaceOperations([{ action: "update", path: current.path, content: draft }]);
   };
   const restoreVersion = async (version: FileVersion) => {
     if (!current || !canEdit) return;
     if (!fitsInStorage(getContentSize(version.content) - getContentSize(current.content))) return;
     if (!confirm("¿Restaurar esta versión? El contenido actual se conservará en el historial.")) return;
-    const { error } = await supabase.rpc("save_file_version", {
-      p_file_id: current.id,
-      p_space_id: id,
-      p_content: version.content,
-    });
-    if (error) { alert(`No se pudo restaurar la versión: ${error.message}`); return; }
-    void logActivity(id, name, "restauró una versión de", current.path);
+    stageSpaceOperations([{ action: "update", path: current.path, content: version.content }]);
     setDraft(version.content);
-    await load();
     setHistoryOpen(false);
   };
   const applyAiChanges = async (changes: AgentFileChange[]) => {
@@ -853,6 +855,8 @@ function SpacePage() {
     });
     const addedBytes = prepared.reduce((total, change) => change.action === "delete" ? total : total + getContentSize(change.content) - getContentSize(change.existing?.content), 0);
     if (!fitsInStorage(addedBytes)) throw new Error("Uy, el espacio se llenó. Limpia los archivos para poder añadir más código.");
+    stageSpaceOperations(prepared.map((change) => change.action === "delete" ? { action: "delete" as const, path: change.path } : { action: change.action, path: change.path, content: change.content }));
+    return;
     let selectedFileId: string | null = null;
     let selectedContent: string | null = null;
     let selectedPath: string | null = null;
@@ -974,15 +978,9 @@ function SpacePage() {
       ? `¿Borrar la carpeta ${f.path} y sus ${descendants.length} elementos?`
       : `¿Borrar ${f.path}?`;
     if (!confirm(message)) return;
-    const ids = toDelete.map((item) => item.id);
-    const { error } = await supabase.from("files").delete().in("id", ids);
-    if (error) { alert("No se pudo borrar. Inténtalo de nuevo."); return; }
-    void logActivity(id, name, f.is_folder ? "borró la carpeta" : "borró", f.path);
-    if (currentId && ids.includes(currentId)) setCurrentId(null);
-    if (currentFolderPath === f.path || currentFolderPath.startsWith(`${f.path}/`)) {
-      setCurrentFolderPath(f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "");
-    }
-    await load();
+    stageSpaceOperations([{ action: "delete", path: f.path }]);
+    if (currentId && toDelete.some((item) => item.id === currentId)) setCurrentId(null);
+    if (currentFolderPath === f.path || currentFolderPath.startsWith(`${f.path}/`)) setCurrentFolderPath(f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "");
   };
   // Solo el propietario puede quitar colaboradores. Al quitarlo, esa persona vuelve a modo lectura y ve el botón «Unir».
   const removeCollaborator = async (m: Member) => {
@@ -1238,6 +1236,7 @@ function SpacePage() {
           </div>
         </DialogContent>
       </Dialog>
+      <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canEdit={canEdit} refreshKey={changesRefresh} />
       <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} activeFilePath={current?.path ?? ""} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
       <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
       {isOwner && <StripeDialog open={stripeOpen} onClose={() => setStripeOpen(false)} spaceId={id} owner={name ?? ""} domain={space.domain} />}
