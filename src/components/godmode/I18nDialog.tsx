@@ -6,7 +6,7 @@ import { GodShell, type GodFile } from "./Shell";
 import { I18N_PATH, LANG_NAMES, i18nRuntime, readI18n, type I18nData } from "./runtimes";
 import { collectTexts } from "./texts";
 
-export function I18nDialog({ spaceId, files, onClose, onDone, onStageChanges }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: { action: "create" | "update" | "delete"; path: string; content?: string }[]) => void }) {
+export function I18nDialog({ spaceId, files, onClose, onDone, onStageChanges }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: ({ action: "create" | "update"; path: string; content: string } | { action: "delete"; path: string })[]) => void }) {
   const existing = useMemo(() => readI18n(files.find((f) => f.path === I18N_PATH)?.content), [files]);
   const [data, setData] = useState<I18nData>(() => existing ?? { base: "es", langs: ["es", "en"], entries: collectTexts(files).map((t) => ({ es: t })) });
   const [filter, setFilter] = useState("");
