@@ -20,6 +20,7 @@ import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { getLocalWebVersion } from "@/lib/localWebVersion";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff } from "lucide-react";
+import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
 
 
 export const Route = createFileRoute("/")({
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Space = { id: string; name: string; owner_name: string; created_at: string; domain?: string | null; web_version?: number | string | null; is_private?: boolean };
+type Space = { id: string; name: string; owner_name: string; created_at: string; domain?: string | null; web_version?: number | string | null; is_private?: boolean; icon?: string };
 
 type SpaceCodeFile = { space_id: string; path: string; content: string; is_folder: boolean };
 type SpaceActivity = { id?: string; at: string; user?: string; action?: string; path?: string; detail?: string };
@@ -97,6 +98,7 @@ function Index() {
   const [liveClock, setLiveClock] = useState(Date.now());
   const [seoBySpace, setSeoBySpace] = useState<Record<string, SpaceSeo>>({});
   const [newSpace, setNewSpace] = useState("");
+  const [newSpaceIcon, setNewSpaceIcon] = useState("folder");
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [hiddenMode, setHiddenMode] = useState(() => typeof window !== "undefined" && localStorage.getItem("depof:modo-oculto") === "1");
   const toggleHiddenMode = () => setHiddenMode((on) => { const next = !on; try { localStorage.setItem("depof:modo-oculto", next ? "1" : "0"); } catch { /* sin almacenamiento */ } return next; });
@@ -137,7 +139,19 @@ function Index() {
 
   const load = async () => {
     const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
-    const loadedSpaces = (data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version) })) as Space[];
+    const loadedSpaces = (data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version), icon: "folder" })) as Space[];
+    if (loadedSpaces.length) {
+      const { data: iconRows } = await supabase.from("files").select("space_id, content")
+        .in("space_id", loadedSpaces.map((row) => row.id)).eq("path", ".depof/icon.json");
+      const icons = new Map<string, string>();
+      for (const row of iconRows ?? []) {
+        try {
+          const parsed = JSON.parse(row.content ?? "{}");
+          if (typeof parsed.icon === "string" && SPACE_ICONS.some((item) => item.id === parsed.icon)) icons.set(row.space_id, parsed.icon);
+        } catch { /* Los espacios antiguos usan el icono predeterminado. */ }
+      }
+      for (const space of loadedSpaces) space.icon = icons.get(space.id) ?? "folder";
+    }
     setSpaces(loadedSpaces);
     void hiddenSpaceIds().then(setHiddenIds).catch(() => {});
     void latestSeoFor(loadedSpaces.map((row) => row.id)).then(setSeoBySpace).catch(() => {});
@@ -286,8 +300,8 @@ function Index() {
 
   const create = async () => {
     if (!newSpace.trim()) return;
-    try { await createStarterSpace(newSpace.trim(), name, hiddenMode); } catch { /* El listado se recarga igualmente. */ }
-    setNewSpace(""); void load(); void plan.refresh();
+    try { await createStarterSpace(newSpace.trim(), name, hiddenMode, newSpaceIcon); } catch { /* El listado se recarga igualmente. */ }
+    setNewSpace(""); setNewSpaceIcon("folder"); void load(); void plan.refresh();
   };
 
   const matchesSearch = (s: Space) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); };
@@ -297,7 +311,7 @@ function Index() {
   const renderSpaceCard = (s: Space) => (
             <div key={s.id} className="relative">
             <Link to="/space/$id" params={{ id: s.id }} className="block h-full rounded-lg border bg-card p-4 hover:border-primary">
-              <div className={`break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div>
+              <div className="flex min-w-0 items-center gap-2"><span className="grid size-10 shrink-0 place-items-center rounded-lg border bg-background text-primary"><SpaceIcon name={s.icon ?? "folder"} className="size-5" /></span><div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}>{s.name}</div></div>
               {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
               {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
               <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
@@ -446,10 +460,25 @@ function Index() {
           </button>
         </div>
         {hiddenMode && <p className="mt-1 text-sm text-muted-foreground">Modo oculto activado: los espacios que crees solo los verás tú, aquí abajo en «Espacios ocultos».</p>}
-        <div className="mt-3 flex gap-2">
-          <input aria-label="Nombre del espacio" value={newSpace} onChange={(e) => setNewSpace(e.target.value)} placeholder={hiddenMode ? "Nombre de tu espacio oculto" : "Nombre de tu espacio"}
-            className="flex-1 rounded-md border bg-input px-3 py-2" />
-          <button onClick={create} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">{hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
+        <div className="mt-3 flex flex-col gap-3">
+          <div className="flex gap-2">
+            <input aria-label="Nombre del espacio" value={newSpace} onChange={(e) => setNewSpace(e.target.value)} placeholder={hiddenMode ? "Nombre de tu espacio oculto" : "Nombre de tu espacio"}
+              className="min-w-0 flex-1 rounded-md border bg-input px-3 py-2" />
+            <button onClick={create} disabled={!newSpace.trim()} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">Icono del espacio</p>
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
+              {SPACE_ICONS.map((item) => (
+                <button key={item.id} type="button" aria-label={item.label} title={item.label} aria-pressed={newSpaceIcon === item.id}
+                  onClick={() => setNewSpaceIcon(item.id)}
+                  className={\`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border p-2 text-xs transition-colors \${newSpaceIcon === item.id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"}\`}>
+                  <SpaceIcon name={item.id} className="size-5" />
+                  <span className="max-w-full truncate">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         {(() => {
           const activeSpaces = spaces.filter((space) => space.domain && spaceLiveStats[space.id]?.active);
