@@ -8,7 +8,16 @@ const escapeXml = (value: string) => value.replace(/[<>&"']/g, (c) => ({ "<": "&
 async function getSpace(domain: string): Promise<SpaceInfo | null> {
   const { supabase } = await import("@/integrations/supabase/client");
   const { data } = await supabase.from("spaces").select("*").eq("domain", domain).maybeSingle();
-  return (data as SpaceInfo | null) ?? null;
+  const space = (data as (SpaceInfo & { id?: string }) | null) ?? null;
+  if (space?.id) {
+    // Logo del espacio web compartido (.depof/space-logo.json), el mismo que ven todos en el editor.
+    const { data: row } = await supabase.from("files").select("content").eq("space_id", space.id).eq("path", ".depof/space-logo.json").maybeSingle();
+    try {
+      const logo = (JSON.parse((row as { content?: string | null } | null)?.content ?? "{}") as { logo?: unknown }).logo;
+      if (typeof logo === "string" && /^data:image\/(png|jpeg|webp|gif);base64,/.test(logo)) space.logo_url = logo;
+    } catch { /* sin logo compartido */ }
+  }
+  return space;
 }
 
 async function handle(splat: string) {

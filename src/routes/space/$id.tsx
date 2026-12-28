@@ -59,6 +59,7 @@ import { CollaboratorChat } from "@/components/CollaboratorChat";
 import { ReportUsersDialog } from "@/components/ReportUsersDialog";
 import { ProToolsDialog } from "@/components/pro/ProToolsDialog";
 import { ExportGithubDialog } from "@/components/godmode/ExportGithubDialog";
+import { ImportGithubDialog, type GithubImportResult } from "@/components/godmode/ImportGithubDialog";
 import { SecurityAuditDialog } from "@/components/godmode/SecurityAuditDialog";
 import { ImageOptimizerDialog } from "@/components/godmode/ImageOptimizerDialog";
 import { ThemeDialog } from "@/components/godmode/ThemeDialog";
@@ -67,7 +68,7 @@ import { ToggleRuntimeDialog } from "@/components/godmode/ToggleRuntimeDialog";
 import { A11Y_PATH, SEARCH_PATH, a11yRuntime, searchRuntime } from "@/components/godmode/runtimes";
 import { buildSearchIndex } from "@/components/godmode/texts";
 import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearch, ListChecks } from "lucide-react";
-import { logActivity } from "@/lib/depofMeta";
+import { logActivity, isMetaPath, writeMeta, metaPath } from "@/lib/depofMeta";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
 
@@ -129,6 +130,17 @@ function getFileVersions(file: FileRow | null | undefined): FileVersion[] {
 type AgentFileChange = { action: "update" | "create"; path: string; content: string } | { action: "delete"; path: string };
 type PendingSpaceOperation = { action: "update" | "create"; path: string; content: string; is_folder?: boolean } | { action: "delete"; path: string };
 type Member = { id: string; user_name: string; status: string };
+const SPACE_LOGO_PATH = metaPath("space-logo");
+// undefined = el espacio no tiene logo compartido todavía; null = se quitó a propósito.
+function readSharedLogo(rows: { path: string; content: string | null }[]): string | null | undefined {
+  const row = rows.find((item) => item.path === SPACE_LOGO_PATH);
+  if (!row) return undefined;
+  try {
+    const logo = (JSON.parse(row.content ?? "{}") as { logo?: unknown }).logo;
+    return typeof logo === "string" && /^data:image\/(png|jpeg|webp|gif);base64,/.test(logo) && logo.length <= 80000 ? logo : null;
+  } catch { return null; }
+}
+
 type Space = { id: string; name: string; owner_name: string; domain: string | null; logo_url?: string | null; web_version?: number | string | null; is_private?: boolean };
 
 // Cada espacio conserva 5 GB y cada cuenta recibe una bolsa adicional compartida de 70 GB.
@@ -168,7 +180,7 @@ function SpacePage() {
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [edgeOpen, setEdgeOpen] = useState(false);
   // Herramientas "modo dios": cada una con su propio botón.
-  const [godTool, setGodTool] = useState<null | "github" | "security" | "images" | "theme" | "i18n" | "a11y" | "search" | "tests">(null);
+  const [godTool, setGodTool] = useState<null | "github" | "github-import" | "security" | "images" | "theme" | "i18n" | "a11y" | "search" | "tests">(null);
   const [stripeOpen, setStripeOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [changesOpen, setChangesOpen] = useState(false);
@@ -317,6 +329,10 @@ function SpacePage() {
     ]);
     let localLogo: string | null = null;
     try { localLogo = localStorage.getItem(`depof:space-logo:${id}`); } catch { /* Local storage may be unavailable. */ }
+    // Logo del espacio web compartido: se guarda en el espacio (.depof/space-logo.json) para que lo vean
+    // todos (dueño, colaboradores y visitantes). El de este navegador solo queda como respaldo antiguo.
+    const sharedLogo = readSharedLogo((f.data ?? []) as { path: string; content: string | null }[]);
+    if (sharedLogo !== undefined) localLogo = sharedLogo;
     // Modo sin conexión: si no hay red, usamos la copia guardada en este dispositivo.
     if (s.error || f.error) {
       const snap = await readSnapshot(id);
@@ -497,6 +513,16 @@ function SpacePage() {
     return () => clearInterval(t);
   }, [id, publishedDomain]);
   if (!ready) return <div className="min-h-screen bg-background" />;
+  // Logos antiguos guardados solo en este navegador: si quien edita tiene uno y el espacio aún no tiene
+  // logo compartido, se sube una vez para que lo vean todos.
+  useEffect(() => {
+    if (!space?.logo_url || !canEdit || offline) return;
+    if (files.some((item) => item.path === SPACE_LOGO_PATH)) return;
+    let local: string | null = null;
+    try { local = localStorage.getItem(`depof:space-logo:${id}`); } catch { /* */ }
+    if (!local || local !== space.logo_url) return;
+    void writeMeta(id, "space-logo", { logo: local, by: name, at: new Date().toISOString() }).catch(() => {});
+  }, [space?.logo_url, canEdit, offline, files, id, name]);
   if (!name) return <div className="p-8">Primero <Link to="/" className="text-primary underline">entra con tu nombre</Link>.</div>;
   if (!space) return <div className="p-8 text-muted-foreground">Cargando…</div>;
   if (space.is_private && !isOwner) return <main className="grid min-h-screen place-items-center p-6 text-center"><div><LockKeyhole className="mx-auto mb-3 size-10 text-muted-foreground" /><h1 className="text-xl font-semibold">Espacio privado</h1><p className="mt-2 text-sm text-muted-foreground">Este espacio solo está disponible para su creador.</p><Button asChild variant="outline" className="mt-4"><Link to="/">Volver</Link></Button></div></main>;
@@ -519,8 +545,10 @@ function SpacePage() {
       bitmap.close();
       const logoUrl = canvas.toDataURL("image/webp", 0.8);
       if (logoUrl.length > 60000) throw new Error("No se pudo reducir la imagen lo suficiente. Prueba con otra imagen.");
-      localStorage.setItem(`depof:space-logo:${id}`, logoUrl);
+      await writeMeta(id, "space-logo", { logo: logoUrl, by: name, at: new Date().toISOString() });
+      try { localStorage.setItem(`depof:space-logo:${id}`, logoUrl); } catch { /* sin almacenamiento */ }
       setSpace((current) => current ? { ...current, logo_url: logoUrl } : current);
+      void logActivity(id, name ?? "", "cambió el logo del espacio web");
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudo guardar el logo.");
     } finally {
@@ -629,6 +657,52 @@ function SpacePage() {
       setImporting(false);
       if (importInputRef.current) importInputRef.current.value = "";
     }
+  };
+  // Importar con GitHub: pone los archivos del repositorio en la raíz del espacio (sin pisar nada: los nombres
+  // repetidos se guardan con «(copia)») y los prepara para «Publish Changes», igual que «Importar».
+  const importGithubFiles = async (result: GithubImportResult) => {
+    if (!canEdit) throw new Error("No tienes permiso para importar archivos en este espacio.");
+    const known = new Map(files.map((item) => [item.path, item.is_folder]));
+    const additions: { path: string; is_folder: boolean; content: string }[] = [];
+    const folderRemap = new Map<string, string>();
+    const uniquePath = (original: string) => {
+      if (!known.has(original)) return original;
+      const slash = original.lastIndexOf("/");
+      const parent = slash >= 0 ? original.slice(0, slash + 1) : "";
+      const filename = slash >= 0 ? original.slice(slash + 1) : original;
+      const dot = filename.lastIndexOf(".");
+      const stem = dot > 0 ? filename.slice(0, dot) : filename;
+      const extension = dot > 0 ? filename.slice(dot) : "";
+      let copy = 1;
+      let candidate = "";
+      do { candidate = `${parent}${stem} (copia ${copy++})${extension}`; } while (known.has(candidate));
+      return candidate;
+    };
+    const ensureFolder = (folderPath: string) => {
+      const mapped = folderRemap.get(folderPath);
+      if (mapped) return mapped;
+      if (known.get(folderPath) === true) { folderRemap.set(folderPath, folderPath); return folderPath; }
+      const path = uniquePath(folderPath);
+      known.set(path, true);
+      additions.push({ path, is_folder: true, content: "" });
+      folderRemap.set(folderPath, path);
+      return path;
+    };
+    for (const entry of result.files) {
+      const parts = entry.path.split("/");
+      if (!entry.path || isMetaPath(entry.path) || parts.some((part) => !part || part === "." || part === "..")) continue;
+      let parent = "";
+      for (const part of parts.slice(0, -1)) parent = ensureFolder(parent ? `${parent}/${part}` : part);
+      const candidate = parent ? `${parent}/${parts[parts.length - 1]}` : parts[parts.length - 1] ?? "";
+      const finalPath = uniquePath(candidate);
+      known.set(finalPath, false);
+      additions.push({ path: finalPath, is_folder: false, content: entry.content });
+    }
+    if (!additions.length) throw new Error("No hay archivos para importar.");
+    const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
+    if (!fitsInStorage(addedBytes)) throw new Error("No hay espacio suficiente en tu almacenamiento para este repositorio.");
+    stageSpaceOperations(additions.map((item) => ({ action: "create" as const, path: item.path, content: item.content, is_folder: item.is_folder })));
+    void logActivity(id, name ?? "", "importó un repositorio de GitHub", undefined, `${result.repo}@${result.branch}`);
   };
   const attachImage = async (file?: File) => {
     if (!file || !canEdit) return;
@@ -1002,6 +1076,7 @@ function SpacePage() {
           {canEdit && <>
             <input ref={importInputRef} type="file" multiple className="hidden" onChange={(event) => void importFiles(event.target.files)} />
             <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar archivos"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("github-import")} title="Vincula tu cuenta de GitHub y trae todos los archivos de un repositorio" aria-label="Importar con GitHub"><Github /><span className="hidden sm:inline">Importar con GitHub</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setImportUrlOpen(true)} title="Importar archivos de una web por su URL" aria-label="Importar archivos por URL"><Link2 /><span className="hidden sm:inline">Importar archivos por URL</span></Button>
           </>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setReportUsersOpen(true)}><Flag className="size-4" /><span className="hidden sm:inline">Reportar usuarios</span></Button>
@@ -1200,6 +1275,7 @@ function SpacePage() {
       {watermarkOpen && <WatermarkDialog spaceId={id} userName={name} ownerName={space.owner_name} canEdit={canEdit} wm={wm} onSaved={setWm} onClose={() => setWatermarkOpen(false)} />}
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
       {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onStageChanges={stageSpaceOperations} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
+      {godTool === "github-import" && canEdit && <ImportGithubDialog onClose={() => setGodTool(null)} onImport={importGithubFiles} />}
       {godTool === "github" && <ExportGithubDialog spaceName={space.name} files={files} onClose={() => setGodTool(null)} />}
       {godTool === "tests" && canEdit && <TestsDialog spaceId={id} files={files} onClose={() => setGodTool(null)} />}
       {godTool === "security" && canEdit && <SecurityAuditDialog files={files} onClose={() => setGodTool(null)} />}

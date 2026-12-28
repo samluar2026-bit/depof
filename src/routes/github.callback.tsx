@@ -22,7 +22,7 @@ function GithubCallback() {
     if (!payload.state) { setMsg("Abre la exportación desde tu espacio de Depof y vuelve a intentarlo."); return; }
     if (!sent) { setMsg("No se pudo avisar a Depof. Vuelve a tu espacio e inténtalo otra vez."); return; }
     if (!window.opener && payload.code && payload.state) setManual({ code: payload.code, state: payload.state });
-    setMsg(payload.error ? "Autorización cancelada. Vuelve a la pestaña de Depof." : "✅ Listo, vuelve a la pestaña de Depof: la exportación ya empezó.");
+    setMsg(payload.error ? "Autorización cancelada. Vuelve a la pestaña de Depof." : "✅ Listo, vuelve a la pestaña de Depof: ya puedes seguir con GitHub.");
     setTimeout(() => { try { window.close(); } catch { /* algunos navegadores no dejan cerrarla */ } }, 1200);
   }, []);
   return <main className="grid min-h-dvh place-items-center p-6 text-center"><div className="space-y-3"><img src="/pwa-icon-192.png" alt="Depof" className="mx-auto size-16 rounded-2xl" /><p className="text-sm">{msg}</p>{manual && <section className="w-full max-w-xl space-y-3 rounded-lg border p-4 text-left"><p className="text-sm font-semibold">Código para Exportar a GitHub (MCP)</p><label className="block text-xs">Código OAuth<textarea readOnly value={manual.code} className="mt-1 w-full rounded border bg-background p-2 font-mono text-xs" rows={2} /></label><label className="block text-xs">State<textarea readOnly value={manual.state} className="mt-1 w-full rounded border bg-background p-2 font-mono text-xs" rows={2} /></label><p className="text-xs text-muted-foreground">Copia estos dos valores en la herramienta exportar_github. No compartas el código con otras personas.</p></section>}</div></main>;
