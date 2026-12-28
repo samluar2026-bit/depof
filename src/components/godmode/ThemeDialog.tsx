@@ -40,7 +40,7 @@ input, textarea, select, .card { border-radius: var(--depof-radius) !important; 
 `;
 }
 
-export function ThemeDialog({ spaceId, files, onClose, onDone, onStageChanges }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: { action: "create" | "update" | "delete"; path: string; content?: string }[]) => void }) {
+export function ThemeDialog({ spaceId, files, onClose, onDone, onStageChanges }: { spaceId: string; files: GodFile[]; onClose: () => void; onDone: () => void; onStageChanges: (ops: ({ action: "create" | "update"; path: string; content: string } | { action: "delete"; path: string })[]) => void }) {
   const existing = files.find((f) => f.path === THEME_PATH);
   const saved = useMemo<Theme>(() => { try { return { ...DEFAULT, ...JSON.parse(/\/\* Depof Temas globales[^{]*(\{.*?\}) \*\//.exec(existing?.content ?? "")?.[1] ?? "{}") }; } catch { return DEFAULT; } }, [existing]);
   const [t, setT] = useState<Theme>(saved);
