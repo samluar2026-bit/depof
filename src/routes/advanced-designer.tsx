@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Monitor, Tablet, Smartphone, Undo2, Redo2, Save, MousePointer2, Hand, Play, Plus, Trash2, Code2, ShieldCheck, RefreshCw, X, SlidersHorizontal, Move, Eraser, Globe, Cpu, PenTool } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -434,9 +435,7 @@ function AdvancedDesigner() {
     if (!canEdit || !spaceId || !name || !pendingChanges.length) return;
     setSaving(true);
     const summary = `Advanced Designer: ${pendingChanges.length} archivos preparados: ${pendingChanges.slice(0, 3).map((item) => item.path).join(", ")}${pendingChanges.length > 3 ? " y más" : ""}.`;
-    const { error } = await supabase.rpc("submit_space_change" as never, {
-      p_space_id: spaceId, p_author_name: name, p_summary: summary, p_operations: pendingChanges,
-    } as never);
+    const { error } = await submitSpaceChangeResult(spaceId, name, summary, pendingChanges as never);
     if (error) setNotice(error.message);
     else { setPendingChanges([]); setNotice("Cambios enviados a la sección «Cambios» del espacio. Todavía esperan autorización."); }
     setSaving(false);

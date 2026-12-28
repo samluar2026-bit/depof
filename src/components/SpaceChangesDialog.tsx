@@ -1,19 +1,8 @@
 import { useEffect, useState } from "react";
 import { Check, RefreshCw, Trash2, Clock3, GitPullRequest } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { listSpaceChanges, reviewSpaceChange, type ChangeRequest } from "@/lib/spaceChanges";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-type ChangeRequest = {
-  id: string;
-  author_name: string;
-  summary: string;
-  operations: { action: string; path: string; content?: string; is_folder?: boolean }[];
-  status: "pending" | "approved";
-  reviewed_by: string | null;
-  reviewed_at: string | null;
-  created_at: string;
-};
 
 type Props = {
   open: boolean;
@@ -30,13 +19,11 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
   const [items, setItems] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const table = () => (supabase.from("space_change_requests" as never) as any);
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await table().select("*").eq("space_id", spaceId).order("created_at", { ascending: false }).limit(100);
-    if (error) { alert("No se pudieron cargar los cambios: " + error.message); }
-    else setItems((data ?? []) as ChangeRequest[]);
+    try { setItems(await listSpaceChanges(spaceId)); }
+    catch (error) { alert("No se pudieron cargar los cambios: " + (error instanceof Error ? error.message : String(error))); }
     setLoading(false);
   };
 
@@ -48,13 +35,9 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
       : "¿Eliminar permanentemente este registro de cambios? No se puede deshacer.";
     if (!window.confirm(message)) return;
     setBusy(item.id);
-    const { error } = await supabase.rpc("review_space_change" as never, {
-      p_request_id: item.id,
-      p_reviewer: userName,
-      p_action: action,
-    } as never);
-    if (error) alert(error.message);
-    else { await load(); onChanged?.(); }
+    try { await reviewSpaceChange(item.id, userName, action); }
+    catch (error) { alert(error instanceof Error ? error.message : String(error)); }
+    await load(); onChanged?.();
     setBusy(null);
   };
 
@@ -76,7 +59,7 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
                   <p className="font-medium">{item.summary}</p>
                   <p className="text-xs text-muted-foreground">Por {item.author_name} · {new Date(item.created_at).toLocaleString("es-PE")}</p>
                 </div>
-                <span className="rounded-full bg-muted px-2 py-1 text-xs">{item.status === "pending" ? "Pendiente" : "Autorizado"}</span>
+                <span className="rounded-full bg-muted px-2 py-1 text-xs">{item.status === "pending" ? "Pendiente" : item.status === "applying" ? "Aplicando…" : "Autorizado"}</span>
               </div>
               <ul className="space-y-1 text-sm text-muted-foreground">
                 {item.operations.map((op, index) => <li key={index}>• {op.action === "create" ? "Crear" : op.action === "update" ? "Editar" : "Eliminar"}: <span className="break-all font-mono">{op.path}</span></li>)}

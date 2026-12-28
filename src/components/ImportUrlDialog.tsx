@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { Check, Download, Link2, Loader2, TriangleAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,12 +54,7 @@ export function ImportUrlDialog({ spaceId, userName, files, fitsInStorage, onImp
         ...(replaceIndex && rootIndex ? [{ action: "update", path: rootIndex.path, content: result.html }] : []),
       ];
       if (operations.length) {
-        const { error: requestError } = await supabase.rpc("submit_space_change" as never, {
-          p_space_id: spaceId,
-          p_author_name: userName,
-          p_summary: `Importó una web desde ${result.host} (${operations.length} operaciones)`,
-          p_operations: operations,
-        } as never);
+        const { error: requestError } = await submitSpaceChangeResult(spaceId, userName, `Importó una web desde ${result.host} (${operations.length} operaciones)`, operations as never);
         if (requestError) throw new Error(`No se pudieron enviar los cambios a revisión: ${requestError.message}`);
       }
       setWarnings(finalWarnings);

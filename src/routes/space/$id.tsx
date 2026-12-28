@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
@@ -294,7 +295,7 @@ function SpacePage() {
     if (!canEdit || !name || !stagedOperations.length) return;
     const actions = stagedOperations.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
     const summary = `Propuso ${actions.create ?? 0} creaciones, ${actions.update ?? 0} ediciones y ${actions.delete ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
-    const { error } = await supabase.rpc("submit_space_change" as never, { p_space_id: id, p_author_name: name, p_summary: summary, p_operations: stagedOperations } as never);
+    const { error } = await submitSpaceChangeResult(id, name, summary, stagedOperations as never);
     if (error) { alert("No se pudieron publicar los cambios: " + error.message); return; }
     setStagedOperations([]);
     setChangesRefresh((value) => value + 1);

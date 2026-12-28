@@ -1,6 +1,7 @@
 // Herramientas de Def. Se ejecutan aquí, en la web de Depof, con los permisos del usuario.
 // Nunca leen claves ni secretos (space_secrets, API keys, variables de entorno).
 import { supabase } from "@/integrations/supabase/client";
+import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { createStarterSpace } from "@/lib/starterSpace";
 import { addSpaceSeo, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "@/lib/depofSeo";
 import { logActivity } from "@/lib/depofMeta";
@@ -86,9 +87,7 @@ function folderOperations(spaceId: string, path: string, files: FileRow[]): Chan
 
 async function submitDefChanges(spaceId: string, userName: string, summary: string, operations: ChangeOperation[]) {
   if (!operations.length) throw new Error("No hay cambios para enviar.");
-  const { error } = await supabase.rpc("submit_space_change" as never, {
-    p_space_id: spaceId, p_author_name: userName, p_summary: summary.slice(0, 240), p_operations: operations,
-  } as never);
+  const { error } = await submitSpaceChangeResult(spaceId, userName, summary.slice(0, 240), operations as never);
   if (error) throw new Error(`No se pudo enviar a revisión: ${error.message}`);
 }
 

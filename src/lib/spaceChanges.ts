@@ -1,0 +1,78 @@
+// Solicitudes de «Publish Changes» → sección «Cambios».
+// Las solicitudes se guardan en el Supabase independiente de Depof (gcvxwimitqytrracyjlt),
+// vía la Edge Function depof-changes. Los archivos del espacio siguen en la base oficial.
+import { createClient } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { DEPOF_DB_KEY } from "@/lib/depofDb";
+
+const INDEPENDENT_URL = "https://gcvxwimitqytrracyjlt.supabase.co";
+const CHANGES_FN = `${INDEPENDENT_URL}/functions/v1/depof-changes`;
+const changesDb = createClient(INDEPENDENT_URL, DEPOF_DB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-changes" } });
+
+export type ChangeOperation = { action: string; path: string; content?: string; is_folder?: boolean };
+export type ChangeRequest = {
+  id: string; space_id: string; author_name: string; summary: string; operations: ChangeOperation[];
+  status: "pending" | "applying" | "approved"; reviewed_by: string | null; reviewed_at: string | null; created_at: string;
+};
+
+async function call<T>(body: Record<string, unknown>): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(CHANGES_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: DEPOF_DB_KEY }, body: JSON.stringify(body) });
+  } catch { throw new Error("No se pudo conectar con el servidor de Cambios."); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data?.error) throw new Error(data?.error || `Error ${res.status}`);
+  return data as T;
+}
+
+export async function submitSpaceChange(spaceId: string, author: string, summary: string, operations: ChangeOperation[]) {
+  return call<{ id: string }>({ action: "submit", spaceId, author, summary: summary.slice(0, 240), operations });
+}
+
+export async function listSpaceChanges(spaceId: string) {
+  const { data, error } = await changesDb.from("space_change_requests").select("*").eq("space_id", spaceId).order("created_at", { ascending: false }).limit(100);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ChangeRequest[];
+}
+
+const escLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+async function applyOperation(spaceId: string, op: ChangeOperation) {
+  const path = op.path;
+  if (op.action === "update") {
+    const { data: file, error } = await supabase.from("files").select("id").eq("space_id", spaceId).eq("path", path).eq("is_folder", false).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!file) throw new Error(`No existe el archivo ${path}.`);
+    const { error: e2 } = await supabase.rpc("save_file_version", { p_file_id: file.id, p_space_id: spaceId, p_content: op.content ?? "" });
+    if (e2) throw new Error(e2.message);
+  } else if (op.action === "create") {
+    const isFolder = !!op.is_folder;
+    const { data: existing } = await supabase.from("files").select("id,is_folder").eq("space_id", spaceId).eq("path", path).maybeSingle();
+    if (existing) { if (isFolder && existing.is_folder) return; throw new Error(`La ruta ${path} ya existe.`); }
+    const { error } = await supabase.from("files").insert({ space_id: spaceId, path, is_folder: isFolder, content: isFolder ? "" : op.content ?? "", version_initialized: !isFolder });
+    if (error) throw new Error(error.message);
+  } else if (op.action === "delete") {
+    const a = await supabase.from("files").delete().eq("space_id", spaceId).eq("path", path);
+    if (a.error) throw new Error(a.error.message);
+    const b = await supabase.from("files").delete().eq("space_id", spaceId).like("path", `${escLike(path)}/%`);
+    if (b.error) throw new Error(b.error.message);
+  } else throw new Error("Tipo de operación no admitido.");
+}
+
+export async function reviewSpaceChange(requestId: string, reviewer: string, action: "approve" | "delete") {
+  if (action === "delete") { await call({ action: "delete", requestId, reviewer }); return; }
+  const claim = await call<{ spaceId: string; operations: ChangeOperation[] }>({ action: "claim", requestId, reviewer });
+  try {
+    for (const op of claim.operations) await applyOperation(claim.spaceId, op);
+  } catch (e) {
+    await call({ action: "release", requestId, reviewer }).catch(() => undefined);
+    throw e;
+  }
+  await call({ action: "complete", requestId, reviewer });
+}
+
+/** Igual que submitSpaceChange pero devuelve { error } como hacía la RPC anterior. */
+export async function submitSpaceChangeResult(spaceId: string, author: string, summary: string, operations: ChangeOperation[]): Promise<{ error: { message: string } | null }> {
+  try { await submitSpaceChange(spaceId, author, summary, operations); return { error: null }; }
+  catch (e) { return { error: { message: e instanceof Error ? e.message : String(e) } }; }
+}

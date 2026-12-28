@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { FlaskConical, GitMerge, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -104,12 +105,7 @@ function InsideTest({ ctx, info }: { ctx: ProContext; info: EnvInfo }) {
         ...diff.changed.map((change) => ({ action: "update", path: change.test.path, content: change.test.content })),
         ...(includeDeletes ? diff.removed.map((file) => ({ action: "delete", path: file.path })) : []),
       ];
-      const { error } = await supabase.rpc("submit_space_change" as never, {
-        p_space_id: info.principal,
-        p_author_name: ctx.userName,
-        p_summary: `Entorno de prueba «${ctx.spaceName}»: ${diff.added.length} creaciones, ${diff.changed.length} ediciones y ${includeDeletes ? diff.removed.length : 0} eliminaciones.`,
-        p_operations: operations,
-      } as never);
+      const { error } = await submitSpaceChangeResult(info.principal, ctx.userName, `Entorno de prueba «${ctx.spaceName}»: ${diff.added.length} creaciones, ${diff.changed.length} ediciones y ${includeDeletes ? diff.removed.length : 0} eliminaciones.`, operations as never);
       if (error) throw new Error(error.message);
       void logActivity(info.principal, ctx.userName, "envió cambios del entorno de prueba a revisión", undefined, `${ctx.spaceName}: ${total} cambios`);
       setStatus(`Cambios enviados a «Cambios» en ${info.principalName}. El propietario debe autorizarlos.`);

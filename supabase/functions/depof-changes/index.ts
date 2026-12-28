@@ -1,0 +1,85 @@
+// depof-changes: guarda y revisa las solicitudes de «Publish Changes».
+// - Las solicitudes viven en ESTE proyecto (Supabase independiente de Depof).
+// - La base oficial (Lovable Cloud) solo se LEE para saber dueño y colaboradores.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const OFFICIAL_URL = "https://yesbhfkbzawkjirgrtzx.supabase.co";
+const OFFICIAL_KEY = "sb_publishable_5oUm4kow-0LZM92HJguiuw_5zBBpwHh"; // clave pública, solo lectura
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STALE_MS = 5 * 60 * 1000;
+
+async function official(path: string) {
+  const r = await fetch(`${OFFICIAL_URL}/rest/v1/${path}`, { headers: { apikey: OFFICIAL_KEY, Authorization: `Bearer ${OFFICIAL_KEY}` } });
+  if (!r.ok) throw new Error("No se pudo leer la base oficial de Depof.");
+  return await r.json();
+}
+async function role(spaceId: string, name: string): Promise<"owner" | "collaborator" | null> {
+  const spaces = await official(`spaces?select=owner_name&id=eq.${spaceId}&limit=1`);
+  if (!spaces.length) throw new Error("El espacio no existe.");
+  if (norm(spaces[0].owner_name) === norm(name)) return "owner";
+  const members = await official(`members?select=user_name&space_id=eq.${spaceId}&status=eq.approved`);
+  return members.some((m: { user_name: string }) => norm(m.user_name) === norm(name)) ? "collaborator" : null;
+}
+function validOps(ops: unknown) {
+  if (!Array.isArray(ops) || ops.length < 1 || ops.length > 500) return false;
+  return ops.every((o) => o && typeof o === "object" && ["create", "update", "delete"].includes(o.action) && typeof o.path === "string" && o.path.trim() && !o.path.includes("..") && !o.path.startsWith("/"));
+}
+async function getRequest(id: string) {
+  const { data, error } = await db.from("space_change_requests").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("La solicitud ya no existe.");
+  return data;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
+  let b: Record<string, unknown>;
+  try { b = await req.json(); } catch { return json({ error: "JSON no válido." }, 400); }
+  const action = String(b.action ?? "");
+  try {
+    if (action === "submit") {
+      const spaceId = String(b.spaceId ?? ""), author = String(b.author ?? "").trim(), summary = String(b.summary ?? "").trim();
+      if (!UUID.test(spaceId) || author.length < 1 || author.length > 40 || summary.length < 1) return json({ error: "Datos incompletos." }, 400);
+      if (!validOps(b.operations)) return json({ error: "Lista de cambios no válida." }, 400);
+      if (!(await role(spaceId, author))) return json({ error: "Solo el propietario y los colaboradores autorizados pueden publicar cambios." }, 403);
+      const { data, error } = await db.from("space_change_requests").insert({ space_id: spaceId, author_name: author, summary: summary.slice(0, 240), operations: b.operations }).select("id").single();
+      if (error) throw new Error(error.message);
+      return json({ id: data.id });
+    }
+    const requestId = String(b.requestId ?? ""), reviewer = String(b.reviewer ?? "").trim();
+    if (!UUID.test(requestId) || !reviewer) return json({ error: "Datos incompletos." }, 400);
+    const item = await getRequest(requestId);
+    const r = await role(item.space_id, reviewer);
+    if (action === "delete") {
+      if (!r) return json({ error: "No tienes permiso para eliminar este cambio." }, 403);
+      const { error } = await db.from("space_change_requests").delete().eq("id", requestId);
+      if (error) throw new Error(error.message);
+      return json({ ok: true });
+    }
+    if (r !== "owner") return json({ error: "Solo el propietario puede autorizar cambios." }, 403);
+    if (action === "claim") {
+      const stale = item.status === "applying" && (!item.claimed_at || Date.now() - new Date(item.claimed_at).getTime() > STALE_MS);
+      if (item.status !== "pending" && !stale) return json({ error: item.status === "approved" ? "Este cambio ya fue revisado." : "Este cambio se está aplicando ahora mismo." }, 409);
+      const { data, error } = await db.from("space_change_requests").update({ status: "applying", claimed_at: new Date().toISOString() }).eq("id", requestId).eq("status", item.status).select("id");
+      if (error) throw new Error(error.message);
+      if (!data?.length) return json({ error: "Otro revisor tomó este cambio." }, 409);
+      return json({ spaceId: item.space_id, operations: item.operations });
+    }
+    if (action === "complete" || action === "release") {
+      if (item.status !== "applying") return json({ error: "Este cambio no se está aplicando." }, 409);
+      const patch = action === "complete" ? { status: "approved", reviewed_by: reviewer, reviewed_at: new Date().toISOString() } : { status: "pending", claimed_at: null };
+      const { error } = await db.from("space_change_requests").update(patch).eq("id", requestId);
+      if (error) throw new Error(error.message);
+      return json({ ok: true });
+    }
+    return json({ error: "Acción no válida." }, 400);
+  } catch (e) {
+    return json({ error: e instanceof Error ? e.message : "Error" }, 400);
+  }
+});
