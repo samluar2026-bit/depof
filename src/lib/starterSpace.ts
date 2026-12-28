@@ -19,7 +19,7 @@ async function seedStarterFiles(spaceId: string, spaceName: string) {
 
 // Crea un espacio con sus archivos iniciales. Lo usan el inicio y Def.
 // Con hidden=true el espacio se crea privado y marcado como oculto.
-export async function createStarterSpace(spaceName: string, ownerName: string, hidden = false, icon = "folder") {
+export async function createStarterSpace(spaceName: string, ownerName: string, hidden = false, icon = "folder", decoration = "clean") {
   const { data, error } = await supabase.from("spaces").insert({ name: spaceName, owner_name: ownerName, ...(hidden ? { is_private: true } : {}) }).select().single();
   if (error || !data) throw new Error(error?.message || "No se pudo crear el espacio");
   await seedStarterFiles(data.id, data.name);
@@ -28,7 +28,7 @@ export async function createStarterSpace(spaceName: string, ownerName: string, h
     await supabase.from("files").insert({ space_id: data.id, path: HIDDEN_SPACE_FILE, is_folder: false, content: JSON.stringify({ oculto: true, owner: ownerName, at: new Date().toISOString() }), version_initialized: true });
   }
   const { error: iconError } = await supabase.from("files").insert({
-    space_id: data.id, path: ".depof/icon.json", content: JSON.stringify({ icon }),
+    space_id: data.id, path: ".depof/icon.json", content: JSON.stringify({ icon, decoration }),
     is_folder: false, version_initialized: true,
   });
   if (iconError) throw new Error(iconError.message);
