@@ -23,9 +23,10 @@ type Props = {
   isOwner: boolean;
   canEdit: boolean;
   refreshKey?: number;
+  onChanged?: () => void;
 };
 
-export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canEdit, refreshKey = 0 }: Props) {
+export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canEdit, refreshKey = 0, onChanged }: Props) {
   const [items, setItems] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
       p_action: action,
     } as never);
     if (error) alert(error.message);
-    else await load();
+    else { await load(); onChanged?.(); }
     setBusy(null);
   };
 
