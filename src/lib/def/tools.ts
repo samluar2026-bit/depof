@@ -72,20 +72,24 @@ async function listFiles(spaceId: string): Promise<FileRow[]> {
   return (data ?? []) as FileRow[];
 }
 
-async function ensureFolders(spaceId: string, path: string, files: FileRow[]) {
+type ChangeOperation = { action: "create" | "update" | "delete"; path: string; content?: string; is_folder?: boolean };
+
+function folderOperations(spaceId: string, path: string, files: FileRow[]): ChangeOperation[] {
   const parts = path.split("/").slice(0, -1);
+  const operations: ChangeOperation[] = [];
   for (let i = 1; i <= parts.length; i++) {
     const folder = parts.slice(0, i).join("/");
-    if (files.some((f) => f.path === folder)) continue;
-    const { error } = await supabase.from("files").insert({ space_id: spaceId, path: folder, is_folder: true, version_initialized: false });
-    if (error) throw new Error(`No se pudo crear la carpeta ${folder}`);
-    files.push({ id: "", path: folder, is_folder: true, content: "", updated_at: "" });
+    if (!files.some((file) => file.path === folder)) operations.push({ action: "create", path: folder, content: "", is_folder: true });
   }
+  return operations;
 }
 
-async function saveContent(spaceId: string, file: FileRow, content: string) {
-  const { error } = await supabase.rpc("save_file_version", { p_file_id: file.id, p_space_id: spaceId, p_content: content });
-  if (error) throw new Error(`No se pudo guardar ${file.path}: ${error.message}`);
+async function submitDefChanges(spaceId: string, userName: string, summary: string, operations: ChangeOperation[]) {
+  if (!operations.length) throw new Error("No hay cambios para enviar.");
+  const { error } = await supabase.rpc("submit_space_change" as never, {
+    p_space_id: spaceId, p_author_name: userName, p_summary: summary.slice(0, 240), p_operations: operations,
+  } as never);
+  if (error) throw new Error(`No se pudo enviar a revisión: ${error.message}`);
 }
 
 
@@ -291,9 +295,9 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
         const count = (file.content ?? "").split(find).length - 1;
         if (count === 0) throw new Error("No encontré ese texto exacto en el archivo. Léelo de nuevo y copia el fragmento exacto.");
         if (count > 1) throw new Error(`Ese texto aparece ${count} veces. Usa un fragmento más largo y único.`);
-        await saveContent(space.id, file, file.content.replace(find, () => repl));
-        void logActivity(space.id, ctx.userName, "editó con Def", path);
-        return { ok: true, result: { guardado: true, ruta: path }, summary: `Edité ${path}` };
+        await submitDefChanges(space.id, ctx.userName, `Def propone editar ${path}`, [{ action: "update", path, content: file.content.replace(find, () => repl) }]);
+        void logActivity(space.id, ctx.userName, "envió una edición de Def a revisión", path);
+        return { ok: true, result: { enviado_a_revision: true, ruta: path }, summary: `Envié la edición de ${path} a revisión` };
       }
       case "escribir_archivo": {
         const space = await needEdit(ctx, args.espacio_id);
@@ -303,24 +307,24 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
         const files = await listFiles(space.id);
         const existing = files.find((f) => f.path === path);
         if (existing?.is_folder) throw new Error(`${path} es una carpeta.`);
-        if (existing) {
-          await saveContent(space.id, existing, content);
-          void logActivity(space.id, ctx.userName, "editó con Def", path);
-          return { ok: true, result: { guardado: true, ruta: path, accion: "actualizado" }, summary: `Actualicé ${path}` };
-        }
-        await ensureFolders(space.id, path, files);
-        const { error } = await supabase.from("files").insert({ space_id: space.id, path, is_folder: false, content, version_initialized: true });
-        if (error) throw new Error(`No se pudo crear ${path}`);
-        void logActivity(space.id, ctx.userName, "creó con Def", path);
-        return { ok: true, result: { guardado: true, ruta: path, accion: "creado" }, summary: `Creé ${path}` };
+        const operations = [...folderOperations(space.id, path, files), { action: existing ? "update" as const : "create" as const, path, content, is_folder: false }];
+        await submitDefChanges(space.id, ctx.userName, `Def propone ${existing ? "editar" : "crear"} ${path}`, operations);
+        void logActivity(space.id, ctx.userName, "envió un archivo de Def a revisión", path);
+        return { ok: true, result: { enviado_a_revision: true, ruta: path, accion: existing ? "actualizar" : "crear" }, summary: `Envié ${path} a revisión` };
       }
       case "crear_carpeta": {
         const space = await needEdit(ctx, args.espacio_id);
         const path = cleanPath(args.ruta);
         const files = await listFiles(space.id);
         if (files.some((f) => f.path === path)) return { ok: true, result: { nota: "Ya existía" }, summary: `${path}/ ya existía` };
-        await ensureFolders(space.id, `${path}/x`, files);
-        return { ok: true, result: { creada: path }, summary: `Creé la carpeta ${path}/` };
+        const operations: ChangeOperation[] = [];
+        const parts = path.split("/");
+        for (let i = 1; i <= parts.length; i++) {
+          const folder = parts.slice(0, i).join("/");
+          if (!files.some((file) => file.path === folder)) operations.push({ action: "create", path: folder, content: "", is_folder: true });
+        }
+        await submitDefChanges(space.id, ctx.userName, `Def propone crear la carpeta ${path}`, operations);
+        return { ok: true, result: { enviada_a_revision: true, carpeta: path }, summary: `Envié la carpeta ${path}/ a revisión` };
       }
       case "renombrar_archivo": {
         const space = await needEdit(ctx, args.espacio_id);
@@ -330,15 +334,21 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
         const target = files.find((f) => f.path === from);
         if (!target) throw new Error(`No existe ${from}`);
         if (files.some((f) => f.path === to)) throw new Error(`Ya existe ${to}`);
-        await ensureFolders(space.id, to, files);
         const moved = [target, ...(target.is_folder ? files.filter((f) => f.path.startsWith(`${from}/`)) : [])];
-        for (const f of moved) {
-          const next = to + f.path.slice(from.length);
-          const { error } = await supabase.from("files").update({ path: next }).eq("id", f.id).eq("space_id", space.id);
-          if (error) throw new Error(`No se pudo renombrar ${f.path}`);
+        const operations: ChangeOperation[] = folderOperations(space.id, to, files);
+        const movedFolders = moved.filter((file) => file.is_folder).sort((a, b) => a.path.length - b.path.length);
+        for (const file of movedFolders) {
+          const next = to + file.path.slice(from.length);
+          if (!operations.some((op) => op.path === next)) operations.push({ action: "create", path: next, content: "", is_folder: true });
         }
-        void logActivity(space.id, ctx.userName, "renombró con Def", from, to);
-        return { ok: true, result: { renombrado: true, de: from, a: to, elementos: moved.length }, summary: `Renombré ${from} → ${to}` };
+        for (const file of moved.filter((item) => !item.is_folder)) {
+          const next = to + file.path.slice(from.length);
+          operations.push({ action: "create", path: next, content: file.content ?? "", is_folder: false });
+        }
+        operations.push({ action: "delete", path: from });
+        await submitDefChanges(space.id, ctx.userName, `Def propone renombrar ${from} a ${to}`, operations);
+        void logActivity(space.id, ctx.userName, "envió un cambio de nombre de Def a revisión", from, to);
+        return { ok: true, result: { enviado_a_revision: true, de: from, a: to, elementos: moved.length }, summary: `Envié el cambio ${from} → ${to} a revisión` };
       }
       case "eliminar_archivo": {
         const space = await needEdit(ctx, args.space_id);
@@ -349,19 +359,9 @@ export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<T
         if (!target) throw new Error(`No existe ${path}`);
         const ids = [target, ...(target.is_folder ? files.filter((f) => f.path.startsWith(`${path}/`)) : [])].map((f) => f.id);
         if (!ids.length) throw new Error(`No encontré elementos para eliminar en ${path}.`);
-        const { data: deleted, error } = await supabase
-          .from("files")
-          .delete()
-          .in("id", ids)
-          .eq("space_id", space.id)
-          .select("id");
-        if (error) throw new Error(`No se pudo eliminar ${path}: ${error.message}`);
-        const deletedCount = deleted?.length ?? 0;
-        if (deletedCount !== ids.length) {
-          throw new Error(`La base de datos solo confirmó ${deletedCount} de ${ids.length} elementos eliminados. No marcaré la operación como completada.`);
-        }
-        void logActivity(space.id, ctx.userName, target.is_folder ? "borró la carpeta con Def" : "borró con Def", path);
-        return { ok: true, result: { eliminado: path, elementos: deletedCount, confirmado: true }, summary: `Eliminé ${path} y confirmé ${deletedCount} elemento(s)` };
+        await submitDefChanges(space.id, ctx.userName, `Def propone eliminar ${target.is_folder ? "la carpeta" : "el archivo"} ${path}`, [{ action: "delete", path }]);
+        void logActivity(space.id, ctx.userName, "envió una eliminación de Def a revisión", path);
+        return { ok: true, result: { enviado_a_revision: true, ruta: path, elementos: ids.length }, summary: `Envié la eliminación de ${path} a revisión` };
       }
       case "eliminar_espacio": {
         const space = await getSpace(args.espacio_id);
