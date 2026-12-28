@@ -104,6 +104,7 @@ function DecorationMark({ name, className = "size-5" }: { name: string; classNam
 function Index() {
   const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
+  const [userIcon, setUserIcon] = useState("none");
   const [nameError, setNameError] = useState("");
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [renaming, setRenaming] = useState<Space | null>(null);
@@ -286,6 +287,7 @@ function Index() {
     const candidate = input.trim();
     if (!candidate) return;
     setNameError("");
+    localStorage.setItem(`depof-user-icon:${candidate.toLocaleLowerCase()}`, userIcon);
     save(candidate);
   };
 
@@ -297,8 +299,17 @@ function Index() {
         <h2 className="mb-5 text-center text-2xl font-bold leading-tight text-primary sm:text-3xl">¡Te deseamos una feliz Navidad! ¡Feliz Navidad para todos! ¡Feliz Navidad 🎄!!!</h2>
         <h1 className="text-4xl font-bold text-primary"><DepofLogo /></h1>
         <p className="mt-2 text-sm text-muted-foreground">Escribe tu nombre para entrar.</p>
-        <input aria-label="Tu nombre" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Tu nombre"
+        <input aria-label="Tu nombre" value={input} onChange={(e) => { const next = e.target.value; setInput(next); setNameError(""); setUserIcon(next.trim() ? localStorage.getItem(`depof-user-icon:${next.trim().toLocaleLowerCase()}`) ?? "none" : "none"); }} placeholder="Tu nombre"
           className="mt-6 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
+        <div className="mt-5">
+          <p className="mb-2 text-sm font-medium">Elige tu icono</p>
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
+            <button type="button" aria-label="Sin icono" title="Sin icono" aria-pressed={userIcon === "none"} onClick={() => setUserIcon("none")}
+              className={`flex min-h-12 items-center justify-center rounded-lg border p-2 transition-colors ${userIcon === "none" ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "bg-background hover:border-primary/50"}`}>Sin icono</button>
+            {SPACE_ICONS.map((item) => <button key={item.id} type="button" aria-label={item.label} title={item.label} aria-pressed={userIcon === item.id} onClick={() => setUserIcon(item.id)}
+              className={`flex min-h-12 items-center justify-center rounded-lg border p-2 transition-colors ${userIcon === item.id ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "bg-background hover:border-primary/50"}`}><SpaceIcon name={item.id} className="size-7" /></button>)}
+          </div>
+        </div>
         {nameError && <p role="alert" className="mt-2 text-sm text-red-600">{nameError}</p>}
         <button disabled={!input.trim()} className="mt-4 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">Entrar</button>
       </form>
@@ -343,7 +354,7 @@ function Index() {
               {(s.decoration === "christmas" || s.decoration === "newyear2027") && <span className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${s.decoration === "christmas" ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300" : "border-amber-500/40 bg-amber-400/15 text-amber-700 dark:text-amber-300"}`}>{s.decoration === "christmas" ? "Navidad" : "Año Nuevo 2027"}</span>}
               {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
               {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
-              <div className="flex items-center gap-1 text-sm text-muted-foreground"><AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">{isMine(s) && userIcon !== "none" && <SpaceIcon name={userIcon} className="size-5" />}<AiAvatar name={s.owner_name} size={14} />de {s.owner_name}{s.owner_name === name ? " (tú)" : ""}</div>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /><span>{spaceLiveStats[s.id]?.people ?? 1} {spaceLiveStats[s.id]?.people === 1 ? "persona" : "personas"}</span></div>
               <span className="mt-2 inline-flex w-fit items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium tabular-nums text-primary">Versión {Number(s.web_version ?? 1).toFixed(2)}</span>
               {(() => { const seo = seoBySpace[s.id]; return seo && (
@@ -380,7 +391,7 @@ function Index() {
         <DepofLogo className="shrink-0 text-xl text-primary sm:text-2xl" />
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-3 text-sm">
           <div className="flex min-w-0 max-w-full flex-col items-end gap-0.5">
-            <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 break-words text-right text-muted-foreground"><AiAvatar name={name} />Hola, {name}</span>
+            <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 break-words text-right text-muted-foreground">{userIcon !== "none" && <SpaceIcon name={userIcon} className="size-6" />}<AiAvatar name={name} />Hola, {name}</span>
             {systemId && <span className="break-all text-right font-mono text-xs text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span>}
           </div>
           <button onClick={() => setPlansOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Planes">
