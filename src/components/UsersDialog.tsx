@@ -44,8 +44,10 @@ export function UsersDialog({ open, onClose, myName }: { open: boolean; onClose:
         db.from("spaces").select("id,owner_name,is_private").eq("is_private", false).limit(3000),
         db.from("depof_user_likes").select("liker_key,target_key"),
       ]);
-      if (profileRes.error || spacesRes.error || likesRes.error) {
-        if (alive) { setError("No se pudo cargar el directorio. Comprueba que la actualización de Depof esté aplicada."); setLoading(false); }
+      // Los perfiles y likes son complementarios: si sus tablas aún no existen
+      // en la base oficial, no deben bloquear la lectura de usuarios desde spaces.
+      if (spacesRes.error) {
+        if (alive) { setError("No se pudieron cargar los espacios oficiales: " + spacesRes.error.message); setLoading(false); }
         return;
       }
       const publicSpaces = (spacesRes.data ?? []) as SpaceRow[];
