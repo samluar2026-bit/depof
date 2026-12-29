@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useUserName } from "@/lib/user";
+import { DEPOF_ACCOUNTS_FN, useUserName, type DepofSession } from "@/lib/user";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DefHolidayLogo } from "@/components/DefHolidayLogo";
 import { DepofLogo } from "@/components/DepofLogo";
@@ -113,6 +113,34 @@ function Index() {
   const [editNameValue, setEditNameValue] = useState("");
   const [editNameError, setEditNameError] = useState("");
   const [savingName, setSavingName] = useState(false);
+  const [editEmailOpen, setEditEmailOpen] = useState(false);
+  const [editEmailValue, setEditEmailValue] = useState("");
+  const [editEmailCode, setEditEmailCode] = useState("");
+  const [editEmailError, setEditEmailError] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
+
+  const changeAccountEmail = async () => {
+    const nextEmail = editEmailValue.trim().toLowerCase();
+    if (!/^[a-z0-9]+(?:[.][a-z0-9]+)*@depof\\.bit$/.test(nextEmail)) {
+      setEditEmailError("Escribe un correo válido terminado en @depof.bit."); return;
+    }
+    if (!accountEmail || !name) { setEditEmailError("No se encontró la cuenta activa."); return; }
+    if (nextEmail === accountEmail.toLowerCase()) { setEditEmailError("Ese ya es tu correo actual."); return; }
+    if (!/^\\d{6}$/.test(editEmailCode)) { setEditEmailError("Escribe tu código de verificación de 6 números."); return; }
+    setSavingEmail(true); setEditEmailError("");
+    try {
+      const response = await fetch(DEPOF_ACCOUNTS_FN, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "changeEmail", identity: name, code: editEmailCode, newEmail: nextEmail }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || "No se pudo cambiar el correo.");
+      save(data as DepofSession);
+      setEditEmailOpen(false); setEditEmailCode(""); setEditEmailValue("");
+    } catch (error) {
+      setEditEmailError(error instanceof Error ? error.message : "No se pudo cambiar el correo.");
+    } finally { setSavingEmail(false); }
+  };
   const [userIcon, setUserIcon] = useState("none");
   useEffect(() => {
     if (!name) { setUserIcon("none"); return; }
@@ -558,6 +586,28 @@ function Index() {
         <section className="mb-6 rounded-2xl border border-primary/20 bg-card p-5 shadow-sm sm:p-6" aria-label="Mensaje de inspiración">
           <div className="text-xs font-semibold uppercase tracking-wider text-primary">Una idea para hoy</div>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage} {displayName ?? name}{userIcon !== "none" && <SpaceIcon name={userIcon} className="inline-block size-7 align-middle" />}{accountEmail ? <> <span className="break-all font-mono text-sm text-[oklch(0.88_0.12_165)]">{accountEmail}</span></> : systemId && <> <span className="break-all font-mono text-sm text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span></>}</p>
+
+          {accountEmail && <div className="mt-3">
+            <button type="button" onClick={() => { setEditEmailValue(accountEmail); setEditEmailCode(""); setEditEmailError(""); setEditEmailOpen((open) => !open); }}
+              className="rounded-md border border-primary/30 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/10">Editar correo</button>
+            {editEmailOpen && <div className="mt-3 max-w-md rounded-xl border bg-background p-4 text-left">
+              <p className="text-sm font-semibold">Correo de tu cuenta</p>
+              <p className="mt-1 break-all font-mono text-sm text-[oklch(0.88_0.12_165)]">{accountEmail}</p>
+              <label className="mt-3 block text-sm font-medium" htmlFor="depof-new-email">Nuevo correo @depof.bit</label>
+              <input id="depof-new-email" type="email" autoComplete="off" value={editEmailValue} onChange={(e) => setEditEmailValue(e.target.value)}
+                placeholder="nuevo.nombre@depof.bit" className="mt-1 w-full rounded-md border bg-input px-3 py-2 text-sm" />
+              <label className="mt-3 block text-sm font-medium" htmlFor="depof-email-code">Código de verificación (6 números)</label>
+              <input id="depof-email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={editEmailCode}
+                onChange={(e) => setEditEmailCode(e.target.value.replace(/\\D/g, "").slice(0, 6))}
+                className="mt-1 w-full rounded-md border bg-input px-3 py-2 font-mono text-sm" />
+              {editEmailError && <p role="alert" className="mt-2 text-sm text-red-500">{editEmailError}</p>}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" disabled={savingEmail} onClick={() => void changeAccountEmail()}
+                  className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">{savingEmail ? "Guardando…" : "Guardar correo"}</button>
+                <button type="button" onClick={() => setEditEmailOpen(false)} className="rounded-md border px-3 py-2 text-sm">Cancelar</button>
+              </div>
+            </div>}
+          </div>}
           <p className="mt-2 text-sm text-muted-foreground">Empieza con una idea. Depof te da un espacio para construirla.</p>
         </section>
         <section className="mb-9 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="mcp-announcement-title">
