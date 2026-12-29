@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Check, RefreshCw, Trash2, Clock3, GitPullRequest } from "lucide-react";
+import { Check, RefreshCw, Trash2, Clock3, GitPullRequest, Sparkles } from "lucide-react";
 import { listSpaceChanges, reviewSpaceChange, type ChangeRequest } from "@/lib/spaceChanges";
 import { Button } from "@/components/ui/button";
-import { logActivity } from "@/lib/depofMeta";
+import { logActivity, readMeta, writeMeta } from "@/lib/depofMeta";
+import { supabase } from "@/integrations/supabase/client";
+import { getCommitRenamerStatus, renameCommitBatch } from "@/lib/depofCommitRenamer";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Props = {
@@ -21,15 +23,68 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
   const [items, setItems] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [aiTitles, setAiTitles] = useState<Record<string, string>>({});
+  const [noAiRename, setNoAiRename] = useState(isPrivate);
 
   const load = async () => {
     setLoading(true);
-    try { setItems(await listSpaceChanges(spaceId)); }
-    catch (error) { alert("No se pudieron cargar los cambios: " + (error instanceof Error ? error.message : String(error))); }
-    setLoading(false);
+    try {
+      const loaded = await listSpaceChanges(spaceId);
+      setItems(loaded);
+      if (isPrivate) {
+        setNoAiRename(true);
+        setAiTitles({});
+        return;
+      }
+
+      const setting = await readMeta<{ noRename?: boolean }>(spaceId, "renombrador", { noRename: false });
+      const disabled = setting.noRename === true;
+      setNoAiRename(disabled);
+      const savedTitles = await readMeta<Record<string, string>>(spaceId, "renombrador-cambios", {});
+      setAiTitles(savedTitles && typeof savedTitles === "object" ? savedTitles : {});
+      if (disabled || !loaded.length || !await getCommitRenamerStatus()) return;
+
+      const pending = loaded.filter((item) => !savedTitles?.[item.id]).slice(0, 80);
+      if (!pending.length) return;
+      const { data: fileRows, error: filesError } = await supabase.from("files")
+        .select("path, content, is_folder")
+        .eq("space_id", spaceId)
+        .eq("is_folder", false)
+        .order("path", { ascending: true })
+        .limit(80);
+      if (filesError) return;
+
+      const renameEntries = pending.map((item) => ({
+        id: item.id,
+        at: item.created_at,
+        user: item.author_name,
+        action: item.summary,
+        path: item.operations[0]?.path ?? "",
+        detail: item.operations.slice(0, 20).map((op) => `${op.action}: ${op.path}`).join("; "),
+      }));
+      const renamed = await renameCommitBatch(spaceId, "Cambios del espacio", renameEntries, fileRows ?? []);
+      if (renamed.size) {
+        const next = { ...(savedTitles ?? {}) };
+        for (const [id, title] of renamed) next[id] = title;
+        await writeMeta(spaceId, "renombrador-cambios", next);
+        setAiTitles(next);
+      }
+    } catch (error) {
+      // Si la cuota se agota, se conserva el resumen original y se reintentará al actualizar.
+      if (error instanceof Error && !/cuota|límite|Groq|renombrador|HTTP 429|HTTP 413/i.test(error.message)) {
+        alert("No se pudieron cargar los cambios: " + error.message);
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
-  useEffect(() => { if (open) void load(); }, [open, spaceId, refreshKey]);
+  useEffect(() => {
+    if (!open) return;
+    void load();
+    const timer = window.setInterval(() => void load(), 300000);
+    return () => window.clearInterval(timer);
+  }, [open, spaceId, refreshKey, isPrivate]);
 
   const review = async (item: ChangeRequest, action: "approve" | "delete") => {
     const message = action === "approve"
@@ -76,7 +131,7 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
             <article key={item.id} className="space-y-3 rounded-lg border p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-medium">{item.summary}</p>
+                  <p className="flex items-center gap-1.5 font-medium">{!isPrivate && !noAiRename && aiTitles[item.id] && <Sparkles className="size-3.5 shrink-0 text-primary" />}{!isPrivate && !noAiRename ? aiTitles[item.id] || item.summary : item.summary}</p>
                   <p className="text-xs text-muted-foreground">Por {item.author_name} · {new Date(item.created_at).toLocaleString("es-PE")}</p>
                 </div>
                 <span className="rounded-full bg-muted px-2 py-1 text-xs">{item.status === "pending" ? "Pendiente" : item.status === "applying" ? "Aplicando…" : "Autorizado"}</span>
