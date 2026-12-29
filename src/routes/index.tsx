@@ -587,12 +587,12 @@ function Index() {
           <div className="text-xs font-semibold uppercase tracking-wider text-primary">Una idea para hoy</div>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage} {displayName ?? name}{userIcon !== "none" && <SpaceIcon name={userIcon} className="inline-block size-7 align-middle" />}{accountEmail ? <> <span className="break-all font-mono text-sm text-[oklch(0.88_0.12_165)]">{accountEmail}</span></> : systemId && <> <span className="break-all font-mono text-sm text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span></>}</p>
 
-          {accountEmail && <div className="mt-3">
+          {name && <div className="mt-3">
             <button type="button" onClick={() => { setEditEmailValue(accountEmail); setEditEmailCode(""); setEditEmailError(""); setEditEmailOpen((open) => !open); }}
               className="rounded-md border border-primary/30 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/10">Editar correo</button>
             {editEmailOpen && <div className="mt-3 max-w-md rounded-xl border bg-background p-4 text-left">
               <p className="text-sm font-semibold">Correo de tu cuenta</p>
-              <p className="mt-1 break-all font-mono text-sm text-[oklch(0.88_0.12_165)]">{accountEmail}</p>
+              <p className="mt-1 break-all font-mono text-sm text-[oklch(0.88_0.12_165)]">{accountEmail || "No se pudo cargar el correo de esta cuenta."}</p>
               <label className="mt-3 block text-sm font-medium" htmlFor="depof-new-email">Nuevo correo @depof.bit</label>
               <input id="depof-new-email" type="email" autoComplete="off" value={editEmailValue} onChange={(e) => setEditEmailValue(e.target.value)}
                 placeholder="nuevo.nombre@depof.bit" className="mt-1 w-full rounded-md border bg-input px-3 py-2 text-sm" />
