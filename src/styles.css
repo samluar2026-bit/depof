@@ -164,6 +164,17 @@
   line-height: 1;
   isolation: isolate;
 }
+.christmas-loader-hat {
+  position: absolute;
+  z-index: 2;
+  width: 16px;
+  height: 12px;
+  left: 6px;
+  top: -3px;
+  overflow: visible;
+  transform-origin: 75% 90%;
+  animation: depof-hat-settle 5.5s ease-in-out infinite;
+}
 .christmas-hat {
   position: absolute;
   z-index: 2;
