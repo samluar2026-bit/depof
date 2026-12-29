@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DefHolidayLogo } from "@/components/DefHolidayLogo";
-import { DepofLogo } from "@/components/DepofLogo";
+import { DepofChristmasHat, DepofLogo } from "@/components/DepofLogo";
 import { SupportDialog } from "@/components/SupportDialog";
 import { TinyFishIntro } from "@/components/TinyFishIntro";
 import { DepofGatewayDialog } from "@/components/DepofGatewayDialog";
@@ -432,7 +432,10 @@ function Index() {
             <span className="hidden sm:inline">TOP en el Mundo</span>
           </button>
           <button onClick={() => setVideosOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Vídeo websites" title="Vídeo websites">
-            <Video className="size-[15px]" aria-hidden="true" />
+            <span className="relative inline-flex items-center justify-center text-base font-bold leading-none" aria-hidden="true">
+              V
+              <DepofChristmasHat hatClass="depof-video-hat" />
+            </span>
             <span>Vídeo websites</span>
           </button>
           <button onClick={() => setGatewayOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1" aria-label="Ver modelos de Depof Gateway" title="Ver modelos de Depof Gateway">
