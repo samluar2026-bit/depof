@@ -462,3 +462,11 @@
 .dpi-dots::after { content: ""; animation: dpi-dots 1.4s steps(1) infinite; }
 .dpi-caret { animation: dpi-caret 1s steps(1) infinite; margin-left: 1px; }
 @media (prefers-reduced-motion: reduce) { .dpi-aurora, .dpi-scan, .dpi-orb, .dpi-shimmer, .dpi-caret { animation: none; } }
+
+/* Subir imagen y Assets: iconos con animación suave. */
+@keyframes depof-upload-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px) scale(1.06); } }
+@keyframes depof-assets-flip { 0%, 80%, 100% { transform: rotate(0); } 88% { transform: rotate(-10deg) scale(1.08); } 94% { transform: rotate(6deg); } }
+.depof-upload-icon { animation: depof-upload-bob 2.2s ease-in-out infinite; }
+.depof-assets-icon { animation: depof-assets-flip 3.2s ease-in-out infinite; }
+.group:hover .depof-upload-icon, .group:hover .depof-assets-icon { animation-duration: .7s; }
+@media (prefers-reduced-motion: reduce) { .depof-upload-icon, .depof-assets-icon { animation: none; } }

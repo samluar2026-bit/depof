@@ -12,6 +12,7 @@ import { RoleNotices } from "@/components/roles/RoleNotices";
 import { RolesListDialog } from "@/components/roles/RolesListDialog";
 import { ShareButton, ShareSpaceDialog } from "@/components/ShareSpaceDialog";
 import { TemplatesButton, TemplatesDialog } from "@/components/TemplatesDialog";
+import { AssetsButton, SpaceAssetsDialog, UploadImageButton, UploadImageConfirmDialog, type SpaceAsset } from "@/components/SpaceAssetsDialog";
 import type { TemplateFiles } from "@/lib/depofTemplates";
 import { Button } from "@/components/ui/button";
 import { PublishDialog } from "@/components/PublishDialog";
@@ -244,6 +245,10 @@ function SpacePage() {
   const [resettingSpace, setResettingSpace] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const assetInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const [pickedImage, setPickedImage] = useState<File | null>(null);
+  const [assetsOpen, setAssetsOpen] = useState(false);
+  const [highlightAsset, setHighlightAsset] = useState<string | null>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -743,8 +748,33 @@ function SpacePage() {
     stageSpaceOperations(operations);
     void logActivity(id, name ?? "", "usó una plantilla", undefined, template.name);
   };
-  const attachImage = async (file?: File) => {
-    if (!file || !canEdit) return;
+  // Assets: lo guardado en public/assets más lo preparado (falta «Publish Changes»), sin lo marcado para borrar.
+  const spaceAssets: SpaceAsset[] = (() => {
+    const staged = new Map(stagedOperations.map((op) => [op.path, op]));
+    const list: SpaceAsset[] = files
+      .filter((f) => !f.is_folder && f.path.startsWith("public/assets/") && staged.get(f.path)?.action !== "delete")
+      .map((f) => {
+        const op = staged.get(f.path);
+        return { path: f.path, content: op && op.action !== "delete" && typeof op.content === "string" ? op.content : f.content ?? "", pending: !!op };
+      });
+    const saved = new Set(list.map((a) => a.path));
+    for (const op of stagedOperations) {
+      if (op.action === "delete" || !op.path.startsWith("public/assets/") || saved.has(op.path) || (op as { is_folder?: boolean }).is_folder) continue;
+      list.push({ path: op.path, content: typeof op.content === "string" ? op.content : "", pending: true });
+    }
+    return list.sort((a, b) => a.path.localeCompare(b.path));
+  })();
+  const deleteAsset = (path: string) => {
+    if (!canEdit) return;
+    stageSpaceOperations([{ action: "delete", path }]);
+  };
+  const confirmUploadImage = async (file: File) => {
+    setPickedImage(null);
+    const path = await attachImage(file, true);
+    if (path) { setHighlightAsset(path); setAssetsOpen(true); }
+  };
+  const attachImage = async (file?: File, quiet = false): Promise<string | null> => {
+    if (!file || !canEdit) return null;
     const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
     const allowedTypes = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "image/svg+xml"];
     const fallbackTypes: Record<string, string> = {
@@ -754,11 +784,11 @@ function SpacePage() {
     const mime = allowedTypes.includes(file.type.toLowerCase()) ? file.type.toLowerCase() : fallbackTypes[extension];
     if (!mime || !allowedTypes.includes(mime)) {
       alert("Formato no admitido. Usa PNG, JPG, WebP, GIF, AVIF o SVG.");
-      return;
+      return null;
     }
     if (file.size > 5 * 1024 * 1024) {
       alert("La imagen debe pesar 5 MB o menos.");
-      return;
+      return null;
     }
     setUploadingAsset(true);
     try {
@@ -791,16 +821,20 @@ function SpacePage() {
         { space_id: id, path, is_folder: false, content, version_initialized: true },
       ];
       const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
-      if (!fitsInStorage(addedBytes)) return;
+      if (!fitsInStorage(addedBytes)) return null;
       stageSpaceOperations(additions.map((item) => ({ action: "create" as const, path: item.path, content: item.content, is_folder: item.is_folder })));
-      alert(`Imagen preparada en ${path}. Pulsa «Publish Changes» para enviarla a revisión.`);
-      alert(`Imagen guardada en ${path}. Úsala en tu web con: <img src="/assets/${path.split("/").pop()}" alt="Imagen">`);
+      if (!quiet) {
+        alert(`Imagen preparada en ${path}. Pulsa «Publish Changes» para enviarla a revisión.`);
+        alert(`Imagen guardada en ${path}. Úsala en tu web con: <img src="/assets/${path.split("/").pop()}" alt="Imagen">`);
+      }
+      return path;
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudo guardar la imagen.");
     } finally {
       setUploadingAsset(false);
       if (assetInputRef.current) assetInputRef.current.value = "";
     }
+    return null;
   };
 
   const attachAudio = async (file?: File) => {
@@ -1114,6 +1148,11 @@ function SpacePage() {
           <LiveAvatars peers={live.peers} connected={live.connected} />
           <ShareButton onClick={() => setShareOpen(true)} />
           {canEdit && <TemplatesButton onClick={() => setTemplatesOpen(true)} />}
+          {canEdit && <>
+            <input ref={galleryInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => { const picked = event.target.files?.[0]; if (picked) setPickedImage(picked); event.target.value = ""; }} />
+            <UploadImageButton busy={uploadingAsset} onClick={() => galleryInputRef.current?.click()} />
+          </>}
+          <AssetsButton count={spaceAssets.length} onClick={() => { setHighlightAsset(null); setAssetsOpen(true); }} />
           {isOwner && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setRolesListOpen(true)} title="Roles y permisos de tus colaboradores" aria-label="Roles"><Tag className="size-4 text-primary" /><span className="hidden sm:inline">Roles</span></Button>}
           {canEdit && <>
             <input ref={importInputRef} type="file" multiple className="hidden" onChange={(event) => void importFiles(event.target.files)} />
@@ -1509,6 +1548,8 @@ function SpacePage() {
 
       <RoleNotices spaceId={id} me={name} isOwner={isOwner} roles={roles} onChanged={() => void refreshRoles()} />
       {isOwner && <RolesListDialog open={rolesListOpen} onClose={() => setRolesListOpen(false)} collaborators={collaborators} roleOf={roleOf} onPick={(user) => setRoleFor(user)} />}
+      <UploadImageConfirmDialog file={pickedImage} existing={spaceAssets.map((a) => a.path)} onCancel={() => setPickedImage(null)} onConfirm={(file) => void confirmUploadImage(file)} />
+      <SpaceAssetsDialog open={assetsOpen} onClose={() => setAssetsOpen(false)} assets={spaceAssets} spaceId={id} canEdit={canEdit} highlight={highlightAsset} onDelete={deleteAsset} onUpload={() => galleryInputRef.current?.click()} />
       <ShareSpaceDialog open={shareOpen} onClose={() => setShareOpen(false)} spaceId={id} spaceName={space.name} isPrivate={!!space.is_private} />
       <TemplatesDialog open={templatesOpen} onClose={() => setTemplatesOpen(false)} onApply={applyTemplate} canEdit={canEdit} />
       {isOwner && roleFor && <RoleDialog open onClose={() => setRoleFor(null)} spaceId={id} owner={name ?? ""} member={roleFor} role={roleOf(roleFor)} onChanged={() => void refreshRoles()} />}

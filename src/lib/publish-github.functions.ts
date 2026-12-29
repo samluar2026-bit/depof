@@ -51,8 +51,36 @@ function withDepofEnv(files: PublishFile[], spaceId: string | undefined, enabled
   return out;
 }
 
+// Imágenes, audios y vídeos de public/assets en «Publicar con servidor»: Depof los guarda como data URL,
+// que GitHub/Vercel no pueden servir como archivo. La web publicada los pide a Depof con rewrites de
+// /assets/* → la URL pública del archivo en Depof (sirve los bytes reales con su tipo y CORS).
+const DEPOF_ORIGIN = "https://depof.lovable.app";
+export function assetRewrites(spaceId: string) {
+  const destination = `${DEPOF_ORIGIN}/api/public/preview/${spaceId}/assets/:path*`;
+  return [
+    { source: "/assets/:path*", destination },
+    { source: "/public/assets/:path*", destination },
+  ];
+}
+// Proyectos propios (TanStack/Next): añade los rewrites a vercel.json sin pisar los que ya tenga.
+// Vercel solo aplica un rewrite si no existe un archivo real con esa ruta (no toca /assets del build).
+function withAssetRewrites(files: PublishFile[], spaceId?: string): PublishFile[] {
+  // La web estática que genera Depof ya los lleva en next.config.mjs.
+  if (!spaceId || files.some((file) => file.path === "next.config.mjs" && file.content.includes("/api/public/preview/"))) return files;
+  const existing = files.find((file) => file.path === "vercel.json");
+  let config: Record<string, unknown> = {};
+  if (existing) {
+    try { config = JSON.parse(existing.content); } catch { return files; }
+  }
+  const current = Array.isArray(config["rewrites"]) ? config["rewrites"] as { source?: string }[] : [];
+  const extra = assetRewrites(spaceId).filter((rule) => !current.some((item) => item?.source === rule.source));
+  if (!extra.length) return files;
+  const content = JSON.stringify({ ...config, rewrites: [...extra, ...current] }, null, 2);
+  return existing ? files.map((file) => file.path === "vercel.json" ? { ...file, content } : file) : [...files, { path: "vercel.json", content }];
+}
+
 function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string, withEnv = false, watermark: Watermark | null = null): PublishFile[] {
-  return withDepofEnv(prepareNextJsProjectBase(inputFiles, authSpaceId, spaceId, watermark), spaceId, withEnv);
+  return withDepofEnv(withAssetRewrites(prepareNextJsProjectBase(inputFiles, authSpaceId, spaceId, watermark), spaceId), spaceId, withEnv);
 }
 
 function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string, watermark: Watermark | null = null): PublishFile[] {
@@ -166,7 +194,7 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
   });
   generated.push({
     path: "next.config.mjs",
-    content: nextConfigWithEdge(edge),
+    content: nextConfigWithEdge(edge, spaceId),
   });
   generated.push({
     path: "tsconfig.json",
@@ -180,7 +208,7 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
 }
 
 // next.config.mjs con las opciones de Depof Cloudflare y Redis activadas en el espacio.
-function nextConfigWithEdge(edge: ReturnType<typeof edgeFromFiles>) {
+function nextConfigWithEdge(edge: ReturnType<typeof edgeFromFiles>, spaceId?: string) {
   const rules: { source: string; headers: { key: string; value: string }[] }[] = [];
   if (edge.cdn) {
     // CDN: recursos estáticos en la caché del CDN de Vercel y del navegador; el HTML se revalida.
@@ -202,7 +230,11 @@ function nextConfigWithEdge(edge: ReturnType<typeof edgeFromFiles>) {
     ] });
   }
   if (edge.dnsPrefetch) rules.push({ source: "/:path*", headers: [{ key: "X-DNS-Prefetch-Control", value: "on" }] });
-  const body = rules.length ? `{\n  compress: true,\n  poweredByHeader: false,\n  async headers() {\n    return ${JSON.stringify(rules, null, 2).replace(/\n/g, "\n    ")};\n  },\n}` : "{}";
+  const parts: string[] = [];
+  if (rules.length) parts.push(`  compress: true,\n  poweredByHeader: false,\n  async headers() {\n    return ${JSON.stringify(rules, null, 2).replace(/\n/g, "\n    ")};\n  },`);
+  // Assets del espacio (imágenes, audio, vídeo): se sirven desde Depof con su tipo real.
+  if (spaceId) parts.push(`  async rewrites() {\n    return ${JSON.stringify(assetRewrites(spaceId), null, 2).replace(/\n/g, "\n    ")};\n  },`);
+  const body = parts.length ? `{\n${parts.join("\n")}\n}` : "{}";
   return '/** @type {import("next").NextConfig} */\nconst nextConfig = ' + body + ';\nexport default nextConfig;\n';
 }
 
@@ -233,8 +265,9 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       stage = "leer los archivos del espacio";
       const sourceFiles = snapshot.files
         .filter((file) => !file.is_folder)
-        .filter((file) => !(file.path.startsWith("public/assets/") && (file.content ?? "").startsWith("data:image/")))
-        .map((file) => ({ path: file.path, content: inlinePublicAssets(file.content ?? "", snapshot.files) }));
+        .filter((file) => !(file.path.startsWith("public/assets/") && (file.content ?? "").startsWith("data:")))
+        // Las imágenes pequeñas van dentro del código; las grandes, audios y vídeos se piden a Depof (rewrites).
+        .map((file) => ({ path: file.path, content: inlinePublicAssets(file.content ?? "", snapshot.files.filter((asset) => (asset.content ?? "").length <= 400_000)) }));
       if (!sourceFiles.length) return { error: "Este espacio todavía no tiene archivos para publicar." };
       stage = "comprobar depof.auth";
       const authOn = await serverAuthEnabled(space.id);
