@@ -348,7 +348,7 @@ Deno.serve(async (req: Request) => {
           return json({ error: `Gemini no pudo responder y no hay una clave Groq disponible como respaldo. ${geminiFailureMessage}`.trim(), code: "GEMINI_FAILED_NO_FALLBACK" }, 502);
         }
         providerUsed = "Groq (Qwen 3.8 27B)";
-        console.warn("Depof AI using Groq fallback after Gemini failure:", geminiFailureStatus, geminiFailureMessage);
+        
   
         let groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
@@ -391,7 +391,7 @@ Deno.serve(async (req: Request) => {
           if (groqResponse.status === 401 || groqResponse.status === 403) {
             return json({ error: "Groq rechazó la clave configurada. Comprueba el secreto GROQ_API_KEY en Edge Functions.", code: "GROQ_AUTH_ERROR" }, 502);
           }
-          return json({ error: `Gemini falló y Groq tampoco pudo responder (HTTP ${groqResponse.status}). ${upstreamCode ? `Código: ${upstreamCode}. ` : ""}${upstreamMessage}`.trim(), code: "GROQ_UPSTREAM_ERROR" }, 502);
+          return json({ error: `Groq no pudo responder (HTTP ${groqResponse.status}). ${upstreamCode ? `Código: ${upstreamCode}. ` : ""}${upstreamMessage}`.trim(), code: "GROQ_UPSTREAM_ERROR" }, 502);
         }
   
         providerData = await groqResponse.json();
