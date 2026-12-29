@@ -1,8 +1,12 @@
 # Depof
 
-## Aclaración para la comunidad
+## Aclaración importante para la comunidad
 
-El anuncio anterior sobre el supuesto fallecimiento de Sammy (Samuel), creador de Depof, fue una **broma y era falso**. **No hubo ningún fallecimiento.** Lamentamos la preocupación y la confusión que ese mensaje pudo causar. Los avisos de fallecimiento y el homenaje publicados anteriormente fueron retirados; esta nota deja constancia clara de lo ocurrido.
+> **El anuncio sobre el supuesto fallecimiento de Sammy (Samuel), creador de Depof, fue una broma y era falso. Sammy no ha fallecido.**
+>
+> Los avisos de fallecimiento y el homenaje publicados anteriormente fueron retirados. Lamentamos la preocupación y la confusión que ese mensaje pudo causar.
+
+Esta aclaración se publica para que la comunidad tenga la información correcta.
 
 **Depof es una plataforma web para crear, editar, organizar, previsualizar y publicar sitios web.** Incluye espacios de trabajo colaborativos, editor de código y archivos, gestión de carpetas, una base de datos integrada por espacios, herramientas de SEO y publicación, integraciones de IA, Depof Gateway, Depof App Kit y Depof UI. La disponibilidad de cada función depende de los permisos y la configuración.
 
