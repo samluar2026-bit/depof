@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Github, Loader2, ExternalLink, Lock, Globe } from "lucide-react";
+import { Github, Loader2, ExternalLink, Lock, Globe, Check } from "lucide-react";
+import { useVercelCompile } from "@/components/PublishGithubDialog";
 import { Button } from "@/components/ui/button";
 import { GodShell, isMeta, type GodFile } from "./Shell";
 
@@ -20,7 +21,38 @@ function toGithubFiles(files: GodFile[]) {
   });
 }
 
-export function ExportGithubDialog({ spaceName, files, onClose }: { spaceName: string; files: GodFile[]; onClose: () => void }) {
+// Logo de Vercel (triángulo), dibujado a mano para no depender de librerías de iconos.
+function VercelIcon({ className = "size-4" }: { className?: string }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor"><path d="M12 2 23 21H1z" /></svg>;
+}
+
+// Opcional: compila este espacio en Vercel con el mismo flujo de «Publicar con servidor».
+function VercelCompile({ spaceId, userName, projectName, canCompile }: { spaceId: string; userName: string; projectName: string; canCompile: boolean }) {
+  const compile = useVercelCompile(spaceId, userName);
+  const [phase, setPhase] = useState<"idle" | "busy" | "done">("idle");
+  const [status, setStatus] = useState("");
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState("");
+  const run = async () => {
+    setError(""); setPhase("busy"); setStatus("Preparando…");
+    try { setUrl(await compile(projectName, setStatus)); setPhase("done"); }
+    catch (e) { setError(e instanceof Error ? e.message : "No se pudo compilar con Vercel."); setPhase("idle"); }
+  };
+  return (
+    <div className="space-y-2 rounded-md border border-dashed p-3">
+      <p className="text-xs text-muted-foreground"><b>Opcional:</b> compila y publica este proyecto en Vercel sin salir de Depof (usa «Publicar con servidor»).</p>
+      {!canCompile ? <p className="text-xs text-muted-foreground">No tienes permiso para publicar en este espacio.</p> : (
+        <Button type="button" className="w-full bg-black text-white hover:bg-neutral-800" disabled={phase !== "idle"} onClick={() => void run()} aria-busy={phase === "busy"}>
+          {phase === "busy" ? <><Loader2 className="size-4 animate-spin" />{status}</> : phase === "done" ? <><Check className="size-4" />Compilado con Vercel</> : <><VercelIcon />Compilar con Vercel</>}
+        </Button>
+      )}
+      {phase === "done" && url && <Button asChild variant="outline" size="sm" className="w-full"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" />{url.replace(/^https?:\/\//, "")}</a></Button>}
+      {error && <p role="alert" className="rounded-md bg-destructive/10 p-2 text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+export function ExportGithubDialog({ spaceId, userName, canCompile, spaceName, files, onClose }: { spaceId: string; userName: string; canCompile: boolean; spaceName: string; files: GodFile[]; onClose: () => void }) {
   const [config, setConfig] = useState<{ ready: boolean; clientId: string | null } | null>(null);
   const [repoName, setRepoName] = useState(slug(spaceName));
   const [isPrivate, setIsPrivate] = useState(false);
@@ -87,6 +119,7 @@ export function ExportGithubDialog({ spaceName, files, onClose }: { spaceName: s
           <p className="font-semibold">¡Repositorio creado en tu cuenta!</p>
           <p className="font-mono text-sm">{result.owner}/{result.repo} · {result.files} archivos</p>
           <Button asChild className="w-full"><a href={result.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" />Abrir en GitHub</a></Button>
+          <VercelCompile spaceId={spaceId} userName={userName} projectName={result.repo} canCompile={canCompile} />
         </div>
       ) : (
         <div className="space-y-4">
@@ -103,6 +136,7 @@ export function ExportGithubDialog({ spaceName, files, onClose }: { spaceName: s
             <button type="button" disabled={step !== "form"} onClick={() => setIsPrivate(false)} className={`flex items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm ${!isPrivate ? "border-primary bg-primary/10 font-semibold" : ""}`}><Globe className="size-4" />Público</button>
             <button type="button" disabled={step !== "form"} onClick={() => setIsPrivate(true)} className={`flex items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm ${isPrivate ? "border-primary bg-primary/10 font-semibold" : ""}`}><Lock className="size-4" />Privado</button>
           </div>
+          <VercelCompile spaceId={spaceId} userName={userName} projectName={repoName} canCompile={canCompile} />
           {error && <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">{error}</p>}
           <Button className="w-full bg-[#24292f] text-white hover:bg-[#32383f]" disabled={step !== "form"} onClick={start}>
             {step === "auth" ? <><Loader2 className="size-4 animate-spin" />Esperando tu permiso en GitHub…</> : step === "upload" ? <><Loader2 className="size-4 animate-spin" />Creando repositorio y subiendo archivos…</> : <><Github className="size-4" />Conectar GitHub y exportar</>}

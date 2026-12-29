@@ -41,6 +41,35 @@ async function loadLocalPublishSnapshot(spaceId: string): Promise<LocalPublishSn
   return { ...access, files: filesResult.data ?? [] };
 }
 
+// Mismo flujo que «Publicar con servidor → GitHub + Vercel», reutilizable desde otros botones
+// (por ejemplo «Compilar con Vercel» en Exportar GitHub). Devuelve la URL pública cuando Vercel termina.
+export function useVercelCompile(spaceId: string, userName: string) {
+  const publish = useServerFn(publishSpaceToGithub);
+  const connectVercel = useServerFn(connectGithubRepoToVercel);
+  const checkDeployment = useServerFn(getVercelDeploymentStatus);
+  return async (projectName: string, onStatus: (text: string) => void): Promise<string> => {
+    const cleanName = projectName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100) || "depof-project";
+    const startedAt = Date.now();
+    onStatus("Subiendo los archivos…");
+    const snapshot = await loadLocalPublishSnapshot(spaceId);
+    const githubResponse = await publish({ data: { spaceId, userName, repoName: cleanName, snapshot } });
+    if ("error" in githubResponse) throw new Error(githubResponse.error);
+    onStatus("Conectando con Vercel…");
+    const vercelResponse = await connectVercel({ data: { spaceId, userName, repository: githubResponse.repository, projectName: cleanName, snapshot } });
+    if ("error" in vercelResponse) throw new Error(vercelResponse.error);
+    onStatus("Vercel está compilando tu web…");
+    for (let attempt = 0; attempt < 90; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      const deployment = await checkDeployment({ data: { spaceId, userName, projectId: vercelResponse.projectId, startedAt, snapshot } });
+      if ("error" in deployment) throw new Error(deployment.error);
+      if (deployment.state === "READY" && deployment.url) return deployment.url.startsWith("http") ? deployment.url : `https://${deployment.url}`;
+      if (deployment.state === "ERROR" || deployment.state === "CANCELED") throw new Error(deployment.errorMessage || "Vercel no pudo completar la compilación.");
+      onStatus(deployment.state === "BUILDING" ? "Compilando tu web…" : "Esperando a que Vercel inicie la compilación…");
+    }
+    throw new Error("La compilación sigue pendiente en Vercel. Todavía no está confirmada; vuelve a intentarlo más tarde.");
+  };
+}
+
 type PublishState = "form" | "publishing" | "done";
 
 export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: { spaceId: string; spaceName: string; userName: string; onClose: () => void }) {
