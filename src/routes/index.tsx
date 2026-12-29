@@ -24,6 +24,7 @@ import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
 import { ShareSpaceDialog } from "@/components/ShareSpaceDialog";
+import { ReturnToAccount } from "@/components/ReturnToAccount";
 import { DuoAskDialog, DuoCardButton, DuoOwnerInbox, DuoTopNotice, useDuoCollab } from "@/components/duo/DuoHeart";
 
 
@@ -123,6 +124,7 @@ function Index() {
     void (supabase as any).from("depof_user_profiles").upsert({ user_key: userKey, user_name: name.trim(), icon: userIcon, updated_at: new Date().toISOString() }, { onConflict: "user_key" });
   }, [name, userIcon]);
   const [nameError, setNameError] = useState("");
+  const [returnOpen, setReturnOpen] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [spacesLoading, setSpacesLoading] = useState(true);
   const [renaming, setRenaming] = useState<Space | null>(null);
@@ -377,6 +379,7 @@ function Index() {
   if (!name) return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <TinyFishIntro />
+      {returnOpen ? <ReturnToAccount onBack={() => setReturnOpen(false)} onEnter={(account) => { setReturnOpen(false); save(account); }} /> :
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
         onSubmit={(e) => { e.preventDefault(); void enterWithName(); }}>
         <h2 className="mb-5 text-center text-2xl font-bold leading-tight text-primary sm:text-3xl">¡Te deseamos una feliz Navidad! ¡Feliz Navidad para todos! ¡Feliz Navidad 🎄!!!</h2>
@@ -395,7 +398,9 @@ function Index() {
         </div>
         {nameError && <p role="alert" className="mt-2 text-sm text-red-600">{nameError}</p>}
         <button disabled={!input.trim()} className="mt-4 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">Entrar</button>
-      </form>
+        <button type="button" onClick={() => { setReturnOpen(true); setNameError(""); }}
+          className="mt-4 w-full text-center text-sm font-semibold text-[oklch(0.88_0.12_165)] transition-opacity hover:opacity-80 hover:underline">Regresar a una cuenta</button>
+      </form>}
     </div>
   );
 
