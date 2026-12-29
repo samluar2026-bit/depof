@@ -323,10 +323,10 @@ function Index() {
   };
 
   const confirmEditName = async () => {
-    const candidate = editNameValue.normalize("NFC").trim().replace(/\\s+/g, " ");
+    const candidate = editNameValue.normalize("NFC").trim().replace(/\s+/g, " ");
     if (!candidate) { setEditNameError("Escribe un nombre."); return; }
     if (candidate.length > 32) { setEditNameError("El nombre no puede superar 32 caracteres."); return; }
-    if (candidate.toLocaleLowerCase() === (name ?? "").normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase()) {
+    if (candidate.toLocaleLowerCase() === (name ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase()) {
       setEditNameOpen(false);
       return;
     }
