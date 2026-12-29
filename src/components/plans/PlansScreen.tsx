@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Check, Crown, Loader2, Sparkles, X, Zap } from "lucide-react";
 import type { useDepofPlan } from "@/lib/depofPlan";
 import { GOOD_WEB_SCORE, PRO_PRICE_DPS } from "@/lib/depofRank";
@@ -26,6 +26,12 @@ export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose:
   const { account, isPro, loading, error, buyPro } = plan;
   const balance = account?.balance ?? 0;
   const missing = Math.max(0, PRO_PRICE_DPS - balance);
+  const [promoSeconds, setPromoSeconds] = useState(8 * 60 * 60);
+  useEffect(() => {
+    const timer = window.setInterval(() => setPromoSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const promoTime = `${String(Math.floor(promoSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((promoSeconds % 3600) / 60)).padStart(2, "0")}:${String(promoSeconds % 60).padStart(2, "0")}`;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -57,18 +63,26 @@ export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose:
             </ul>
           </section>
 
-          <section className="depof-rise depof-pro-card relative overflow-hidden rounded-3xl border border-primary/50 bg-card p-6 sm:p-8" style={{ animationDelay: "240ms" }} aria-labelledby="plan-pro">
+          <section className="depof-rise depof-pro-card depof-pro-holiday relative overflow-hidden rounded-3xl border border-amber-400/70 bg-card p-6 sm:p-8" style={{ animationDelay: "240ms" }} aria-labelledby="plan-pro">
             <div className="depof-pro-card__shine" aria-hidden="true" />
+            <div className="depof-pro-holiday__hero" role="img" aria-label="Paisaje navideño nevado con árbol de Navidad y luces">
+              <div className="depof-pro-holiday__rockets" aria-hidden="true"><i /><i /></div>
+              <span className="depof-pro-holiday__badge">60% DE DESCUENTO!!!!</span>
+              <span className="depof-pro-holiday__timer">Tiempo limitado: {promoTime}</span>
+            </div>
+            <div className="depof-pro-holiday__gold" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
             <div className="relative flex items-center justify-between">
               <h2 id="plan-pro" className="flex items-center gap-2 text-2xl font-bold text-primary"><Sparkles className="size-5" /> Plan Pro</h2>
               {isPro && <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">Tu plan</span>}
             </div>
             <p className="relative mt-2 text-muted-foreground">Más potente y para webs que necesitan flexibilidad.</p>
-            <p className="relative mt-6 font-mono text-4xl font-bold">{PRO_PRICE_DPS} <span className="text-base font-semibold text-muted-foreground">DPS</span></p>
+            <p className="relative mt-2 text-sm font-bold text-amber-400">¡Oferta especial por Navidad!</p>
+            <p className="relative mt-6 font-mono text-4xl font-bold text-amber-300">{PRO_PRICE_DPS} <span className="text-base font-semibold text-muted-foreground">DPS</span></p>
             <p className="relative mt-6 text-xs font-semibold uppercase tracking-wider text-primary">Desbloquearás</p>
             <ul className="relative mt-3 space-y-3 text-sm">
               {PRO.map((f) => <li key={f} className="flex gap-2"><Zap className="mt-0.5 size-4 shrink-0 text-primary" />{f}</li>)}
             </ul>
+            <p className="relative mt-3 text-center text-sm font-semibold text-amber-300">¡Por Navidad!</p>
             <div className="relative mt-7">
               {isPro ? (
                 <p className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-center text-sm font-semibold text-primary">¡Ya tienes el Plan Pro!</p>
