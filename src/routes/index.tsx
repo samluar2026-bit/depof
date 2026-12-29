@@ -359,7 +359,7 @@ function Index() {
               {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
               {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
               <div className="flex items-center gap-1 text-sm text-muted-foreground">{isMine(s) && userIcon !== "none" && <SpaceIcon name={userIcon} className="size-5" />}<AiAvatar name={s.owner_name} size={14} />de <span className="inline-flex items-baseline">{s.owner_name && <span className="relative inline-block">
-                <svg className="pointer-events-none absolute -top-[11px] left-[-4px] h-[17px] w-[23px]" viewBox="0 0 34 25" aria-hidden="true">
+                <svg className="pointer-events-none absolute bottom-full left-[-5px] mb-0.5 h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
                   <path d="M5.2 16.2C7.1 8.8 12.7 3.5 21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-2.2 4.2H7.2z" fill="#D93636" stroke="#A91F2B" strokeWidth=".8" strokeLinejoin="round"/>
                   <path d="M21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-4.2.9c-3.5-2.4-6.1-6.3-7.1-11.9z" fill="#F05A4A" opacity=".72"/>
                   <path d="M5.2 16.2c5.8-2.1 15.4-2.4 24.8-1.9l-2.2 4.2H7.2z" fill="#F7F4EC" stroke="#D8D2C7" strokeWidth=".8"/>
