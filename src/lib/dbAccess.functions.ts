@@ -5,29 +5,8 @@
 // Las tablas protegidas solo se editan desde aquí, en el servidor, comprobando dueño/colaborador.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { createClient } from "@supabase/supabase-js";
 
 export type DbAccess = "publica" | "lectura" | "privada";
-const norm = (v: string | null | undefined) => (v ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
-
-function secondaryDb() {
-  const url = process.env["DEPOF_SUPABASE_URL"];
-  const key = process.env["DEPOF_SERVICE_ROLE_KEY"];
-  if (!url || !key) throw new Error("Falta configurar DEPOF_SUPABASE_URL y DEPOF_SERVICE_ROLE_KEY en el servidor de Depof.");
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-async function roleOf(spaceId: string, user: string): Promise<"owner" | "editor" | null> {
-  const official = (await import("@/lib/officialDb.server")).getOfficialDb();
-  const [{ data: space }, { data: members }] = await Promise.all([
-    official.from("spaces").select("owner_name").eq("id", spaceId).maybeSingle(),
-    official.from("members").select("user_name, status").eq("space_id", spaceId),
-  ]);
-  if (!space) return null;
-  if (norm(space.owner_name) === norm(user)) return "owner";
-  return (members ?? []).some((m) => m.status === "approved" && norm(m.user_name) === norm(user)) ? "editor" : null;
-}
-
 const json = z.record(z.string(), z.unknown());
 const input = z.object({
   spaceId: z.string().uuid(),
@@ -45,6 +24,7 @@ export const dbEditor = createServerFn({ method: "POST" })
   .inputValidator((d) => input.parse(d))
   .handler(async ({ data }) => {
     try {
+      const { roleOf, secondaryDb } = await import("@/lib/spaceRole.server");
       const role = await roleOf(data.spaceId, data.user);
       if (!role) return { error: "Solo el dueño y los colaboradores del espacio pueden hacer esto." };
       if (data.action === "set_access" && role !== "owner") return { error: "Solo el dueño del espacio puede cambiar el RLS." };
