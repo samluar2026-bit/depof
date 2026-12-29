@@ -19,6 +19,7 @@ import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { CommitsDialog } from "@/components/CommitsDialog";
 import { VideoWebsitesDialog } from "@/components/VideoWebsitesDialog";
+import { UsersDialog } from "@/components/UsersDialog";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
@@ -116,6 +117,11 @@ function Index() {
     if (!name) { setUserIcon("none"); return; }
     setUserIcon(localStorage.getItem(`depof-user-icon:${name.trim().toLocaleLowerCase()}`) ?? "none");
   }, [name]);
+  useEffect(() => {
+    if (!name) return;
+    const userKey = name.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    void supabase.from("depof_user_profiles").upsert({ user_key: userKey, user_name: name.trim(), icon: userIcon, updated_at: new Date().toISOString() }, { onConflict: "user_key" });
+  }, [name, userIcon]);
   const [nameError, setNameError] = useState("");
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [spacesLoading, setSpacesLoading] = useState(true);
@@ -143,6 +149,7 @@ function Index() {
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [commitsOpen, setCommitsOpen] = useState(false);
   const [videosOpen, setVideosOpen] = useState(false);
+  const [usersOpen, setUsersOpen] = useState(false);
   const christmasGiftDismissKey = name ? `depof:christmas-gift-dismissed:${name.toLocaleLowerCase()}` : "";
   const [christmasGiftOpen, setChristmasGiftOpen] = useState(() =>
     typeof window !== "undefined" && (!christmasGiftDismissKey || localStorage.getItem(christmasGiftDismissKey) !== "1")
@@ -479,6 +486,7 @@ function Index() {
             <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 break-words text-right text-muted-foreground">{userIcon !== "none" && <SpaceIcon name={userIcon} className="size-6" />}<AiAvatar name={name} />Hola, {name}</span>
             {systemId && <span className="break-all text-right font-mono text-xs text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span>}
           </div>
+          <button onClick={() => setUsersOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Usuarios" title="Usuarios"><Users className="size-[15px]" /><span>Usuarios</span></button>
           <button onClick={openEditName} className="flex items-center gap-1.5 rounded-md border px-3 py-1" aria-label="Editar Nombre" title="Editar Nombre"><UserRound className="size-[15px]" /><span>Editar Nombre</span></button>
           <button onClick={() => setPlansOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Planes">
             <Crown className="size-[15px]" aria-hidden="true" />
@@ -718,6 +726,7 @@ function Index() {
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
       {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}
       <VideoWebsitesDialog open={videosOpen} onClose={() => setVideosOpen(false)} userName={name} />
+      <UsersDialog open={usersOpen} onClose={() => setUsersOpen(false)} myName={name} myIcon={userIcon} />
       <CommitsDialog open={commitsOpen} onClose={() => setCommitsOpen(false)} spaces={spaces} />
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <DepofGatewayDialog open={gatewayOpen} onClose={() => setGatewayOpen(false)} />
