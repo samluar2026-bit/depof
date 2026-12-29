@@ -14,9 +14,10 @@ type Props = {
   canApprove: boolean;
   refreshKey?: number;
   onChanged?: () => void;
+  isPrivate?: boolean;
 };
 
-export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canApprove, refreshKey = 0, onChanged }: Props) {
+export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canApprove, refreshKey = 0, onChanged, isPrivate = false }: Props) {
   const [items, setItems] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -61,6 +62,11 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><GitPullRequest className="size-5" />Cambios</DialogTitle>
           <DialogDescription>Revisa las propuestas enviadas con «Publish Changes». Los cambios pendientes todavía no modifican los archivos.</DialogDescription>
+          {isPrivate ? (
+            <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">La IA renombradora no se ejecuta en espacios privados. Estos cambios no se enviarán a Commits de Depof.</p>
+          ) : (
+            <p className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">Los cambios aprobados, incluidos los preparados por el agente de este espacio, podrán recibir un nombre descriptivo de la IA en Commits de Depof.</p>
+          )}
         </DialogHeader>
         <div className="flex justify-end">
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 size-4 ${loading ? "animate-spin" : ""}`} />Actualizar</Button>
