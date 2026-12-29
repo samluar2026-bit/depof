@@ -11,11 +11,12 @@ type Props = {
   userName: string;
   isOwner: boolean;
   canEdit: boolean;
+  canApprove: boolean;
   refreshKey?: number;
   onChanged?: () => void;
 };
 
-export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canEdit, refreshKey = 0, onChanged }: Props) {
+export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canEdit, canApprove, refreshKey = 0, onChanged }: Props) {
   const [items, setItems] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -66,8 +67,8 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
               </ul>
               {item.reviewed_by && <p className="text-xs text-muted-foreground">Autorizado por {item.reviewed_by}{item.reviewed_at ? " · " + new Date(item.reviewed_at).toLocaleString("es-PE") : ""}</p>}
               <div className="flex flex-wrap justify-end gap-2">
-                {isOwner && item.status === "pending" && <Button size="sm" disabled={busy === item.id} onClick={() => void review(item, "approve")}><Check className="mr-1 size-4" />Autorizar</Button>}
-                {canEdit && <Button size="sm" variant="destructive" disabled={busy === item.id} onClick={() => void review(item, "delete")}><Trash2 className="mr-1 size-4" />Eliminar</Button>}
+                {canApprove && item.status === "pending" && <Button size="sm" disabled={busy === item.id} onClick={() => void review(item, "approve")}><Check className="mr-1 size-4" />Autorizar</Button>}
+                {isOwner && <Button size="sm" variant="destructive" disabled={busy === item.id} onClick={() => void review(item, "delete")}><Trash2 className="mr-1 size-4" />Eliminar</Button>}
               </div>
             </article>
           ))}
