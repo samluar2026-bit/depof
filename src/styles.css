@@ -510,3 +510,20 @@
 @media (prefers-reduced-motion: reduce) {
   .depof-code-hat { animation: none; }
 }
+
+
+/* Gorro navideño de Depof sobre la V de Vídeo websites. */
+.depof-video-hat {
+  position: absolute;
+  z-index: 2;
+  width: 1.05em;
+  height: .78em;
+  left: -.2em;
+  top: -.72em;
+  overflow: visible;
+  transform-origin: 55% 85%;
+  animation: depof-hat-settle 5.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .depof-video-hat { animation: none; }
+}
