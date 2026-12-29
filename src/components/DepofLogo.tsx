@@ -1,6 +1,6 @@
 import React from "react";
 
-function DepofChristmasHat({ hatClass = "christmas-hat" }: { hatClass?: string }) {
+export function DepofChristmasHat({ hatClass = "christmas-hat" }: { hatClass?: string }) {
   return (
     <svg className={hatClass} viewBox="0 0 34 25" aria-hidden="true">
           <path d="M5.2 16.2C7.1 8.8 12.7 3.5 21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-2.2 4.2H7.2z" fill="#D93636" stroke="#A91F2B" strokeWidth=".8" strokeLinejoin="round"/>
@@ -10,16 +10,6 @@ function DepofChristmasHat({ hatClass = "christmas-hat" }: { hatClass?: string }
           <circle cx="30.2" cy="14.1" r="3" fill="#FFFDF7" stroke="#D8D2C7" strokeWidth=".8"/>
         
     </svg>
-  );
-}
-
-export function DepofFileMark({ label }: { label: string }) {
-  const initial = Array.from(label.trim())[0]?.toLocaleUpperCase("es-PE") ?? "•";
-  return (
-    <span className="depof-file-mark" aria-hidden="true">
-      <span className="depof-file-mark__letter">{initial}</span>
-      <DepofChristmasHat hatClass="depof-file-hat" />
-    </span>
   );
 }
 
