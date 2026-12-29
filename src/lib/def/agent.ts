@@ -1,5 +1,6 @@
 // Bucle de trabajo de Def: el modelo decide los pasos, la web ejecuta las herramientas.
 import { runTool, type Args, type AuthRequest, type ToolCtx } from "@/lib/def/tools";
+import type { AiImage } from "@/lib/depofImages";
 
 export const DEF_URL = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-def";
 const APIKEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
@@ -30,6 +31,7 @@ export type RunEvents = {
   step: (step: DefStep) => void;
   limits: (limits: DefLimits) => void;
   tokens: (total: number) => void;
+  image?: (image: AiImage) => void;
 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -122,7 +124,7 @@ export async function runDef(input: {
   for (const g of [...input.grants]) if (!g.startsWith("acceso_espacio:")) input.grants.delete(g);
   const recentHistory = input.history.slice(-6).map((m) => ({ ...m, content: m.content.slice(-1200) }));
   const messages: ChatMsg[] = [...recentHistory, { role: "user", content: input.prompt.slice(0, 4000) }];
-  const ctx: ToolCtx = { userName: input.userName, startedAt: input.startedAt, grants: input.grants, authorize: input.authorize };
+  const ctx: ToolCtx = { userName: input.userName, startedAt: input.startedAt, grants: input.grants, authorize: input.authorize, onImage: input.on.image };
   let tokens = 0;
   let steps = 0;
   let current: DefStep | null = null;

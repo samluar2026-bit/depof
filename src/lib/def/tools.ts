@@ -6,6 +6,7 @@ import { createStarterSpace } from "@/lib/starterSpace";
 import { addSpaceSeo, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "@/lib/depofSeo";
 import { logActivity } from "@/lib/depofMeta";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { generateAiImage, type AiImage } from "@/lib/depofImages";
 
 export type AuthRequest = { spaceId: string; spaceName: string; kind: "acceso_espacio" | "eliminar" | "eliminar_espacio" | "crear_espacio" | "publicar" | "renombrar"; title: string; message: string; icon: string; ownerName?: string; requireText?: string };
 export type ToolCtx = {
@@ -13,6 +14,8 @@ export type ToolCtx = {
   startedAt: number;
   grants: Set<string>;
   authorize: (req: AuthRequest) => Promise<boolean>;
+  /** Muestra en el chat la imagen generada (con su animación mientras carga). */
+  onImage?: ((image: AiImage) => void) | undefined;
 };
 export type ToolOutcome = { ok: boolean; result: unknown; summary: string; denied?: boolean };
 
@@ -201,6 +204,13 @@ const numbered = (text: string, from: number) => text.split("\n").map((l, i) => 
 export async function runTool(name: string, args: Args, ctx: ToolCtx): Promise<ToolOutcome> {
   try {
     switch (name) {
+      case "generar_imagen": {
+        const prompt = str(args.descripcion, 1500).trim();
+        if (!prompt) throw new Error("Falta descripcion: describe la imagen con detalle.");
+        const image = await generateAiImage({ prompt, name: str(args.nombre, 80).trim() || prompt.slice(0, 40), caption: str(args.texto, 200).trim() });
+        ctx.onImage?.(image);
+        return { ok: true, result: { generada: true, nombre: image.name, nota: "La imagen ya aparece en el chat con Descargar y Guardar. No pegues la URL ni la describas como Markdown." }, summary: `Imagen lista: ${image.name}` };
+      }
       case "consultar_codigo_depof": {
         const modo = str(args.modo, 20);
         if (!["interfaz", "buscar", "leer", "novedades"].includes(modo)) throw new Error("Modo no válido para consultar Depof.");

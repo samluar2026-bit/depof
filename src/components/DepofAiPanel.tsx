@@ -3,6 +3,9 @@ import { Button } from "@/components/ui/button";
 import { useUserName } from "@/lib/user";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { TokenPicker, useAgentTokens } from "@/components/plans/TokenPicker";
+import { GeneratedImageCard } from "@/components/ai/GeneratedImageCard";
+import { TypingPlaceholder } from "@/components/ai/TypingPlaceholder";
+import { generateAiImage, imageDataUrl, imageFileName, type AiImage } from "@/lib/depofImages";
 
 type WorkspaceFile = { path: string; content: string; is_folder?: boolean };
 type FileChange = { action: "update" | "create"; path: string; content: string } | { action: "delete"; path: string };
@@ -18,7 +21,17 @@ type DepofAiPanelProps = {
   onRequestPublish: (domain: string) => void;
 };
 
-type ChatMessage = { role: "user" | "assistant"; content: string };
+type ChatMessage = { role: "user" | "assistant"; content: string; image?: AiImage | undefined };
+type ImageProposal = { prompt: string; name: string; caption: string };
+const TYPING_IDEAS = [
+  "Genérame una imagen de mi perfil…",
+  "Lista mis archivos y resúmelos…",
+  "Cambia los colores de mi web a azul…",
+  "Genérame un fondo para mi portada…",
+  "Añade una sección de contacto…",
+  "Genérame un logo para mi app de perros…",
+  "Revisa por qué no funciona mi botón…",
+];
 
 const DEPOF_AI_URL = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-ai";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
@@ -161,7 +174,7 @@ function MarkdownResponse({ content }: { content: string }) {
   return <div className="depof-ai-response break-words">{blocks}</div>;
 }
 
-function parseAgentResult(raw: string): { answer: string; changes: FileChange[]; publish: PublishProposal | null } | null {
+function parseAgentResult(raw: string): { answer: string; changes: FileChange[]; publish: PublishProposal | null; image: ImageProposal | null } | null {
   const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   try {
     const value = JSON.parse(cleaned);
@@ -175,7 +188,10 @@ function parseAgentResult(raw: string): { answer: string; changes: FileChange[];
       typeof value.publish === "object" && typeof value.publish.domain === "string" && /^[a-z0-9-]{1,40}$/.test(value.publish.domain)
         ? { domain: value.publish.domain } : null;
     if (value.publish !== null && value.publish !== undefined && !publish) return null;
-    return { answer: value.answer, changes, publish };
+    const img = value.image;
+    const image = img && typeof img === "object" && typeof img.prompt === "string" && img.prompt.trim()
+      ? { prompt: img.prompt, name: typeof img.name === "string" ? img.name : "", caption: typeof img.caption === "string" ? img.caption : "" } : null;
+    return { answer: value.answer, changes, publish, image };
   } catch {
     return null;
   }
@@ -194,6 +210,13 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
   const [error, setError] = useState("");
 
   if (!open) return null;
+
+  const saveImage = async (image: AiImage) => {
+    const path = `assets/${imageFileName(image.name)}`;
+    const content = await imageDataUrl(image.url);
+    await onApplyChanges([{ action: files.some((f) => f.path === path) ? "update" : "create", path, content }]);
+    return `Enviada a Cambios como ${path} ✓`;
+  };
 
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -302,7 +325,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       const response = await fetch(DEPOF_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}` },
-        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-6), files: contextFiles, fileManifest, maxTokens: agentTokens.tokens }),
+        body: JSON.stringify({ spaceId, spaceName, activeFilePath, messages: nextMessages.slice(-6).map(({ role, content }) => ({ role, content })), files: contextFiles, fileManifest, maxTokens: agentTokens.tokens }),
       });
       if (!response.ok) throw new Error(await readFunctionError(response));
       const data = await response.json();
@@ -311,7 +334,12 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       }
       const result = parseAgentResult(data.answer);
       if (result) {
-        setMessages((current) => [...current, { role: "assistant", content: result.answer || "He preparado los cambios solicitados." }]);
+        let image: AiImage | undefined;
+        if (result.image) {
+          try { image = await generateAiImage({ prompt: result.image.prompt, name: result.image.name || result.image.prompt.slice(0, 40), caption: result.image.caption }); }
+          catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo generar la imagen."); }
+        }
+        setMessages((current) => [...current, { role: "assistant", content: result.answer || (image ? "Aquí tienes tu imagen." : "He preparado los cambios solicitados."), image }]);
         setPendingChanges(result.changes);
         setPendingPublish(result.publish);
       } else {
@@ -336,7 +364,7 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
           <div key={index} className={item.role === "user"
             ? "ml-8 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground"
             : "mr-3 animate-in fade-in slide-in-from-bottom-2 duration-500 rounded-xl border bg-card px-3 py-2"}>
-            {item.role === "assistant" ? <MarkdownResponse content={item.content} /> : <p className="whitespace-pre-wrap text-sm leading-6">{item.content}</p>}
+            {item.role === "assistant" ? <><MarkdownResponse content={item.content} />{item.image && <GeneratedImageCard image={item.image} dark={false} onSave={saveImage} saveLabel="Guardar en el espacio" />}</> : <p className="whitespace-pre-wrap text-sm leading-6">{item.content}</p>}
           </div>
         ))}
         {loading && (
@@ -383,7 +411,10 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
       </div>
       <form onSubmit={sendMessage} className="shrink-0 border-t p-3">
         <label htmlFor="depof-ai-message" className="sr-only">Mensaje para Depof AI</label>
-        <textarea id="depof-ai-message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Escribe qué quieres crear o editar..." rows={3} disabled={loading} className="w-full resize-none rounded-lg border bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" />
+        <div className="relative">
+          <TypingPlaceholder show={!message && !loading} phrases={TYPING_IDEAS} className="left-3 right-3 top-3 text-sm leading-5 text-muted-foreground" />
+          <textarea id="depof-ai-message" value={message} onChange={(event) => setMessage(event.target.value)} rows={3} disabled={loading} className="relative w-full resize-none rounded-lg border bg-transparent p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" />
+        </div>
         <div className="mt-2 flex items-center justify-between gap-2"><TokenPicker isPro={isPro} value={agentTokens.tokens} onChange={agentTokens.choose} /><Button type="submit" size="sm" disabled={!message.trim() || loading}>{loading ? "Enviando…" : "Enviar"}</Button></div>
       </form>
     </aside>

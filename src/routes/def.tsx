@@ -7,6 +7,11 @@ import { DefIcon } from "@/lib/def/icons";
 import { DefHolidayLogo } from "@/components/DefHolidayLogo";
 import { getModelStatus, parseReset, runDef, type DefLimits, type DefStep } from "@/lib/def/agent";
 import type { AuthRequest } from "@/lib/def/tools";
+import { GeneratedImageCard } from "@/components/ai/GeneratedImageCard";
+import { TypingPlaceholder } from "@/components/ai/TypingPlaceholder";
+import { imageDataUrl, imageFileName, type AiImage } from "@/lib/depofImages";
+import { supabase } from "@/integrations/supabase/client";
+import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 
 export const Route = createFileRoute("/def")({
   head: () => ({ meta: [
@@ -27,6 +32,7 @@ type DefMessage = {
   startedAt?: number;
   seconds?: number;
   tokens?: number;
+  images?: AiImage[];
 };
 
 type DefChat = { id: string; title: string; messages: DefMessage[]; updatedAt: number };
@@ -36,6 +42,16 @@ const SUGGESTIONS = [
   "Revisa los archivos de mi espacio y dime si hay errores",
   "Crea un espacio nuevo llamado Mi portafolio",
   "Ponle un buen SEO a mi web",
+  "Genérame una imagen de un perro astronauta",
+];
+const TYPING_IDEAS = [
+  "Créame un espacio para mi tienda de ropa…",
+  "Lista mis proyectos para mis hermanos…",
+  "Genérame una imagen de mi perro con gafas…",
+  "Lista mis archivos de mi portafolio…",
+  "Revisa si mi web tiene errores…",
+  "Genérame un logo para mi panadería…",
+  "Ponle SEO a mi web de recetas…",
 ];
 const KIND_LABEL: Record<AuthRequest["kind"], string> = { acceso_espacio: "Ver y editar archivos", eliminar: "Eliminar archivos", eliminar_espacio: "Eliminar espacio", crear_espacio: "Crear espacio", publicar: "Publicar la web", renombrar: "Renombrar el espacio" };
 
@@ -157,7 +173,7 @@ function WorkIcon({ spinning }: { spinning: boolean }) {
   );
 }
 
-function AssistantMessage({ msg, now }: { msg: DefMessage; now: number }) {
+function AssistantMessage({ msg, now, onSave }: { msg: DefMessage; now: number; onSave: (image: AiImage) => Promise<string | void> }) {
   const working = msg.status === "working";
   const [open, setOpen] = useState(working);
   useEffect(() => { setOpen(working); }, [working]);
@@ -187,6 +203,7 @@ function AssistantMessage({ msg, now }: { msg: DefMessage; now: number }) {
             </div>
           </div>
         )}
+        {(msg.images ?? []).map((image) => <GeneratedImageCard key={image.id} image={image} onSave={onSave} saveLabel="Guardar en un espacio" />)}
         {msg.text && <div className="def-fade-in mt-3"><Rich text={msg.text} /></div>}
         {msg.status === "error" && <p className="mt-2 text-xs text-rose-300/80">No se completó el trabajo.</p>}
       </div>
@@ -237,6 +254,7 @@ function DefPage() {
   const grantsRef = useRef(new Set<string>());
   const endRef = useRef<HTMLDivElement>(null);
   const now = useNow(working);
+  const [saving, setSaving] = useState<{ image: AiImage; resolve: (note: string) => void; reject: (e: Error) => void } | null>(null);
 
   useEffect(() => {
     if (!storageKey) return;
@@ -314,6 +332,7 @@ function DefPage() {
         step: (step) => patch((m) => { const steps = m.steps ?? []; const i = steps.findIndex((s) => s.id === step.id); return { ...m, steps: i >= 0 ? steps.map((s) => (s.id === step.id ? step : s)) : [...steps, step] }; }),
         limits: (l) => { setLimits(l); try { localStorage.setItem("depof:def:limits", JSON.stringify(l)); } catch { /* */ } },
         tokens: (t) => patch((m) => ({ ...m, tokens: t })),
+        image: (image) => patch((m) => ({ ...m, images: [...(m.images ?? []), image] })),
       },
       authorize: (req) => new Promise<boolean>((resolve) => {
         const onAbort = () => { setAuth(null); resolve(false); };
@@ -352,6 +371,9 @@ function DefPage() {
   };
 
   if (!ready) return <div className="min-h-screen bg-[#0b0c10]" />;
+  const saveModal = saving && name ? <SaveImageDialog userName={name} image={saving.image}
+    onClose={() => { saving.reject(new Error("Guardado cancelado.")); setSaving(null); }}
+    onDone={(note) => { saving.resolve(note); setSaving(null); }} /> : null;
   if (!name) return (
     <div className="grid min-h-screen place-items-center bg-[#0b0c10] p-6 text-center text-white">
       <div className="def-fade-in">
@@ -410,7 +432,7 @@ function DefPage() {
           )}
           {messages.map((m) => m.role === "user"
             ? <div key={m.id} className="def-msg-in flex justify-end"><p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-white/10 px-4 py-2.5 text-[15px] leading-7 text-white">{m.text}</p></div>
-            : <AssistantMessage key={m.id} msg={m} now={now} />)}
+            : <AssistantMessage key={m.id} msg={m} now={now} onSave={(image) => new Promise((resolve, reject) => setSaving({ image, resolve, reject }))} />)}
           <div ref={endRef} />
         </div>
       </main>
@@ -456,9 +478,12 @@ function DefPage() {
             </div>
           ) : (
             <form key="composer" onSubmit={(e) => { e.preventDefault(); void send(input); }} className="def-card-in flex items-end gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-2 focus-within:border-yellow-300/40">
-              <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1} placeholder="Pídele algo a Def…" aria-label="Mensaje para Def"
+              <div className="relative min-w-0 flex-1">
+              <TypingPlaceholder show={!input} phrases={TYPING_IDEAS} className="left-3 right-3 top-2.5 text-[15px] leading-6 text-white/70" />
+              <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1} aria-label="Mensaje para Def"
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }}
-                className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] text-white outline-none placeholder:text-white/35" />
+                className="relative max-h-40 min-h-11 w-full resize-none bg-transparent px-3 py-2.5 text-[15px] text-white outline-none placeholder:text-white/35" />
+              </div>
               <button type="submit" disabled={!input.trim()} aria-label="Enviar" className="grid size-11 shrink-0 place-items-center rounded-xl bg-yellow-400 text-black transition hover:bg-yellow-300 disabled:opacity-30">
                 <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
               </button>
@@ -468,6 +493,60 @@ function DefPage() {
           <p className="mt-2 text-center text-[11px] text-white/30">Def usa Qwen 3.8 de Groq. Puede equivocarse: revisa los cambios importantes.</p>
         </div>
       </footer>
+      {saveModal}
+    </div>
+  );
+}
+
+/** Guardar una imagen de Def en un espacio: se envía a Cambios como assets/<nombre>.jpg. */
+function SaveImageDialog({ userName, image, onClose, onDone }: { userName: string; image: AiImage; onClose: () => void; onDone: (note: string) => void }) {
+  const [spaces, setSpaces] = useState<{ id: string; name: string }[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const [{ data: own }, { data: mem }] = await Promise.all([
+        supabase.from("spaces").select("id,name").eq("owner_name", userName).order("created_at", { ascending: false }).limit(100),
+        supabase.from("members").select("space_id").eq("user_name", userName).eq("status", "approved"),
+      ]);
+      let list = (own ?? []).map((s) => ({ id: s.id as string, name: s.name as string }));
+      const ids = (mem ?? []).map((m) => m.space_id as string).filter((id) => !list.some((s) => s.id === id));
+      if (ids.length) {
+        const { data } = await supabase.from("spaces").select("id,name").in("id", ids.slice(0, 100));
+        list = [...list, ...(data ?? []).map((s) => ({ id: s.id as string, name: s.name as string }))];
+      }
+      if (alive) setSpaces(list);
+    })().catch(() => alive && setSpaces([]));
+    return () => { alive = false; };
+  }, [userName]);
+  const save = async (space: { id: string; name: string }) => {
+    setBusy(space.id); setError("");
+    try {
+      const path = `assets/${imageFileName(image.name)}`;
+      const content = await imageDataUrl(image.url);
+      const { error } = await submitSpaceChangeResult(space.id, userName, `Def guarda la imagen ${path}`, [{ action: "create", path, content }] as never);
+      if (error) throw new Error(error.message);
+      onDone(`Enviada a Cambios de «${space.name}» ✓`);
+    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar."); setBusy(""); }
+  };
+  return (
+    <div className="dpi-fade fixed inset-0 z-[110] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Guardar imagen en un espacio" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#14151b] p-4 text-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-3">
+          <img src={image.url} alt="" className="size-14 rounded-xl object-cover" />
+          <div className="min-w-0"><h2 className="font-bold">Guardar en un espacio</h2><p className="truncate text-xs text-white/50">assets/{imageFileName(image.name)}</p></div>
+        </div>
+        <div className="mt-3 max-h-72 space-y-1 overflow-y-auto">
+          {spaces === null ? <p className="def-shimmer py-3 text-sm">Buscando tus espacios…</p>
+            : spaces.length ? spaces.map((s) => <button key={s.id} type="button" disabled={!!busy} onClick={() => void save(s)}
+                className="block w-full truncate rounded-lg px-3 py-2 text-left text-sm text-white/80 hover:bg-white/5 disabled:opacity-50">{busy === s.id ? "Guardando…" : s.name}</button>)
+            : <p className="py-3 text-sm text-white/50">No tienes espacios donde puedas editar.</p>}
+        </div>
+        {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
+        <p className="mt-2 text-[11px] text-white/35">La imagen llega a Cambios del espacio para que la apruebes.</p>
+        <button type="button" onClick={onClose} className="mt-3 w-full rounded-xl border border-white/15 py-2 text-sm text-white/75 hover:bg-white/5">Cancelar</button>
+      </div>
     </div>
   );
 }

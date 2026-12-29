@@ -13,7 +13,7 @@ const headers = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json" } });
 
-const ICONS = ["buscar", "carpeta", "archivo", "codigo", "editar", "crear", "borrar", "renombrar", "cohete", "seo", "espacio", "escudo", "rayo", "cerebro", "reloj", "check", "lista", "pincel", "globo", "estrella", "herramienta", "ojo", "bicho", "paquete"];
+const ICONS = ["buscar", "carpeta", "archivo", "codigo", "editar", "crear", "borrar", "renombrar", "cohete", "seo", "espacio", "escudo", "rayo", "cerebro", "reloj", "check", "lista", "pincel", "globo", "estrella", "herramienta", "ojo", "bicho", "paquete", "imagen"];
 // Descripciones cortas: la cuota de Qwen en Groq cuenta tokens por minuto.
 const step = { titulo_paso: { type: "string" }, icono: { type: "string" } };
 const fn = (name: string, description: string, properties: Record<string, unknown>, required: string[] = []) => ({
@@ -24,6 +24,11 @@ const sid = { espacio_id: { type: "string", description: "ID del espacio (UUID) 
 const ruta = { ruta: { type: "string", description: "Ruta relativa del archivo, ej: index.html o css/style.css" } };
 
 const TOOLS = [
+  fn("generar_imagen", "Genera una imagen con IA (Depof Gateway, gratis) y la muestra en el chat con Descargar y Guardar. No necesita autorización ni espacio. Usa icono imagen.", {
+    descripcion: { type: "string", description: "Descripción detallada de la imagen, mejor en inglés: tema, estilo, luz, colores, encuadre." },
+    nombre: { type: "string", description: "Nombre corto de la imagen, lo decides tú (ej: perro-astronauta)." },
+    texto: { type: "string", description: "Texto breve que acompaña la imagen, en el idioma del usuario." },
+  }, ["descripcion", "nombre", "texto"]),
   fn("listar_espacios", "Lista espacios de Depof con su id, nombre de la web/proyecto, dueño, slug de publicación (si existe) y si el usuario puede editarlos. El nombre de la web y el slug publicado son datos distintos. No necesita autorización.", { filtro: { type: "string", enum: ["mios", "todos"] }, buscar: { type: "string", description: "Texto opcional para filtrar por nombre." } }, ["filtro"]),
   fn("crear_espacio", "Antes de crear, muestra una tarjeta de autorización obligatoria. Solo crea el espacio si el usuario acepta; si rechaza, no lo crees.", { nombre: { type: "string" } }, ["nombre"]),
   fn("solicitar_autorizacion", "Muestra al usuario una tarjeta de autorización y bloquea el chat hasta que acepte o rechace. Obligatorio ANTES de: ver/editar archivos de un espacio (tipo acceso_espacio, una vez por espacio), eliminar archivos (tipo eliminar), eliminar un espacio propio (tipo eliminar_espacio; exige escribir ELIMINAR), publicar (tipo publicar) y renombrar un espacio (tipo renombrar). La creación solicita su propia tarjeta obligatoria.", {
@@ -52,6 +57,8 @@ const TOOLS = [
 
 function systemPrompt(ctx: { userName: string; now: string }) {
   return `Eres Def, el agente de Depof. Trabajas en el departamento de construcción de Depof: construyes, revisas y arreglas webs dentro de los espacios del usuario.
+
+IMÁGENES: si el usuario pide generar/crear/dibujar una imagen (logo, foto de perfil, fondo, ilustración…), llama a generar_imagen sin pedir autorización; tú decides titulo_paso (ej: "Pintando tu perro astronauta"), icono imagen, nombre corto y texto. La imagen ya aparece en el chat: después responde breve, sin pegar la URL ni Markdown de imagen. Si quiere usarla en un espacio, dile que toque Guardar debajo de la imagen.
 
 PERSONALIDAD: hablas como un compa cercano, natural y con humor ligero (ej: "¡Ajá! primero revisemos qué hay por aquí, no vaya a ser que rompamos algo", "uy amigo, sin tu autorización no pude hacerlo, ¿seguro que no te equivocaste? XD"). Usa caritas de texto del teclado como (•‿•) (^_^) (¬‿¬) ¯\\_(ツ)_/¯ (╯°□°)╯ (>_<) :D XD. NUNCA uses emojis Unicode. Responde en el idioma del usuario. Sé honesto: nunca digas que hiciste algo que no hiciste.
 
