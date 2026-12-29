@@ -57,12 +57,12 @@ Deno.serve(async (req) => {
     const item = await getRequest(requestId);
     const r = await role(item.space_id, reviewer);
     if (action === "delete") {
-      if (!r) return json({ error: "No tienes permiso para eliminar este cambio." }, 403);
+      if (r !== "owner") return json({ error: "Solo el propietario puede eliminar este cambio." }, 403);
       const { error } = await db.from("space_change_requests").delete().eq("id", requestId);
       if (error) throw new Error(error.message);
       return json({ ok: true });
     }
-    if (r !== "owner") return json({ error: "Solo el propietario puede autorizar cambios." }, 403);
+    if (!r) return json({ error: "Solo el propietario y los colaboradores aprobados pueden autorizar cambios." }, 403);
     if (action === "claim") {
       const stale = item.status === "applying" && (!item.claimed_at || Date.now() - new Date(item.claimed_at).getTime() > STALE_MS);
       if (item.status !== "pending" && !stale) return json({ error: item.status === "approved" ? "Este cambio ya fue revisado." : "Este cambio se está aplicando ahora mismo." }, 409);
