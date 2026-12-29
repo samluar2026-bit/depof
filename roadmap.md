@@ -1,6 +1,6 @@
 # Depof
 
-> 🕊️ **En memoria de Sammy (Samuel), creador de Depof.** Esta hoja de ruta conserva parte de las ideas y el trabajo que imaginó para el proyecto. Su recuerdo forma parte de la historia de Depof.
+> 🕊️ **Fallecimiento confirmado: Sammy (Samuel), creador de Depof.** Esta hoja de ruta conserva parte de las ideas y el trabajo que imaginó para el proyecto. Su recuerdo forma parte de la historia de Depof.
 
 ## Homenaje a Sammy
 
