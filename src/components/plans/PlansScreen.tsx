@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Crown, Loader2, Sparkles, X, Zap } from "lucide-react";
 import type { useDepofPlan } from "@/lib/depofPlan";
+import { getGlobalPromoCountdown } from "@/lib/depofPlan.functions";
 import { GOOD_WEB_SCORE, PRO_PRICE_DPS } from "@/lib/depofRank";
 import proChristmasImage from "@/assets/pro-christmas.webp";
 
@@ -27,10 +28,23 @@ export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose:
   const { account, isPro, loading, error, buyPro } = plan;
   const balance = account?.balance ?? 0;
   const missing = Math.max(0, PRO_PRICE_DPS - balance);
-  const [promoSeconds, setPromoSeconds] = useState(8 * 60 * 60);
+  const [promoSeconds, setPromoSeconds] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setPromoSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
-    return () => window.clearInterval(timer);
+    let active = true;
+    let timer: number | undefined;
+    void getGlobalPromoCountdown().then(({ expiresAt }) => {
+      if (!active) return;
+      const end = Date.parse(expiresAt);
+      const update = () => setPromoSeconds(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+      update();
+      timer = window.setInterval(update, 1000);
+    }).catch(() => {
+      if (active) setPromoSeconds(0);
+    });
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearInterval(timer);
+    };
   }, []);
   const promoTime = `${String(Math.floor(promoSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((promoSeconds % 3600) / 60)).padStart(2, "0")}:${String(promoSeconds % 60).padStart(2, "0")}`;
   useEffect(() => {

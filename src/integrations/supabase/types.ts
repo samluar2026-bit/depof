@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      depof_global_promo_countdown: {
+        Row: { id: number; started_at: string; expires_at: string }
+        Insert: { id?: number; started_at?: string; expires_at?: string }
+        Update: { id?: number; started_at?: string; expires_at?: string }
+        Relationships: []
+      }
       files: {
         Row: {
           content: string

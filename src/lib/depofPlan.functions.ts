@@ -15,6 +15,18 @@ async function getAdminClient(): Promise<AdminClient> {
   return (await import("@/lib/officialDb.server")).getOfficialDb();
 }
 
+/** Un único contador global de la oferta Pro, compartido por todos los visitantes. */
+export const getGlobalPromoCountdown = createServerFn({ method: "GET" })
+  .handler(async () => {
+    const db = await getAdminClient();
+    const { error: insertError } = await db.from("depof_global_promo_countdown").insert({ id: 1 });
+    // La clave primaria singleton hace que solo la primera petición pueda iniciar las 8 horas.
+    if (insertError && insertError.code !== "23505") throw new Error(insertError.message);
+    const { data, error } = await db.from("depof_global_promo_countdown").select("expires_at").eq("id", 1).single();
+    if (error) throw new Error(error.message);
+    return { expiresAt: data.expires_at };
+  });
+
 export const PLAN_FILE = ".depof/plan.json";
 export type PlanRecord = { owner: string; plan: "free" | "pro"; spent: number; history: { at: string; item: string; cost: number }[] };
 export type DepofAccount = { name: string; plan: "free" | "pro"; earned: number; duoEarned?: number; spent: number; balance: number; price: number; bestRank: number | null; totalSpaces: number };
