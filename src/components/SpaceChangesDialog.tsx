@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, RefreshCw, Trash2, Clock3, GitPullRequest } from "lucide-react";
 import { listSpaceChanges, reviewSpaceChange, type ChangeRequest } from "@/lib/spaceChanges";
 import { Button } from "@/components/ui/button";
+import { logActivity } from "@/lib/depofMeta";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Props = {
@@ -35,8 +36,21 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
       : "¿Eliminar permanentemente este registro de cambios? No se puede deshacer.";
     if (!window.confirm(message)) return;
     setBusy(item.id);
-    try { await reviewSpaceChange(item.id, userName, action); }
-    catch (error) { alert(error instanceof Error ? error.message : String(error)); }
+    try {
+      await reviewSpaceChange(item.id, userName, action);
+      if (action === "approve") {
+        for (const operation of item.operations) {
+          const actionLabel = operation.action === "create" ? "creó un archivo" : operation.action === "update" ? "editó un archivo" : "eliminó un archivo";
+          await logActivity(
+            spaceId,
+            item.author_name,
+            actionLabel,
+            operation.path,
+            `Autorizado por ${userName}. Propuesta: ${item.summary}`,
+          );
+        }
+      }
+    } catch (error) { alert(error instanceof Error ? error.message : String(error)); }
     await load(); onChanged?.();
     setBusy(null);
   };
