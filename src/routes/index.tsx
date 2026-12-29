@@ -12,7 +12,7 @@ import { GatewayIcon } from "@/components/GatewayIcon";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace, hiddenSpaceIds } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
-import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle, GitCommit } from "lucide-react";
+import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle, GitCommit, UserRound } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
@@ -107,6 +107,10 @@ function DecorationMark({ name, className = "size-5" }: { name: string; classNam
 function Index() {
   const { name, ready, save } = useUserName();
   const [input, setInput] = useState("");
+  const [editNameOpen, setEditNameOpen] = useState(false);
+  const [editNameValue, setEditNameValue] = useState("");
+  const [editNameError, setEditNameError] = useState("");
+  const [savingName, setSavingName] = useState(false);
   const [userIcon, setUserIcon] = useState("none");
   useEffect(() => {
     if (!name) { setUserIcon("none"); return; }
@@ -312,6 +316,57 @@ function Index() {
     save(candidate);
   };
 
+  const openEditName = () => {
+    setEditNameValue(name ?? "");
+    setEditNameError("");
+    setEditNameOpen(true);
+  };
+
+  const confirmEditName = async () => {
+    const candidate = editNameValue.normalize("NFC").trim().replace(/\\s+/g, " ");
+    if (!candidate) { setEditNameError("Escribe un nombre."); return; }
+    if (candidate.length > 32) { setEditNameError("El nombre no puede superar 32 caracteres."); return; }
+    if (candidate.toLocaleLowerCase() === (name ?? "").normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase()) {
+      setEditNameOpen(false);
+      return;
+    }
+    if (!window.confirm(`¿Confirmas cambiar tu nombre de "${name}" a "${candidate}"? Tus permisos se conservarán.`)) return;
+    setSavingName(true);
+    setEditNameError("");
+    try {
+      const normalized = candidate.toLocaleLowerCase();
+      const [spacesTaken, membersTaken] = await Promise.all([
+        supabase.from("spaces").select("id").ilike("owner_name", candidate).limit(1),
+        supabase.from("members").select("space_id").ilike("user_name", candidate).limit(1),
+      ]);
+      if (spacesTaken.error) throw spacesTaken.error;
+      if (membersTaken.error) throw membersTaken.error;
+      if ((spacesTaken.data?.length ?? 0) > 0 || (membersTaken.data?.length ?? 0) > 0) {
+        setEditNameError("Ese nombre ya está en uso. Elige otro.");
+        return;
+      }
+      const previous = name ?? "";
+      const { error: membersError } = await supabase.from("members").update({ user_name: candidate }).ilike("user_name", previous);
+      if (membersError) throw membersError;
+      const { error: spacesError } = await supabase.from("spaces").update({ owner_name: candidate }).ilike("owner_name", previous);
+      if (spacesError) {
+        await supabase.from("members").update({ user_name: previous }).ilike("user_name", candidate);
+        throw spacesError;
+      }
+      const oldIconKey = `depof-user-icon:${previous.trim().toLocaleLowerCase()}`;
+      const newIconKey = `depof-user-icon:${normalized}`;
+      const storedIcon = localStorage.getItem(oldIconKey);
+      if (storedIcon !== null) localStorage.setItem(newIconKey, storedIcon);
+      save(candidate);
+      setEditNameOpen(false);
+      void load();
+    } catch (error) {
+      setEditNameError("No se pudo actualizar el nombre y conservar los permisos: " + (error instanceof Error ? error.message : "Error desconocido."));
+    } finally {
+      setSavingName(false);
+    }
+  };
+
   if (!name) return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <TinyFishIntro />
@@ -413,6 +468,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <TinyFishIntro />
+      {editNameOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !savingName) setEditNameOpen(false); }}><section role="dialog" aria-modal="true" aria-labelledby="edit-depof-name-title" className="w-full max-w-md animate-in fade-in zoom-in-95 slide-in-from-bottom-3 duration-200 rounded-2xl border bg-card p-6 shadow-2xl"><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><UserRound className="size-6" /></div><div><h2 id="edit-depof-name-title" className="text-xl font-bold">Editar Nombre</h2><p className="text-sm text-muted-foreground">Actualiza tu nombre de usuario de Depof.</p></div></div><label htmlFor="depof-edit-name" className="mt-5 block text-sm font-medium">Nombre de usuario</label><input id="depof-edit-name" autoFocus maxLength={32} value={editNameValue} onChange={(event) => { setEditNameValue(event.target.value); setEditNameError(""); }} className="mt-2 w-full rounded-lg border bg-input px-3 py-3 text-foreground outline-hidden focus:ring-2 focus:ring-ring" placeholder="Tu nuevo nombre" />{editNameError && <p role="alert" className="mt-2 text-sm text-red-600">{editNameError}</p>}<p className="mt-3 text-xs text-muted-foreground">Tus espacios y permisos se conservarán. Los nombres que ya estén registrados serán rechazados.</p><div className="mt-5 flex justify-end gap-2"><button type="button" disabled={savingName} onClick={() => setEditNameOpen(false)} className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">Cancelar</button><button type="button" disabled={savingName || !editNameValue.trim()} onClick={() => void confirmEditName()} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{savingName ? "Actualizando..." : "Editar"}</button></div></section></div>}
       <div className="depof-snowfall" aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => <span key={i} className="depof-snowfall__flake" />)}
       </div>
@@ -423,6 +479,7 @@ function Index() {
             <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 break-words text-right text-muted-foreground">{userIcon !== "none" && <SpaceIcon name={userIcon} className="size-6" />}<AiAvatar name={name} />Hola, {name}</span>
             {systemId && <span className="break-all text-right font-mono text-xs text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span>}
           </div>
+          <button onClick={openEditName} className="flex items-center gap-1.5 rounded-md border px-3 py-1" aria-label="Editar Nombre" title="Editar Nombre"><UserRound className="size-[15px]" /><span>Editar Nombre</span></button>
           <button onClick={() => setPlansOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Planes">
             <Crown className="size-[15px]" aria-hidden="true" />
             <span className="hidden sm:inline">Planes</span>
