@@ -358,13 +358,13 @@ function Index() {
               {(s.decoration === "christmas" || s.decoration === "newyear2027") && <span className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${s.decoration === "christmas" ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300" : "border-amber-500/40 bg-amber-400/15 text-amber-700 dark:text-amber-300"}`}>{s.decoration === "christmas" ? "Navidad" : "Año Nuevo 2027"}</span>}
               {s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"><Lock className="size-3" />Privado</span>}
               {!s.is_private && <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Público</span>}
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">{isMine(s) && userIcon !== "none" && <SpaceIcon name={userIcon} className="size-5" />}<AiAvatar name={s.owner_name} size={14} />de <span className="inline-flex flex-col items-start gap-0.5 leading-none"><svg className="pointer-events-none h-[30px] w-[41px] shrink-0" viewBox="0 0 34 25" aria-hidden="true">
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">{isMine(s) && userIcon !== "none" && <SpaceIcon name={userIcon} className="size-5" />}<AiAvatar name={s.owner_name} size={14} />de <span className="relative inline-block whitespace-nowrap">{s.owner_name && <><span>{s.owner_name}</span><svg className="pointer-events-none absolute left-[-4px] top-[-25px] h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
                   <path d="M5.2 16.2C7.1 8.8 12.7 3.5 21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-2.2 4.2H7.2z" fill="#D93636" stroke="#A91F2B" strokeWidth=".8" strokeLinejoin="round"/>
                   <path d="M21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-4.2.9c-3.5-2.4-6.1-6.3-7.1-11.9z" fill="#F05A4A" opacity=".72"/>
                   <path d="M5.2 16.2c5.8-2.1 15.4-2.4 24.8-1.9l-2.2 4.2H7.2z" fill="#F7F4EC" stroke="#D8D2C7" strokeWidth=".8"/>
                   <path d="M7.2 18.3c5.8-1.6 14.9-1.8 21.8-1.2l-1.2 1.4H7.8z" fill="#FFFFFF" opacity=".8"/>
                   <circle cx="30.2" cy="14.1" r="3" fill="#FFFDF7" stroke="#D8D2C7" strokeWidth=".8"/>
-                </svg><span>{s.owner_name}</span></span>{s.owner_name === name ? " (tú)" : ""}</div>
+                </svg></>}{s.owner_name === name ? " (tú)" : ""}</span></div>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /><span>{spaceLiveStats[s.id]?.people ?? 1} {spaceLiveStats[s.id]?.people === 1 ? "persona" : "personas"}</span></div>
               <span className="mt-2 inline-flex w-fit items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium tabular-nums text-primary">Versión {Number(s.web_version ?? 1).toFixed(2)}</span>
               {(() => { const seo = seoBySpace[s.id]; return seo && (
