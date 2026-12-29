@@ -120,7 +120,7 @@ function DuoStepsDialog({ request, space, onClose, onDone }: { request: DuoReque
       <div className="mt-6 rounded-2xl border border-red-500/25 bg-red-500/5 p-4 text-sm">
         <p className="font-semibold">Los beneficios son:</p>
         <ul className="mt-2 space-y-1.5">
-          <li>• Ganas {DUO_EDIT_DPS} DPS cuando tu Colaborador Duo edita tu archivo ✓</li>
+          <li>• Tú y tu Duo ganan {DUO_EDIT_DPS} DPS cada uno cuando tu Duo edita un archivo del espacio (máximo una vez por archivo cada hora) ✓</li>
           <li className="flex flex-wrap items-center gap-1">• Rol disponible: puede crear variables en las Herramientas Pro del espacio tuyo de {space.owner_name} <RedHeart className="size-4" /></li>
         </ul>
       </div>
