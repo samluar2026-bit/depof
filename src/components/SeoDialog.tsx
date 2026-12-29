@@ -48,9 +48,11 @@ export function SeoDialog({ spaceId, userName, panelsEnabled = true, onClose, on
     if (!title.trim()) { setError("Escribe el nombre."); return; }
     setBusy(true); setError(null);
     try {
+      const finalDescription = description.trim() || await generateSpaceSeoDescription(spaceId, title.trim(), panelsEnabled);
+      setDescription(finalDescription);
       const row = editingId
-        ? await updateSpaceSeo(spaceId, editingId, title.trim(), description.trim(), images)
-        : await addSpaceSeo(spaceId, userName, title.trim(), description.trim(), images);
+        ? await updateSpaceSeo(spaceId, editingId, title.trim(), finalDescription, images)
+        : await addSpaceSeo(spaceId, userName, title.trim(), finalDescription, images);
       setItems((cur) => editingId ? (cur ?? []).map((item) => item.id === row.id ? row : item) : [row, ...(cur ?? [])]);
       setEditingId(null); setTitle(""); setDescription(""); setImages([]); setSaved(true); setTimeout(() => setSaved(false), 2500);
       onChanged?.();
