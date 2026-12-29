@@ -1,14 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
 import { Heart, Search, Users, X } from "lucide-react";
-import { DEPOF_DB_KEY } from "@/lib/depofDb";
+import { supabase as db } from "@/integrations/supabase/client";
 import { AiAvatar } from "@/components/AiAvatar";
 import { SpaceIcon } from "@/components/SpaceIcon";
 import { DepofNewYearHat } from "@/components/DepofLogo";
 
-const db = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-users-directory" },
-});
 const norm = (value: string) => value.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
 type UserRow = { user_key: string; user_name: string; icon: string };
 type SpaceRow = { id: string; owner_name: string; is_private: boolean | null };
