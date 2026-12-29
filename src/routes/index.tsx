@@ -615,7 +615,7 @@ function Index() {
             <div className="flex items-center gap-2 text-muted-foreground" role="status" aria-live="polite">
               <span className="relative inline-flex size-7 shrink-0 items-center justify-center animate-spin" aria-hidden="true">
                 <LoaderCircle className="size-6" />
-                <svg className="christmas-hat absolute -top-1 left-1.5 h-3.5 w-4.5" viewBox="0 0 34 25" aria-hidden="true">
+                <svg className="christmas-loader-hat" viewBox="0 0 34 25" aria-hidden="true">
                   <path d="M5.2 16.2C7.1 8.8 12.7 3.5 21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-2.2 4.2H7.2z" fill="#D93636" stroke="#A91F2B" strokeWidth=".8" strokeLinejoin="round" />
                   <path d="M21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-4.2.9c-3.5-2.4-6.1-6.3-7.1-11.9z" fill="#F05A4A" opacity=".72" />
                   <path d="M5.2 16.2c5.8-2.1 15.4-2.4 24.8-1.9l-2.2 4.2H7.2z" fill="#F7F4EC" stroke="#D8D2C7" strokeWidth=".8" />
