@@ -204,6 +204,7 @@ function SpacePage() {
   const [changesOpen, setChangesOpen] = useState(false);
   const [changesRefresh, setChangesRefresh] = useState(0);
   const [stagedOperations, setStagedOperations] = useState<PendingSpaceOperation[]>([]);
+  const [stagedByAi, setStagedByAi] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
@@ -341,12 +342,13 @@ function SpacePage() {
   const publishChanges = async () => {
     if (!canEdit || !name || !stagedOperations.length) return;
     const actions = stagedOperations.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
-    const summary = `Propuso ${actions.create ?? 0} creaciones, ${actions.update ?? 0} ediciones y ${actions.delete ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
+    const summary = `${stagedByAi ? "Propuesta preparada por Depof AI. " : ""}Propuso ${actions.create ?? 0} creaciones, ${actions.update ?? 0} ediciones y ${actions.delete ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
     const { error } = await submitSpaceChangeResult(id, name, summary, stagedOperations as never);
     if (error) { alert("No se pudieron publicar los cambios: " + error.message); return; }
     // Si quien edita es el Colaborador Duo del propietario, el propietario gana DPS.
     if (!isOwner) void recordDuoEdits(id, name, stagedOperations.filter((o) => o.action === "update").map((o) => o.path)).catch(() => {});
     setStagedOperations([]);
+    setStagedByAi(false);
     setChangesRefresh((value) => value + 1);
     setChangesOpen(true);
   };
@@ -1026,6 +1028,7 @@ function SpacePage() {
     });
     const addedBytes = prepared.reduce((total, change) => change.action === "delete" ? total : total + getContentSize(change.content) - getContentSize(change.existing?.content), 0);
     if (!fitsInStorage(addedBytes)) throw new Error("Uy, el espacio se llenó. Limpia los archivos para poder añadir más código.");
+    setStagedByAi(true);
     stageSpaceOperations(prepared.map((change) => change.action === "delete" ? { action: "delete" as const, path: change.path } : { action: change.action, path: change.path, content: change.content }));
     return;
   };
