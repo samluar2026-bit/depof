@@ -66,7 +66,7 @@ export async function runSandbox(code: string, req: SandboxReq, env: Record<stri
     set("__req", req); set("__env", env);
     vm.unwrapResult(vm.evalCode(`__req.json = async () => JSON.parse(__req.body || "null"); __req.text = async () => __req.body;`)).dispose();
     const user = vm.evalCode(prepareCode(code), "funcion.js");
-    if (user.error) { const e = vm.dump(user.error); user.error.dispose(); throw new Error(errText(e)); }
+    if (user.error) { const e = vm.dump(user.error); user.error.dispose(); const syn = /SyntaxError/.test(String((e && (e as { name?: string }).name) || errText(e))); throw new Error(syn ? `Error de sintaxis en tu función: ${errText(e)}. Revisa que el código esté completo (paréntesis, llaves y la última línea) y vuelve a desplegar.` : errText(e)); }
     user.value.dispose();
     const ph = vm.unwrapResult(vm.evalCode(`(async () => { if (typeof __handler !== "function") throw new Error("export default debe ser una función"); return __serialize(await __handler(__req, __env)); })()`));
     const native = vm.resolvePromise(ph); ph.dispose();

@@ -84,6 +84,7 @@ function FunctionEditor({ ctx, fn, secrets, onBack, onSaved }: { ctx: Ctx; fn: E
   };
   const deploy = () => run("deploy", async () => {
     const bad = checkEdgeCode(code); if (bad) throw new Error(bad);
+    try { new Function(code.replace(/export\s+default\s+/, "return ")); } catch (e) { throw new Error(`Error de sintaxis: ${e instanceof Error ? e.message : String(e)}. Revisa que el código esté completo antes de desplegar.`); }
     const fid = dirty || !id ? await save() : id;
     await call(ctx, { action: "deploy", id: fid });
     setDeployedCode(code); setMsg({ ok: true, text: "Desplegada. Ya responde en su URL." });
