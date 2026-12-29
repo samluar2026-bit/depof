@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Video, Upload, ThumbsUp, Heart, MessageCircle, Trash2, LoaderCircle, RefreshCw, Send, X } from "lucide-react";
+import { Video, Upload, Image as ImageIcon, ThumbsUp, Heart, MessageCircle, Trash2, LoaderCircle, RefreshCw, Send, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // Vídeos públicos de webs. Todo pasa por la función depof-videos (service role en el servidor);
@@ -7,9 +7,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 const FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-videos";
 const PUBLIC_KEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
 const MAX_BYTES = 50 * 1024 * 1024;
-const TYPES = ["video/mp4", "video/webm", "video/quicktime"];
+const TYPES = ["video/mp4", "video/webm", "video/quicktime", "image/jpeg", "image/png", "image/webp", "image/gif"];
 
-type VideoItem = { id: string; author: string; title: string; url: string; created_at: string; likes: number; hearts: number; comments: number; liked: boolean; hearted: boolean; mine: boolean };
+type VideoItem = { id: string; author: string; title: string; url: string; mime: string; created_at: string; likes: number; hearts: number; comments: number; liked: boolean; hearted: boolean; mine: boolean };
 type Comment = { id: string; author: string; body: string; created_at: string };
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
@@ -68,9 +68,9 @@ export function VideoWebsitesDialog({ open, onClose, userName }: { open: boolean
   const pick = (f: File | undefined | null) => {
     setUploadError("");
     if (!f) return;
-    if (f.type.startsWith("audio/")) { setUploadError("Eso es un audio. Sube el vídeo de tu web en MP4, WebM o MOV."); return; }
-    if (!TYPES.includes(f.type)) { setUploadError("Sube un vídeo MP4, WebM o MOV."); return; }
-    if (f.size > MAX_BYTES) { setUploadError("El vídeo pesa más de 50 MB."); return; }
+    if (f.type.startsWith("audio/")) { setUploadError("Eso es un audio. Sube un vídeo o una imagen."); return; }
+    if (!TYPES.includes(f.type)) { setUploadError("Formatos permitidos: MP4, WebM, MOV, JPG, PNG, WebP o GIF."); return; }
+    if (f.size > MAX_BYTES) { setUploadError("El archivo pesa más de 50 MB."); return; }
     setFile(f);
     if (!title) setTitle(f.name.replace(/\.[^.]+$/, "").slice(0, 120));
   };
@@ -101,10 +101,18 @@ export function VideoWebsitesDialog({ open, onClose, userName }: { open: boolean
         <div className="border-b px-5 pb-4 pt-5 sm:px-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-xl"><Video className="size-6 text-primary" />Vídeo websites</DialogTitle>
-            <DialogDescription>Sube un vídeo de tu web y cualquiera en Depof podrá verlo, darle like, corazón y comentar.</DialogDescription>
+            <DialogDescription>Comparte vídeos e imágenes de tu web para que la comunidad de Depof pueda descubrirlos, reaccionar y comentar.</DialogDescription>
           </DialogHeader>
         </div>
         <div className="flex-1 overflow-y-auto px-5 pb-6 sm:px-6">
+          <div className="relative mb-4 overflow-hidden rounded-2xl border border-sky-400/40 bg-slate-950 px-4 py-4 text-white shadow-[0_0_18px_rgba(59,130,246,0.28),0_0_30px_rgba(239,68,68,0.16)]">
+            <div className="pointer-events-none absolute inset-0 opacity-70" style={{ background: "radial-gradient(ellipse at 0% 50%, rgba(37,99,235,.35), transparent 48%), radial-gradient(ellipse at 100% 50%, rgba(239,68,68,.28), transparent 48%)" }} />
+            <div className="relative flex items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-sky-300/40 bg-sky-500/15 shadow-[0_0_14px_rgba(59,130,246,0.55)]"><Video className="size-5 text-sky-300" /></div>
+              <div className="min-w-0"><p className="font-semibold">¡Dale visibilidad a tu web!</p><p className="text-sm text-slate-200">Sube tu vídeo o imagen para que la gente la descubra y pueda indexarla.</p></div>
+              <span className="ml-auto hidden size-2 shrink-0 animate-pulse rounded-full bg-red-400 shadow-[0_0_12px_4px_rgba(239,68,68,0.65)] sm:block" />
+            </div>
+          </div>
           <section className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
             {!userName ? (
               <p className="text-sm text-muted-foreground">Entra con tu nombre de Depof para subir vídeos.</p>
@@ -120,9 +128,9 @@ export function VideoWebsitesDialog({ open, onClose, userName }: { open: boolean
                   className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition ${dragging ? "border-primary bg-primary/10" : "border-primary/40 hover:bg-primary/10"}`}
                 >
                   <Upload className="size-8 text-primary" />
-                  <p className="font-semibold">{file ? file.name : "Toca o arrastra el vídeo de tu web"}</p>
-                  <p className="text-xs text-muted-foreground">{file ? `${(file.size / 1048576).toFixed(1)} MB` : "MP4, WebM o MOV · máximo 50 MB · 5 vídeos al día"}</p>
-                  <input ref={inputRef} type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+                  <p className="font-semibold">{file ? file.name : "Toca o arrastra un vídeo o una imagen de tu web"}</p>
+                  <p className="text-xs text-muted-foreground">{file ? `${(file.size / 1048576).toFixed(1)} MB` : "MP4, WebM, MOV, JPG, PNG, WebP o GIF · máximo 50 MB · 5 archivos al día"}</p>
+                  <input ref={inputRef} type="file" accept="video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp,image/gif,.mp4,.webm,.mov,.jpg,.jpeg,.png,.webp,.gif" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
                 </div>
                 {file && (
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -131,7 +139,7 @@ export function VideoWebsitesDialog({ open, onClose, userName }: { open: boolean
                       <button type="button" onClick={() => { setFile(null); setTitle(""); if (inputRef.current) inputRef.current.value = ""; }} disabled={progress !== null} className="inline-flex items-center gap-1 rounded-md border px-3 py-2 text-sm disabled:opacity-50"><X className="size-4" />Quitar</button>
                       <button type="button" onClick={() => void upload()} disabled={progress !== null} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
                         {progress !== null ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />}
-                        {progress !== null ? `Subiendo ${Math.round(progress * 100)}%` : "Subir vídeo"}
+                        {progress !== null ? `Subiendo ${Math.round(progress * 100)}%` : "Publicar archivo"}
                       </button>
                     </div>
                   </div>
@@ -202,7 +210,7 @@ function VideoCard({ v, userName, onPatch, onDelete }: { v: VideoItem; userName:
 
   return (
     <article className="overflow-hidden rounded-xl border bg-card">
-      <video src={v.url} controls playsInline preload="metadata" className="aspect-video w-full bg-black" />
+      {v.mime?.startsWith("image/") ? <img src={v.url} alt={v.title || `Imagen compartida por ${v.author}`} loading="lazy" className="aspect-video w-full bg-black object-contain" /> : <video src={v.url} controls playsInline preload="metadata" className="aspect-video w-full bg-black" />}
       <div className="p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
