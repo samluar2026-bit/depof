@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Heart, Search, Users, X } from "lucide-react";
 import { supabase as db } from "@/integrations/supabase/client";
-import { AiAvatar } from "@/components/AiAvatar";
+import { AiAvatar, aiKind } from "@/components/AiAvatar";
 import { SpaceIcon } from "@/components/SpaceIcon";
 import { DepofNewYearHat } from "@/components/DepofLogo";
 
@@ -156,8 +156,13 @@ export function UsersDialog({ open, onClose, myName }: { open: boolean; onClose:
             return <article key={user.user_key} className="flex min-w-0 items-center gap-3 rounded-xl border bg-background p-3">
               <div className="relative grid size-11 shrink-0 place-items-center rounded-full border bg-muted text-base font-semibold">
                 <DepofNewYearHat hatClass="pointer-events-none absolute -top-[17px] left-1/2 z-20 h-[25px] w-[34px] -translate-x-1/2" />
-                {user.icon !== "none" ? <SpaceIcon name={user.icon} className="size-6"/> : <span>{user.user_name.slice(0,1).toUpperCase()}</span>}
-                <AiAvatar name={user.user_name} size={15}/>
+                {aiKind(user.user_name) ? (
+                  <AiAvatar name={user.user_name} size={32}/>
+                ) : user.icon !== "none" ? (
+                  <SpaceIcon name={user.icon} className="size-9 !rounded-full"/>
+                ) : (
+                  <span>{user.user_name.slice(0,1).toUpperCase()}</span>
+                )}
                 {kind && <RoleMark kind={kind}/>}
               </div>
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{user.user_name}</p><p className="text-xs text-muted-foreground">{likes[user.user_key] ?? 0} likes</p></div>
