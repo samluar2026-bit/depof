@@ -485,38 +485,28 @@
 }
 
 
-/* Marca navideña pequeña sobre la inicial de cada archivo y carpeta. */
-.depof-file-mark {
+/* El cursor vertical del editor conserva el parpadeo nativo del navegador. */
+.depof-editor-caret { caret-color: var(--primary); }
+
+
+/* Gorro navideño pequeño sobre el primer carácter del código del archivo abierto. */
+.depof-code-first-character {
   position: relative;
-  display: inline-grid;
-  width: 1.15rem;
-  height: 1.25rem;
-  flex: 0 0 1.15rem;
-  place-items: end center;
-  margin-right: .3rem;
-  vertical-align: middle;
+  display: inline-block;
 }
-.depof-file-mark__letter {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .82rem;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--color-muted-foreground);
-}
-.depof-file-hat {
+.depof-code-hat {
   position: absolute;
   z-index: 2;
   width: 10px;
   height: 8px;
   left: 50%;
-  top: -1px;
+  top: -8px;
   overflow: visible;
   transform: translateX(-50%);
   transform-origin: 75% 90%;
   animation: depof-hat-settle 5.5s ease-in-out infinite;
+  pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .depof-file-hat { animation: none; }
+  .depof-code-hat { animation: none; }
 }
-/* El cursor vertical del editor conserva el parpadeo nativo del navegador. */
-.depof-editor-caret { caret-color: var(--primary); }
