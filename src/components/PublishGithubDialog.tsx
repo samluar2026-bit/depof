@@ -135,6 +135,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
               <li>• Instala las dependencias con npm y arranca tu script <code>dev</code> o <code>start</code>. También detecta TanStack Start y Router con Vite.</li>
               <li>• API routes (<code>pages/api</code>, <code>app/api/…/route.ts</code>), TanStack Start y servidores Express funcionan si sus dependencias y scripts están configurados.</li>
               <li>• Corre en el navegador de cada visitante: mejor en Chrome o Edge de computadora; la primera carga tarda más.</li>
+              <li>• Con depof.auth activado, la web pide iniciar sesión (correo o Google) y tu código recibe <code>window.depof.auth.user</code>.</li>
             </ul>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="flex gap-2">
@@ -149,6 +150,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
               <input value={domain} onChange={(event) => setDomain(event.target.value)} maxLength={100} required pattern="[A-Za-z0-9][A-Za-z0-9.-]*" className="mt-1 w-full rounded-md border bg-background px-3 py-2 font-mono text-sm" placeholder="mi-web" />
             </label>
             <p className="break-all text-xs text-muted-foreground">El enlace público se mostrará aquí cuando Vercel confirme que está listo: {cleanDomain || "mi-web"}.vercel.app</p>
+            <p className="text-xs text-muted-foreground">Funciona con TanStack Start/Router, Next.js y webs con index.html. Si depof.auth está activado, se añade su inicio de sesión (correo o Google) también aquí.</p>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="flex gap-2">
               <Button type="button" variant="outline" className="flex-1" onClick={onClose}>Cancelar</Button>

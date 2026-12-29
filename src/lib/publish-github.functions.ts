@@ -6,6 +6,7 @@ import { withGameDependencies } from "./previewExtras";
 import { authGatePage, serverAuthEnabled, siteHtmlModule } from "./serverAuthGate";
 import { anyEdgeOn, edgeFromFiles, edgeRuntimeScript } from "./depofEdge";
 import { ENV_SCRIPT_PATH, envScript, withEnvBuild } from "./depofEnv";
+import { withAuthGate } from "./depofAuthGate";
 
 const accessSnapshotSchema = z.object({
   space: z.object({
@@ -71,14 +72,15 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
     /^(src\/)?(routes\/__root|routes\/index|router|main)\.(tsx|ts|jsx|js)$/.test(file.path)
   );
   if ((hasTanStackStart || hasTanStackRouter) && hasTanStackEntry) {
-    if (authSpaceId) throw new Error("depof.auth todavía no se puede combinar con un proyecto TanStack propio.");
     // Conserva la aplicación TanStack y su configuración Vite para que Vercel detecte su runtime nativo.
-    const safeFiles = files.filter((file) =>
+    // Con depof.auth activado no se rechaza: se añade el inicio de sesión de depof.auth al proyecto.
+    const keptFiles = files.filter((file) =>
       !file.path.startsWith(".") &&
       !/(^|\/)\.env(?:\.|$)/i.test(file.path) &&
       !/(^|\/)(node_modules|\.git)(\/|$)/i.test(file.path) &&
       !/(^|\/)(package-lock\.json|bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/i.test(file.path)
     );
+    const safeFiles = authSpaceId ? withAuthGate(keptFiles, authSpaceId) : keptFiles;
     const withGames = withGameDependencies(
       manifest,
       safeFiles.filter((file) => /\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content)
@@ -94,10 +96,11 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
     typeof dependencies.next === "undefined" && typeof manifest.devDependencies?.next === "string";
   const hasNextEntry = files.some((file) => /^(app|src\/app|pages|src\/pages)\/(page|index)\.(tsx|ts|jsx|js)$/.test(file.path));
   if (hasNextDependency && hasNextEntry) {
-    if (authSpaceId) throw new Error("depof.auth está activado, pero este espacio ya es un proyecto Next.js propio. Por ahora depof.auth con servidor solo funciona en webs con index.html.");
+    // Con depof.auth activado no se rechaza: se añade el inicio de sesión de depof.auth al proyecto Next.js.
+    const nextFiles = authSpaceId ? withAuthGate(files, authSpaceId) : files;
     // Phaser, Three.js, PixiJS, Rapier, Matter.js o GSAP importados sin declarar: se añaden al package.json para que npm los instale.
-    const withGames = withGameDependencies(manifest, files.filter((file) => /\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content));
-    return withGames === manifest ? files : files.map((file) => file.path === "package.json" ? { ...file, content: JSON.stringify(withGames, null, 2) } : file);
+    const withGames = withGameDependencies(manifest, nextFiles.filter((file) => /\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content));
+    return withGames === manifest ? nextFiles : nextFiles.map((file) => file.path === "package.json" ? { ...file, content: JSON.stringify(withGames, null, 2) } : file);
   }
 
   const entry = files.find((file) => file.path === "index.html");
@@ -240,7 +243,8 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       stage = "leer la marca de agua";
       const watermark = await (await import("./depofWatermark.server")).getWatermarkSafe(space.id, space.owner_name);
       const files = prepareNextJsProject(sourceFiles, authOn ? space.id : null, space.id, envCount > 0, watermark);
-      if (files.length > 40) return { error: "El proyecto Next.js resultante supera el límite de 40 archivos de publicación." };
+      // TanStack Start/Router y Next.js propios suelen tener muchos archivos (componentes, rutas, ui…).
+      if (files.length > 400) return { error: "El proyecto resultante supera el límite de 400 archivos de publicación." };
       const totalBytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0);
       if (totalBytes > 8 * 1024 * 1024) return { error: "Los archivos superan el límite de 8 MB." };
 

@@ -1,6 +1,7 @@
 // Publicar con servidor → Node.js: ejecuta el proyecto del espacio con Node.js real (WebContainer)
 // en el navegador del visitante. Next.js con API routes, Express, Vite, etc.
 // src/server.ts añade COOP/COEP a /node/* para que WebContainer pueda arrancar.
+// Con depof.auth activado se pide iniciar sesión aquí y también dentro de la web (window.depof.auth.user).
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, ExternalLink, Loader2, RotateCw, Server, SquareTerminal, X } from "lucide-react";
@@ -9,6 +10,9 @@ import { isBlocked } from "@/lib/spaceRoles";
 import { Blocked404 } from "@/components/roles/SadRobot404";
 import { bootWebContainer, detectCommand, stripAnsi, toFileTree, type NodeFile } from "@/lib/webcontainer";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { currentUser, getAuthEnabled, signOut, type DepofAuthUser } from "@/lib/depofAuth";
+import { withAuthGate } from "@/lib/depofAuthGate";
+import { DepofAuthScreen } from "@/components/DepofAuthScreen";
 
 type Search = { full?: boolean | undefined };
 
@@ -34,9 +38,29 @@ function NodeRunnerPage() {
   const [showLog, setShowLog] = useState(false);
   const [run, setRun] = useState(0);
   const [denied, setDenied] = useState(false);
+  const [needLogin, setNeedLogin] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authToken, setAuthToken] = useState("");
   const logRef = useRef<HTMLPreElement>(null);
 
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [log, showLog]);
+
+  // Mensajes de depof.auth desde la web: cerrar sesión o pedir Google (se hace en esta página).
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.depofAuth === "signout") { void signOut(id).finally(() => { setAuthToken(""); setNeedLogin(true); }); }
+      if (e.data?.depofAuth === "google") googleSignIn();
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [id]);
+
+  const tokenKey = `depof-auth:${id}`;
+  const googleSignIn = () => {
+    // El puente /auth/google no tiene COOP/COEP, así que Google funciona y vuelve aquí con la sesión.
+    const back = window.location.origin + window.location.pathname;
+    window.location.href = `/auth/google?space=${encodeURIComponent(id)}&return=${encodeURIComponent(back)}`;
+  };
 
   useEffect(() => {
     // Si se llegó aquí sin recargar la página, faltan las cabeceras COOP/COEP: se recarga una vez.
@@ -64,7 +88,28 @@ function NodeRunnerPage() {
         if (await isBlocked(id, "block_server")) { if (!cancelled) setDenied(true); return; }
         if (cancelled) return;
         setName(space.data.name ?? "");
-        const files = (filesRes.data ?? []) as NodeFile[];
+        // depof.auth: no se rechaza el proyecto Node.js; se pide la cuenta y se añade a la web.
+        const authOn = await getAuthEnabled(id).catch(() => false);
+        if (cancelled) return;
+        let token = "";
+        if (authOn) {
+          const hash = window.location.hash;
+          const tokenMatch = hash.match(/depof_auth_token=([^&]+)/);
+          const errorMatch = hash.match(/depof_auth_error=([^&]+)/);
+          if (tokenMatch || errorMatch) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+          if (tokenMatch) { try { localStorage.setItem(tokenKey, decodeURIComponent(tokenMatch[1])); } catch { /* */ } }
+          if (errorMatch) setAuthError(decodeURIComponent(errorMatch[1]));
+          const found: DepofAuthUser | null = await currentUser(id);
+          if (cancelled) return;
+          if (!found) { setNeedLogin(true); return; }
+          try { token = localStorage.getItem(tokenKey) ?? ""; } catch { /* */ }
+        }
+        setNeedLogin(false);
+        setAuthToken(token);
+        const rawFiles = (filesRes.data ?? []) as NodeFile[];
+        const files: NodeFile[] = authOn
+          ? withAuthGate(rawFiles.filter((f) => !f.is_folder).map((f) => ({ path: f.path, content: f.content ?? "" })), id)
+          : rawFiles;
         const command = detectCommand(files);
         if (!files.some((f) => f.path === "package.json")) throw new Error("Este espacio no tiene package.json. Necesito un proyecto Node (Next.js, Express, Vite…) para funcionar, por favor. Para una web simple usa «Publicar».");
         if (!command) throw new Error("El package.json no tiene un script «dev» o «start», ni hay un server.js / index.js para arrancar.");
@@ -97,8 +142,9 @@ function NodeRunnerPage() {
     return () => { cancelled = true; kill?.(); };
   }, [id, run]);
 
-  const ready = !!url && !error;
-  const loading = !url && !error;
+  const ready = !!url && !error && !needLogin;
+  const loading = !url && !error && !needLogin;
+  const frameUrl = url && authToken ? `${url}#depof_auth_token=${encodeURIComponent(authToken)}` : url;
 
   if (denied) return <Blocked404 />;
   return (
@@ -138,7 +184,8 @@ function NodeRunnerPage() {
             </div>
           </div>
         )}
-        {url && <iframe title={name || "Web con Node.js"} src={url} className={`min-h-0 flex-1 border-0 bg-white ${error ? "hidden" : ""}`} allow="cross-origin-isolated; clipboard-write" />}
+        {needLogin && <DepofAuthScreen title={name || "Espacio"} spaceId={id} initialError={authError} onGoogle={googleSignIn} onDone={() => { setAuthError(""); setNeedLogin(false); setRun((n) => n + 1); }} />}
+        {url && !needLogin && <iframe title={name || "Web con Node.js"} src={frameUrl} className={`min-h-0 flex-1 border-0 bg-white ${error ? "hidden" : ""}`} allow="cross-origin-isolated; clipboard-write" />}
 
         {showLog && (
           <div className="absolute inset-x-0 bottom-0 z-10 flex h-1/2 flex-col border-t bg-zinc-950 text-zinc-100 shadow-2xl">
