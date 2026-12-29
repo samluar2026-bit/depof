@@ -12,7 +12,7 @@ import { GatewayIcon } from "@/components/GatewayIcon";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace, hiddenSpaceIds } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
-import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3 } from "lucide-react";
+import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
@@ -111,6 +111,7 @@ function Index() {
   }, [name]);
   const [nameError, setNameError] = useState("");
   const [spaces, setSpaces] = useState<Space[]>([]);
+  const [spacesLoading, setSpacesLoading] = useState(true);
   const [renaming, setRenaming] = useState<Space | null>(null);
   const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
   const isMine = (s: Space) => !!name && s.owner_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() === name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
@@ -161,7 +162,13 @@ function Index() {
 
 
   const load = async () => {
-    const { data } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
+    setSpacesLoading(true);
+    const { data, error } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
+    if (error) {
+      setSpaces([]);
+      setSpacesLoading(false);
+      return;
+    }
     const loadedSpaces = (data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version) })) as Space[];
     if (loadedSpaces.length) {
       const { data: iconRows } = await supabase.from("files").select("space_id, content")
@@ -185,6 +192,7 @@ function Index() {
       }
     }
     setSpaces(loadedSpaces);
+    setSpacesLoading(false);
     void hiddenSpaceIds().then(setHiddenIds).catch(() => {});
     void latestSeoFor(loadedSpaces.map((row) => row.id)).then(setSeoBySpace).catch(() => {});
     const publishedIds = loadedSpaces.filter((row) => !!row.domain).map((row) => row.id);
@@ -603,7 +611,23 @@ function Index() {
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {visibleSpaces.map(renderSpaceCard)}
-          {spaces.length === 0 && <p className="text-muted-foreground">Aún no hay espacios.</p>}
+          {spacesLoading ? (
+            <div className="flex items-center gap-2 text-muted-foreground" role="status" aria-live="polite">
+              <span className="relative inline-flex size-7 shrink-0 items-center justify-center animate-spin" aria-hidden="true">
+                <LoaderCircle className="size-6" />
+                <svg className="christmas-hat absolute -top-1 left-1.5 h-3.5 w-4.5" viewBox="0 0 34 25" aria-hidden="true">
+                  <path d="M5.2 16.2C7.1 8.8 12.7 3.5 21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-2.2 4.2H7.2z" fill="#D93636" stroke="#A91F2B" strokeWidth=".8" strokeLinejoin="round" />
+                  <path d="M21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-4.2.9c-3.5-2.4-6.1-6.3-7.1-11.9z" fill="#F05A4A" opacity=".72" />
+                  <path d="M5.2 16.2c5.8-2.1 15.4-2.4 24.8-1.9l-2.2 4.2H7.2z" fill="#F7F4EC" stroke="#D8D2C7" strokeWidth=".8" />
+                  <path d="M7.2 18.3c5.8-1.6 14.9-1.8 21.8-1.2l-1.2 1.4H7.8z" fill="#FFFFFF" opacity=".8" />
+                  <circle cx="30.2" cy="14.1" r="3" fill="#FFFDF7" stroke="#D8D2C7" strokeWidth=".8" />
+                </svg>
+              </span>
+              <span>Cargando espacios...</span>
+            </div>
+          ) : spaces.length === 0 ? (
+            <p className="text-muted-foreground">Aún no hay espacios.</p>
+          ) : null}
           {renaming && <RenameSpaceDialog open spaceId={renaming.id} currentName={renaming.name} userName={name ?? ""} onClose={() => setRenaming(null)}
             onRenamed={(newName) => setSpaces((current) => current.map((item) => item.id === renaming.id ? { ...item, name: newName } : item))} />}
           {spaces.length > 0 && visibleSpaces.length === 0 && <p className="text-muted-foreground">No se encontraron espacios con ese nombre.</p>}
