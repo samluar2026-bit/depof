@@ -5,7 +5,7 @@ type Line = { kind: "cmd" | "out" | "err" | "info"; text: string; cwd?: string }
 
 export function TerminalDialog({ spaceId, spaceName, userName, canEdit, onClose, onFilesChanged }: { spaceId: string; spaceName: string; userName: string; canEdit: boolean; onClose: () => void; onFilesChanged?: () => void }) {
   const [lines, setLines] = useState<Line[]>([
-    { kind: "info", text: `depof · ${spaceName}\nTerminal bash con node y npm integrados. Prueba: node -v, npm -v, ls, npm init -y, npm i dayjs.\nEscribe «clear» para limpiar.` },
+    { kind: "info", text: `depof · ${spaceName}\nTerminal bash con node y npm integrados. Prueba: node -v, npm -v, ls, npm init -y, npm i dayjs.\nComandos propios: depof help.\nEscribe «clear» para limpiar.` },
     ...(!canEdit ? [{ kind: "info" as const, text: "Modo lectura: puedes ejecutar comandos, pero los cambios en archivos no se guardan. Pide unirte al espacio para guardarlos." }] : []),
   ]);
   const [input, setInput] = useState("");
@@ -25,7 +25,32 @@ export function TerminalDialog({ spaceId, spaceName, userName, canEdit, onClose,
     if (!command || running) return;
     setInput(""); setHistIdx(null);
     setHistory((h) => (h[h.length - 1] === command ? h : [...h, command].slice(-100)));
-    if (command === "clear" || command === "cls") { setLines([]); return; }
+    if (command === "clear" || command === "cls" || command === "depof clear") { setLines([]); return; }
+    if (command === "exit") { onClose(); return; }
+    const depofCommand = command.match(/^depof(?:\\s+(.*))?$/i);
+    if (depofCommand) {
+      const subcommand = (depofCommand[1] ?? "help").trim().toLowerCase();
+      const messages: Record<string, string> = {
+        help: "Comandos de Depof:\\n  depof help     Mostrar esta ayuda\\n  depof info     Información del espacio\\n  depof files    Listar archivos (ls)\\n  depof version  Versión de Depof\\n  depof status   Estado de tu sesión y espacio\\n  depof clear    Limpiar la terminal",
+        info: `Depof · ${spaceName}\\nID: ${spaceId}\\nUsuario: ${userName}`,
+        version: "Depof 1.70.99",
+        status: `Espacio: ${spaceName}\\nUsuario: ${userName}\\nPermisos: ${canEdit ? "Puede editar" : "Solo lectura"}\\nDirectorio: ${cwd}`,
+      };
+      if (subcommand === "files") {
+        setLines((l) => [...l, { kind: "cmd", text: command, cwd }]);
+        setRunning(true);
+        try {
+          const res = await fetch("/api/public/terminal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ space_id: spaceId, command: "ls", user_name: userName, cwd: cwd === "/" ? undefined : cwd.replace(/^\\//, "") }) });
+          const data = await res.json().catch(() => ({ error: "Respuesta no válida" }));
+          if (data.error) setLines((l) => [...l, { kind: "err", text: data.error }]);
+          else setLines((l) => [...l, ...(data.output ? [{ kind: (data.exit_code ? "err" : "out") as Line["kind"], text: String(data.output).replace(/\\n$/, "") }] : [])]);
+        } catch { setLines((l) => [...l, { kind: "err", text: "Sin conexión. Revisa tu internet e inténtalo otra vez." }]); }
+        finally { setRunning(false); }
+        return;
+      }
+      setLines((l) => [...l, { kind: "cmd", text: command, cwd }, { kind: messages[subcommand] ? "out" : "err", text: messages[subcommand] ?? "Comando de Depof desconocido. Escribe «depof help» para ver los comandos." }]);
+      return;
+    }
     if (command === "exit") { onClose(); return; }
     setLines((l) => [...l, { kind: "cmd", text: command, cwd }]);
     setRunning(true);
