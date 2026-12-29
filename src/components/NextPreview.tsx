@@ -11,6 +11,8 @@ type PreviewFile = {
 };
 
 type NextPreviewProps = {
+  /** Modo «Oculta»: esconde avisos y botones encima de la vista previa. */
+  hideChrome?: boolean;
   files: PreviewFile[];
   fallback: string;
   title: string;
@@ -103,7 +105,7 @@ function getProjectBackground(files: PreviewFile[]) {
   const background = bodyBackground || findBackground("body") || findBackground("html") || findBackground(":root");
   return background ? resolveVariables(background) : undefined;
 }
-export function NextPreview({ files, fallback, title, className, forceFallback = false, nodeUrl, previewBase, pagePath = "index.html", buildPage }: NextPreviewProps) {
+export function NextPreview({ files, fallback, title, className, forceFallback = false, nodeUrl, previewBase, pagePath = "index.html", buildPage, hideChrome = false }: NextPreviewProps) {
   const version = getNextVersion(files);
   const isNextProject = version !== null && !forceFallback;
   const isTanStack = isTanStackProject(files) && !forceFallback;
@@ -283,7 +285,7 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
 
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-preview">
-      {noticeVisible && isNodeboxProject && (
+      {!hideChrome && noticeVisible && isNodeboxProject && (
         <div
           role="status"
           className="flex shrink-0 items-start gap-2 border-b border-border bg-card px-3 py-2 text-card-foreground"

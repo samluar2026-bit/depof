@@ -80,6 +80,7 @@ import { recordDuoEdits } from "@/lib/depofDuo";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { ArrowDownAZ } from "lucide-react";
+import { PreviewHideToggle, ocultaRemovedForOthers, removeOcultaForOthers } from "@/components/PreviewHideToggle";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
 
 export const Route = createFileRoute("/space/$id")({
@@ -453,6 +454,23 @@ function SpacePage() {
   const roleOf = (user: string) => roles.find((r) => r.member_key === roleKey(user));
   const pending = members.filter((m) => m.status === "pending");
   const collaborators = members.filter((m) => m.status === "approved" && m.user_name !== space?.owner_name);
+  // «Oculta» de la vista previa (para grabar vídeo): se recuerda en este navegador por espacio.
+  const [previewHidden, setPreviewHidden] = useState(false);
+  const [removingOculta, setRemovingOculta] = useState(false);
+  useEffect(() => { try { setPreviewHidden(localStorage.getItem(`depof:preview-oculta:${id}`) === "1"); } catch { /* */ } }, [id]);
+  const ocultaRemoved = useMemo(() => ocultaRemovedForOthers(files as { path: string; content: string | null }[]), [files]);
+  const canUseOculta = isOwner || !ocultaRemoved;
+  const shownHidden = previewHidden && canUseOculta;
+  const togglePreviewHidden = () => setPreviewHidden((v) => { const next = !v; try { localStorage.setItem(`depof:preview-oculta:${id}`, next ? "1" : "0"); } catch { /* */ } return next; });
+  const removeOculta = async () => {
+    if (!isOwner || removingOculta) return;
+    if (!window.confirm("¿Quitar «Oculta» de la vista previa para siempre? Tus colaboradores aprobados y los demás ya no lo verán. Tú lo conservas.")) return;
+    setRemovingOculta(true);
+    try { await removeOcultaForOthers(id, name); await load(); }
+    catch (e) { alert("No se pudo quitar Oculta: " + (e instanceof Error ? e.message : String(e))); }
+    finally { setRemovingOculta(false); }
+  };
+  const ocultaToggle = <PreviewHideToggle hidden={shownHidden} onToggle={togglePreviewHidden} canUse={canUseOculta} showRemove={isOwner && !ocultaRemoved} onRemove={() => void removeOculta()} removing={removingOculta} />;
   // Marca de agua: la misma que se ve en la web publicada y en «Publicar con servidor».
   const { wm, setWm } = useWatermark(id, space?.owner_name);
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
@@ -1524,8 +1542,9 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} relative min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa" className="min-h-0 w-full flex-1 border-0" />
-            <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />
+            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa" className="min-h-0 w-full flex-1 border-0" hideChrome={shownHidden} />
+            {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}
+            {ocultaToggle}
           </section>
         )}
       </div>
@@ -1558,14 +1577,15 @@ function SpacePage() {
 
       {full && (
         <div className="fixed inset-0 z-50 flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5">
+          {!shownHidden && <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5">
             <span className="min-w-0 truncate font-mono text-sm">{space.name}</span>
             <a href={`${previewBase}${previewPagePath}?guardada=1`} target="_blank" rel="noopener" className="ml-auto hidden min-w-0 max-w-[50%] truncate rounded-md border bg-muted/50 px-2 py-1 font-mono text-xs text-muted-foreground hover:text-foreground sm:block" title="Dirección real de la vista previa (versión guardada)">{`depof.lovable.app${previewBase}${previewPagePath}`}</a>
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
-          </div>
+          </div>}
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} />
-            <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />
+            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} hideChrome={shownHidden} />
+            {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}
+            {ocultaToggle}
           </div>
         </div>
       )}

@@ -470,3 +470,16 @@
 .depof-assets-icon { animation: depof-assets-flip 3.2s ease-in-out infinite; }
 .group:hover .depof-upload-icon, .group:hover .depof-assets-icon { animation-duration: .7s; }
 @media (prefers-reduced-motion: reduce) { .depof-upload-icon, .depof-assets-icon { animation: none; } }
+
+/* Icono «Quitar Oculta»: se acerca y se aleja de forma natural. */
+@keyframes depof-zoom-breathe {
+  0%, 100% { transform: scale(0.86); }
+  50% { transform: scale(1.14); }
+}
+.depof-zoom-breathe {
+  animation: depof-zoom-breathe 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .depof-zoom-breathe { animation: none; }
+}
