@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Crown, Loader2, Sparkles, X, Zap } from "lucide-react";
 import type { useDepofPlan } from "@/lib/depofPlan";
 import { GOOD_WEB_SCORE, PRO_PRICE_DPS } from "@/lib/depofRank";
+import proChristmasImage from "@/assets/pro-christmas.webp";
 
 type Plan = ReturnType<typeof useDepofPlan>;
 
@@ -65,7 +66,7 @@ export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose:
 
           <section className="depof-rise depof-pro-card depof-pro-holiday relative overflow-hidden rounded-3xl border border-amber-400/70 bg-card p-6 sm:p-8" style={{ animationDelay: "240ms" }} aria-labelledby="plan-pro">
             <div className="depof-pro-card__shine" aria-hidden="true" />
-            <div className="depof-pro-holiday__hero" role="img" aria-label="Paisaje navideño nevado con árbol de Navidad y luces">
+            <div className="depof-pro-holiday__hero" role="img" aria-label="Imagen navideña de la oferta Pro" style={{ backgroundImage: `linear-gradient(180deg, rgba(5,18,37,.06) 15%, rgba(5,18,37,.78) 100%), url(${proChristmasImage})` }}>
               <div className="depof-pro-holiday__rockets" aria-hidden="true"><i /><i /></div>
               <span className="depof-pro-holiday__badge">60% DE DESCUENTO!!!!</span>
               <span className="depof-pro-holiday__timer">Tiempo limitado: {promoTime}</span>
