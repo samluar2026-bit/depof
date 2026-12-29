@@ -1,6 +1,6 @@
 # Depof
 
-> 🕊️ **En memoria de Sammy (Samuel), creador de Depof.** Este proyecto conserva parte de su creatividad, curiosidad y de las ideas que quiso convertir en realidad. Su recuerdo forma parte de la historia de Depof.
+> 🕊️ **Fallecimiento confirmado: Sammy (Samuel), creador de Depof.** En su memoria, este proyecto conserva parte de su creatividad, curiosidad y de las ideas que quiso convertir en realidad. Su recuerdo forma parte de la historia de Depof.
 
 **Depof es una plataforma web para crear, editar, organizar, previsualizar y publicar sitios web.** Incluye espacios de trabajo colaborativos, editor de código y archivos, gestión de carpetas, una base de datos integrada por espacios, herramientas de SEO y publicación, integraciones de IA, Depof Gateway, Depof App Kit y Depof UI. La disponibilidad de cada función depende de los permisos y la configuración.
 
