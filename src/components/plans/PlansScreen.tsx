@@ -66,8 +66,8 @@ export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose:
 
           <section className="depof-rise depof-pro-card depof-pro-holiday relative overflow-hidden rounded-3xl border border-amber-400/70 bg-card p-6 sm:p-8" style={{ animationDelay: "240ms" }} aria-labelledby="plan-pro">
             <div className="depof-pro-card__shine" aria-hidden="true" />
-            <div className="depof-pro-holiday__hero" role="img" aria-label="Imagen navideña de la oferta Pro" style={{ backgroundImage: `linear-gradient(180deg, rgba(5,18,37,.06) 15%, rgba(5,18,37,.78) 100%), url(${proChristmasImage})` }}>
-              <div className="depof-pro-holiday__rockets" aria-hidden="true"><i /><i /></div>
+            <div className="depof-pro-holiday__hero" role="img" aria-label="Imagen navideña de la oferta Pro" >
+              <img src={proChristmasImage} alt="" aria-hidden="true" className="depof-pro-holiday__image" /><div className="depof-pro-holiday__overlay" aria-hidden="true" /><div className="depof-pro-holiday__rockets" aria-hidden="true"><i /><i /></div>
               <span className="depof-pro-holiday__badge">60% DE DESCUENTO!!!!</span>
               <span className="depof-pro-holiday__timer">Tiempo limitado: {promoTime}</span>
             </div>
