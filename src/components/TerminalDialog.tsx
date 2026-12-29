@@ -27,7 +27,7 @@ export function TerminalDialog({ spaceId, spaceName, userName, canEdit, onClose,
     setHistory((h) => (h[h.length - 1] === command ? h : [...h, command].slice(-100)));
     if (command === "clear" || command === "cls" || command === "depof clear") { setLines([]); return; }
     if (command === "exit") { onClose(); return; }
-    const depofCommand = command.match(/^depof(?:\\s+(.*))?$/i);
+    const depofCommand = command.match(/^depof(?:\s+(.*))?$/i);
     if (depofCommand) {
       const subcommand = (depofCommand[1] ?? "help").trim().toLowerCase();
       const messages: Record<string, string> = {
@@ -40,7 +40,7 @@ export function TerminalDialog({ spaceId, spaceName, userName, canEdit, onClose,
         setLines((l) => [...l, { kind: "cmd", text: command, cwd }]);
         setRunning(true);
         try {
-          const res = await fetch("/api/public/terminal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ space_id: spaceId, command: "ls", user_name: userName, cwd: cwd === "/" ? undefined : cwd.replace(/^\\//, "") }) });
+          const res = await fetch("/api/public/terminal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ space_id: spaceId, command: "ls", user_name: userName, cwd: cwd === "/" ? undefined : cwd.replace(/^\//, "") }) });
           const data = await res.json().catch(() => ({ error: "Respuesta no válida" }));
           if (data.error) setLines((l) => [...l, { kind: "err", text: data.error }]);
           else setLines((l) => [...l, ...(data.output ? [{ kind: (data.exit_code ? "err" : "out") as Line["kind"], text: String(data.output).replace(/\n$/, "") }] : [])]);
