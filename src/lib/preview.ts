@@ -4,6 +4,7 @@ import { isModuleFile, kitHead, kitModules, kitStart, usesKit } from "./appKit";
 import { GAME_VERSIONS, RAPIER_SHIM_JS, bareImportMap, dataPage, extraLibraryTags, isDataFile, markdownPage, rubyPage, stylePreprocessorScript, usesTailwind4 } from "./previewExtras";
 
 export type PreviewFile = { path: string; content: string };
+import { buildDefPreview } from "@/lib/defFormat";
 export type PreviewOptions = { spaceId?: string };
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"]);
@@ -635,6 +636,7 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const styles = stylePreprocessorScript(files);
   const shim = (kit ? baseShim + kitHead(files, options.spaceId, "react") + kitStart("react") : baseShim) + styles;
   const get = (p: string) => files.find((f) => f.path === p)?.content;
+  if (current?.path.toLowerCase().endsWith(".def")) return buildDefPreview(current.content);
   if (current?.path.endsWith(".py")) return pythonPage(current.content);
   if (current && /\.(md|markdown)$/i.test(current.path)) return markdownPage(current.content, PREVIEW_STORAGE_SHIM);
   if (current?.path.endsWith(".rb")) return rubyPage(current.content, PREVIEW_STORAGE_SHIM);
