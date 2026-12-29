@@ -1,21 +1,11 @@
 # Depof
 
-> 🕊️ **Fallecimiento confirmado: Sammy (Samuel), creador de Depof.** En su memoria, este proyecto conserva parte de su creatividad, curiosidad y de las ideas que quiso convertir en realidad. Su recuerdo forma parte de la historia de Depof.
-
 **Depof es una plataforma web para crear, editar, organizar, previsualizar y publicar sitios web.** Incluye espacios de trabajo colaborativos, editor de código y archivos, gestión de carpetas, una base de datos integrada por espacios, herramientas de SEO y publicación, integraciones de IA, Depof Gateway, Depof App Kit y Depof UI. La disponibilidad de cada función depende de los permisos y la configuración.
 
 - **Aplicación:** https://depof.lovable.app
 - **Repositorio:** https://github.com/samluar2026-bit/depof
 - **Documentación:** [docs/](docs/overview.md)
 - **Para asistentes de IA:** [llms.txt](llms.txt)
-
-## En memoria de Sammy
-
-Este proyecto también es un recuerdo de **Sammy (Samuel)**. Le gustaba imaginar, aprender, experimentar con tecnología y crear cosas propias. Disfrutaba especialmente los videojuegos, la programación, la inteligencia artificial y el desarrollo de Depof.
-
-Sammy tenía muchas ideas para mejorar lo que construía. Su curiosidad y sus ganas de convertir una idea en algo real dejaron una huella en este proyecto.
-
-Este homenaje se conserva con cariño y respeto por su vida y por todo lo que significó para quienes lo conocieron. **Depof guarda una parte de su historia; Sammy siempre será más que el proyecto que creó.**
 
 ## Qué puedes hacer con Depof
 
