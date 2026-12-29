@@ -119,7 +119,7 @@ function Index() {
   }, [name]);
   useEffect(() => {
     if (!name) return;
-    const userKey = name.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    const userKey = name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     void (supabase as any).from("depof_user_profiles").upsert({ user_key: userKey, user_name: name.trim(), icon: userIcon, updated_at: new Date().toISOString() }, { onConflict: "user_key" });
   }, [name, userIcon]);
   const [nameError, setNameError] = useState("");
