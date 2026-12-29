@@ -3,6 +3,7 @@ import { Github, Loader2, ExternalLink, Lock, Globe, Check } from "lucide-react"
 import { useVercelCompile } from "@/components/PublishGithubDialog";
 import { Button } from "@/components/ui/button";
 import { GodShell, isMeta, type GodFile } from "./Shell";
+import { friendlyError } from "@/lib/friendlyError";
 
 const FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-github-export";
 const call = async (body: unknown) => {
@@ -36,7 +37,7 @@ function VercelCompile({ spaceId, userName, projectName, canCompile }: { spaceId
   const run = async () => {
     setError(""); setPhase("busy"); setStatus("Preparando…");
     try { setUrl(await compile(projectName, setStatus)); setPhase("done"); }
-    catch (e) { setError(e instanceof Error ? e.message : "No se pudo compilar con Vercel."); setPhase("idle"); }
+    catch (e) { setError(friendlyError(e, "No se pudo compilar con Vercel.")); setPhase("idle"); }
   };
   return (
     <div className="space-y-2 rounded-md border border-dashed p-3">

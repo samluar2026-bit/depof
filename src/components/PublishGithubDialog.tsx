@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Github, Loader2, Copy, Check, Server, ExternalLink } from "lucide-react";
 import { detectCommand, fetchWebContainerKey, readManifest } from "@/lib/webcontainer";
 import { ServerEnvPanel } from "@/components/ServerEnvPanel";
+import { friendlyError } from "@/lib/friendlyError";
 import { connectGithubRepoToVercel, getVercelDeploymentStatus, publishSpaceToGithub } from "@/lib/publish-github.functions";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 
@@ -114,7 +115,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       }
       if (!finished) throw new Error("La publicación sigue pendiente en Vercel. No se ha confirmado que la web esté lista; vuelve a intentarlo más tarde.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo completar la publicación.");
+      setError(friendlyError(err, "No se pudo completar la publicación."));
       setState("form");
     }
   };
@@ -134,7 +135,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       setPublishedUrl(`${window.location.origin}/node/${spaceId}?full=1`);
       setDoneVia("node"); setState("done");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo publicar con Node.js.");
+      setError(friendlyError(err, "No se pudo publicar con Node.js."));
       setState("form");
     }
   };
