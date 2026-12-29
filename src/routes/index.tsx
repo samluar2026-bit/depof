@@ -19,8 +19,9 @@ import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { getLocalWebVersion } from "@/lib/localWebVersion";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
-import { PencilLine, Lock, Unlock, Trash2, EyeOff } from "lucide-react";
+import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
+import { ShareSpaceDialog } from "@/components/ShareSpaceDialog";
 
 
 export const Route = createFileRoute("/")({
@@ -114,6 +115,7 @@ function Index() {
   const [spacesLoading, setSpacesLoading] = useState(true);
   const [renaming, setRenaming] = useState<Space | null>(null);
   const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
+  const [sharingSpace, setSharingSpace] = useState<Space | null>(null);
   const isMine = (s: Space) => !!name && s.owner_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() === name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const [spaceSearch, setSpaceSearch] = useState("");
   const [spaceTags, setSpaceTags] = useState<Record<string, string[]>>({});
@@ -387,6 +389,7 @@ function Index() {
               ); })()}
               {!!s.domain && <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3" aria-label="Etiquetas detectadas en el código">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div>}
             </Link>
+            {!s.is_private && <button type="button" onClick={() => setSharingSpace(s)} title="Compartir espacio" aria-label={`Compartir ${s.name}`} className={`absolute ${isMine(s) ? "right-29" : "right-2"} top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground`}><Share2 className="size-5" /></button>}
             {isMine(s) && (
               <>
                 <button type="button" onClick={async () => { const next = !s.is_private; const { error } = await supabase.from("spaces").update({ is_private: next }).eq("id", s.id).eq("owner_name", s.owner_name); if (error) { alert("No se pudo cambiar la privacidad: " + error.message); return; } setSpaces((current) => current.map((item) => item.id === s.id ? { ...item, is_private: next } : item)); }} title={s.is_private ? "Hacer público" : "Hacer privado"} aria-label={s.is_private ? "Hacer público" : "Hacer privado"} className="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground">
@@ -639,6 +642,7 @@ function Index() {
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <DepofGatewayDialog open={gatewayOpen} onClose={() => setGatewayOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
+      {sharingSpace && <ShareSpaceDialog open spaceId={sharingSpace.id} spaceName={sharingSpace.name} isPrivate={false} onClose={() => setSharingSpace(null)} />}
     </div>
   );
 }
