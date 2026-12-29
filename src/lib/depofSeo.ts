@@ -2,6 +2,7 @@
 // Vive en tu Supabase "Depof" (tabla depof_space_seo, funciones depof_seo_add y depof_seo_delete).
 import { createClient } from "@supabase/supabase-js";
 import { DEPOF_DB_KEY } from "@/lib/depofDb";
+import { supabase } from "@/integrations/supabase/client";
 
 const seoDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-seo-db" },
@@ -35,6 +36,34 @@ export async function addSpaceSeo(spaceId: string, user: string, title: string, 
   const { data, error } = await (seoDb as any).rpc("depof_seo_add", { p_space_id: spaceId, p_user: user, p_title: title, p_description: description, p_images: images });
   if (error) throw new Error(error.message || "No se pudo guardar el SEO");
   return normalize(data);
+}
+
+
+export async function updateSpaceSeo(spaceId: string, id: string, title: string, description: string, images: string[]) {
+  const { data, error } = await (seoDb as any).from("depof_space_seo").update({ title, description, images }).eq("space_id", spaceId).eq("id", id).select("*").single();
+  if (error) throw new Error(error.message || "No se pudo actualizar el SEO");
+  return normalize(data);
+}
+
+// Genera una descripción usando el contenido real del sitio, sin depender de una API externa.
+export async function generateSpaceSeoDescription(spaceId: string, title: string, panelsEnabled = true): Promise<string> {
+  const { data, error } = await supabase.from("files").select("path, content, is_folder").eq("space_id", spaceId).eq("is_folder", false).order("path").limit(100);
+  if (error) throw new Error(error.message || "No se pudo analizar la web");
+  const files = (data ?? []).filter((f) => /\.(html?|md|txt|jsx?|tsx?)$/i.test(f.path)).slice(0, 40);
+  const chunks: string[] = [];
+  for (const file of files) {
+    let content = String(file.content ?? "");
+    if (/\.html?$/i.test(file.path)) {
+      const description = content.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)/i)?.[1];
+      if (description) chunks.push(description);
+      content = content.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
+    }
+    chunks.push(content.replace(/[#*_>|{}[\]]/g, " "));
+  }
+  const text = chunks.join(" ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
+  const base = text.length > 0 ? text : "Explora " + title + ", un espacio web creado con Depof.";
+  const panelText = panelsEnabled ? " Incluye compatibilidad para trabajar con paneles." : "";
+  return (base.slice(0, Math.max(0, SEO_DESCRIPTION_MAX - panelText.length - 1)).trim() + panelText).slice(0, SEO_DESCRIPTION_MAX).trim();
 }
 
 export async function deleteSpaceSeo(spaceId: string, id: string) {
@@ -78,4 +107,11 @@ export function applySeoToDocument(seo: SpaceSeo) {
   setMeta("name", "twitter:title", seo.title);
   setMeta("name", "twitter:description", seo.description);
   if (seo.images[0]) { setMeta("property", "og:image", seo.images[0]); setMeta("name", "twitter:image", seo.images[0]); }
+  setMeta("property", "og:type", "website");
+  setMeta("name", "twitter:card", "summary_large_image");
+  setMeta("name", "robots", "index,follow");
+  setMeta("property", "og:url", window.location.href);
+  let canonical = document.head.querySelector<HTMLLinkElement>("link[rel=canonical]");
+  if (!canonical) { canonical = document.createElement("link"); canonical.rel = "canonical"; document.head.appendChild(canonical); }
+  canonical.href = window.location.href;
 }
