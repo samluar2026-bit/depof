@@ -12,12 +12,12 @@ import { GatewayIcon } from "@/components/GatewayIcon";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace, hiddenSpaceIds } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
-import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle } from "lucide-react";
+import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle, GitCommit } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
-import { getLocalWebVersion } from "@/lib/localWebVersion";
+import { CommitsDialog } from "@/components/CommitsDialog";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
@@ -136,6 +136,7 @@ function Index() {
   const [plansOpen, setPlansOpen] = useState(false);
   const [topOpen, setTopOpen] = useState(false);
   const [gatewayOpen, setGatewayOpen] = useState(false);
+  const [commitsOpen, setCommitsOpen] = useState(false);
   const christmasGiftDismissKey = name ? `depof:christmas-gift-dismissed:${name.toLocaleLowerCase()}` : "";
   const [christmasGiftOpen, setChristmasGiftOpen] = useState(() =>
     typeof window !== "undefined" && (!christmasGiftDismissKey || localStorage.getItem(christmasGiftDismissKey) !== "1")
@@ -175,7 +176,7 @@ function Index() {
       setSpacesLoading(false);
       return;
     }
-    const loadedSpaces = (data ?? []).map((row) => ({ ...row, web_version: getLocalWebVersion(row.id, row.web_version) })) as Space[];
+    const loadedSpaces = (data ?? []) as Space[];
     if (loadedSpaces.length) {
       const { data: iconRows } = await supabase.from("files").select("space_id, content")
         .in("space_id", loadedSpaces.map((row) => row.id)).eq("path", ".depof/icon.json");
@@ -292,7 +293,7 @@ function Index() {
     const timer = setInterval(() => {
       void supabase.from("spaces").select("id, web_version").then(({ data }) => {
         if (!data) return;
-        const versions = new Map(data.map((row) => [row.id, getLocalWebVersion(row.id, row.web_version)]));
+        const versions = new Map(data.map((row) => [row.id, row.web_version]));
         setSpaces((current) => current.map((item) => versions.has(item.id) ? { ...item, web_version: versions.get(item.id) } : item));
       });
     }, 10000);
@@ -599,6 +600,15 @@ function Index() {
             </section>
           );
         })()}
+        <section className="mt-4 rounded-xl border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 font-semibold"><GitCommit className="size-5 text-primary" />Commits de Depof</div>
+            <button type="button" onClick={() => setCommitsOpen(true)} className="inline-flex items-center gap-2 rounded-md border border-primary/30 px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/10">
+              <GitCommit className="size-4" />Ver cambios
+            </button>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">Consulta los cambios registrados por los usuarios en espacios públicos.</p>
+        </section>
         {hiddenMode ? (
           <>
             <h2 className="mt-10 flex items-center gap-2 text-xl font-semibold"><EyeOff className="size-5 text-primary" />Espacios ocultos</h2>
@@ -644,6 +654,7 @@ function Index() {
       </main>
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
       {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}
+      <CommitsDialog open={commitsOpen} onClose={() => setCommitsOpen(false)} spaces={spaces} />
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <DepofGatewayDialog open={gatewayOpen} onClose={() => setGatewayOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
