@@ -154,16 +154,22 @@ export function UsersDialog({ open, onClose, myName }: { open: boolean; onClose:
           : visible.length ? <div className="grid gap-2 sm:grid-cols-2">{visible.map(user => {
             const kind = tab === "duo" ? "duo" : tab === "colaboradores" ? "collab" : null;
             return <article key={user.user_key} className="flex min-w-0 items-center gap-3 rounded-xl border bg-background p-3">
-              <div className="relative grid size-11 shrink-0 place-items-center rounded-full border bg-muted text-base font-semibold">
-                <DepofNewYearHat hatClass="pointer-events-none absolute -top-[17px] left-1/2 z-20 h-[25px] w-[34px] -translate-x-1/2" />
-                {aiKind(user.user_name) ? (
-                  <AiAvatar name={user.user_name} size={32}/>
-                ) : user.icon !== "none" ? (
-                  <SpaceIcon name={user.icon} className="size-9 !rounded-full"/>
-                ) : (
-                  <span>{user.user_name.slice(0,1).toUpperCase()}</span>
-                )}
-                {kind && <RoleMark kind={kind}/>}
+              <div className="flex shrink-0 flex-col items-center gap-1">
+                <div className="relative grid size-11 place-items-center rounded-full border bg-muted text-base font-semibold">
+                  <DepofNewYearHat hatClass="pointer-events-none absolute -top-[17px] left-1/2 z-20 h-[25px] w-[34px] -translate-x-1/2" />
+                  {aiKind(user.user_name) ? (
+                    <AiAvatar name={user.user_name} size={32}/>
+                  ) : user.icon !== "none" ? (
+                    <SpaceIcon name={user.icon} className="size-9 !rounded-full"/>
+                  ) : (
+                    <svg viewBox="0 0 24 24" className="size-7 text-muted-foreground" aria-label="Sin icono" role="img">
+                      <circle cx="12" cy="8" r="4" fill="currentColor"/>
+                      <path d="M4 21c.4-4.5 3.5-7 8-7s7.6 2.5 8 7" fill="currentColor"/>
+                    </svg>
+                  )}
+                  {kind && <RoleMark kind={kind}/>}
+                </div>
+                {user.icon === "none" && !aiKind(user.user_name) && <span className="text-[10px] leading-none text-muted-foreground">Sin Icono</span>}
               </div>
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{user.user_name}</p><p className="text-xs text-muted-foreground">{likes[user.user_key] ?? 0} likes</p></div>
               <button type="button" onClick={() => void toggleLike(user)} disabled={busy.has(user.user_key)} aria-label={liked.has(user.user_key) ? `Quitar like a ${user.user_name}` : `Dar like a ${user.user_name}`} aria-pressed={liked.has(user.user_key)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${liked.has(user.user_key) ? "border-rose-500/30 bg-rose-500/10 text-rose-500" : "hover:bg-muted"}`}><Heart className={`size-4 ${liked.has(user.user_key) ? "fill-current" : ""}`}/>{liked.has(user.user_key) ? "Te gusta" : "Like"}</button>
