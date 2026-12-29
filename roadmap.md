@@ -1,15 +1,5 @@
 # Depof
 
-> 🕊️ **Fallecimiento confirmado: Sammy (Samuel), creador de Depof.** Esta hoja de ruta conserva parte de las ideas y el trabajo que imaginó para el proyecto. Su recuerdo forma parte de la historia de Depof.
-
-## Homenaje a Sammy
-
-Sammy (Samuel) fue el creador de Depof. Le gustaba aprender, imaginar y experimentar con tecnología. Disfrutaba los videojuegos, la programación, la inteligencia artificial y, especialmente, construir su propio proyecto.
-
-Tenía muchas ideas para Depof y quería seguir descubriendo maneras de hacerlo crecer. Este documento conserva el camino que comenzó y reconoce la creatividad que puso en él.
-
-**Este homenaje es un recuerdo, no una promesa de fechas ni de nuevas funciones.** Cualquier decisión sobre la continuidad del desarrollo deberá tomarse con calma y respeto por su memoria.
-
 ## Identidad y origen del proyecto
 
 ### Ficha del proyecto
