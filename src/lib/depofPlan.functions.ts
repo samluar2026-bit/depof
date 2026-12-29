@@ -2,6 +2,7 @@
 // Todo se guarda en la base oficial de Depof (Lovable Cloud): la nota sale de los archivos reales
 // de cada espacio y la compra del Plan Pro se guarda en .depof/plan.json del espacio más antiguo del dueño.
 import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { DUO_FILE, duoBonus, parseDuo } from "@/lib/depofDuoCore";
 import { earnedDps, PRO_PRICE_DPS, rankSpaces, sameName, type RankFile, type RankSpace, type SpaceScore } from "@/lib/depofRank";
@@ -15,10 +16,18 @@ async function getAdminClient(): Promise<AdminClient> {
   return (await import("@/lib/officialDb.server")).getOfficialDb();
 }
 
+/** Cliente de la base Supabase secundaria de Depof, usada para datos globales del sitio. */
+function getPromoDb() {
+  const url = process.env["DEPOF_SUPABASE_URL"];
+  const key = process.env["DEPOF_SERVICE_ROLE_KEY"];
+  if (!url || !key) throw new Error("Faltan DEPOF_SUPABASE_URL o DEPOF_SERVICE_ROLE_KEY.");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
 /** Un único contador global de la oferta Pro, compartido por todos los visitantes. */
 export const getGlobalPromoCountdown = createServerFn({ method: "GET" })
   .handler(async () => {
-    const db = await getAdminClient();
+    const db = getPromoDb();
     const { error: insertError } = await db.from("depof_global_promo_countdown").insert({ id: 1 });
     // La clave primaria singleton hace que solo la primera petición pueda iniciar las 8 horas.
     if (insertError && insertError.code !== "23505") throw new Error(insertError.message);
