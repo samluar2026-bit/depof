@@ -1298,7 +1298,7 @@ function SpacePage() {
           </div>
         </DialogContent>
       </Dialog>
-      <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canEdit={canEdit} refreshKey={changesRefresh} onChanged={() => void load()} />
+      <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canEdit={canEdit} canApprove={isOwner || me?.status === "approved"} refreshKey={changesRefresh} onChanged={() => void load()} />
       <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} activeFilePath={current?.path ?? ""} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
       <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
       {isOwner && <StripeDialog open={stripeOpen} onClose={() => setStripeOpen(false)} spaceId={id} owner={name ?? ""} domain={space.domain} />}
