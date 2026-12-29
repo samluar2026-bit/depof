@@ -33,7 +33,7 @@ import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DepofLogo } from "@/components/DepofLogo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
+import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, PanelsTopLeft, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
@@ -75,7 +75,7 @@ import { ToggleRuntimeDialog } from "@/components/godmode/ToggleRuntimeDialog";
 import { A11Y_PATH, SEARCH_PATH, a11yRuntime, searchRuntime } from "@/components/godmode/runtimes";
 import { buildSearchIndex } from "@/components/godmode/texts";
 import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearch, ListChecks } from "lucide-react";
-import { logActivity, isMetaPath, writeMeta, metaPath } from "@/lib/depofMeta";
+import { logActivity, isMetaPath, readMeta, writeMeta, metaPath } from "@/lib/depofMeta";
 import { recordDuoEdits } from "@/lib/depofDuo";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 import { fetchAllRows } from "@/lib/fetchAllRows";
@@ -223,6 +223,8 @@ function SpacePage() {
   const [trainOpen, setTrainOpen] = useState(false);
   const [apiTesterOpen, setApiTesterOpen] = useState(false);
   const [seoOpen, setSeoOpen] = useState(false);
+  const [panelCompatibility, setPanelCompatibility] = useState(true);
+  const [panelCompatibilityBusy, setPanelCompatibilityBusy] = useState(false);
   const [indexOpen, setIndexOpen] = useState(false);
   const [watermarkOpen, setWatermarkOpen] = useState(false);
   const [authOn, setAuthOn] = useState(false);
@@ -272,6 +274,8 @@ function SpacePage() {
   const refreshDbBytes = () => { void spaceDbBytes(id).then(setDbBytes); };
   // Los datos de la base de datos también cuentan dentro del almacenamiento de la cuenta.
   useEffect(() => { refreshDbBytes(); const t = setInterval(refreshDbBytes, 10000); return () => clearInterval(t); }, [id]);
+  useEffect(() => { let active = true; void readMeta<{ enabled?: boolean }>(id, "panel-compat", { enabled: true }).then((value) => { if (active) setPanelCompatibility(value.enabled !== false); }).catch(() => { if (active) setPanelCompatibility(true); }); return () => { active = false; }; }, [id]);
+
   const checkSecret = useServerFn(hasSecret);
   const getProxyKeys = useServerFn(listProxyKeys);
   const revokeOneProxy = useServerFn(revokeProxyKey);
@@ -1188,6 +1192,7 @@ function SpacePage() {
             <DesignerButton spaceId={id} preview={preview} />
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setDesignOpen(true)} title="Depof Design: más de 900.000 secciones, temas, interfaces, bloques, iconos y textos" aria-label="Depof Design"><Palette className="size-4 text-primary" /><span className="hidden sm:inline">Depof Design</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setSeoOpen(true)} title="SEO: nombre, descripción e imágenes de tu web" aria-label="SEO"><SearchCheck /><span className="hidden sm:inline">SEO</span></Button>
+            {isOwner && <Button variant={panelCompatibility ? "secondary" : "outline"} size="sm" className="shrink-0" disabled={panelCompatibilityBusy} onClick={async () => { const enabled = !panelCompatibility; setPanelCompatibilityBusy(true); try { await writeMeta(id, "panel-compat", { enabled }); setPanelCompatibility(enabled); } catch (e) { alert(e instanceof Error ? e.message : "No se pudo guardar la compatibilidad con paneles."); } finally { setPanelCompatibilityBusy(false); } }} title="Activar o desactivar la compatibilidad con paneles" aria-pressed={panelCompatibility}><PanelsTopLeft /><span className="hidden sm:inline">{panelCompatibility ? "Paneles activados" : "Paneles desactivados"}</span></Button>}
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setIndexOpen(true)} title="Indexea: pide que Google muestre tu web publicada" aria-label="Indexea"><Radar /><span className="hidden sm:inline">Indexea</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("theme")} title="Temas globales: colores y fuentes de toda la web en un solo lugar" aria-label="Temas"><Paintbrush className="size-4 text-pink-500" /><span className="hidden sm:inline">Temas</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("i18n")} title="Multidioma: tu web en varios idiomas con selector" aria-label="Multidioma"><Languages className="size-4 text-emerald-500" /><span className="hidden sm:inline">Multidioma</span></Button>
@@ -1371,7 +1376,7 @@ function SpacePage() {
       {tinyfishOpen && <TinyFishDialog spaceId={id} initialMessage={tinyfishOpen.message} onClose={() => setTinyfishOpen(null)} />}
       {browserOpen && <BrowserDialog spaceId={id} onClose={() => setBrowserOpen(false)} onAutomate={(url) => setTinyfishOpen({ message: `Prueba ${url}` })} />}
       {terminalOpen && <TerminalDialog spaceId={id} spaceName={space.name} userName={name} canEdit={canEdit} onClose={() => setTerminalOpen(false)} onFilesChanged={() => void load()} />}
-      {seoOpen && canEdit && <SeoDialog spaceId={id} userName={name} onClose={() => setSeoOpen(false)} />}
+      {seoOpen && canEdit && <SeoDialog spaceId={id} userName={name} panelsEnabled={panelCompatibility} onClose={() => setSeoOpen(false)} />}
       {indexOpen && canEdit && <IndexDialog spaceId={id} userName={name} onClose={() => setIndexOpen(false)} />}
       {watermarkOpen && <WatermarkDialog spaceId={id} userName={name} ownerName={space.owner_name} canEdit={canEdit} wm={wm} onSaved={setWm} onClose={() => setWatermarkOpen(false)} />}
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
