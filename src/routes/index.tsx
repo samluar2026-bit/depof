@@ -24,7 +24,7 @@ import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
 import { ShareSpaceDialog } from "@/components/ShareSpaceDialog";
-import { ReturnToAccount } from "@/components/ReturnToAccount";
+import { DepofAccountFlow } from "@/components/DepofAccountFlow";
 import { DuoAskDialog, DuoCardButton, DuoOwnerInbox, DuoTopNotice, useDuoCollab } from "@/components/duo/DuoHeart";
 
 
@@ -107,7 +107,7 @@ function DecorationMark({ name, className = "size-5" }: { name: string; classNam
 }
 
 function Index() {
-  const { name, ready, save } = useUserName();
+  const { name, displayName, email: accountEmail, ready, save } = useUserName();
   const [input, setInput] = useState("");
   const [editNameOpen, setEditNameOpen] = useState(false);
   const [editNameValue, setEditNameValue] = useState("");
@@ -124,7 +124,7 @@ function Index() {
     void (supabase as any).from("depof_user_profiles").upsert({ user_key: userKey, user_name: name.trim(), icon: userIcon, updated_at: new Date().toISOString() }, { onConflict: "user_key" });
   }, [name, userIcon]);
   const [nameError, setNameError] = useState("");
-  const [returnOpen, setReturnOpen] = useState(false);
+  const [accountFlow, setAccountFlow] = useState<{ mode: "enter" | "return"; name: string } | null>(null);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [spacesLoading, setSpacesLoading] = useState(true);
   const [renaming, setRenaming] = useState<Space | null>(null);
@@ -321,8 +321,7 @@ function Index() {
     const candidate = input.trim();
     if (!candidate) return;
     setNameError("");
-    localStorage.setItem(`depof-user-icon:${candidate.toLocaleLowerCase()}`, userIcon);
-    save(candidate);
+    setAccountFlow({ mode: "enter", name: candidate });
   };
 
   const openEditName = () => {
@@ -333,6 +332,7 @@ function Index() {
 
   const confirmEditName = async () => {
     const candidate = editNameValue.normalize("NFC").trim().replace(/\s+/g, " ");
+    if (name && /@depof\.bit$/i.test(name)) { setEditNameError("Tu cuenta comparte nombre con otras, así que de momento no se puede cambiar el nombre."); return; }
     if (!candidate) { setEditNameError("Escribe un nombre."); return; }
     if (candidate.length > 32) { setEditNameError("El nombre no puede superar 32 caracteres."); return; }
     if (candidate.toLocaleLowerCase() === (name ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase()) {
@@ -379,7 +379,13 @@ function Index() {
   if (!name) return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <TinyFishIntro />
-      {returnOpen ? <ReturnToAccount onBack={() => setReturnOpen(false)} onEnter={(account) => { setReturnOpen(false); save(account); }} /> :
+      {accountFlow ? <DepofAccountFlow key={accountFlow.mode + accountFlow.name} mode={accountFlow.mode} initialName={accountFlow.name}
+        onBack={() => setAccountFlow(null)}
+        onEnter={(session) => {
+          if (accountFlow.mode === "enter" && userIcon !== "none") localStorage.setItem(`depof-user-icon:${session.identity.trim().toLocaleLowerCase()}`, userIcon);
+          setAccountFlow(null);
+          save(session);
+        }} /> :
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
         onSubmit={(e) => { e.preventDefault(); void enterWithName(); }}>
         <h2 className="mb-5 text-center text-2xl font-bold leading-tight text-primary sm:text-3xl">¡Te deseamos una feliz Navidad! ¡Feliz Navidad para todos! ¡Feliz Navidad 🎄!!!</h2>
@@ -398,7 +404,7 @@ function Index() {
         </div>
         {nameError && <p role="alert" className="mt-2 text-sm text-red-600">{nameError}</p>}
         <button disabled={!input.trim()} className="mt-4 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">Entrar</button>
-        <button type="button" onClick={() => { setReturnOpen(true); setNameError(""); }}
+        <button type="button" onClick={() => { setAccountFlow({ mode: "return", name: "" }); setNameError(""); }}
           className="mt-4 w-full text-center text-sm font-semibold text-[oklch(0.88_0.12_165)] transition-opacity hover:opacity-80 hover:underline">Regresar a una cuenta</button>
       </form>}
     </div>
@@ -488,7 +494,7 @@ function Index() {
         <DepofLogo className="shrink-0 text-xl text-primary sm:text-2xl" />
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-3 text-sm">
           <div className="flex min-w-0 max-w-full flex-col items-end gap-0.5">
-            <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 break-words text-right text-muted-foreground">{userIcon !== "none" && <SpaceIcon name={userIcon} className="size-6" />}<AiAvatar name={name} />Hola, {name}</span>
+            <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 break-words text-right text-muted-foreground">{userIcon !== "none" && <SpaceIcon name={userIcon} className="size-6" />}<AiAvatar name={displayName ?? name} />Hola, {displayName ?? name}</span>
             {systemId && <span className="break-all text-right font-mono text-xs text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span>}
           </div>
           <button onClick={() => setUsersOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Usuarios" title="Usuarios"><Users className="size-[15px]" /><span>Usuarios</span></button>
@@ -551,7 +557,7 @@ function Index() {
         </section>
         <section className="mb-6 rounded-2xl border border-primary/20 bg-card p-5 shadow-sm sm:p-6" aria-label="Mensaje de inspiración">
           <div className="text-xs font-semibold uppercase tracking-wider text-primary">Una idea para hoy</div>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage} {name}{userIcon !== "none" && <SpaceIcon name={userIcon} className="inline-block size-7 align-middle" />}{systemId && <> <span className="break-all font-mono text-sm text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span></>}</p>
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage} {displayName ?? name}{userIcon !== "none" && <SpaceIcon name={userIcon} className="inline-block size-7 align-middle" />}{accountEmail ? <> <span className="break-all font-mono text-sm text-[oklch(0.88_0.12_165)]">{accountEmail}</span></> : systemId && <> <span className="break-all font-mono text-sm text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span></>}</p>
           <p className="mt-2 text-sm text-muted-foreground">Empieza con una idea. Depof te da un espacio para construirla.</p>
         </section>
         <section className="mb-9 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="mcp-announcement-title">
