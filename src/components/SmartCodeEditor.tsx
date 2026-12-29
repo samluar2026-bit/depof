@@ -507,7 +507,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
               if (fastKeys(event)) event.preventDefault();
             }}
             spellCheck={false}
-            style={{ tabSize: 2, color: "transparent", caretColor: "var(--foreground)" }}
+            style={{ tabSize: 2, color: "transparent", caretColor: "var(--primary)" }}
             className={`absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent outline-hidden selection:bg-primary/25 ${textMetrics}`} />
         </div>
       </div>
