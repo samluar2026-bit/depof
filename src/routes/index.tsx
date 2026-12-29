@@ -120,7 +120,7 @@ function Index() {
   useEffect(() => {
     if (!name) return;
     const userKey = name.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
-    void supabase.from("depof_user_profiles").upsert({ user_key: userKey, user_name: name.trim(), icon: userIcon, updated_at: new Date().toISOString() }, { onConflict: "user_key" });
+    void (supabase as any).from("depof_user_profiles").upsert({ user_key: userKey, user_name: name.trim(), icon: userIcon, updated_at: new Date().toISOString() }, { onConflict: "user_key" });
   }, [name, userIcon]);
   const [nameError, setNameError] = useState("");
   const [spaces, setSpaces] = useState<Space[]>([]);
@@ -726,7 +726,7 @@ function Index() {
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
       {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}
       <VideoWebsitesDialog open={videosOpen} onClose={() => setVideosOpen(false)} userName={name} />
-      <UsersDialog open={usersOpen} onClose={() => setUsersOpen(false)} myName={name} myIcon={userIcon} />
+      <UsersDialog open={usersOpen} onClose={() => setUsersOpen(false)} myName={name} />
       <CommitsDialog open={commitsOpen} onClose={() => setCommitsOpen(false)} spaces={spaces} />
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <DepofGatewayDialog open={gatewayOpen} onClose={() => setGatewayOpen(false)} />
