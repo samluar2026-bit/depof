@@ -13,7 +13,7 @@ export type SpaceScore = {
 /** Nota mínima para que una web cuente como «web buena» y dé DPS. */
 export const GOOD_WEB_SCORE = 50;
 /** Precio del Plan Pro en DPS. */
-export const PRO_PRICE_DPS = 100;
+export const PRO_PRICE_DPS = 60;
 
 const IGNORED = /^(\.depof(\/|$)|save(\/|$))|(^|\/)(readme|license|licence)(\.[a-z]+)?$/i;
 const ENTRY = /^(index\.html?|app\/page\.(t|j)sx?|pages\/index\.(t|j)sx?|src\/(main|index|app)\.(t|j)sx?|src\/app\.(t|j)sx?|app\.(t|j)sx?)$/i;
