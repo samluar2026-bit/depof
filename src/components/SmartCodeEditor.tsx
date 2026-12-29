@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type UIEvent } from "react";
+import { DepofChristmasHat } from "@/components/DepofLogo";
 
 type Props = {
   value: string;
@@ -228,15 +229,22 @@ function isSpecialCommentLine(line: string) {
 }
 
 /** Pinta en gris todo el texto que sigue al marcador ///. */
-function renderLineTokens(line: string) {
+function renderLineTokens(line: string, lineIndex: number) {
+  const withHat = lineIndex === 0 && line.length > 0;
+  const firstCharacter = withHat ? (
+    <span className="depof-code-first-character">
+      <DepofChristmasHat hatClass="depof-code-hat" />
+      {line[0]}
+    </span>
+  ) : null;
   let first = 0;
   while (first < line.length && (line[first] === " " || line[first] === "\t")) first++;
-  if (!line.startsWith("///", first)) return line || " ";
+  if (!line.startsWith("///", first)) return withHat ? <>{firstCharacter}{line.slice(1) || " "}</> : line || " ";
 
   return (
     <>
       {line.slice(0, first)}
-      <span className="text-muted-foreground">{line.slice(first)}</span>
+      <span className="text-muted-foreground">{withHat ? <>{firstCharacter}{line.slice(first + 1)}</> : line.slice(first)}</span>
     </>
   );
 }
@@ -471,7 +479,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
               const isComment = isSpecialCommentLine(lines[i] ?? "");
               return (
                 <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${isComment ? `${KIND_STYLES.changed.bg} text-muted-foreground` : `${KIND_STYLES[info.kind].bg} ${KIND_STYLES[info.kind].text}`}`}>
-                  {renderLineTokens(lines[i] ?? "")}
+                  {renderLineTokens(lines[i] ?? "", i)}
                 </div>
               );
             })}
