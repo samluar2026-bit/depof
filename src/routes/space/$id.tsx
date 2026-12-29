@@ -33,7 +33,7 @@ import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DepofLogo } from "@/components/DepofLogo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, PanelsTopLeft, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
+import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, PanelsTopLeft, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp, Sparkles } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
@@ -203,6 +203,9 @@ function SpacePage() {
   const [draft, setDraft] = useState("");
   const [changesOpen, setChangesOpen] = useState(false);
   const [changesRefresh, setChangesRefresh] = useState(0);
+  const [noAiRename, setNoAiRename] = useState(false);
+  const [renamerBusy, setRenamerBusy] = useState(false);
+  const [renamerNotice, setRenamerNotice] = useState("");
   const [stagedOperations, setStagedOperations] = useState<PendingSpaceOperation[]>([]);
   const [stagedByAi, setStagedByAi] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
@@ -276,6 +279,7 @@ function SpacePage() {
   // Los datos de la base de datos también cuentan dentro del almacenamiento de la cuenta.
   useEffect(() => { refreshDbBytes(); const t = setInterval(refreshDbBytes, 10000); return () => clearInterval(t); }, [id]);
   useEffect(() => { let active = true; void readMeta<{ enabled?: boolean }>(id, "panel-compat", { enabled: true }).then((value) => { if (active) setPanelCompatibility(value.enabled !== false); }).catch(() => { if (active) setPanelCompatibility(true); }); return () => { active = false; }; }, [id]);
+  useEffect(() => { let active = true; void readMeta<{ noRename?: boolean }>(id, "renombrador", { noRename: false }).then((value) => { if (active) setNoAiRename(space?.is_private === true || value.noRename === true); }).catch(() => { if (active) setNoAiRename(space?.is_private === true); }); return () => { active = false; }; }, [id, space?.is_private]);
 
   const checkSecret = useServerFn(hasSecret);
   const getProxyKeys = useServerFn(listProxyKeys);
@@ -1098,6 +1102,19 @@ function SpacePage() {
     await load();
   };
   const join = async () => { await supabase.from("members").insert({ space_id: id, user_name: name }); await load(); };
+  const toggleCommitRenaming = async () => {
+    if (!canEdit || renamerBusy || space.is_private) return;
+    const next = !noAiRename;
+    setRenamerBusy(true);
+    try {
+      await writeMeta(id, "renombrador", { noRename: next, updatedAt: new Date().toISOString(), updatedBy: name ?? "" });
+      setNoAiRename(next);
+      setRenamerNotice(next ? "Renombrado por IA desactivado" : "Renombrado por IA activado");
+      window.setTimeout(() => setRenamerNotice(""), 5000);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo cambiar la opción de renombrado.");
+    } finally { setRenamerBusy(false); }
+  };
   const toggleAuth = async () => {
     if (!canEdit || authBusy) return;
     setAuthBusy(true);
@@ -1139,6 +1156,8 @@ function SpacePage() {
         {isOwner && <Button variant="outline" size="sm" onClick={async () => { setProxyDialogOpen(true); setLoadingProxyKeys(true); setProxyLoadError(""); setProxyKeys([]); try { const result = await getProxyKeys({ data: { spaceId: id, owner: name ?? "" } }); if (result.error) { setProxyLoadError(result.error); } else { setProxyKeys(result.names); } } catch { setProxyLoadError("Ocurrió un error al consultar las API Keys guardadas."); } finally { setLoadingProxyKeys(false); } }} title="Ver los proxys guardados y revocarlos individualmente" aria-label="Ver proxys y revocar proxys"><Unplug className="size-4" /><span>Ver Proxys y revocar proxys</span></Button>}
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${space.is_private ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"}`}>{space.is_private ? <><Lock className="size-3" />Privado</> : "Público"}</span>
+        <Button type="button" variant="outline" size="sm" className={`shrink-0 ${noAiRename ? "border-emerald-600 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400" : "border-red-600 bg-red-600/10 text-red-700 dark:text-red-400"}`} disabled={!canEdit || renamerBusy || space.is_private} onClick={() => void toggleCommitRenaming()} title={space.is_private ? "Los espacios privados nunca se renombran con IA" : noAiRename ? "Renombrado por IA desactivado; toca para activarlo" : "Renombrado por IA activado; toca para desactivarlo"} aria-label="No renombrar por IA" aria-pressed={noAiRename}><Sparkles className="size-4" /><span>No renombrar por IA: {noAiRename ? "Activado" : "Desactivado"}</span></Button>
+        {renamerNotice && <span role="status" className="shrink-0 text-xs text-muted-foreground">{renamerNotice}</span>}
         {isOwner && <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" title={space.is_private ? "Hacer público" : "Hacer privado"} aria-label={space.is_private ? "Hacer público" : "Hacer privado"} onClick={async () => { const next = !space.is_private; const { error } = await supabase.from("spaces").update({ is_private: next }).eq("id", id).eq("owner_name", space.owner_name); if (error) { alert("No se pudo cambiar la privacidad: " + error.message); return; } setSpace((current) => current ? { ...current, is_private: next } : current); }}><LockKeyhole className={space.is_private ? "size-4" : "size-4 opacity-40"} /></Button>}
 
         {isOwner && <Button type="button" variant="outline" size="sm" className="shrink-0" disabled={resettingSpace} onClick={() => void resetWholeSpace()} title="Reiniciar este espacio desde cero" aria-label="Nuevo Espacio">{resettingSpace ? <Loader2 className="size-4 animate-spin" /> : <Boxes className="size-4" />}<span className="hidden sm:inline">Nuevo Espacio</span></Button>}
@@ -1367,7 +1386,7 @@ function SpacePage() {
           </div>
         </DialogContent>
       </Dialog>
-      <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canApprove={isOwner || me?.status === "approved"} refreshKey={changesRefresh} onChanged={() => void load()} />
+      <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canApprove={isOwner || me?.status === "approved"} refreshKey={changesRefresh} onChanged={() => void load()} isPrivate={!!space.is_private} />
       <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} activeFilePath={current?.path ?? ""} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
       <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
       {isOwner && <StripeDialog open={stripeOpen} onClose={() => setStripeOpen(false)} spaceId={id} owner={name ?? ""} domain={space.domain} />}
