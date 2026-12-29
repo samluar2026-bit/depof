@@ -4,7 +4,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { DUO_FILE, duoBonus, parseDuo } from "@/lib/depofDuoCore";
+import { DUO_FILE, duoBonus, duoBonusForUser, parseDuo } from "@/lib/depofDuoCore";
 import { earnedDps, PRO_PRICE_DPS, rankSpaces, sameName, type RankFile, type RankSpace, type SpaceScore } from "@/lib/depofRank";
 
 type AdminClient = ReturnType<typeof import("@/lib/officialDb.server").getOfficialDb>;
@@ -100,7 +100,7 @@ async function readPlans(db: AdminClient, owner: string) {
   return { mine, records };
 }
 
-/** DPS extra: 10 por cada edición de un Colaborador Duo en los espacios del propietario. */
+/** DPS extra del propietario: 10 por cada edición de sus Duos aceptados. */
 async function duoEarned(db: AdminClient, spaceIds: string[]) {
   if (!spaceIds.length) return 0;
   const { data, error } = await db.from("files").select("content").eq("path", DUO_FILE).in("space_id", spaceIds);
@@ -108,10 +108,21 @@ async function duoEarned(db: AdminClient, spaceIds: string[]) {
   return (data ?? []).reduce((sum, f) => sum + duoBonus(parseDuo(f.content)), 0);
 }
 
+/** DPS extra del colaborador: 10 por cada edición propia en un Duo aceptado. */
+async function duoCollaboratorEarned(db: AdminClient, spaceIds: string[], name: string) {
+  if (!spaceIds.length) return 0;
+  const { data, error } = await db.from("files").select("content").eq("path", DUO_FILE).in("space_id", spaceIds);
+  if (error) return 0;
+  return (data ?? []).reduce((sum, f) => sum + duoBonusForUser(parseDuo(f.content), name), 0);
+}
+
 async function accountFor(db: AdminClient, name: string, fresh = false): Promise<DepofAccount> {
   const [ranking, { mine, records }] = await Promise.all([getRanking(db, fresh), readPlans(db, name)]);
-  const duo = await duoEarned(db, mine.map((s) => s.id));
-  const earned = earnedDps(ranking, name) + duo;
+  const [duo, duoAsCollaborator] = await Promise.all([
+    duoEarned(db, mine.map((s) => s.id)),
+    duoCollaboratorEarned(db, ranking.map((s) => s.id), name),
+  ]);
+  const earned = earnedDps(ranking, name) + duo + duoAsCollaborator;
   const spent = records.reduce((sum, r) => sum + Math.max(0, Number(r.record.spent) || 0), 0);
   const plan = records.some((r) => r.record.plan === "pro") ? "pro" : "free";
   const ranks = ranking.filter((s) => sameName(s.owner_name, name)).map((s) => s.rank);
