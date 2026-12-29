@@ -307,6 +307,22 @@
 @media (prefers-reduced-motion: reduce) { .christmas-gift-card, .christmas-star, .christmas-firework { animation: none; } }
 
 
+/* Glow menta y microinteracciones para todos los controles del espacio. */
+.depof-space-ui button:not(:disabled),
+.depof-space-ui [role="button"]:not([aria-disabled="true"]) {
+  transform-origin: center;
+}
+.depof-space-ui button:not(:disabled):hover,
+.depof-space-ui [role="button"]:not([aria-disabled="true"]):hover {
+  box-shadow: 0 0 0 1px oklch(0.82 0.17 150 / .28), 0 0 12px oklch(0.82 0.17 150 / .22), 0 0 24px oklch(0.82 0.17 150 / .12);
+}
+.depof-space-ui button:not(:disabled):focus-visible,
+.depof-space-ui [role="button"]:not([aria-disabled="true"]):focus-visible {
+  outline: 2px solid oklch(0.82 0.17 150 / .8);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px oklch(0.82 0.17 150 / .16), 0 0 18px oklch(0.82 0.17 150 / .25);
+}
+
 /* Microanimaciones rápidas de los controles dentro de los espacios. */
 .depof-space-ui button,
 .depof-space-ui [role="button"] {
