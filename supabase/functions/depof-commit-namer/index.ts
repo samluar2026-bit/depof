@@ -28,24 +28,81 @@ function redact(content: string) {
     .replace(/\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{8,}\b/g, "[JWT OMITIDO]");
 }
 
+const SYSTEM_PROMPT = "Eres el renombrador de commits de Depof. Mira la web del espacio (sus archivos) y renombra cada commit con un título corto y claro de lo que cambió. Responde solo JSON: {\"renames\":[{\"id\":\"...\",\"title\":\"...\"}]}.";
+const GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
+
+async function askGroq(key: string, user: string): Promise<{ text?: string; status: number; message?: string }> {
+  try {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "qwen/qwen3.8-27b",
+        temperature: 0.1,
+        max_completion_tokens: 1122,
+        response_format: { type: "json_object" },
+        messages: [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: user }],
+      }),
+      signal: AbortSignal.timeout(45000),
+    });
+    if (!response.ok) {
+      let message = "";
+      try { message = String((await response.json())?.error?.message ?? ""); } catch { /* sin detalle */ }
+      return { status: response.status, message };
+    }
+    const data = await response.json();
+    return { status: 200, text: String(data?.choices?.[0]?.message?.content ?? "") };
+  } catch {
+    return { status: 502, message: "Error de conexión con Groq." };
+  }
+}
+
+async function askGemini(key: string, user: string): Promise<{ text?: string; status: number; message?: string }> {
+  let last = { status: 502, message: "Gemini no respondió." } as { text?: string; status: number; message?: string };
+  for (const model of GEMINI_MODELS) {
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          temperature: 0.1,
+          max_tokens: 1500,
+          response_format: { type: "json_object" },
+          messages: [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: user }],
+        }),
+        signal: AbortSignal.timeout(45000),
+      });
+      if (!response.ok) { last = { status: response.status, message: `Gemini ${model} HTTP ${response.status}` }; continue; }
+      const data = await response.json();
+      const text = String(data?.choices?.[0]?.message?.content ?? "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      if (text) return { status: 200, text };
+    } catch {
+      last = { status: 502, message: "Error de conexión con Gemini." };
+    }
+  }
+  return last;
+}
+
+function parseRenames(raw: string | undefined): any[] | null {
+  try {
+    const parsed = JSON.parse(String(raw ?? ""));
+    return Array.isArray(parsed?.renames) ? parsed.renames : null;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   const groqKey = Deno.env.get("GROQ_API_KEY");
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (req.method === "GET") {
-    if (!groqKey) return json({ available: false, reason: "MISSING_GROQ_KEY" }, 503);
-    try {
-      const check = await fetch("https://api.groq.com/openai/v1/models", {
-        headers: { Authorization: `Bearer ${groqKey}` },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!check.ok) return json({ available: false, reason: check.status === 429 ? "GROQ_RATE_LIMIT" : "GROQ_UNAVAILABLE" }, 503);
-      return json({ available: true });
-    } catch {
-      return json({ available: false, reason: "GROQ_UNAVAILABLE" }, 503);
-    }
+    // Disponible si hay al menos un proveedor configurado (Groq principal, Gemini respaldo).
+    return json({ available: Boolean(groqKey || geminiKey), groq: Boolean(groqKey), gemini: Boolean(geminiKey) }, groqKey || geminiKey ? 200 : 503);
   }
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
-  if (!groqKey) return json({ error: "La IA renombradora no tiene GROQ_API_KEY configurada.", code: "MISSING_GROQ_KEY" }, 503);
+  if (!groqKey && !geminiKey) return json({ error: "La IA renombradora no tiene GROQ_API_KEY ni GEMINI_API_KEY configuradas.", code: "MISSING_AI_KEY" }, 503);
 
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const now = Date.now();
@@ -92,46 +149,29 @@ Deno.serve(async (req: Request) => {
     files,
   };
 
-  try {
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "qwen/qwen3.8-27b",
-        temperature: 0.1,
-        max_completion_tokens: 1122,
-        response_format: { type: "json_object" },
-        messages: [
-          {
-            role: "system",
-            content: "Eres el renombrador de commits de Depof. Tu única tarea es convertir cada registro de actividad en un título real, claro y breve que describa lo que hizo el usuario. Usa los fragmentos de archivos solo como contexto para entender el cambio; nunca inventes acciones que no estén respaldadas por el registro y el contexto. No muestres ni reproduzcas código, secretos, valores de configuración o datos privados. Si el detalle no se puede deducir con seguridad, conserva el sentido de la acción original y hazlo más claro. Los títulos normalmente deben tener entre 2 y 7 palabras; pueden ser más largos si el cambio lo necesita. Usa español natural y verbos en pasado, por ejemplo: 'Añadió modo dinámico'. Devuelve exclusivamente JSON con la forma {\"renames\":[{\"id\":\"id original\",\"title\":\"título\"}]}. Incluye exactamente un resultado por cada id recibido."
-          },
-          { role: "user", content: JSON.stringify(prompt) },
-        ],
-      }),
-      signal: AbortSignal.timeout(45000),
-    });
-
-    if (!response.ok) {
-      let message = "";
-      try { message = String((await response.json())?.error?.message ?? ""); } catch { /* sin detalles */ }
-      if (response.status === 429) return json({ error: "La cuota de la IA renombradora se agotó temporalmente. Los commits conservarán el nombre de Depof y se reintentará más tarde.", code: "GROQ_QUOTA_EXCEEDED" }, 429);
-      if (response.status === 413 || /tokens per minute|request too large/i.test(message)) return json({ error: "El contexto superó el límite temporal de la IA renombradora. Se reintentará con otro lote.", code: "GROQ_REQUEST_TOO_LARGE" }, 413);
-      return json({ error: `Groq no pudo renombrar los commits (HTTP ${response.status}).`, code: "GROQ_UPSTREAM_ERROR" }, 502);
-    }
-
-    const data = await response.json();
-    const raw = data?.choices?.[0]?.message?.content;
-    let parsed: any;
-    try { parsed = JSON.parse(String(raw ?? "")); } catch { return json({ error: "La IA devolvió un resultado no válido.", code: "INVALID_AI_OUTPUT" }, 502); }
-    if (!Array.isArray(parsed?.renames)) return json({ error: "La IA no devolvió la lista de nombres.", code: "INVALID_AI_OUTPUT" }, 502);
-    const allowed = new Set(entries.map((entry: any) => entry.id));
-    const renames = parsed.renames
-      .filter((item: any) => item && typeof item.id === "string" && allowed.has(item.id) && typeof item.title === "string")
-      .map((item: any) => ({ id: item.id, title: item.title.replace(/[\r\n]+/g, " ").trim().slice(0, 100) }))
-      .filter((item: any) => item.title.length >= 3);
-    return json({ renames, usage: data?.usage ?? null });
-  } catch {
-    return json({ error: "No se pudo conectar con la IA renombradora. Se conservarán los nombres de Depof y se reintentará más tarde.", code: "AI_PROVIDER_CONNECTION_ERROR" }, 502);
+  const user = JSON.stringify(prompt);
+  let renamesRaw: any[] | null = null;
+  let provider = "groq";
+  let failure: { status: number; message?: string } = { status: 503, message: "Sin proveedor." };
+  if (groqKey) {
+    const groq = await askGroq(groqKey, user);
+    renamesRaw = groq.status === 200 ? parseRenames(groq.text) : null;
+    if (!renamesRaw) failure = groq;
   }
+  if (!renamesRaw && geminiKey) {
+    provider = "gemini";
+    const gemini = await askGemini(geminiKey, user);
+    renamesRaw = gemini.status === 200 ? parseRenames(gemini.text) : null;
+    if (!renamesRaw) failure = gemini;
+  }
+  if (!renamesRaw) {
+    if (failure.status === 429) return json({ error: "La cuota de la IA renombradora se agotó temporalmente. Los commits conservarán el nombre de Depof y se reintentará más tarde.", code: "AI_QUOTA_EXCEEDED" }, 429);
+    return json({ error: "La IA renombradora no pudo responder. Se conservarán los nombres de Depof y se reintentará más tarde.", code: "AI_UPSTREAM_ERROR" }, 502);
+  }
+  const allowed = new Set(entries.map((entry: any) => entry.id));
+  const renames = renamesRaw
+    .filter((item: any) => item && typeof item.id === "string" && allowed.has(item.id) && typeof item.title === "string")
+    .map((item: any) => ({ id: item.id, title: item.title.replace(/[\r\n]+/g, " ").trim().slice(0, 100) }))
+    .filter((item: any) => item.title.length >= 3);
+  return json({ renames, provider });
 });

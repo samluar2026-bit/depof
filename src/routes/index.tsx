@@ -581,7 +581,7 @@ function Index() {
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">Depof</p>
             <p className="mt-1 text-sm text-muted-foreground">Versión actual de la plataforma</p>
           </div>
-          <span className="rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 font-mono text-sm font-bold tabular-nums text-primary">1.71.00</span>
+          <span className="rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 font-mono text-sm font-bold tabular-nums text-primary">1.72.00</span>
         </section>
         <section className="mb-6 rounded-2xl border border-primary/20 bg-card p-5 shadow-sm sm:p-6" aria-label="Mensaje de inspiración">
           <div className="text-xs font-semibold uppercase tracking-wider text-primary">Una idea para hoy</div>
