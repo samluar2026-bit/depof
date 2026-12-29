@@ -40,7 +40,7 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
       await reviewSpaceChange(item.id, userName, action);
       if (action === "approve") {
         for (const operation of item.operations) {
-          const actionLabel = operation.action === "create" ? "creó un archivo" : operation.action === "update" ? "editó un archivo" : "eliminó un archivo";
+          const actionLabel = operation.action === "create" ? (operation.is_folder ? "creó una carpeta" : "creó un archivo") : operation.action === "update" ? "editó un archivo" : operation.is_folder ? "eliminó una carpeta" : "eliminó un archivo";
           await logActivity(
             spaceId,
             item.author_name,
