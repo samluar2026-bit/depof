@@ -1414,7 +1414,7 @@ function SpacePage() {
               <Button variant="outline" size="sm" className="justify-start px-2" onClick={() => add(true)}><FolderPlus />Nueva carpeta</Button>
             </div>
           )}
-          <Button variant="ghost" onClick={() => setDbOpen(true)} className="group h-auto shrink-0 flex-col items-start gap-0.5 whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs transition-colors duration-300 hover:bg-primary/5 hover:text-primary" title={DEPOF_DB_HOST}><span className="flex items-center gap-2"><Database className="size-4 shrink-0 text-primary transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-110 group-hover:rotate-[-6deg] group-active:-translate-y-1 group-active:scale-110 group-active:rotate-[-6deg] group-active:animate-spin" />Base de datos</span><span className="w-full truncate font-mono text-[10px] text-muted-foreground">{DEPOF_DB_HOST}</span></Button>
+          <Button variant="ghost" onClick={() => setDbOpen(true)} className="group h-auto shrink-0 flex-col items-start gap-0.5 whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs transition-colors duration-300 hover:bg-primary/5 hover:text-primary" title={DEPOF_DB_HOST}><span className="flex items-center gap-2"><Database className="size-4 shrink-0 text-primary animate-[bounce_2.4s_ease-in-out_infinite] transition-transform duration-300 ease-out group-hover:scale-110" />Base de datos</span><span className="w-full truncate font-mono text-[10px] text-muted-foreground">{DEPOF_DB_HOST}</span></Button>
         </aside>
 
         <section className={`${mobilePreview ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>
