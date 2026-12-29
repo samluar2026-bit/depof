@@ -508,7 +508,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
             }}
             spellCheck={false}
             style={{ tabSize: 2, color: "transparent", caretColor: "var(--primary)" }}
-            className={`absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent outline-hidden selection:bg-primary/25 ${textMetrics}`} />
+            className={`depof-editor-caret absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent outline-hidden selection:bg-primary/25 ${textMetrics}`} />
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
