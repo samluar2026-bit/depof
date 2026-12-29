@@ -1106,7 +1106,7 @@ function SpacePage() {
           </span>
         )}
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted px-2 py-1 text-xs font-medium tabular-nums" title="Créditos compartidos de este espacio"><Coins className="size-4 text-primary" />{creditBalance === null ? "…" : creditBalance}</span>
-        <div onWheel={(event) => { if (window.matchMedia("(min-width: 768px)").matches && Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft += event.deltaY; }} className="ml-auto flex w-full min-w-0 shrink-0 touch-pan-x items-center justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap md:overflow-x-scroll md:[scrollbar-width:thin] md:[&::-webkit-scrollbar]:h-2 md:[&::-webkit-scrollbar-thumb]:rounded-full md:[&::-webkit-scrollbar-thumb]:bg-border"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
+        <div onWheel={(event) => { if (window.matchMedia("(min-width: 768px)").matches && Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft += event.deltaY; }} className="depof-space-ui ml-auto flex w-full min-w-0 shrink-0 touch-pan-x items-center justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap md:overflow-x-scroll md:[scrollbar-width:thin] md:[&::-webkit-scrollbar]:h-2 md:[&::-webkit-scrollbar-thumb]:rounded-full md:[&::-webkit-scrollbar-thumb]:bg-border"><span className="hidden items-center gap-1 px-1 text-sm sm:flex"><AiAvatar name={name} />{name}</span>
           <LiveAvatars peers={live.peers} connected={live.connected} />
           <ShareButton onClick={() => setShareOpen(true)} />
           {canEdit && <TemplatesButton onClick={() => setTemplatesOpen(true)} />}
