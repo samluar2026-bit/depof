@@ -7,7 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BUCKET = "depof-videos";
 const MAX_BYTES = 50 * 1024 * 1024;
-const MIME: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" };
+const MIME: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
 const LIMITS = { uploadsPerDay: 5, commentsPerMinute: 6 };
 const SUPA_URL = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(SUPA_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
       case "upload_url": {
         const mime = String(body.mime ?? "");
         const ext = MIME[mime];
-        if (!ext) throw new Bad("Sube un vídeo MP4, WebM o MOV.");
+        if (!ext) throw new Bad("Sube un vídeo MP4, WebM o MOV, o una imagen JPG, PNG, WebP o GIF.");
         const size = Number(body.size);
         if (!Number.isFinite(size) || size <= 0) throw new Bad("El archivo está vacío.");
         if (size > MAX_BYTES) throw new Bad("El vídeo pesa más de 50 MB.");
