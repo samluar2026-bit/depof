@@ -31,10 +31,10 @@ export function TerminalDialog({ spaceId, spaceName, userName, canEdit, onClose,
     if (depofCommand) {
       const subcommand = (depofCommand[1] ?? "help").trim().toLowerCase();
       const messages: Record<string, string> = {
-        help: "Comandos de Depof:\\n  depof help     Mostrar esta ayuda\\n  depof info     Información del espacio\\n  depof files    Listar archivos (ls)\\n  depof version  Versión de Depof\\n  depof status   Estado de tu sesión y espacio\\n  depof clear    Limpiar la terminal",
-        info: `Depof · ${spaceName}\\nID: ${spaceId}\\nUsuario: ${userName}`,
+        help: "Comandos de Depof:\n  depof help     Mostrar esta ayuda\n  depof info     Información del espacio\n  depof files    Listar archivos (ls)\n  depof version  Versión de Depof\n  depof status   Estado de tu sesión y espacio\n  depof clear    Limpiar la terminal",
+        info: `Depof · ${spaceName}\nID: ${spaceId}\nUsuario: ${userName}`,
         version: "Depof 1.70.99",
-        status: `Espacio: ${spaceName}\\nUsuario: ${userName}\\nPermisos: ${canEdit ? "Puede editar" : "Solo lectura"}\\nDirectorio: ${cwd}`,
+        status: `Espacio: ${spaceName}\nUsuario: ${userName}\nPermisos: ${canEdit ? "Puede editar" : "Solo lectura"}\nDirectorio: ${cwd}`,
       };
       if (subcommand === "files") {
         setLines((l) => [...l, { kind: "cmd", text: command, cwd }]);
@@ -43,7 +43,7 @@ export function TerminalDialog({ spaceId, spaceName, userName, canEdit, onClose,
           const res = await fetch("/api/public/terminal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ space_id: spaceId, command: "ls", user_name: userName, cwd: cwd === "/" ? undefined : cwd.replace(/^\\//, "") }) });
           const data = await res.json().catch(() => ({ error: "Respuesta no válida" }));
           if (data.error) setLines((l) => [...l, { kind: "err", text: data.error }]);
-          else setLines((l) => [...l, ...(data.output ? [{ kind: (data.exit_code ? "err" : "out") as Line["kind"], text: String(data.output).replace(/\\n$/, "") }] : [])]);
+          else setLines((l) => [...l, ...(data.output ? [{ kind: (data.exit_code ? "err" : "out") as Line["kind"], text: String(data.output).replace(/\n$/, "") }] : [])]);
         } catch { setLines((l) => [...l, { kind: "err", text: "Sin conexión. Revisa tu internet e inténtalo otra vez." }]); }
         finally { setRunning(false); }
         return;
