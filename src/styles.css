@@ -414,7 +414,7 @@
 
 /* Oferta navideña del Plan Pro: paisaje, oro y cohetes animados. */
 .depof-pro-holiday { border-color: rgba(245, 190, 70, .75); box-shadow: 0 0 24px rgba(212, 160, 55, .12), inset 0 0 28px rgba(212, 160, 55, .06); }
-.depof-pro-holiday__hero { position: relative; isolation: isolate; min-height: 190px; margin: -1.5rem -1.5rem 1.5rem; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; padding: 24px 14px 18px; background-image: linear-gradient(180deg, rgba(5,18,37,.06) 15%, rgba(5,18,37,.78) 100%), url('/images/pro-christmas.webp'); background-position: center 48%; background-size: cover; border-bottom: 1px solid rgba(245,190,70,.65); }
+.depof-pro-holiday__hero { position: relative; isolation: isolate; min-height: 190px; margin: -1.5rem -1.5rem 1.5rem; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; padding: 24px 14px 18px; background-image: linear-gradient(180deg, rgba(5,18,37,.06) 15%, rgba(5,18,37,.78) 100%); background-position: center 48%; background-size: cover; border-bottom: 1px solid rgba(245,190,70,.65); }
 .depof-pro-holiday__badge { z-index: 2; color: #fff2b5; font-size: clamp(1.25rem, 4vw, 2rem); font-weight: 950; letter-spacing: .04em; text-align: center; text-shadow: 0 2px 5px #4c2600, 0 0 18px #f4b942; animation: depof-holiday-pulse 1.8s ease-in-out infinite; }
 .depof-pro-holiday__timer { z-index: 2; color: #fff; font-size: .82rem; font-weight: 800; text-shadow: 0 2px 5px #241400; }
 .depof-pro-holiday__gold { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
