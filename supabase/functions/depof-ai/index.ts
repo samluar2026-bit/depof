@@ -388,6 +388,9 @@ Deno.serve(async (req: Request) => {
             const quota = /quota|billing|limit|tokens per day|requests per day|resource_exhausted/i.test(upstreamMessage + " " + upstreamCode);
             return json({ error: quota ? "La cuota o el límite de uso de Groq también se agotó. Inténtalo cuando se restablezca la cuota." : "Groq está limitando temporalmente las solicitudes. Espera un momento e inténtalo de nuevo.", code: quota ? "GROQ_QUOTA_EXCEEDED" : "GROQ_RATE_LIMIT" }, 429);
           }
+          if (groqResponse.status === 413 || /request too large|tokens per minute/i.test(upstreamMessage)) {
+            return json({ error: "La petición es demasiado grande para el plan actual de Groq (límite de tokens por minuto). Prueba con menos archivos abiertos o sube la cuenta de Groq a Dev Tier.", code: "GROQ_REQUEST_TOO_LARGE" }, 413);
+          }
           if (groqResponse.status === 401 || groqResponse.status === 403) {
             return json({ error: "Groq rechazó la clave configurada. Comprueba el secreto GROQ_API_KEY en Edge Functions.", code: "GROQ_AUTH_ERROR" }, 502);
           }
