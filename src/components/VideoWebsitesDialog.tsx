@@ -152,6 +152,7 @@ export function VideoWebsitesDialog({ open, onClose, userName }: { open: boolean
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             {videos.map((v) => <VideoCard key={v.id} v={v} userName={userName} onPatch={(c) => patch(v.id, c)} onDelete={() => void remove(v)} />)}
           </div>
+          <p className="mt-8 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-center text-sm font-semibold text-primary">⛄ La gente busca Año Nuevo de webs ⛄</p>
         </div>
       </DialogContent>
     </Dialog>
