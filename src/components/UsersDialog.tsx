@@ -24,7 +24,7 @@ function RoleMark({ kind }: { kind: "duo" | "collab" }) {
   </svg>;
 }
 
-export function UsersDialog({ open, onClose, myName, myIcon }: { open: boolean; onClose: () => void; myName: string; myIcon: string }) {
+export function UsersDialog({ open, onClose, myName }: { open: boolean; onClose: () => void; myName: string }) {
   const [tab, setTab] = useState<Tab>("todos");
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState<UserRow[]>([]);
