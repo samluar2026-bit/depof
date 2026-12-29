@@ -40,7 +40,7 @@ export async function addSpaceSeo(spaceId: string, user: string, title: string, 
 
 
 export async function updateSpaceSeo(spaceId: string, id: string, title: string, description: string, images: string[]) {
-  const { data, error } = await (seoDb as any).from("depof_space_seo").update({ title, description, images }).eq("space_id", spaceId).eq("id", id).select("*").single();
+  const { data, error } = await (seoDb as any).rpc("depof_seo_update", { p_id: id, p_space_id: spaceId, p_title: title, p_description: description, p_images: images });
   if (error) throw new Error(error.message || "No se pudo actualizar el SEO");
   return normalize(data);
 }
