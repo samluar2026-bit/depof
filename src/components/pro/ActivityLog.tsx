@@ -22,7 +22,7 @@ export function ActivityLog({ ctx }: { ctx: ProContext }) {
       </div>
       {loading && <p className="text-sm text-muted-foreground">Cargando…</p>}
       {error && <p className="text-sm text-destructive">{error}</p>}
-      {!loading && !list.length && <p className="rounded border p-4 text-sm text-muted-foreground">Todavía no hay actividad. Desde ahora depof anota quién guarda, crea, borra, importa o restaura archivos, y los cambios de Depof AI.</p>}
+      {!loading && !list.length && <p className="rounded border p-4 text-sm text-muted-foreground">Todavía no hay actividad autorizada. Los cambios aparecerán aquí cuando se aprueben en «Cambios».</p>}
       <ol className="space-y-1">
         {shown.map((entry) => (
           <li key={entry.id} className="flex flex-wrap items-baseline gap-x-2 rounded border bg-card px-3 py-2 text-sm">
