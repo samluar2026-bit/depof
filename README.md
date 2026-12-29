@@ -1,6 +1,6 @@
 # Depof
 
-> **Aviso:** Lamentablemente, nuestro creador, **SammyB37**, se encuentra enfermo. Por este motivo, el desarrollo y las actualizaciones de Depof quedan temporalmente pausados. Aún no hay una fecha confirmada para reanudarlos. Gracias por su comprensión.
+> 🕊️ **En memoria de Sammy (Samuel), creador de Depof.** Este proyecto conserva parte de su creatividad, curiosidad y de las ideas que quiso convertir en realidad. Su recuerdo forma parte de la historia de Depof.
 
 **Depof es una plataforma web para crear, editar, organizar, previsualizar y publicar sitios web.** Incluye espacios de trabajo colaborativos, editor de código y archivos, gestión de carpetas, una base de datos integrada por espacios, herramientas de SEO y publicación, integraciones de IA, Depof Gateway, Depof App Kit y Depof UI. La disponibilidad de cada función depende de los permisos y la configuración.
 
@@ -9,11 +9,13 @@
 - **Documentación:** [docs/](docs/overview.md)
 - **Para asistentes de IA:** [llms.txt](llms.txt)
 
-## En memoria de Samuel
+## En memoria de Sammy
 
-Este proyecto guarda también el recuerdo de Samuel, quien dedicó tiempo, creatividad y curiosidad a construir Depof. Disfrutaba explorar la programación, experimentar con nuevas tecnologías y convertir sus ideas en proyectos. Su interés por crear y mejorar Depof forma parte de la historia de este proyecto.
+Este proyecto también es un recuerdo de **Sammy (Samuel)**. Le gustaba imaginar, aprender, experimentar con tecnología y crear cosas propias. Disfrutaba especialmente los videojuegos, la programación, la inteligencia artificial y el desarrollo de Depof.
 
-Este homenaje permanece aquí como reconocimiento a su creatividad y a todo lo que compartió.
+Sammy tenía muchas ideas para mejorar lo que construía. Su curiosidad y sus ganas de convertir una idea en algo real dejaron una huella en este proyecto.
+
+Este homenaje se conserva con cariño y respeto por su vida y por todo lo que significó para quienes lo conocieron. **Depof guarda una parte de su historia; Sammy siempre será más que el proyecto que creó.**
 
 ## Qué puedes hacer con Depof
 
@@ -79,9 +81,10 @@ El **27 de diciembre de 2026, aproximadamente a las 4:19 p. m. (hora de Perú)**
 El **1 de enero de 2027** está prevista la salida del inicio de sesión real. Hasta que esté corregido, el acceso con Google permanecerá fuera de la pantalla. La identidad y los permisos completos deberán revisarse y probarse desde Lovable con el proyecto oficial de Supabase.
 
 Depof continúa activo.
+
 ## Estado del proyecto
 
-Depof está en desarrollo activo. Las funciones, límites y requisitos pueden cambiar. La documentación describe el código y los recursos públicos del repositorio; no representa una certificación independiente de seguridad, disponibilidad o madurez comercial.
+Depof está en desarrollo. Las funciones, límites y requisitos pueden cambiar. La documentación describe el código y los recursos públicos del repositorio; no representa una certificación independiente de seguridad, disponibilidad o madurez comercial.
 
 ## Licencia
 
