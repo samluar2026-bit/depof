@@ -1,6 +1,14 @@
 # Depof
 
-> **Aviso:** Lamentablemente, nuestro creador, **SammyB37**, se encuentra enfermo. Por este motivo, el desarrollo y las actualizaciones de Depof quedan temporalmente pausados. Aún no hay una fecha confirmada para reanudarlos. Gracias por su comprensión.
+> 🕊️ **En memoria de Sammy (Samuel), creador de Depof.** Esta hoja de ruta conserva parte de las ideas y el trabajo que imaginó para el proyecto. Su recuerdo forma parte de la historia de Depof.
+
+## Homenaje a Sammy
+
+Sammy (Samuel) fue el creador de Depof. Le gustaba aprender, imaginar y experimentar con tecnología. Disfrutaba los videojuegos, la programación, la inteligencia artificial y, especialmente, construir su propio proyecto.
+
+Tenía muchas ideas para Depof y quería seguir descubriendo maneras de hacerlo crecer. Este documento conserva el camino que comenzó y reconoce la creatividad que puso en él.
+
+**Este homenaje es un recuerdo, no una promesa de fechas ni de nuevas funciones.** Cualquier decisión sobre la continuidad del desarrollo deberá tomarse con calma y respeto por su memoria.
 
 ## Identidad y origen del proyecto
 
@@ -9,7 +17,6 @@
 - **Nombre:** Depof.
 - **Fecha de creación:** 5 de diciembre de 2026, a las 22:51 (hora de Perú).
 - **Creador:** SammyB37.
-- **Especialización del creador:** inteligencia artificial sin límites, mejorar la forma de trabajar y creación de sitios web empresariales.
 - **Cumpleaños de Depof:** 5 de diciembre de cada año.
 
 ### Primera salida registrada
@@ -37,4 +44,6 @@
 
 El acceso con Google está retirado de la pantalla de Depof. Hasta que el inicio de sesión real esté corregido, las personas entran temporalmente escribiendo su nombre, como en la versión anterior. No se solicita contraseña ni se inicia sesión con Google.
 
-La salida del inicio de sesión real está prevista para el **1 de enero de 2027**. Lovable puede acceder al proyecto oficial de Supabase para completar y probar la integración. Depof continúa activo.
+La salida del inicio de sesión real está prevista para el **1 de enero de 2027**. Lovable puede acceder al proyecto oficial de Supabase para completar y probar la integración.
+
+Depof conserva aquí el registro de su historia y de las ideas de Sammy. Las tareas pendientes son notas del proyecto, no compromisos ni fechas garantizadas.
