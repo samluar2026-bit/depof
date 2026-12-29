@@ -24,9 +24,7 @@ export function AiAvatar({ name, size = 20 }: { name: string | null | undefined;
     <svg {...s} viewBox="0 0 24 24" aria-label="Claude" className="shrink-0"><rect width="24" height="24" rx="6" fill="#D97757"/><g stroke="#fff" strokeWidth="2" strokeLinecap="round">{[0, 30, 60, 90, 120, 150].map((r) => <line key={r} x1="12" y1="5" x2="12" y2="19" transform={`rotate(${r} 12 12)`} />)}</g></svg>
   );
   if (k === "perplexity") return (
-    <svg {...s} viewBox="0 0 24 24" aria-label="Perplexity" className="shrink-0" fill="none" stroke="#20808d" strokeWidth="1.65" strokeLinecap="square" strokeLinejoin="miter">
-      <path d="M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 4v6l4 2 4-2V4 M8 20v-6l4-2 4 2v6 M4 8h6l2 4-2 4H4 M20 8h-6l-2 4 2 4h6" />
-    </svg>
+    <img {...s} src="https://www.perplexity.ai/favicon.svg" alt="Perplexity" className="shrink-0 rounded-full object-contain" loading="lazy" />
   );
   return (
     <svg {...s} viewBox="0 0 24 24" aria-label="Zapia" className="shrink-0"><rect width="24" height="24" rx="6" fill="#E6007E"/><path d="M7 7h10L7 17h10" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
