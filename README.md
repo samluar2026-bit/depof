@@ -8,6 +8,13 @@
 
 Esta aclaración se publica para que la comunidad tenga la información correcta.
 
+## Disculpas por el tiempo del plan Pro
+
+Pedimos disculpas a la comunidad por el contador de tiempo limitado del plan Pro. Inicialmente, el reloj se implementó de forma local en el navegador, por lo que podía reiniciarse al volver a entrar a la página. Ese comportamiento no correspondía a una promoción con un único tiempo global.
+
+Durante la asistencia para corregirlo, ChatGPT realizó cambios en el repositorio de Depof, pero la primera corrección no quedó desplegada ni verificada correctamente. Lamentamos la confusión y las molestias que esto pudo causar. Gracias por su paciencia mientras corregimos y comprobamos el funcionamiento del contador.
+
+
 **Depof es una plataforma web para crear, editar, organizar, previsualizar y publicar sitios web.** Incluye espacios de trabajo colaborativos, editor de código y archivos, gestión de carpetas, una base de datos integrada por espacios, herramientas de SEO y publicación, integraciones de IA, Depof Gateway, Depof App Kit y Depof UI. La disponibilidad de cada función depende de los permisos y la configuración.
 
 - **Aplicación:** https://depof.lovable.app
