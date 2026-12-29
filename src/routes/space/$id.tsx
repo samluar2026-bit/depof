@@ -31,7 +31,7 @@ import { StripeDialog } from "@/components/StripeDialog";
 import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
-import { DepofLogo } from "@/components/DepofLogo";
+import { DepofFileMark, DepofLogo } from "@/components/DepofLogo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, PanelsTopLeft, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
@@ -1460,7 +1460,7 @@ function SpacePage() {
                   <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={f.path} onClick={() => {
                     if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); }
                     else setCurrentId(f.id);
-                  }}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
+                  }}><span className="truncate"><DepofFileMark label={label} /> {label}</span></Button>
                   {isImagePreviewFile(f) && <Button variant="ghost" size="icon" onClick={() => setImagePreviewFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Vista previa de ${label}`} aria-label={`Vista previa de ${label}`}><Eye className="size-3" /></Button>}
                   {canEdit && <Button variant="ghost" size="icon" onClick={() => rename(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Renombrar ${label}`} aria-label={`Renombrar ${label}`}><Pencil className="size-3" /></Button>}
                   {canEdit && !f.is_folder && <Button variant="ghost" size="icon" onClick={() => void duplicateFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Duplicar ${label}`} aria-label={`Duplicar ${label}`}><Copy className="size-3" /></Button>}
