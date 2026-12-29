@@ -18,6 +18,7 @@ import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { CommitsDialog } from "@/components/CommitsDialog";
+import { VideoWebsitesDialog } from "@/components/VideoWebsitesDialog";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
@@ -137,6 +138,7 @@ function Index() {
   const [topOpen, setTopOpen] = useState(false);
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [commitsOpen, setCommitsOpen] = useState(false);
+  const [videosOpen, setVideosOpen] = useState(false);
   const christmasGiftDismissKey = name ? `depof:christmas-gift-dismissed:${name.toLocaleLowerCase()}` : "";
   const [christmasGiftOpen, setChristmasGiftOpen] = useState(() =>
     typeof window !== "undefined" && (!christmasGiftDismissKey || localStorage.getItem(christmasGiftDismissKey) !== "1")
@@ -429,6 +431,10 @@ function Index() {
             <Trophy className="size-[15px]" aria-hidden="true" />
             <span className="hidden sm:inline">TOP en el Mundo</span>
           </button>
+          <button onClick={() => setVideosOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Vídeo websites" title="Vídeo websites">
+            <Video className="size-[15px]" aria-hidden="true" />
+            <span>Vídeo websites</span>
+          </button>
           <button onClick={() => setGatewayOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1" aria-label="Ver modelos de Depof Gateway" title="Ver modelos de Depof Gateway">
             <GatewayIcon className="size-[15px] text-primary" />
             <span className="hidden sm:inline">Ver modelos de Depof Gateway</span>
@@ -654,6 +660,7 @@ function Index() {
       </main>
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
       {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}
+      <VideoWebsitesDialog open={videosOpen} onClose={() => setVideosOpen(false)} userName={name} />
       <CommitsDialog open={commitsOpen} onClose={() => setCommitsOpen(false)} spaces={spaces} />
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <DepofGatewayDialog open={gatewayOpen} onClose={() => setGatewayOpen(false)} />
