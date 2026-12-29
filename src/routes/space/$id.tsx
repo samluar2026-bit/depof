@@ -54,6 +54,7 @@ import { getLocalWebVersion, syncLocalWebVersion } from "@/lib/localWebVersion";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SpaceChangesDialog } from "@/components/SpaceChangesDialog";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
+import { DefFormatEditor } from "@/components/DefFormatEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
 import { createZip } from "@/lib/zip";
 import { DatabaseDialog } from "@/components/DatabaseDialog";
@@ -1068,7 +1069,7 @@ function SpacePage() {
   const decide = async (m: Member, ok: boolean) => { if (ok) await supabase.from("members").update({ status: "approved" }).eq("id", m.id); else await supabase.from("members").delete().eq("id", m.id); await load(); };
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className="depof-space-ui flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="text-xl text-primary"><DepofLogo /></Link>
         <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>
@@ -1428,7 +1429,7 @@ function SpacePage() {
                 </div>
               </div>
               <LiveFileBanner samePath={live.samePath} remote={live.remote} currentDraft={draft} canEdit={canEdit} onApply={(content) => { live.markApplied(content); setDraft(content); }} onDismiss={live.clearRemote} />
-              <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} />
+              {current.path.toLowerCase().endsWith(".def") ? <DefFormatEditor value={draft} readOnly={!canEdit} onChange={setDraft} /> : <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} />}
               {canEdit && <>
                 <input
                   ref={assetInputRef}
