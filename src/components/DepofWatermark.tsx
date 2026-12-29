@@ -30,10 +30,29 @@ export function useWatermark(spaceId: string, owner: string | undefined) {
 /** Marca de agua discreta abajo a la derecha de la vista previa. Tocar el icono abre el panel. */
 export function WatermarkBadge({ wm, onOpen }: { wm: Watermark | null; onOpen: () => void }) {
   const [dismissed, setDismissed] = useState(false);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const drag = useRef<{ x: number; y: number; startX: number; startY: number } | null>(null);
   if (!wm?.show || dismissed) return null;
   return (
-    <div className="pointer-events-none absolute bottom-2.5 right-5 z-10 flex max-w-[calc(100%-66px)]">
-      <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(9,12,16,.78)] py-1 pl-1 pr-1.5 text-[11px] font-medium leading-tight text-[#e8fff4] opacity-85 shadow-md backdrop-blur transition-opacity hover:opacity-100">
+    <div
+      className="pointer-events-none absolute bottom-2.5 right-5 z-10 flex max-w-[calc(100%-66px)]"
+      style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
+      onPointerDown={(event) => {
+        if ((event.target as HTMLElement).closest("button")) return;
+        drag.current = { x: event.clientX, y: event.clientY, startX: offset.x, startY: offset.y };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (!drag.current) return;
+        setOffset({
+          x: drag.current.startX + event.clientX - drag.current.x,
+          y: drag.current.startY + event.clientY - drag.current.y,
+        });
+      }}
+      onPointerUp={() => { drag.current = null; }}
+      onPointerCancel={() => { drag.current = null; }}
+    >
+      <div className="pointer-events-auto flex min-w-0 touch-none select-none cursor-grab items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(9,12,16,.78)] py-1 pl-1 pr-1.5 text-[11px] font-medium leading-tight text-[#e8fff4] opacity-85 shadow-md backdrop-blur transition-opacity hover:opacity-100">
         <button type="button" onClick={onOpen} className="shrink-0 rounded-[5px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Marca de agua" aria-label="Cambiar la marca de agua">
           <img src={wm.icon} alt="" className="size-[18px] rounded-[5px] object-cover" />
         </button>
