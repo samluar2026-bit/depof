@@ -4,6 +4,7 @@ import { Heart, Search, Users, X } from "lucide-react";
 import { DEPOF_DB_KEY } from "@/lib/depofDb";
 import { AiAvatar } from "@/components/AiAvatar";
 import { SpaceIcon } from "@/components/SpaceIcon";
+import { DepofNewYearHat } from "@/components/DepofLogo";
 
 const db = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-users-directory" },
@@ -156,6 +157,7 @@ export function UsersDialog({ open, onClose, myName }: { open: boolean; onClose:
             const kind = tab === "duo" ? "duo" : tab === "colaboradores" ? "collab" : null;
             return <article key={user.user_key} className="flex min-w-0 items-center gap-3 rounded-xl border bg-background p-3">
               <div className="relative grid size-11 shrink-0 place-items-center rounded-full border bg-muted text-base font-semibold">
+                <DepofNewYearHat hatClass="pointer-events-none absolute -top-[17px] left-1/2 z-20 h-[25px] w-[34px] -translate-x-1/2" />
                 {user.icon !== "none" ? <SpaceIcon name={user.icon} className="size-6"/> : <span>{user.user_name.slice(0,1).toUpperCase()}</span>}
                 <AiAvatar name={user.user_name} size={15}/>
                 {kind && <RoleMark kind={kind}/>}
