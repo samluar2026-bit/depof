@@ -1,8 +1,12 @@
 # Depof
 
-## Aclaración para la comunidad
+## Aclaración importante para la comunidad
 
-El anuncio anterior sobre el supuesto fallecimiento de Sammy (Samuel), creador de Depof, fue una **broma y era falso**. **No hubo ningún fallecimiento.** Lamentamos la preocupación y la confusión que ese mensaje pudo causar. Los avisos de fallecimiento y el homenaje publicados anteriormente fueron retirados; esta nota deja constancia clara de lo ocurrido.
+> **El anuncio sobre el supuesto fallecimiento de Sammy (Samuel), creador de Depof, fue una broma y era falso. Sammy no ha fallecido.**
+>
+> Los avisos de fallecimiento y el homenaje publicados anteriormente fueron retirados. Lamentamos la preocupación y la confusión que ese mensaje pudo causar.
+
+Esta aclaración se publica para que la comunidad tenga la información correcta.
 
 ## Identidad y origen del proyecto
 
