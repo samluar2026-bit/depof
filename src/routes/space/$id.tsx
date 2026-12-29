@@ -75,6 +75,7 @@ import { A11Y_PATH, SEARCH_PATH, a11yRuntime, searchRuntime } from "@/components
 import { buildSearchIndex } from "@/components/godmode/texts";
 import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearch, ListChecks } from "lucide-react";
 import { logActivity, isMetaPath, writeMeta, metaPath } from "@/lib/depofMeta";
+import { recordDuoEdits } from "@/lib/depofDuo";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { ArrowDownAZ } from "lucide-react";
@@ -333,6 +334,8 @@ function SpacePage() {
     const summary = `Propuso ${actions.create ?? 0} creaciones, ${actions.update ?? 0} ediciones y ${actions.delete ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
     const { error } = await submitSpaceChangeResult(id, name, summary, stagedOperations as never);
     if (error) { alert("No se pudieron publicar los cambios: " + error.message); return; }
+    // Si quien edita es el Colaborador Duo del propietario, el propietario gana DPS.
+    if (!isOwner) void recordDuoEdits(id, name, stagedOperations.filter((o) => o.action === "update").map((o) => o.path)).catch(() => {});
     setStagedOperations([]);
     setChangesRefresh((value) => value + 1);
     setChangesOpen(true);

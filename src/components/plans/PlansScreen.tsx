@@ -131,7 +131,7 @@ export function DpsBar({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
         <div className="depof-dps-fill h-full rounded-full bg-primary" style={{ width: `${isPro ? 100 : pct}%` }} />
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        {isPro ? "Ya tienes el Plan Pro. Sigue creando, mejorando y actualizando tus webs para subir en el TOP." : account ? `${account.earned} DPS ganados con tus webs${account.spent ? ` · ${account.spent} gastados` : ""}. Crea, mejora y mantén actualizadas tus webs para conseguir más.` : "Calculando tus DPS…"}
+        {isPro ? "Ya tienes el Plan Pro. Sigue creando, mejorando y actualizando tus webs para subir en el TOP." : account ? `${account.earned} DPS ganados con tus webs${account.duoEarned ? ` (${account.duoEarned} por tus Duos ❤️)` : ""}${account.spent ? ` · ${account.spent} gastados` : ""}. Crea, mejora y mantén actualizadas tus webs para conseguir más.` : "Calculando tus DPS…"}
       </p>
     </section>
   );

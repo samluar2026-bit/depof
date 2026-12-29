@@ -22,6 +22,7 @@ import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
 import { ShareSpaceDialog } from "@/components/ShareSpaceDialog";
+import { DuoAskDialog, DuoCardButton, DuoOwnerInbox, DuoTopNotice, useDuoCollab } from "@/components/duo/DuoHeart";
 
 
 export const Route = createFileRoute("/")({
@@ -116,6 +117,8 @@ function Index() {
   const [renaming, setRenaming] = useState<Space | null>(null);
   const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
   const [sharingSpace, setSharingSpace] = useState<Space | null>(null);
+  const [duoAsk, setDuoAsk] = useState<Space | null>(null);
+  const [duoNotice, setDuoNotice] = useState("");
   const isMine = (s: Space) => !!name && s.owner_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() === name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const [spaceSearch, setSpaceSearch] = useState("");
   const [spaceTags, setSpaceTags] = useState<Record<string, string[]>>({});
@@ -146,6 +149,7 @@ function Index() {
     setChristmasGiftOpen(localStorage.getItem(christmasGiftDismissKey) !== "1");
   }, [christmasGiftDismissKey]);
   const plan = useDepofPlan(name);
+  const duo = useDuoCollab(name, spaces);
   const [homeMessage] = useState(() => HOME_MESSAGES[Math.floor(Math.random() * HOME_MESSAGES.length)]);
   const [systemId, setSystemId] = useState<string | null>(null);
   useEffect(() => {
@@ -364,7 +368,7 @@ function Index() {
             <div key={s.id} className="relative">
             <Link to="/space/$id" params={{ id: s.id }} className="group block h-full rounded-lg border bg-card p-4 hover:border-primary">
               {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
-              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) ? " pr-20" : ""}`}><span className="relative inline-block">{s.name}<svg className="pointer-events-none absolute left-[-5px] top-[-25px] h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
+              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) || duo.collab[s.id] ? " pr-20" : ""}`}><span className="relative inline-block">{s.name}<svg className="pointer-events-none absolute left-[-5px] top-[-25px] h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
                   <path d="M5.2 16.2C7.1 8.8 12.7 3.5 21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-2.2 4.2H7.2z" fill="#D93636" stroke="#A91F2B" strokeWidth=".8" strokeLinejoin="round"/>
                   <path d="M21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-4.2.9c-3.5-2.4-6.1-6.3-7.1-11.9z" fill="#F05A4A" opacity=".72"/>
                   <path d="M5.2 16.2c5.8-2.1 15.4-2.4 24.8-1.9l-2.2 4.2H7.2z" fill="#F7F4EC" stroke="#D8D2C7" strokeWidth=".8"/>
@@ -390,6 +394,7 @@ function Index() {
               {!!s.domain && <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3" aria-label="Etiquetas detectadas en el código">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div>}
             </Link>
             {!s.is_private && <button type="button" onClick={() => setSharingSpace(s)} title="Compartir espacio" aria-label={`Compartir ${s.name}`} className={`absolute ${isMine(s) ? "right-[7.25rem]" : "right-2"} top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground`}><Share2 className="size-5" /></button>}
+            {!isMine(s) && duo.collab[s.id] && <DuoCardButton spaceName={s.name} status={duo.collab[s.id] === "none" ? undefined : duo.collab[s.id] as "pending" | "accepted"} className={s.is_private ? "right-2" : "right-11"} onClick={() => setDuoAsk(s)} />}
             {isMine(s) && (
               <>
                 <button type="button" onClick={async () => { const next = !s.is_private; const { error } = await supabase.from("spaces").update({ is_private: next }).eq("id", s.id).eq("owner_name", s.owner_name); if (error) { alert("No se pudo cambiar la privacidad: " + error.message); return; } setSpaces((current) => current.map((item) => item.id === s.id ? { ...item, is_private: next } : item)); }} title={s.is_private ? "Hacer público" : "Hacer privado"} aria-label={s.is_private ? "Hacer público" : "Hacer privado"} className="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground">
@@ -642,6 +647,9 @@ function Index() {
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <DepofGatewayDialog open={gatewayOpen} onClose={() => setGatewayOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
+      {duoAsk && <DuoAskDialog space={duoAsk} userName={name} onClose={() => setDuoAsk(null)} onNotice={(t) => { setDuoNotice(t); void duo.refresh(); }} />}
+      <DuoOwnerInbox spaces={spaces.filter(isMine)} onNotice={setDuoNotice} />
+      {duoNotice && <DuoTopNotice text={duoNotice} onDone={() => setDuoNotice("")} />}
       {sharingSpace && <ShareSpaceDialog open spaceId={sharingSpace.id} spaceName={sharingSpace.name} isPrivate={false} onClose={() => setSharingSpace(null)} />}
     </div>
   );

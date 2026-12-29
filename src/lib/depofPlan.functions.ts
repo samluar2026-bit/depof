@@ -3,6 +3,7 @@
 // de cada espacio y la compra del Plan Pro se guarda en .depof/plan.json del espacio más antiguo del dueño.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { DUO_FILE, duoBonus, parseDuo } from "@/lib/depofDuoCore";
 import { earnedDps, PRO_PRICE_DPS, rankSpaces, sameName, type RankFile, type RankSpace, type SpaceScore } from "@/lib/depofRank";
 
 type AdminClient = ReturnType<typeof import("@/lib/officialDb.server").getOfficialDb>;
@@ -16,7 +17,7 @@ async function getAdminClient(): Promise<AdminClient> {
 
 export const PLAN_FILE = ".depof/plan.json";
 export type PlanRecord = { owner: string; plan: "free" | "pro"; spent: number; history: { at: string; item: string; cost: number }[] };
-export type DepofAccount = { name: string; plan: "free" | "pro"; earned: number; spent: number; balance: number; price: number; bestRank: number | null; totalSpaces: number };
+export type DepofAccount = { name: string; plan: "free" | "pro"; earned: number; duoEarned?: number; spent: number; balance: number; price: number; bestRank: number | null; totalSpaces: number };
 
 let cache: { at: number; ranking: SpaceScore[] } | null = null;
 const CACHE_MS = 2 * 60 * 1000;
@@ -78,13 +79,22 @@ async function readPlans(db: AdminClient, owner: string) {
   return { mine, records };
 }
 
+/** DPS extra: 10 por cada edición de un Colaborador Duo en los espacios del propietario. */
+async function duoEarned(db: AdminClient, spaceIds: string[]) {
+  if (!spaceIds.length) return 0;
+  const { data, error } = await db.from("files").select("content").eq("path", DUO_FILE).in("space_id", spaceIds);
+  if (error) return 0;
+  return (data ?? []).reduce((sum, f) => sum + duoBonus(parseDuo(f.content)), 0);
+}
+
 async function accountFor(db: AdminClient, name: string, fresh = false): Promise<DepofAccount> {
   const [ranking, { mine, records }] = await Promise.all([getRanking(db, fresh), readPlans(db, name)]);
-  const earned = earnedDps(ranking, name);
+  const duo = await duoEarned(db, mine.map((s) => s.id));
+  const earned = earnedDps(ranking, name) + duo;
   const spent = records.reduce((sum, r) => sum + Math.max(0, Number(r.record.spent) || 0), 0);
   const plan = records.some((r) => r.record.plan === "pro") ? "pro" : "free";
   const ranks = ranking.filter((s) => sameName(s.owner_name, name)).map((s) => s.rank);
-  return { name, plan, earned, spent, balance: Math.max(0, earned - spent), price: PRO_PRICE_DPS, bestRank: ranks.length ? Math.min(...ranks) : null, totalSpaces: mine.length };
+  return { name, plan, earned, duoEarned: duo, spent, balance: Math.max(0, earned - spent), price: PRO_PRICE_DPS, bestRank: ranks.length ? Math.min(...ranks) : null, totalSpaces: mine.length };
 }
 
 const nameInput = z.object({ name: z.string().trim().min(1).max(100) });

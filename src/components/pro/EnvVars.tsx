@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { logActivity, writeTextFile } from "@/lib/depofMeta";
 import type { ProContext } from "./types";
 import { useMeta } from "./useMeta";
+import { isDuo, parseDuo, type DuoData } from "@/lib/depofDuoCore";
 
 // Los secretos se guardan con la misma función protegida que usa «API Keys» (depof-api-keys):
 // el valor nunca vuelve al navegador. Aquí solo se guarda la lista de nombres.
@@ -30,6 +31,10 @@ function publicEnvFile(vars: Var[]) {
 export function EnvVars({ ctx }: { ctx: ProContext }) {
   const { value, update } = useMeta<Var[]>(ctx.spaceId, "env", []);
   const vars = Array.isArray(value) ? value : [];
+  // Rol Duo ❤️: el Colaborador Duo del propietario también puede crear y cambiar variables.
+  const duo = useMeta<DuoData>(ctx.spaceId, "duo", { requests: [] });
+  const isMyDuo = !ctx.isOwner && isDuo(parseDuo(JSON.stringify(duo.value)), ctx.userName);
+  const canManage = ctx.isOwner || isMyDuo;
   const [name, setName] = useState("");
   const [val, setVal] = useState("");
   const [secret, setSecret] = useState(true);
@@ -37,7 +42,7 @@ export function EnvVars({ ctx }: { ctx: ProContext }) {
   const [busy, setBusy] = useState(false);
   const valid = /^[A-Z][A-Z0-9_]{0,99}$/.test(name);
   const save = async () => {
-    if (!ctx.isOwner || !valid || !val) return;
+    if (!canManage || !valid || !val) return;
     setBusy(true); setStatus("");
     try {
       if (secret) await saveSecretValue(ctx.spaceId, name, val);
@@ -67,7 +72,8 @@ export function EnvVars({ ctx }: { ctx: ProContext }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">Las <b>secretas</b> (claves de API, contraseñas) se guardan cifradas en el servidor de depof y su valor nunca vuelve a mostrarse. Las <b>públicas</b> (colores, URLs, modo) van a <code>env.public.js</code> para que tu web las lea con <code>window.DEPOF_ENV</code>.</p>
-      {ctx.isOwner ? (
+      {isMyDuo && <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm">❤️ Eres Duo de {ctx.ownerName}: puedes crear variables en este espacio.</p>}
+      {canManage ? (
         <div className="grid gap-2 rounded-lg border bg-card p-3 sm:grid-cols-[200px_1fr_auto_auto]">
           <input value={name} onChange={(e) => setName(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_"))} placeholder="NOMBRE_VARIABLE" className="rounded border bg-background px-2 py-1.5 font-mono text-sm" />
           <input value={val} onChange={(e) => setVal(e.target.value)} type={secret ? "password" : "text"} placeholder="Valor" className="rounded border bg-background px-2 py-1.5 text-sm" autoComplete="off" />
@@ -75,7 +81,7 @@ export function EnvVars({ ctx }: { ctx: ProContext }) {
           <Button size="sm" disabled={!valid || !val || busy} onClick={() => void save()}><Save />{busy ? "Guardando…" : "Guardar"}</Button>
           {name && !valid && <p className="text-xs text-destructive sm:col-span-4">Empieza por una letra mayúscula y usa solo A-Z, 0-9 o _.</p>}
         </div>
-      ) : <p className="text-sm text-muted-foreground">Solo el dueño puede crear o cambiar variables de entorno.</p>}
+      ) : <p className="text-sm text-muted-foreground">Solo el dueño y su Colaborador Duo ❤️ pueden crear o cambiar variables de entorno.</p>}
       {status && <p className="text-sm">{status}</p>}
       {!vars.length && <p className="rounded border p-4 text-sm text-muted-foreground">No hay variables todavía.</p>}
       {vars.map((v) => (
@@ -84,7 +90,7 @@ export function EnvVars({ ctx }: { ctx: ProContext }) {
           <code className="font-semibold">{v.name}</code>
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{v.secret ? "•••••••• (secreta)" : v.value}</span>
           <span className="text-xs text-muted-foreground">{v.by}</span>
-          {ctx.isOwner && <Button size="sm" variant="ghost" onClick={() => { setName(v.name); setSecret(v.secret); setVal(""); }} aria-label={`Cambiar ${v.name}`}><KeyRound /></Button>}
+          {canManage && <Button size="sm" variant="ghost" onClick={() => { setName(v.name); setSecret(v.secret); setVal(""); }} aria-label={`Cambiar ${v.name}`}><KeyRound /></Button>}
           {ctx.isOwner && <Button size="sm" variant="ghost" onClick={() => void remove(v)} aria-label={`Borrar ${v.name}`}><Trash2 /></Button>}
         </div>
       ))}
