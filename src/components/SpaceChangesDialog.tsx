@@ -10,13 +10,12 @@ type Props = {
   spaceId: string;
   userName: string;
   isOwner: boolean;
-  canEdit: boolean;
   canApprove: boolean;
   refreshKey?: number;
   onChanged?: () => void;
 };
 
-export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canEdit, canApprove, refreshKey = 0, onChanged }: Props) {
+export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canApprove, refreshKey = 0, onChanged }: Props) {
   const [items, setItems] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
