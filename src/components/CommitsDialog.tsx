@@ -104,7 +104,7 @@ export function CommitsDialog({ open, onClose, spaces }: { open: boolean; onClos
           }
         }
         entriesBySpace.set(space.id, entries);
-        if (!available) break;
+        // Aunque la cuota no esté disponible, sigue mostrando el historial de los demás espacios.
       }
 
       const names = new Map(publicSpaces.map((space) => [space.id, space.name]));
