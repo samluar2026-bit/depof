@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ImagePlus, Loader2, SearchCheck, Trash2, X } from "lucide-react";
-import { addSpaceSeo, compressSeoImage, deleteSpaceSeo, listSpaceSeo, SEO_DESCRIPTION_MAX, SEO_IMAGES_MAX, SEO_TITLE_MAX, type SpaceSeo } from "@/lib/depofSeo";
+import { ImagePlus, Loader2, SearchCheck, Trash2, X, Pencil, WandSparkles } from "lucide-react";
+import { addSpaceSeo, compressSeoImage, deleteSpaceSeo, generateSpaceSeoDescription, listSpaceSeo, updateSpaceSeo, SEO_DESCRIPTION_MAX, SEO_IMAGES_MAX, SEO_TITLE_MAX, type SpaceSeo } from "@/lib/depofSeo";
 
-export function SeoDialog({ spaceId, userName, onClose, onChanged }: { spaceId: string; userName: string; onClose: () => void; onChanged?: () => void }) {
+export function SeoDialog({ spaceId, userName, panelsEnabled = true, onClose, onChanged }: { spaceId: string; userName: string; panelsEnabled?: boolean; onClose: () => void; onChanged?: () => void }) {
   const [items, setItems] = useState<SpaceSeo[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -13,6 +13,8 @@ export function SeoDialog({ spaceId, userName, onClose, onChanged }: { spaceId: 
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = () => { setLoadError(null); void listSpaceSeo(spaceId).then(setItems).catch((e) => setLoadError(e instanceof Error ? e.message : "No se pudo cargar el SEO")); };
@@ -32,13 +34,25 @@ export function SeoDialog({ spaceId, userName, onClose, onChanged }: { spaceId: 
     finally { setPreparing(false); if (fileRef.current) fileRef.current.value = ""; }
   };
 
+  const generateDescription = async () => {
+    if (!title.trim()) { setError("Escribe el nombre antes de generar la descripción."); return; }
+    setGenerating(true); setError(null);
+    try { setDescription(await generateSpaceSeoDescription(spaceId, title.trim(), panelsEnabled)); }
+    catch (e) { setError(e instanceof Error ? e.message : "No se pudo generar la descripción."); }
+    finally { setGenerating(false); }
+  };
+
+  const edit = (item: SpaceSeo) => { setEditingId(item.id); setTitle(item.title); setDescription(item.description); setImages(item.images); setError(null); setSaved(false); };
+
   const save = async () => {
     if (!title.trim()) { setError("Escribe el nombre."); return; }
     setBusy(true); setError(null);
     try {
-      const row = await addSpaceSeo(spaceId, userName, title.trim(), description.trim(), images);
-      setItems((cur) => [row, ...(cur ?? [])]);
-      setTitle(""); setDescription(""); setImages([]); setSaved(true); setTimeout(() => setSaved(false), 2500);
+      const row = editingId
+        ? await updateSpaceSeo(spaceId, editingId, title.trim(), description.trim(), images)
+        : await addSpaceSeo(spaceId, userName, title.trim(), description.trim(), images);
+      setItems((cur) => editingId ? (cur ?? []).map((item) => item.id === row.id ? row : item) : [row, ...(cur ?? [])]);
+      setEditingId(null); setTitle(""); setDescription(""); setImages([]); setSaved(true); setTimeout(() => setSaved(false), 2500);
       onChanged?.();
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar."); }
     finally { setBusy(false); }
@@ -66,6 +80,7 @@ export function SeoDialog({ spaceId, userName, onClose, onChanged }: { spaceId: 
             </label>
             <label className="block text-sm font-medium">Descripción
               <textarea value={description} maxLength={SEO_DESCRIPTION_MAX} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Cuenta en pocas palabras de qué trata tu web" className="mt-1 w-full resize-none rounded-md border bg-background px-3 py-2 text-sm" />
+              <Button type="button" variant="outline" size="sm" className="mt-2" disabled={generating || busy} onClick={() => void generateDescription()}>{generating ? <><Loader2 className="size-4 animate-spin" /> Analizando la web…</> : <><WandSparkles className="size-4" /> Generar descripción automáticamente</>}</Button>
               <span className="mt-0.5 block text-right text-xs text-muted-foreground">{description.length}/{SEO_DESCRIPTION_MAX}</span>
             </label>
             <div>
@@ -101,13 +116,14 @@ export function SeoDialog({ spaceId, userName, onClose, onChanged }: { spaceId: 
                       {item.description && <p className="line-clamp-2 text-xs text-muted-foreground">{item.description}</p>}
                       <p className="mt-0.5 text-[11px] text-muted-foreground">de {item.created_by} · {new Date(item.created_at).toLocaleDateString()}{item.images.length > 1 ? ` · ${item.images.length} imágenes` : ""}</p>
                     </div>
+                    <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" onClick={() => edit(item)} aria-label={`Editar ${item.title}`}><Pencil className="size-4" /></Button>
                     <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" onClick={() => void remove(item)} aria-label={`Borrar ${item.title}`}><Trash2 className="size-4" /></Button>
                   </li>
                 ))}</ul>}
           </div>
         </div>
         <div className="border-t p-3">
-          <Button className="w-full" disabled={busy || preparing || !title.trim()} onClick={() => void save()}>{busy ? <><Loader2 className="animate-spin" /> Guardando…</> : saved ? "¡Guardado!" : "Save"}</Button>
+          <div className="flex gap-2">{editingId && <Button type="button" variant="outline" className="flex-1" disabled={busy} onClick={() => { setEditingId(null); setTitle(""); setDescription(""); setImages([]); }}>Cancelar</Button>}<Button className="flex-1" disabled={busy || preparing || generating || !title.trim()} onClick={() => void save()}>{busy ? <><Loader2 className="animate-spin" /> Guardando…</> : saved ? "¡Guardado!" : editingId ? "Actualizar SEO" : "Guardar SEO"}</Button></div>
         </div>
       </div>
     </div>
