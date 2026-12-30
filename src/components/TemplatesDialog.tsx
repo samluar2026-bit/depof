@@ -7,7 +7,7 @@ import { DEPOF_TEMPLATES, TEMPLATE_GROUPS, buildTemplate, inlineTemplate, templa
 export function TemplatesButton({ onClick }: { onClick: () => void }) {
   return (
     <Button variant="outline" size="sm" className="group shrink-0" onClick={onClick} title="Plantillas: 90 webs profesionales listas para usar" aria-label="Plantillas">
-      <LayoutTemplate className="size-4 text-primary depof-template-icon" /><span className="hidden sm:inline">Plantillas</span>
+      <LayoutTemplate className="size-4 text-primary depof-template-icon" /><span className="hidden sm:inline">Plantillas</span><span className="inline-flex min-w-6 h-6 items-center justify-center rounded-full border border-emerald-500/35 bg-emerald-500/15 px-1.5 text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-300" aria-label={`${DEPOF_TEMPLATES.length} plantillas`}>{DEPOF_TEMPLATES.length}</span>
     </Button>
   );
 }
