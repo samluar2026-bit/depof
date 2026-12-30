@@ -3,7 +3,7 @@
 // nadie necesita API key ni ve tokens o cuotas. Además, cada espacio puede añadir sus propios
 // proxies en .depof/proxies.json; esos se llaman directamente desde el navegador.
 export const MODELS_FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-models";
-const LOVABLE_CLOUD_URL = String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\\/+$/, "");
+const LOVABLE_CLOUD_URL = String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/+$/, "");
 const LOVABLE_GATEWAY_KEY = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "");
 export const LOVABLE_GATEWAY_FN = `${LOVABLE_CLOUD_URL}/functions/v1/depof-lovable-gateway`;
 export const PROXIES_META = "proxies";
