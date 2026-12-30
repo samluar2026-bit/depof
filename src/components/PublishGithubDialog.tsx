@@ -130,8 +130,10 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       const { data, error: filesError } = await fetchAllRows((from, to) => supabase.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%").order("path").range(from, to));
       if (filesError) throw new Error(`No se pudieron leer los archivos: ${filesError.message}`);
       const files = data ?? [];
-      if (!readManifest(files)) throw new Error("Este espacio no tiene un package.json válido. Necesito un proyecto Node (Next.js, Express, Vite…) para funcionar, por favor.");
-      if (!detectCommand(files)) throw new Error("Añade un script «dev» o «start» a package.json (o un server.js) para que Node.js sepa cómo arrancar.");
+      // Sin package.json, Depof genera un servidor Node para la web (y sus rutas api/) al abrir el enlace.
+      const hasManifest = files.some((file) => file.path === "package.json" && !file.is_folder);
+      if (hasManifest && !readManifest(files)) throw new Error("El package.json de este espacio no es JSON válido. Corrígelo o bórralo para que Depof genere el servidor Node solo.");
+      if (hasManifest && !detectCommand(files)) throw new Error("Añade un script «dev» o «start» a package.json (o un server.js) para que Node.js sepa cómo arrancar.");
       setPublishedUrl(`${window.location.origin}/node/${spaceId}?full=1`);
       setDoneVia("node"); setState("done");
     } catch (err) {
@@ -151,7 +153,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Github className="size-5" />Publicar con servidor</DialogTitle>
-          <DialogDescription>{mode === "node" ? "Tu proyecto corre con Node.js real (WebContainer): TanStack Start/Router, Next.js con API routes, Express, Vite y más." : "Depof conserva tu proyecto TanStack Start/Router y lo sube a GitHub para que Vercel lo compile y publique."}</DialogDescription>
+          <DialogDescription>{mode === "node" ? "Tu proyecto corre con Node.js real (WebContainer): TanStack Start/Router, Next.js con API routes, Express, Vite y más. Sin package.json, Depof crea el servidor solo y ejecuta tus rutas api/ (por ejemplo el Vercel AI SDK)." : "Depof conserva tu proyecto TanStack Start/Router y lo sube a GitHub para que Vercel lo compile y publique."}</DialogDescription>
         </DialogHeader>
         {state === "form" && (
           <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">

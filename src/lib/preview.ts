@@ -6,6 +6,9 @@ import { GAME_VERSIONS, RAPIER_SHIM_JS, bareImportMap, dataPage, extraLibraryTag
 export type PreviewFile = { path: string; content: string };
 import { buildDefPreview } from "@/lib/defFormat";
 import { buildDepofPreview } from "@/lib/depofPack";
+import { aiSdkRuntimeScript } from "./depofAiSdk";
+import { serverOnlyPaths } from "./depofServerApi";
+import { solidPreview, usesSolid } from "./previewSolid";
 export type PreviewOptions = { spaceId?: string };
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"]);
@@ -198,6 +201,8 @@ try {
 }
 // Versiones por defecto cuando el espacio no tiene package.json (probadas en la vista previa).
 const UI_LIBRARY_DEFAULTS: Record<string, string> = { antd: "5" };
+// zod que se usa con el Vercel AI SDK cuando el espacio no lo fija (en esm.sh, zod 4.x/v4 sale roto; 3.25 incluye zod/v4 completo).
+const AI_ZOD_VERSION = "3.25.76";
 // Ant Design Pro sin package.json: ProComponents 3 + antd 6 (probados juntos en la vista previa).
 const ANT_PRO_DEFAULTS: Record<string, string> = { antd: "6", "@ant-design/pro-components": "3" };
 
@@ -315,7 +320,9 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "  // Ant Design se carga empaquetado: sus dependencias sueltas fallan en esm.sh.",
     "  const bundle = /^(antd|@ant-design\\/)/.test(rootName) ? '&bundle' : '';",
     "  const sub = name.slice(rootName.length);",
-    "  return 'https://esm.sh/' + rootName + (version ? '@' + version.replace(/^[\\\\^~>= ]+/, '') : '') + sub + '?external=react,react-dom' + (sharedThree ? ',three' : '') + bundle;",
+    "  // Vercel AI SDK: esm.sh no entiende el rango de zod que piden (^3.25.76 || ^4.1.8); se fija una versión.",
+    "  const aiDeps = /^(ai|@ai-sdk\\/.+)$/.test(rootName) ? '&deps=zod@' + String(versions.zod || '" + AI_ZOD_VERSION + "').replace(/^[\\^~>= ]+/, '') : '';",
+    "  return 'https://esm.sh/' + rootName + (version ? '@' + version.replace(/^[\\\\^~>= ]+/, '') : '') + sub + '?external=react,react-dom' + (sharedThree ? ',three' : '') + bundle + aiDeps;",
     "};",
     "// Ant Design Pro: esm.sh rompe varias dependencias de Ant (fast-color, colors, qrcode…), así que se empaquetan desde jsDelivr",
     "// con una sola copia por paquete y React compartido.",
@@ -657,9 +664,15 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const currentPath = current?.path.replace(/\.(?:html5|htm)$/i, (ext) => files.some((f) => f.path === current!.path.slice(0, -ext.length) + ".html") ? ext : ".html");
   files = normalizeHtmlFiles(files);
   files = files.map((file) => ({ ...file, content: inlinePublicAssets(file.content, files) }));
+  // Vercel AI SDK: useChat/useCompletion responden con el modelo gratis de Depof cuando no hay servidor.
+  const aiSdk = aiSdkRuntimeScript(files);
+  // Rutas de servidor (api/*.ts, app/api/**/route.ts): su código no se envía al navegador
+  // (puede tener claves); solo se ejecuta en «Publicar con servidor».
+  const serverOnly = serverOnlyPaths(files);
+  if (serverOnly.size) files = files.filter((file) => !serverOnly.has(file.path.replace(/^\/+/, "")));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
-  const baseShim = previewStorageShim(options.spaceId) + (options.spaceId ? dbRuntimeScript(options.spaceId) + stripeRuntimeScript(options.spaceId) : "");
+  const baseShim = previewStorageShim(options.spaceId) + aiSdk + (options.spaceId ? dbRuntimeScript(options.spaceId) + stripeRuntimeScript(options.spaceId) : "");
   // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
   const kit = usesKit(files);
   // SCSS/Sass/Less se compilan solos en cualquier tipo de web.
@@ -686,6 +699,8 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   // Todas las apps React publicadas usan el motor moderno (esbuild + React 19 por defecto).
   // Preact conserva su motor independiente.
   const hasPreact = files.some((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
+  // Solid.js (JSX con solid-js): su propio compilador, no el de React.
+  if (hasReact && !hasPreact && usesSolid(files)) return withPreviewLoader(solidPreview(files, cssTag(css), shim, interfaceLibraryTags(get("index.html") ?? "", files) + extraLibraryTags(get("index.html") ?? "")));
   if (hasReact && !hasPreact) return withPreviewLoader(shadcnReactPreview(files, css, shim));
   if (!kit && !hasPreact && htmlModuleEntry(get("index.html"), files)) return withPreviewLoader(shadcnReactPreview(files, css, shim, true));
   const vueFile = files.find((file) => file.path.endsWith(".vue"));

@@ -7,6 +7,7 @@ import { authGatePage, serverAuthEnabled, siteHtmlModule } from "./serverAuthGat
 import { anyEdgeOn, edgeFromFiles, edgeRuntimeScript } from "./depofEdge";
 import { ENV_SCRIPT_PATH, envScript, withEnvBuild } from "./depofEnv";
 import { withAuthGate } from "./depofAuthGate";
+import { nextServerFiles } from "./depofServerApi";
 
 const accessSnapshotSchema = z.object({
   space: z.object({
@@ -79,7 +80,7 @@ function withAssetRewrites(files: PublishFile[], spaceId?: string): PublishFile[
   return existing ? files.map((file) => file.path === "vercel.json" ? { ...file, content } : file) : [...files, { path: "vercel.json", content }];
 }
 
-function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string, withEnv = false, watermark: Watermark | null = null): PublishFile[] {
+export function prepareNextJsProject(inputFiles: PublishFile[], authSpaceId: string | null = null, spaceId?: string, withEnv = false, watermark: Watermark | null = null): PublishFile[] {
   return withDepofEnv(withAssetRewrites(prepareNextJsProjectBase(inputFiles, authSpaceId, spaceId, watermark), spaceId), spaceId, withEnv);
 }
 
@@ -137,8 +138,12 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
   }
 
   const generated: PublishFile[] = [];
+  // Rutas de servidor del espacio (api/*.ts, app/api/**/route.ts): pasan a ser rutas reales de Next.js
+  // en Vercel (Vercel AI SDK, fetch a APIs con claves, etc.). Su código no se copia a public/.
+  const server = nextServerFiles(files, dependencies);
   const reserved = new Set(["package.json", "app/layout.tsx", "app/page.tsx", "next.config.mjs", "tsconfig.json"]);
   const publicFiles = files.filter((file) => {
+    if (server.sources.has(file.path.replace(/^\/+/, ""))) return false;
     if (reserved.has(file.path) || file.path.startsWith(".") || file.path.startsWith(".env") ||
         /(^|\/)\.env(?:\.|$)/i.test(file.path) ||
         /(^|\/)(node_modules|\.git)(\/|$)/i.test(file.path) ||
@@ -177,7 +182,7 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
       name: "depof-nextjs-site",
       private: true,
       scripts: { dev: "next dev", build: "next build", start: "next start" },
-      dependencies: { next: "15.5.9", react: "19.1.0", "react-dom": "19.1.0" },
+      dependencies: { ...server.packages, next: "15.5.9", react: "19.1.0", "react-dom": "19.1.0" },
       devDependencies: { "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", typescript: "^5.8.0" }
     }, null, 2)
   });
@@ -192,13 +197,14 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
     path: "app/page.tsx",
     content: 'export default function HomePage() {\n  return <main style={{ width: "100%", minHeight: "100dvh", overflow: "hidden" }}>\n    <iframe title="Web publicada" src="/index.html" style={{ display: "block", width: "100%", height: "100dvh", border: 0 }} />\n  </main>;\n}\n'
   });
+  generated.push(...server.files);
   generated.push({
     path: "next.config.mjs",
     content: nextConfigWithEdge(edge, spaceId),
   });
   generated.push({
     path: "tsconfig.json",
-    content: JSON.stringify({ compilerOptions: { target: "ES2017", lib: ["dom", "dom.iterable", "esnext"], allowJs: true, skipLibCheck: true, strict: false, noEmit: true, esModuleInterop: true, module: "esnext", moduleResolution: "bundler", resolveJsonModule: true, isolatedModules: true, jsx: "preserve", incremental: true, plugins: [{ name: "next" }] }, include: ["next-env.d.ts", ".next/types/**/*.ts", "**/*.ts", "**/*.tsx"], exclude: ["node_modules"] }, null, 2)
+    content: JSON.stringify({ compilerOptions: { target: "ES2017", lib: ["dom", "dom.iterable", "esnext"], allowJs: true, skipLibCheck: true, strict: false, noEmit: true, esModuleInterop: true, module: "esnext", moduleResolution: "bundler", resolveJsonModule: true, isolatedModules: true, jsx: "preserve", incremental: true, plugins: [{ name: "next" }] }, include: ["next-env.d.ts", ".next/types/**/*.ts", "**/*.ts", "**/*.tsx"], exclude: ["node_modules", "public"] }, null, 2)
   });
   generated.push({
     path: "next-env.d.ts",
@@ -230,11 +236,12 @@ function nextConfigWithEdge(edge: ReturnType<typeof edgeFromFiles>, spaceId?: st
     ] });
   }
   if (edge.dnsPrefetch) rules.push({ source: "/:path*", headers: [{ key: "X-DNS-Prefetch-Control", value: "on" }] });
-  const parts: string[] = [];
+  // El código de la web va compilado en public/index.html: los tipos de TypeScript no deben frenar la publicación.
+  const parts: string[] = ["  typescript: { ignoreBuildErrors: true },\n  eslint: { ignoreDuringBuilds: true },"];
   if (rules.length) parts.push(`  compress: true,\n  poweredByHeader: false,\n  async headers() {\n    return ${JSON.stringify(rules, null, 2).replace(/\n/g, "\n    ")};\n  },`);
   // Assets del espacio (imágenes, audio, vídeo): se sirven desde Depof con su tipo real.
   if (spaceId) parts.push(`  async rewrites() {\n    return ${JSON.stringify(assetRewrites(spaceId), null, 2).replace(/\n/g, "\n    ")};\n  },`);
-  const body = parts.length ? `{\n${parts.join("\n")}\n}` : "{}";
+  const body = `{\n${parts.join("\n")}\n}`;
   return '/** @type {import("next").NextConfig} */\nconst nextConfig = ' + body + ';\nexport default nextConfig;\n';
 }
 
