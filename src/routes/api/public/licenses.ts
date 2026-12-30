@@ -4,6 +4,7 @@
 // editando la base de datos directamente.
 import { createFileRoute } from "@tanstack/react-router";
 import { DEPOF_DB_KEY, DEPOF_DB_REST } from "@/lib/depofDb";
+import { roleOf, secondaryDb } from "@/lib/spaceRole.server";
 
 const LICENSE_SPACE = "depof-licenses";
 const MAX_CONTENT = 20_000;
@@ -11,7 +12,7 @@ const MAX_LOGO = 80_000;
 
 type LicenseData = { kind: "license"; id: string; name: string; owner_name: string; logo: string | null; enc: string; length: number; created_at: string; sig: string };
 type PermissionData = { kind: "permission"; id: string; license_id: string; license_name: string; owner_name: string; requester_name: string; status: "pending" | "accepted" | "rejected"; updated_at: string; sig: string };
-type Body = { action?: unknown; user_name?: unknown; name?: unknown; content?: unknown; logo?: unknown; license_id?: unknown; request_id?: unknown; accept?: unknown };
+type Body = { action?: unknown; user_name?: unknown; name?: unknown; content?: unknown; logo?: unknown; license_id?: unknown; request_id?: unknown; accept?: unknown; space_id?: unknown };
 type Row<T> = { id: string; data: T; created_at: string };
 
 const json = (body: unknown, status = 200) =>
@@ -199,6 +200,34 @@ async function handle(body: Body) {
     data.sig = await sign(permissionParts(data));
     await db(`depof_db_rows?id=eq.${perm.id}`, { method: "PATCH", body: JSON.stringify({ data }) });
     return { ok: true, status: data.status };
+  }
+
+  if (action === "apply") {
+    const licenseId = String(body.license_id ?? "");
+    const spaceId = String(body.space_id ?? "");
+    if (!spaceId) throw new HttpError("Falta el espacio de destino.");
+    const license = (await validLicenses()).find((row) => row.data.id === licenseId)?.data;
+    if (!license) throw new HttpError("Esa licencia ya no existe o no está verificada.", 404);
+    if (!same(license.owner_name, me)) {
+      const permission = (await validPermissions()).find((p) => p.data.license_id === licenseId && same(p.data.requester_name, me));
+      if (permission?.data.status !== "accepted") throw new HttpError("Necesitas permiso aceptado para usar esta licencia.", 403);
+    }
+    const access = await roleOf(spaceId, me);
+    if (!access) throw new HttpError("Solo el dueño o un colaborador aprobado puede poner una licencia en este espacio.", 403);
+    if (access === "editor") {
+      const secondary = secondaryDb();
+      const { data: role, error: roleError } = await secondary.from("space_member_roles").select("permissions").eq("space_id", spaceId).eq("member_key", me.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase()).maybeSingle();
+      if (roleError) throw new HttpError("No se pudieron verificar los permisos del colaborador.", 503);
+      if ((role?.permissions as Record<string, unknown> | null)?.block_edit === true) throw new HttpError("Este colaborador tiene bloqueada la edición del espacio.", 403);
+    }
+    const content = await decrypt(license.id, license.enc);
+    const official = (await import("@/lib/officialDb.server")).getOfficialDb();
+    const { error } = await official.from("files").upsert([
+      { space_id: spaceId, path: "Licencias", is_folder: true, content: "" },
+      { space_id: spaceId, path: "Licencias/License.md", is_folder: false, content: "# " + license.name + "\\n\\n" + content },
+    ], { onConflict: "space_id,path" });
+    if (error) throw new HttpError("No se pudo guardar License.md: " + error.message, 502);
+    return { ok: true, space_id: spaceId, license_name: license.name };
   }
 
   if (action === "reveal") {
