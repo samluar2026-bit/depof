@@ -3,6 +3,9 @@
 // nadie necesita API key ni ve tokens o cuotas. Además, cada espacio puede añadir sus propios
 // proxies en .depof/proxies.json; esos se llaman directamente desde el navegador.
 export const MODELS_FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-models";
+const LOVABLE_CLOUD_URL = String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\\/+$/, "");
+const LOVABLE_GATEWAY_KEY = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "");
+export const LOVABLE_GATEWAY_FN = `${LOVABLE_CLOUD_URL}/functions/v1/depof-lovable-gateway`;
 export const PROXIES_META = "proxies";
 export const PROXIES_PATH = ".depof/proxies.json";
 
@@ -23,9 +26,17 @@ export const PROXY_EXAMPLE: DepofProxy[] = [
 ];
 
 export async function loadDepofModels(): Promise<DepofModelsCatalog> {
-  const res = await fetch(MODELS_FN);
+  const [res, lovableRes] = await Promise.all([
+    fetch(MODELS_FN),
+    fetch(LOVABLE_GATEWAY_FN, { headers: { apikey: LOVABLE_GATEWAY_KEY } }).catch(() => null),
+  ]);
   if (!res.ok) throw new Error("No se pudo cargar Depof models.");
-  return res.json();
+  const base = await res.json() as DepofModelsCatalog;
+  const lovable = lovableRes?.ok ? await lovableRes.json().catch(() => null) : null;
+  const models = [...(base.models ?? []), ...((lovable?.models ?? []) as DepofModel[])];
+  const uniqueModels = [...new Map(models.map((model) => [model.id, model])).values()];
+  const categories = Object.fromEntries((["texto", "multimodal", "imagen", "video", "audio"] as ModelCategory[]).map((category) => [category, uniqueModels.filter((model) => model.categories.includes(category)).length])) as Record<ModelCategory, number>;
+  return { ...base, models: uniqueModels, categories };
 }
 
 /** Valida el JSON de proxies. Devuelve la lista limpia o lanza un error en español. */
@@ -76,7 +87,7 @@ function readProxies(files: { path: string; content?: string | null }[]): DepofP
 /** Script para la vista previa y la web publicada: define window.chatdepofAi. Solo si el código lo usa. */
 export function chatdepofAiRuntimeScript(files: { path: string; content?: string | null }[]) {
   if (!files.some((f) => f.path !== PROXIES_PATH && typeof f.content === "string" && f.content.includes("chatdepofAi"))) return "";
-  const cfg = JSON.stringify({ fn: MODELS_FN, proxies: readProxies(files) }).replace(/</g, "\\u003c");
+  const cfg = JSON.stringify({ fn: MODELS_FN, lovableFn: LOVABLE_GATEWAY_FN, lovableKey: LOVABLE_GATEWAY_KEY, proxies: readProxies(files) }).replace(/</g, "\\u003c");
   return `<script data-depof="chatdepofAi">(() => {
   if (window.chatdepofAi) return;
   const CFG = ${cfg};
@@ -122,7 +133,10 @@ export function chatdepofAiRuntimeScript(files: { path: string; content?: string
     if (!tries.length) tries.push(undefined);
     let last;
     for (const model of tries) {
-      try { const data = await post(CFG.fn + "/chat", { ...body, model }); return o.raw ? data : textOf(data); }
+      const useLovable = String(model || "").startsWith("lovable/");
+      const endpoint = useLovable ? CFG.lovableFn : CFG.fn;
+      const headers = useLovable ? { apikey: CFG.lovableKey } : {};
+      try { const data = await post(endpoint + "/chat", { ...body, model }, headers); return o.raw ? data : textOf(data); }
       catch (e) { last = e; if (e.status !== 429 && e.status !== 503 && e.status !== 504 && e.status !== 502) throw e; }
     }
     throw last;
@@ -131,12 +145,20 @@ export function chatdepofAiRuntimeScript(files: { path: string; content?: string
     const o = { ...(opts || {}), prompt };
     const p = proxyOf(o.model);
     if (p) return viaProxy({ ...p, type: p.type === "texto" ? "imagen" : p.type }, o);
-    const data = await post(CFG.fn + "/image", o);
+    const useLovable = String(o.model || "").startsWith("lovable/");
+    const endpoint = useLovable ? CFG.lovableFn : CFG.fn;
+    const headers = useLovable ? { apikey: CFG.lovableKey } : {};
+    const data = await post(endpoint + "/image", o, headers);
     return mediaOf(data);
   };
   chatdepofAi.models = async () => {
-    const res = await fetch(CFG.fn); const data = await res.json();
-    return [...(data.models || []), ...CFG.proxies.map((p) => ({ id: "proxy/" + p.name, name: p.name, provider: "proxy", categories: [p.type || "texto"], source: "proxy" }))];
+    const [res, lovableRes] = await Promise.all([
+      fetch(CFG.fn),
+      fetch(CFG.lovableFn, { headers: { apikey: CFG.lovableKey } }).catch(() => null),
+    ]);
+    const data = await res.json();
+    const lovableData = lovableRes && lovableRes.ok ? await lovableRes.json().catch(() => ({})) : {};
+    return [...(data.models || []), ...(lovableData.models || []), ...CFG.proxies.map((p) => ({ id: "proxy/" + p.name, name: p.name, provider: "proxy", categories: [p.type || "texto"], source: "proxy" }))];
   };
   chatdepofAi.proxies = () => CFG.proxies.map((p) => ({ name: p.name, type: p.type || "texto" }));
   window.chatdepofAi = chatdepofAi;
@@ -147,7 +169,7 @@ export function chatdepofAiRuntimeScript(files: { path: string; content?: string
 export async function runModel(model: DepofModel, prompt: string, proxies: DepofProxy[]): Promise<{ kind: "text" | "media"; value: string }> {
   const media = !model.output.includes("text");
   if (model.source === "lovable") {
-    const res = await fetch(`${MODELS_FN}/${media ? "image" : "chat"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(media ? { model: model.id, prompt } : { model: model.id, prompt }) });
+    const res = await fetch(`${LOVABLE_GATEWAY_FN}/${media ? "image" : "chat"}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: LOVABLE_GATEWAY_KEY }, body: JSON.stringify({ model: model.id, prompt }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data?.error?.message ?? `Error ${res.status}`);
     if (media) return { kind: "media", value: data.url ?? `data:${data.mime_type ?? "image/png"};base64,${data.b64_json}` };
