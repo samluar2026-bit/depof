@@ -13,6 +13,7 @@ const DB = "https://gcvxwimitqytrracyjlt.supabase.co";
 const KEY = __DB_KEY__;
 const DEPOF = __DEPOF_URL__;
 const TOKEN_KEY = "depof-auth:" + SPACE_ID;
+const PROVIDER_URL = DB + "/rest/v1/depof_auth_settings?select=auth_provider&space_id=eq." + encodeURIComponent(SPACE_ID);
 
 type User = { id: string; email: string; name: string | null; created_at: string };
 
@@ -27,6 +28,13 @@ async function rpc(fn: string, args: Record<string, unknown>) {
   return data;
 }
 
+async function supaAuth(path: string, body?: unknown, token?: string) {
+  const res = await fetch(DB + "/auth/v1/" + path, { method: path === "user" ? "GET" : "POST", headers: { apikey: KEY, "content-type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.msg || data?.message || data?.error_description || data?.error || "Error de Supabase Auth");
+  return data;
+}
+function asUser(u: any): User { return { id: u.id, email: u.email || "", name: u.user_metadata?.name || u.user_metadata?.full_name || null, created_at: u.created_at || new Date().toISOString() }; }
 function readToken() { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } }
 function saveToken(t: string) { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* */ } }
 function dropToken() { try { localStorage.removeItem(TOKEN_KEY); } catch { /* */ } }
@@ -61,28 +69,38 @@ export default function DepofAuthGate() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [provider, setProvider] = useState<"depof" | "supabase">("depof");
 
   useEffect(() => {
     void (async () => {
-      const hash = window.location.hash;
-      const tokenMatch = hash.match(/depof_auth_token=([^&]+)/);
-      const errorMatch = hash.match(/depof_auth_error=([^&]+)/);
-      if (tokenMatch || errorMatch) window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      if (tokenMatch) saveToken(decodeURIComponent(tokenMatch[1]));
-      if (errorMatch) setError(decodeURIComponent(errorMatch[1]));
-      const token = readToken();
-      if (token) {
-        const found = await rpc("depof_auth_get_user", { p_space_id: SPACE_ID, p_token: token }).catch(() => null);
-        if (found) setUser(found as User); else dropToken();
-      }
-      setChecking(false);
+      try {
+        const configRes = await fetch(PROVIDER_URL, { headers: { apikey: KEY } });
+        const config = configRes.ok ? await configRes.json() : [];
+        const activeProvider = config?.[0]?.auth_provider === "supabase" ? "supabase" : "depof";
+        setProvider(activeProvider);
+        const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const oldToken = window.location.hash.match(/depof_auth_token=([^&]+)/);
+        const oauthToken = hash.get("access_token");
+        const errorMatch = window.location.hash.match(/depof_auth_error=([^&]+)/);
+        if (oldToken || oauthToken || errorMatch) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        if (oldToken) saveToken(decodeURIComponent(oldToken[1]));
+        if (oauthToken) saveToken(oauthToken);
+        if (errorMatch) setError(decodeURIComponent(errorMatch[1]));
+        const token = readToken();
+        if (token) {
+          const found = activeProvider === "supabase"
+            ? asUser(await supaAuth("user", undefined, token).catch(() => null))
+            : await rpc("depof_auth_get_user", { p_space_id: SPACE_ID, p_token: token }).catch(() => null);
+          if (found) setUser(found as User); else dropToken();
+        }
+      } finally { setChecking(false); }
     })();
     const onMessage = (e: MessageEvent) => {
       if (e.data && e.data.depofAuth === "signout") {
         const token = readToken();
         dropToken();
         setUser(null);
-        if (token) void rpc("depof_auth_sign_out", { p_token: token }).catch(() => {});
+        if (token) void (provider === "supabase" ? supaAuth("logout", {}, token) : rpc("depof_auth_sign_out", { p_token: token })).catch(() => {});
       }
     };
     window.addEventListener("message", onMessage);
@@ -93,18 +111,29 @@ export default function DepofAuthGate() {
     e.preventDefault();
     setBusy(true); setError("");
     try {
-      const session = mode === "in"
-        ? await rpc("depof_auth_sign_in", { p_space_id: SPACE_ID, p_email: email, p_password: password })
-        : await rpc("depof_auth_sign_up", { p_space_id: SPACE_ID, p_email: email, p_password: password, p_name: name });
-      saveToken(session.token);
-      setUser(session.user);
+      if (provider === "supabase") {
+        const session = mode === "in"
+          ? await supaAuth("token?grant_type=password", { email, password })
+          : await supaAuth("signup", { email, password, data: { name } });
+        if (!session.access_token) throw new Error("Te enviamos un correo de confirmación de Supabase. Confirma tu email y después inicia sesión.");
+        saveToken(session.access_token);
+        setUser(asUser(session.user));
+      } else {
+        const session = mode === "in"
+          ? await rpc("depof_auth_sign_in", { p_space_id: SPACE_ID, p_email: email, p_password: password })
+          : await rpc("depof_auth_sign_up", { p_space_id: SPACE_ID, p_email: email, p_password: password, p_name: name });
+        saveToken(session.token);
+        setUser(session.user);
+      }
     } catch (err) { setError((err as Error).message); }
     setBusy(false);
   };
 
   const google = () => {
     const back = window.location.origin + window.location.pathname;
-    window.location.href = DEPOF + "/auth/google?space=" + encodeURIComponent(SPACE_ID) + "&return=" + encodeURIComponent(back);
+    window.location.href = provider === "supabase"
+      ? DB + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(back)
+      : DEPOF + "/auth/google?space=" + encodeURIComponent(SPACE_ID) + "&return=" + encodeURIComponent(back);
   };
 
   if (checking) return <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", fontFamily: "system-ui, sans-serif", color: "#71717a" }}>Cargando…</main>;
