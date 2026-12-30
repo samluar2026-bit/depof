@@ -116,7 +116,7 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
       : file);
     const withGames = withGameDependencies(
       manifest,
-      safeFiles.filter((file) => /\\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content)
+      safeFiles.filter((file) => /\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content)
     );
     return withGames === manifest
       ? safeFiles
