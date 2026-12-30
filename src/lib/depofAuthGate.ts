@@ -123,7 +123,7 @@ const GATE_BODY = String.raw`
         ev.preventDefault(); setError(""); submit.disabled = true; submit.textContent = "Un momento…";
         var email = shadow.querySelector("input[name=email]").value, password = shadow.querySelector("input[name=password]").value;
         var call = PROVIDER === "supabase"
-          ? (mode === "in" ? supaRequest("token?grant_type=password", { email: email, password: password }) : supaRequest("signup", { email: email, password: password, data: { name: nameInput.value } }))
+          ? (mode === "in" ? supaRequest("token?grant_type=password", { email: email, password: password }) : supaRequest("signup?redirect_to=" + encodeURIComponent(location.href.split("#")[0]), { email: email, password: password, data: { name: nameInput.value } }))
           : (mode === "in" ? rpc("depof_auth_sign_in", { p_space_id: SPACE, p_email: email, p_password: password }) : rpc("depof_auth_sign_up", { p_space_id: SPACE, p_email: email, p_password: password, p_name: nameInput.value }));
         call.then(function (session) {
           if (PROVIDER === "supabase") {
