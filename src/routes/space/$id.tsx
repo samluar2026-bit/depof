@@ -121,11 +121,11 @@ function RealPreview() {
       // La Vista real lleva la misma marca de agua que la web publicada.
       const wm = await fetch(`/api/public/watermark?space_id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() as Promise<Watermark> : null).catch(() => null);
       const resumerMeta = list.find((file) => file.path === ".depof/resumer.json");
-      let resumerEnabled = false;
-      try { resumerEnabled = JSON.parse(resumerMeta?.content ?? "{}").enabled === true; } catch { /* */ }
+      let resumerConfig: { enabled?: boolean; mode?: "code" | "scheduled" } = {};
+      try { resumerConfig = JSON.parse(resumerMeta?.content ?? "{}"); } catch { /* */ }
       const { data: spaceInfo } = await supabase.from("spaces").select("name").eq("id", id).maybeSingle();
       const page = withWatermark(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: id }), id, wm);
-      showRealPage(resumerEnabled ? injectDepofResumer(page, id, spaceInfo?.name ?? "Vista previa", list) : page);
+      showRealPage(resumerConfig.enabled && resumerConfig.mode === "scheduled" ? injectDepofResumer(page, id, spaceInfo?.name ?? "Vista previa", list) : page);
     })();
   }, [id]);
   return <main className="grid min-h-screen place-items-center p-6 text-center font-mono text-muted-foreground">{error || "Cargando vista previa real…"}</main>;
@@ -486,7 +486,34 @@ function SpacePage() {
   const [resumerEnabled, setResumerEnabled] = useState(false);
   const [resumerConfirm, setResumerConfirm] = useState(false);
   useEffect(() => { let alive = true; void readMeta<{ enabled?: boolean }>(id, "resumer", { enabled: false }).then((value) => { if (alive) setResumerEnabled(value.enabled === true); }).catch(() => {}); return () => { alive = false; }; }, [id]);
-  const saveResumerEnabled = async () => { try { await writeMeta(id, "resumer", { enabled: !resumerEnabled, updated_at: new Date().toISOString() }); setResumerEnabled((value) => !value); setResumerConfirm(false); } catch (error) { alert(error instanceof Error ? error.message : "No se pudo guardar Depof Resumer."); } };
+  const saveResumerEnabled = async (mode: "code" | "scheduled") => {
+    try {
+      if (resumerEnabled) {
+        await writeMeta(id, "resumer", { enabled: false, mode, updated_at: new Date().toISOString() });
+        setResumerEnabled(false);
+      } else if (mode === "scheduled") {
+        await writeMeta(id, "resumer", { enabled: true, mode: "scheduled", updated_at: new Date().toISOString() });
+        setResumerEnabled(true);
+      } else {
+        const htmlFile = files.find((file) => !file.is_folder && /\\.html?$/i.test(file.path));
+        if (!htmlFile) { alert("No encontré un archivo HTML para insertar Depof Resumer."); return; }
+        if (htmlFile.content.includes("window.__depofResumerLoaded")) {
+          alert("Depof Resumer ya está insertado en el código de esta web.");
+          setResumerEnabled(true);
+          setResumerConfirm(false);
+          return;
+        }
+        const sourceFiles = files.filter((file) => !file.is_folder).map((file) => ({ path: file.path, content: file.content ?? "" }));
+        const updatedHtml = injectDepofResumer(htmlFile.content, id, space?.name ?? "Mi web", sourceFiles);
+        stageSpaceOperations([{ action: "update", path: htmlFile.path, content: updatedHtml }]);
+        await writeMeta(id, "resumer", { enabled: true, mode: "code", updated_at: new Date().toISOString() });
+        setResumerEnabled(true);
+      }
+      setResumerConfirm(false);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo guardar Depof Resumer.");
+    }
+  };
   const [removingOculta, setRemovingOculta] = useState(false);
   useEffect(() => { try { setPreviewHidden(localStorage.getItem(`depof:preview-oculta:${id}`) === "1"); } catch { /* */ } }, [id]);
   const ocultaRemoved = useMemo(() => ocultaRemovedForOthers(files as { path: string; content: string | null }[]), [files]);
@@ -1428,7 +1455,14 @@ function SpacePage() {
       <Dialog open={resumerConfirm} onOpenChange={setResumerConfirm}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>{resumerEnabled ? "Desactivar Agente resumido" : "Activar Agente resumido"}</DialogTitle><DialogDescription>{resumerEnabled ? "Depof Resumer dejará de mostrarse en la vista previa y las publicaciones compatibles." : "Depof Resumer podrá analizar el código de esta web y responder preguntas. Usará la conexión Gemini configurada en los secretos de Supabase."}</DialogDescription></DialogHeader>
-          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setResumerConfirm(false)}>Cancelar</Button><Button onClick={() => void saveResumerEnabled()}>{resumerEnabled ? "Desactivar" : "Activar"}</Button></div>
+          {resumerEnabled ? (
+            <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setResumerConfirm(false)}>Cancelar</Button><Button variant="destructive" onClick={() => void saveResumerEnabled("scheduled")}>Desactivar</Button></div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button variant="outline" onClick={() => void saveResumerEnabled("code")}>Poner en el código</Button>
+              <Button onClick={() => void saveResumerEnabled("scheduled")}>Poner programado</Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
       <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} activeFilePath={current?.path ?? ""} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
