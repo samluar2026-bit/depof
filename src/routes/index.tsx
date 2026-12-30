@@ -483,9 +483,9 @@ function Index() {
     try {
       const created = await createStarterSpace(spaceName, name, hiddenMode, newSpaceIcon, newSpaceDecoration);
       setSpaces((current) => [created as Space, ...current.filter((item) => item.id !== created.id)]);
+      if (hiddenMode) setHiddenIds((current) => new Set([...current, created.id]));
       if (newSpaceRef.current) newSpaceRef.current.value = "";
       setNewSpaceIcon("none"); setNewSpaceDecoration("clean");
-      await load();
       void plan.refresh();
     } catch (error) {
       const e = error as { code?: string; status?: number; message?: string; name?: string };
