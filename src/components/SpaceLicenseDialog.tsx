@@ -37,7 +37,7 @@ export function SpaceLicenseDialog({ open, spaceId, spaceName, userName, onClose
 
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value && !saving) onClose(); }}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:zoom-in-95 data-[state=open]:slide-in-from-bottom-3 data-[state=open]:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:zoom-out-95 data-[state=closed]:slide-out-to-bottom-2 data-[state=closed]:duration-150 sm:max-w-lg">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="group flex items-center gap-2"><ScrollText className="size-5 transition-transform duration-200 ease-out group-hover:rotate-6" />Poner licencia</DialogTitle>
           <DialogDescription>Elige una licencia disponible para el espacio «{spaceName}». Solo aparecen licencias propias o con permiso aceptado.</DialogDescription>
