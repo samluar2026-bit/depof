@@ -561,7 +561,7 @@ function Index() {
   const visibleSpaces = spaces.filter((s) => !hiddenIds.has(s.id) && (!s.is_private || isMine(s)) && matchesSearch(s));
   const myHiddenSpaces = spaces.filter((s) => hiddenIds.has(s.id) && isMine(s) && matchesSearch(s));
   const renderSpaceCard = (s: Space) => (
-            <div key={s.id} className="depof-space-card relative">
+            <div key={s.id} className="depof-space-card depof-card-in relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
             <Link to="/space/$id" params={{ id: s.id }} className="group block h-full rounded-lg border bg-card p-4 hover:border-primary">
               {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
               <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) || duo.collab[s.id] ? " pr-20" : ""}`}><span className="relative inline-block">{s.name}<svg className="pointer-events-none absolute left-[-5px] top-[-25px] h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
