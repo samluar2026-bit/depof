@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { accountAccessToken, resolveUserName, useUserName } from "@/lib/user";
 import { emailSignIn, emailSignUp } from "@/lib/depofEntry";
 import { identityRename } from "@/lib/depofIdentityDb";
-import { AiAvatar } from "@/components/AiAvatar";
+import { AiAvatar, aiKind } from "@/components/AiAvatar";
 import { DefHolidayLogo } from "@/components/DefHolidayLogo";
 import { DepofLogo } from "@/components/DepofLogo";
 import { SupportDialog } from "@/components/SupportDialog";
@@ -413,6 +413,11 @@ function Index() {
     try {
       if (authMode === "in") await emailSignIn(authEmail, authPassword);
       else if (!(await emailSignUp(authEmail, authPassword))) { setAuthNotice("Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego inicia sesión."); return; }
+      const detectedAi = aiKind(normalizedEmail);
+      if (detectedAi) {
+        const token = await accountAccessToken();
+        if (token) await identityRename(token, detectedAi === "openai" ? "chatgpt" : detectedAi);
+      }
       await resolveUserName(true);
     } catch (e) {
       setNameError(e instanceof Error ? e.message : "No se pudo entrar.");
