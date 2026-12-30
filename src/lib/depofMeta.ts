@@ -78,15 +78,29 @@ export async function saveProjectFile(
 }
 
 // ---------- Registro de actividad ----------
-export type ActivityEntry = { id: string; at: string; user: string; action: string; path?: string; detail?: string };
+export type ActivityEntry = {
+  id: string; at: string; user: string; action: string; path?: string; detail?: string;
+  /** Solicitud de «Cambios» de la que salió este registro. */
+  changeId?: string;
+  /** Título y descripción editados a mano en «Cambios» (tienen prioridad sobre la IA). */
+  customTitle?: string;
+  customDescription?: string;
+  /** Marcado como privado: no aparece en Commits de Depof. */
+  private?: boolean;
+};
+export type ActivityExtra = { changeId?: string | undefined; customTitle?: string | undefined; customDescription?: string | undefined; private?: boolean | undefined };
 const ACTIVITY_LIMIT = 1000;
 
-export async function logActivity(spaceId: string, user: string, action: string, path?: string, detail?: string) {
+export async function logActivity(spaceId: string, user: string, action: string, path?: string, detail?: string, extra?: ActivityExtra) {
   try {
     const list = await readMeta<ActivityEntry[]>(spaceId, "actividad", []);
     const entry: ActivityEntry = { id: newId(), at: new Date().toISOString(), user, action };
     if (path) entry.path = path;
     if (detail) entry.detail = detail;
+    if (extra?.changeId) entry.changeId = extra.changeId;
+    if (extra?.customTitle) entry.customTitle = extra.customTitle;
+    if (extra?.customDescription) entry.customDescription = extra.customDescription;
+    if (extra?.private) entry.private = true;
     const next = [...(Array.isArray(list) ? list : []), entry].slice(-ACTIVITY_LIMIT);
     await writeMeta(spaceId, "actividad", next);
   } catch {
