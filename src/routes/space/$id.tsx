@@ -34,7 +34,7 @@ import { StripeDialog } from "@/components/StripeDialog";
 import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
 import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
-import { DepofLogo } from "@/components/DepofLogo";
+import { DepofChristmasHat, DepofLogo } from "@/components/DepofLogo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, PanelsTopLeft, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp, Sparkles, BookOpen } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
@@ -1650,7 +1650,24 @@ function SpacePage() {
                 </div>
               </>}
             </>
-          ) : <div className="flex min-h-0 flex-1 items-center justify-center p-3 text-center text-sm text-muted-foreground">Elige o crea un archivo</div>}
+          ) : <div className="depof-empty-editor flex min-h-0 flex-1 items-center justify-center p-3 text-center text-sm text-muted-foreground">
+            <div className="depof-empty-editor__message relative">
+              <DepofChristmasHat hatClass="depof-empty-editor__hat" />
+              <svg className="depof-empty-editor__rocket depof-empty-editor__rocket--left" viewBox="0 0 42 58" aria-hidden="true">
+                <path d="M21 3C12 12 10 25 13 37l8 7 8-7C32 25 30 12 21 3Z" fill="#55D98B" stroke="#168A55" strokeWidth="1.8"/>
+                <circle cx="21" cy="23" r="5" fill="#10251D" stroke="#D8FFE8" strokeWidth="1.8"/>
+                <path d="m13 32-8 9 10-2m14-7 8 9-10-2" fill="#F4C95D" stroke="#B77A20" strokeWidth="1.5"/>
+                <path d="M17 43 21 55 25 43" fill="#F18A43"/><path d="M19 46 21 54 23 46" fill="#FFE49A"/>
+              </svg>
+              <svg className="depof-empty-editor__rocket depof-empty-editor__rocket--right" viewBox="0 0 42 58" aria-hidden="true">
+                <path d="M21 3C12 12 10 25 13 37l8 7 8-7C32 25 30 12 21 3Z" fill="#F06A5D" stroke="#B83A35" strokeWidth="1.8"/>
+                <circle cx="21" cy="23" r="5" fill="#14202D" stroke="#FFE5DF" strokeWidth="1.8"/>
+                <path d="m13 32-8 9 10-2m14-7 8 9-10-2" fill="#F4C95D" stroke="#B77A20" strokeWidth="1.5"/>
+                <path d="M17 43 21 55 25 43" fill="#55D98B"/><path d="M19 46 21 54 23 46" fill="#FFE49A"/>
+              </svg>
+              <span>Elige o crea un archivo</span>
+            </div>
+          </div>}
         </section>
 
         {(showPreview || mobilePreview) && (
