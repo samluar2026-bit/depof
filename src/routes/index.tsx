@@ -16,7 +16,7 @@ import { CorsDialog, CorsIcon } from "@/components/CorsDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace, hiddenSpaceIds } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
-import { Crown, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle, GitCommit, UserRound } from "lucide-react";
+import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle, GitCommit, UserRound } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
