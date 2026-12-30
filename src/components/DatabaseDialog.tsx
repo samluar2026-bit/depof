@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { APIKeysDialog } from "@/components/APIKeysDialog";
 import { DatabaseRlsPanel } from "@/components/DatabaseRlsPanel";
 import { EdgeFunctionsPanel, EdgeSecretsPanel } from "@/components/EdgePanels";
@@ -85,7 +87,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {status === "ok" && view.kind === "proxy" && <ProxyPanel spaceId={spaceId} />}
           {status === "ok" && view.kind === "edge-fns" && canEdit && <EdgeFunctionsPanel spaceId={spaceId} userName={userName} />}
           {status === "ok" && view.kind === "edge-secrets" && canEdit && <EdgeSecretsPanel spaceId={spaceId} userName={userName} />}
-          {status === "ok" && view.kind === "auth-config" && <div className="space-y-2 rounded-md border p-3 text-sm"><p className="font-medium">Configuración Auth Invetado</p><p className="text-muted-foreground">Para configurar Auth sin modificar el diseño del login, primero hay que detectar un formulario de inicio de sesión en los archivos de este espacio y comprobar la conexión Supabase propia.</p><p className="text-muted-foreground">Esta configuración aún no está conectada. No se han cambiado los archivos de tu web ni se ha activado ningún ajuste de autenticación.</p></div>}
+          {status === "ok" && view.kind === "auth-config" && <AuthConfigPanel spaceId={spaceId} />}
           {status === "ok" && view.kind === "rls" && canEdit && <DatabaseRlsPanel tables={tables ?? []} isOwner={isOwner} onApplied={() => void refresh()} />}
           {status === "ok" && view.kind === "create" && canEdit && (
             <CreateTable
@@ -160,6 +162,61 @@ function TableList({ tables, canEdit, onOpen, onCreate, onApiKey, onProxy, onRls
   );
 }
 
+
+
+function AuthConfigPanel({ spaceId }: { spaceId: string }) {
+  const [loading, setLoading] = useState(true);
+  const [files, setFiles] = useState<string[]>([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error: queryError } = await fetchAllRows((from, to) =>
+          supabase.from("files").select("path, content, is_folder")
+            .eq("space_id", spaceId).eq("is_folder", false)
+            .order("path").range(from, to)
+        );
+        if (queryError) throw new Error(queryError.message);
+        const candidates = (data ?? []).filter((file) =>
+          /\\.(html?|jsx?|tsx?|vue|svelte)$/i.test(file.path)
+        );
+        const matches = candidates.filter((file) => {
+          const source = String(file.content ?? "");
+          const hasPassword = /type\\s*=\\s*["']password["']|type\\s*=\\{\\s*["']password["']\\s*\\}/i.test(source);
+          const hasAuthAction = /signInWithPassword|signUp\\s*\\(|login|iniciar sesión|crear cuenta|iniciar-sesion/i.test(source);
+          return hasPassword && hasAuthAction;
+        }).map((file) => file.path);
+        if (active) setFiles(matches);
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [spaceId]);
+
+  return (
+    <div className="space-y-3 text-sm">
+      <div className="rounded-md border p-3">
+        <p className="font-medium">Configuración Auth Invetado</p>
+        <p className="mt-1 text-muted-foreground">Revisión de los archivos de este espacio para localizar formularios de inicio de sesión. No se cambia el diseño ni se modifica ningún archivo automáticamente.</p>
+        {loading ? <p className="mt-3 text-muted-foreground">Revisando archivos…</p> : error ? <p className="mt-3 text-destructive">No se pudieron revisar los archivos: {error}</p> : files.length ? (
+          <div className="mt-3 space-y-1">
+            <p className="font-medium">Posibles formularios de acceso encontrados:</p>
+            {files.map((path) => <p key={path} className="rounded bg-muted px-2 py-1 font-mono text-xs break-all">{path}</p>)}
+          </div>
+        ) : <p className="mt-3 text-muted-foreground">No se encontró un formulario reconocible con contraseña y acción de acceso en los archivos revisados.</p>}
+      </div>
+      <div className="rounded-md border p-3">
+        <p className="font-medium">Confirmación de email</p>
+        <p className="mt-1 text-muted-foreground">Este ajuste pertenece a la configuración Auth del proyecto Supabase. Para cambiarlo de verdad se necesita acceso administrativo seguro al proyecto; la clave pública del navegador no permite modificarlo. Por seguridad, todavía no se ha cambiado.</p>
+      </div>
+    </div>
+  );
+}
 
 function ProxyPanel({ spaceId }: { spaceId: string }) {
   const [copied, setCopied] = useState(false);
