@@ -1,5 +1,13 @@
 # Depof
 
+## Error crítico en Depof: mantenimiento temporal
+
+Ha ocurrido un error grave en Depof y hemos dejado la plataforma en modo experimental. Los espacios pueden seguir funcionando, pero **Publish Changes está pausado temporalmente** hasta el 1 de enero de 2027, mientras esperamos que Lovable Cloud vuelva a estar disponible.
+
+Durante este periodo, los cambios se registran automáticamente en **Cambios** y se aplican sin autorización manual. El botón muestra «En mantenimiento» y permanece desactivado. Gracias por la paciencia.
+
+— SammyB37
+
 ## ¡El creador se recuperó: buena noticia!
 
 Ya me recuperé, mi gente. Hemos hecho muchas actualizaciones en Depof; quizá no se dieron cuenta de algunas mientras estuve enfermo. Perdón por no avisar antes. ¡Gracias por seguir acompañando el proyecto!
