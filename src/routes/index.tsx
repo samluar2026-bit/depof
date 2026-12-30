@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { DepofHatWheel, DepofLoadFailed, type DepofLoadError } from "@/components/DepofHat";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { DEPOF_ACCOUNTS_FN, useUserName, type DepofSession } from "@/lib/user";
 import { AiAvatar } from "@/components/AiAvatar";
@@ -171,7 +171,8 @@ function Index() {
   const [spaceLiveStats, setSpaceLiveStats] = useState<Record<string, SpaceLiveStats>>({});
   const [liveClock, setLiveClock] = useState(Date.now());
   const [seoBySpace, setSeoBySpace] = useState<Record<string, SpaceSeo>>({});
-  const [newSpace, setNewSpace] = useState("");
+  const newSpaceRef = useRef<HTMLInputElement>(null);
+  const [creatingSpace, setCreatingSpace] = useState(false);
   const [newSpaceIcon, setNewSpaceIcon] = useState("none");
   const [newSpaceDecoration, setNewSpaceDecoration] = useState("clean");
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
@@ -475,13 +476,21 @@ function Index() {
   };
 
   const create = async () => {
-    if (!newSpace.trim()) return;
+    const spaceName = newSpaceRef.current?.value.trim() ?? "";
+    if (!spaceName || creatingSpace) return;
+    setCreatingSpace(true);
     setCreateError(null);
-    try { await createStarterSpace(newSpace.trim(), name, hiddenMode, newSpaceIcon, newSpaceDecoration); } catch (error) {
+    try {
+      await createStarterSpace(spaceName, name, hiddenMode, newSpaceIcon, newSpaceDecoration);
+      if (newSpaceRef.current) newSpaceRef.current.value = "";
+      setNewSpaceIcon("none"); setNewSpaceDecoration("clean");
+      void load(); void plan.refresh();
+    } catch (error) {
       const e = error as { code?: string; status?: number; message?: string; name?: string };
       setCreateError({ code: String(e?.code ?? e?.status ?? e?.name ?? "desconocido"), message: "No se pudo crear el espacio: " + (e?.message || String(error)) });
+    } finally {
+      setCreatingSpace(false);
     }
-    setNewSpace(""); setNewSpaceIcon("none"); setNewSpaceDecoration("clean"); void load(); void plan.refresh();
   };
 
   const matchesSearch = (s: Space) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); };
@@ -707,9 +716,9 @@ function Index() {
         {hiddenMode && <p className="mt-1 text-sm text-muted-foreground">Modo oculto activado: los espacios que crees solo los verás tú, aquí abajo en «Espacios ocultos».</p>}
         <div className="mt-3 flex flex-col gap-3">
           <div className="flex gap-2">
-            <input aria-label="Nombre del espacio" value={newSpace} onChange={(e) => setNewSpace(e.target.value)} placeholder={hiddenMode ? "Nombre de tu espacio oculto" : "Nombre de tu espacio"}
+            <input ref={newSpaceRef} aria-label="Nombre del espacio" placeholder={hiddenMode ? "Nombre de tu espacio oculto" : "Nombre de tu espacio"}
               className="min-w-0 flex-1 rounded-md border bg-input px-3 py-2" />
-            <button onClick={create} disabled={!newSpace.trim()} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
+            <button onClick={create} disabled={creatingSpace} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{creatingSpace ? "Creando…" : hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">Icono del espacio</p>
