@@ -56,10 +56,11 @@ export async function finishGoogleEntry(): Promise<boolean> {
   let pending: string | null = null;
   try { pending = sessionStorage.getItem(GOOGLE_PENDING_KEY); } catch { /* */ }
   if (!pending) return false;
-  try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
-  if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  // Recuperar la sesión ANTES de limpiar el fragmento: puede contener los tokens OAuth.
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
-  if (!data.session) throw new Error("No se completó el inicio de sesión con Google. Inténtalo de nuevo.");
+  if (!data.session) throw new Error("No se pudo completar el inicio de sesión con Google. Inténtalo de nuevo.");
+  try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
+  if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
   return true;
 }
