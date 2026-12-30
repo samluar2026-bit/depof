@@ -416,7 +416,9 @@ function Index() {
       const detectedAi = aiKind(normalizedEmail);
       if (detectedAi) {
         const token = await accountAccessToken();
-        if (token) await identityRename(token, detectedAi === "openai" ? "chatgpt" : detectedAi);
+        if (token) {
+          try { await identityRename(token, detectedAi === "openai" ? "chatgpt" : detectedAi); } catch { /* Un nombre ya ocupado no debe bloquear el inicio de sesión. */ }
+        }
       }
       await resolveUserName(true);
     } catch (e) {
