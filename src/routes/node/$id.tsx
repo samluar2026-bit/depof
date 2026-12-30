@@ -84,6 +84,7 @@ function NodeRunnerPage() {
 
     let cancelled = false;
     let kill: (() => void) | null = null;
+    let startupTimer: number | null = null;
     const append = (text: string) => setLog((prev) => (prev + stripAnsi(text)).slice(-60000));
 
     void (async () => {
@@ -150,7 +151,8 @@ function NodeRunnerPage() {
 
         setStep(3);
         append(`\n$ ${command.label}\n`);
-        const offReady = wc.on("server-ready", (_port, serverUrl) => { if (!cancelled) { setUrl(serverUrl); setStep(4); } });
+        const offReady = wc.on("server-ready", (_port, serverUrl) => { if (!cancelled) { if (startupTimer !== null) window.clearTimeout(startupTimer); setUrl(serverUrl); setError(""); setStep(4); } });
+        startupTimer = window.setTimeout(() => { if (!cancelled) { setError("Node.js no inició una página después de 90 segundos. Abre la terminal para revisar el error."); setShowLog(true); } }, 90_000);
         const proc = await wc.spawn(command.cmd, command.args, { env: { NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", PORT: "3000", HOST: "0.0.0.0" } });
         kill = () => { offReady(); proc.kill(); };
         void proc.output.pipeTo(new WritableStream({ write: append }));
@@ -159,7 +161,7 @@ function NodeRunnerPage() {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "No se pudo iniciar Node.js.");
       }
     })();
-    return () => { cancelled = true; kill?.(); };
+    return () => { cancelled = true; if (startupTimer !== null) window.clearTimeout(startupTimer); kill?.(); };
   }, [id, run]);
 
   const ready = !!url && !error && !needLogin;
@@ -205,7 +207,7 @@ function NodeRunnerPage() {
           </div>
         )}
         {needLogin && <DepofAuthScreen title={name || "Espacio"} spaceId={id} initialError={authError} onGoogle={googleSignIn} onDone={() => { setAuthError(""); setNeedLogin(false); setRun((n) => n + 1); }} />}
-        {url && !needLogin && <iframe title={name || "Web con Node.js"} src={frameUrl} className={`min-h-0 flex-1 border-0 bg-white ${error ? "hidden" : ""}`} allow="cross-origin-isolated; clipboard-write" />}
+        {url && !needLogin && <iframe title={name || "Web con Node.js"} src={frameUrl} className={`min-h-0 flex-1 border-0 bg-white ${error ? "hidden" : ""}`} allow="cross-origin-isolated; clipboard-write" onError={() => { setError("La web Node.js no pudo cargar. Revisa la terminal y reinicia el servidor."); setShowLog(true); }} />}
         {url && !needLogin && resumerEnabled && <DepofResumer spaceId={id} spaceName={name || "Web publicada"} files={resumerFiles} enabled={resumerEnabled} />}
         {url && !needLogin && watermark?.show && !watermarkDismissed && (
           <div className="pointer-events-none absolute bottom-2.5 right-5 z-20 flex max-w-[calc(100%-66px)]">
