@@ -630,3 +630,8 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
   .depof-rocket-sky { display: none; }
 }
 .depof-garland--slim { height: 14px; } .depof-garland--slim .depof-garland__svg { top: -4px; }
+
+/* Gorro de Navidad de Depof que se balancea sobre la rueda. */
+@keyframes depof-hat-bob { 0%, 100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(6deg) translateY(-2px); } }
+.depof-hat-bob { animation: depof-hat-bob 1.8s ease-in-out infinite; transform-origin: 30% 90%; }
+@media (prefers-reduced-motion: reduce) { .depof-hat-bob { animation: none; } }

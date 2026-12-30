@@ -493,11 +493,13 @@ function SpacePage() {
   // Vista previa sin tirones: se reconstruye cuando dejas de escribir 250 ms (no en cada tecla),
   // así el editor responde al instante y la web de la vista previa no se recarga a cada letra.
   const [previewDraft, setPreviewDraft] = useState(draft);
+  const spaceBytes = useMemo(() => files.reduce((sum, f) => sum + (f.is_folder ? 0 : (f.content?.length ?? 0)), 0), [files]);
   useEffect(() => {
     if (previewDraft === draft) return;
-    const timer = window.setTimeout(() => setPreviewDraft(draft), 250);
+    // Webs grandes: cuanto más pesa el espacio, más espera antes de reconstruir (máx. 900 ms) para no trabar el editor.
+    const timer = window.setTimeout(() => setPreviewDraft(draft), spaceBytes > 2_000_000 ? 900 : spaceBytes > 500_000 ? 500 : 250);
     return () => window.clearTimeout(timer);
-  }, [draft, previewDraft]);
+  }, [draft, previewDraft, spaceBytes]);
   useEffect(() => { setPreviewDraft(current?.content ?? ""); }, [currentId]);
   const previewFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: previewDraft } : f)), [files, currentId, previewDraft]);
   const preview = useMemo(() => {

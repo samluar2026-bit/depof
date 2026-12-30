@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { DepofHatWheel, DepofLoadFailed, type DepofLoadError } from "@/components/DepofHat";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { DEPOF_ACCOUNTS_FN, useUserName, type DepofSession } from "@/lib/user";
@@ -157,6 +158,8 @@ function Index() {
   const [accountFlow, setAccountFlow] = useState<{ mode: "enter" | "return"; name: string } | null>(null);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [spacesLoading, setSpacesLoading] = useState(true);
+  const [loadError, setLoadError] = useState<DepofLoadError | null>(null);
+  const [createError, setCreateError] = useState<DepofLoadError | null>(null);
   const [renaming, setRenaming] = useState<Space | null>(null);
   const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
   const [sharingSpace, setSharingSpace] = useState<Space | null>(null);
@@ -215,13 +218,23 @@ function Index() {
 
 
   const load = async () => {
+    try { await loadSpaces(); } catch (error) {
+      // Error real (red, permisos…): se muestra abajo con su código en vez de dejar la lista vacía.
+      const e = error as { code?: string; status?: number; message?: string; name?: string };
+      setLoadError({ code: String(e?.code ?? e?.status ?? e?.name ?? "desconocido"), message: e?.message || String(error) });
+      setSpacesLoading(false);
+    }
+  };
+  const loadSpaces = async () => {
     setSpacesLoading(true);
     const { data, error } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
     if (error) {
+      setLoadError({ code: error.code || "sin código", message: error.message || "No se pudieron cargar los espacios." });
       setSpaces([]);
       setSpacesLoading(false);
       return;
     }
+    setLoadError(null);
     const loadedSpaces = (data ?? []) as Space[];
     if (loadedSpaces.length) {
       const { data: iconRows } = await supabase.from("files").select("space_id, content")
@@ -463,7 +476,11 @@ function Index() {
 
   const create = async () => {
     if (!newSpace.trim()) return;
-    try { await createStarterSpace(newSpace.trim(), name, hiddenMode, newSpaceIcon, newSpaceDecoration); } catch { /* El listado se recarga igualmente. */ }
+    setCreateError(null);
+    try { await createStarterSpace(newSpace.trim(), name, hiddenMode, newSpaceIcon, newSpaceDecoration); } catch (error) {
+      const e = error as { code?: string; status?: number; message?: string; name?: string };
+      setCreateError({ code: String(e?.code ?? e?.status ?? e?.name ?? "desconocido"), message: "No se pudo crear el espacio: " + (e?.message || String(error)) });
+    }
     setNewSpace(""); setNewSpaceIcon("none"); setNewSpaceDecoration("clean"); void load(); void plan.refresh();
   };
 
@@ -757,7 +774,9 @@ function Index() {
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {myHiddenSpaces.map(renderSpaceCard)}
-              {myHiddenSpaces.length === 0 && <p className="text-muted-foreground sm:col-span-2">No tienes espacios ocultos todavía. Crea uno arriba: solo lo verás tú.</p>}
+              {myHiddenSpaces.length === 0 && !spacesLoading && !loadError && <><p className="text-muted-foreground sm:col-span-2">No tienes espacios ocultos todavía. Crea uno arriba: solo lo verás tú.</p><DepofHatWheel /></>}
+              {loadError && <DepofLoadFailed error={loadError} onRetry={() => void load()} />}
+              {createError && <DepofLoadFailed error={createError} />}
               {renaming && <RenameSpaceDialog open spaceId={renaming.id} currentName={renaming.name} userName={name ?? ""} onClose={() => setRenaming(null)}
                 onRenamed={(newName) => setSpaces((current) => current.map((item) => item.id === renaming.id ? { ...item, name: newName } : item))} />}
             </div>
@@ -783,9 +802,11 @@ function Index() {
               </span>
               <span>Aún, cargando espacios...</span>
             </div>
-          ) : spaces.length === 0 ? (
+          ) : loadError ? null : spaces.length === 0 ? (
             <p className="text-muted-foreground">Aún no hay espacios.</p>
           ) : null}
+          {!spacesLoading && loadError && <DepofLoadFailed error={loadError} onRetry={() => void load()} />}
+          {createError && <DepofLoadFailed error={createError} />}
           {renaming && <RenameSpaceDialog open spaceId={renaming.id} currentName={renaming.name} userName={name ?? ""} onClose={() => setRenaming(null)}
             onRenamed={(newName) => setSpaces((current) => current.map((item) => item.id === renaming.id ? { ...item, name: newName } : item))} />}
           {spaces.length > 0 && visibleSpaces.length === 0 && <p className="text-muted-foreground">No se encontraron espacios con ese nombre.</p>}

@@ -9,6 +9,7 @@ import { buildDepofPreview } from "@/lib/depofPack";
 import { aiSdkRuntimeScript } from "./depofAiSdk";
 import { serverOnlyPaths } from "./depofServerApi";
 import { solidPreview, usesSolid } from "./previewSolid";
+import { LANGUAGE_FILE, languagePage } from "./previewLanguages";
 export type PreviewOptions = { spaceId?: string };
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"]);
@@ -691,6 +692,9 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (current?.path.endsWith(".py")) return pythonPage(current.content);
   if (current && /\.(md|markdown)$/i.test(current.path)) return markdownPage(current.content, PREVIEW_STORAGE_SHIM);
   if (current?.path.endsWith(".rb")) return rubyPage(current.content, PREVIEW_STORAGE_SHIM);
+  if (current && LANGUAGE_FILE.test(current.path)) return languagePage(current.path, current.content, PREVIEW_STORAGE_SHIM)!;
+  // Webs PHP: sin index.html, index.php se ejecuta como página principal.
+  if (!files.some((f) => f.path === "index.html") && files.some((f) => f.path === "index.php")) return languagePage("index.php", files.find((f) => f.path === "index.php")!.content, PREVIEW_STORAGE_SHIM)!;
   const html = get("index.html") ?? (current?.path.endsWith(".html") ? current.content : undefined);
   const css = files.filter((f) => f.path.endsWith(".css")).map((f) => f.content).join("\n");
   const js = files.filter((f) => f.path.endsWith(".js") && !(kit && isModuleFile(f.path))).map((f) => f.content).join("\n");
@@ -729,10 +733,12 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (py) return pythonPage(py.content);
   const rb = files.find((f) => f.path.endsWith(".rb"));
   if (rb) return rubyPage(rb.content, PREVIEW_STORAGE_SHIM);
+  const other = files.find((f) => LANGUAGE_FILE.test(f.path));
+  if (other) return languagePage(other.path, other.content, PREVIEW_STORAGE_SHIM)!;
   if (current && isDataFile(current.path)) return dataPage(current, PREVIEW_STORAGE_SHIM);
   const md = files.find((f) => /(^|\/)readme\.md$/i.test(f.path)) ?? files.find((f) => /\.md$/i.test(f.path));
   if (md) return markdownPage(md.content, PREVIEW_STORAGE_SHIM);
-  return `<pre style="font-family:monospace;padding:16px">${escHtml(current?.content ?? "") || "Crea un index.html, App.tsx, main.py, main.rb o README.md para ver tu web."}</pre>`;
+  return `<pre style="font-family:monospace;padding:16px">${escHtml(current?.content ?? "") || "Crea un index.html, App.tsx, main.py, main.rb, index.php, main.lua, datos.sql o README.md para ver tu web."}</pre>`;
 }
 
 const SCRIPT_FILE = /\.(?:m|c)?[jt]s$/i;
