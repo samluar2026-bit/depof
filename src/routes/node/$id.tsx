@@ -14,6 +14,7 @@ import { currentUser, getAuthEnabled, signOut, type DepofAuthUser } from "@/lib/
 import { withAuthGate } from "@/lib/depofAuthGate";
 import { DepofAuthScreen } from "@/components/DepofAuthScreen";
 import { autoNodeFiles } from "@/lib/nodeAuto";
+import { DepofResumer } from "@/components/DepofResumer";
 import type { Watermark } from "@/lib/depofWatermark";
 
 type Search = { full?: boolean | undefined };
@@ -45,6 +46,8 @@ function NodeRunnerPage() {
   const [authToken, setAuthToken] = useState("");
   const [watermark, setWatermark] = useState<Watermark | null>(null);
   const [watermarkDismissed, setWatermarkDismissed] = useState(false);
+  const [resumerEnabled, setResumerEnabled] = useState(false);
+  const [resumerFiles, setResumerFiles] = useState<NodeFile[]>([]);
   const logRef = useRef<HTMLPreElement>(null);
 
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [log, showLog]);
@@ -86,10 +89,11 @@ function NodeRunnerPage() {
     void (async () => {
       try {
         setError(""); setUrl(""); setStep(0); setLog("");
-        const [space, filesRes, watermarkResult] = await Promise.all([
+        const [space, filesRes, watermarkResult, resumerResult] = await Promise.all([
           supabase.from("spaces").select("name, owner_name").eq("id", id).maybeSingle(),
           fetchAllRows((from, to) => supabase.from("files").select("path, content, is_folder").eq("space_id", id).not("path", "like", ".depof/%").order("path").range(from, to)),
           fetch(`/api/public/watermark?space_id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() as Promise<Watermark> : null).catch(() => null),
+          supabase.from("files").select("content").eq("space_id", id).eq("path", ".depof/resumer.json").maybeSingle(),
         ]);
         if (cancelled) return;
         if (space.error || !space.data) throw new Error("No encontramos este espacio.");
@@ -98,6 +102,7 @@ function NodeRunnerPage() {
         if (cancelled) return;
         setName(space.data.name ?? "");
         setWatermark(watermarkResult);
+        try { setResumerEnabled(JSON.parse(resumerResult.data?.content ?? "{}").enabled === true); } catch { setResumerEnabled(false); }
         // depof.auth: no se rechaza el proyecto Node.js; se pide la cuenta y se añade a la web.
         const authOn = await getAuthEnabled(id).catch(() => false);
         if (cancelled) return;
@@ -117,6 +122,7 @@ function NodeRunnerPage() {
         setNeedLogin(false);
         setAuthToken(token);
         const rawFiles = (filesRes.data ?? []) as NodeFile[];
+        setResumerFiles(rawFiles.filter((file) => !file.path.startsWith(".depof/")));
         const files: NodeFile[] = authOn
           ? withAuthGate(rawFiles.filter((f) => !f.is_folder).map((f) => ({ path: f.path, content: f.content ?? "" })), id)
           : rawFiles;
@@ -200,6 +206,7 @@ function NodeRunnerPage() {
         )}
         {needLogin && <DepofAuthScreen title={name || "Espacio"} spaceId={id} initialError={authError} onGoogle={googleSignIn} onDone={() => { setAuthError(""); setNeedLogin(false); setRun((n) => n + 1); }} />}
         {url && !needLogin && <iframe title={name || "Web con Node.js"} src={frameUrl} className={`min-h-0 flex-1 border-0 bg-white ${error ? "hidden" : ""}`} allow="cross-origin-isolated; clipboard-write" />}
+        {url && !needLogin && resumerEnabled && <DepofResumer spaceId={id} spaceName={name || "Web publicada"} files={resumerFiles} enabled={resumerEnabled} />}
         {url && !needLogin && watermark?.show && !watermarkDismissed && (
           <div className="pointer-events-none absolute bottom-2.5 right-5 z-20 flex max-w-[calc(100%-66px)]">
             <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(9,12,16,.78)] py-1 pl-1 pr-1.5 text-[11px] font-medium leading-tight text-[#e8fff4] opacity-85 shadow-md backdrop-blur">
