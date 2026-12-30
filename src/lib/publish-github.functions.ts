@@ -109,10 +109,14 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
       !/(^|\/)(node_modules|\.git)(\/|$)/i.test(file.path) &&
       !/(^|\/)(package-lock\.json|bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/i.test(file.path)
     );
-    const safeFiles = authSpaceId ? withAuthGate(keptFiles, authSpaceId) : keptFiles;
+    let safeFiles = authSpaceId ? withAuthGate(keptFiles, authSpaceId) : keptFiles;
+    // La app TanStack propia también recibe la marca de agua en su documento HTML de entrada.
+    safeFiles = safeFiles.map((file) => file.path === "index.html"
+      ? { ...file, content: withWatermark(file.content, spaceId, watermark) }
+      : file);
     const withGames = withGameDependencies(
       manifest,
-      safeFiles.filter((file) => /\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content)
+      safeFiles.filter((file) => /\\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content)
     );
     return withGames === manifest
       ? safeFiles
