@@ -48,9 +48,10 @@ type Props = {
   refreshKey?: number;
   onChanged?: () => void;
   isPrivate?: boolean;
+  maintenanceMode?: boolean;
 };
 
-export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canApprove, refreshKey = 0, onChanged, isPrivate = false }: Props) {
+export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canApprove, refreshKey = 0, onChanged, isPrivate = false, maintenanceMode = false }: Props) {
   const [items, setItems] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -182,7 +183,7 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
       <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><GitPullRequest className="size-5" />Cambios</DialogTitle>
-          <DialogDescription>Revisa las propuestas enviadas con «Publish Changes». Los cambios pendientes todavía no modifican los archivos.</DialogDescription>
+          <DialogDescription>{maintenanceMode ? "Mantenimiento temporal: los cambios se guardan y aplican automáticamente. No requieren autorización manual." : "Revisa las propuestas enviadas con «Publish Changes». Los cambios pendientes todavía no modifican los archivos."}</DialogDescription>
           {isPrivate ? (
             <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">La IA renombradora no se ejecuta en espacios privados. Estos cambios no se enviarán a Commits de Depof.</p>
           ) : (
@@ -234,7 +235,7 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
               </ul>
               {item.reviewed_by && <p className="text-xs text-muted-foreground">Autorizado por {item.reviewed_by}{item.reviewed_at ? " · " + new Date(item.reviewed_at).toLocaleString("es-PE") : ""}</p>}
               <div className="flex flex-wrap justify-end gap-2">
-                {canApprove && item.status === "pending" && <Button size="sm" disabled={busy === item.id} onClick={() => void review(item, "approve")}><Check className="mr-1 size-4" />Autorizar</Button>}
+                {!maintenanceMode && canApprove && item.status === "pending" && <Button size="sm" disabled={busy === item.id} onClick={() => void review(item, "approve")}><Check className="mr-1 size-4" />Autorizar</Button>}
                 {isOwner && <Button size="sm" variant="destructive" disabled={busy === item.id} onClick={() => void review(item, "delete")}><Trash2 className="mr-1 size-4" />Eliminar</Button>}
               </div>
             </article>
