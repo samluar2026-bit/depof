@@ -98,7 +98,7 @@ const HOME_MESSAGES = [
 
 const SPACE_TIPS = [
   "¿Tu web necesita reglas para bots y agentes? Crea un AGENT.md.",
-  "Tu espacio, pruébalo. ¡Te encantará!",
+  "Tu espacio, pruébalo. ¡Te encantará! ✓",
 ];
 
 function RotatingSpaceTip() {
