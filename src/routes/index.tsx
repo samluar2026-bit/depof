@@ -16,6 +16,7 @@ import { CorsDialog, CorsIcon } from "@/components/CorsDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace, hiddenSpaceIds } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
+import { SpaceLicenseDialog } from "@/components/SpaceLicenseDialog";
 import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle, GitCommit, UserRound } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
@@ -70,9 +71,9 @@ function analyzePublicSpaceFiles(files: SpaceCodeFile[]): Record<string, string[
     const code = raw.toLocaleLowerCase();
     const tags: string[] = [];
     if (/openai|chatgpt|anthropic|claude|gemini|groq|ollama|huggingface|generative ai|artificial intelligence|\bllm\b|chatbot|inteligencia artificial/.test(code)) tags.push("IA");
-    if (/phaser|three\.js|pixi\.js|matter\.js|rapier|game\.loop|requestanimationframe|<canvas/.test(code)) tags.push("Juegos");
+    if (/\bphaser\b|\bpixi\.js\b|\bmatter\.js\b|\brapier\b|\bgame\.loop\b|\bgame\.scene\b|\brequestanimationframe\s*\(/.test(code) || (/<canvas\b/.test(code) && /\b(score|level|player|enemy|collision|keydown|keyup|game.?loop)\b/.test(code))) tags.push("Juegos");
     if (/stripe|checkout|shopping.?cart|add.?to.?cart|product.?price|carrito|pasarela de pago/.test(code)) tags.push("Tienda");
-    if (/websocket|socket\.io|supabase\.channel|realtime|chat.?message|mensajes/.test(code)) tags.push("Chat");
+    if (/\bwebsocket\b|\bsocket\.io\b|\bsupabase\.channel\s*\(|\bnew\s+websocket\s*\(|\bchat.?message\b/.test(code)) tags.push("Chat");
     if (/<(audio|video)\b|howler|hls\.js|mediastream|getusermedia/.test(code)) tags.push("Multimedia");
     if (/serviceworker|service-worker|manifest\.json|webmanifest|beforeinstallprompt/.test(code)) tags.push("PWA");
     if (/fetch\s*\(|axios|graphql|trpc|\/api\//.test(code)) tags.push("API");
@@ -200,6 +201,7 @@ function Index() {
   const [renaming, setRenaming] = useState<Space | null>(null);
   const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
   const [sharingSpace, setSharingSpace] = useState<Space | null>(null);
+  const [licenseSpace, setLicenseSpace] = useState<Space | null>(null);
   const [duoAsk, setDuoAsk] = useState<Space | null>(null);
   const [duoNotice, setDuoNotice] = useState("");
   const isMine = (s: Space) => !!name && s.owner_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() === name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
@@ -558,13 +560,13 @@ function Index() {
 
   const matchesSearch = (s: Space) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); };
   // Los espacios ocultos no salen nunca en la lista normal; solo su creador los ve en «Espacios ocultos».
-  const visibleSpaces = spaces.filter((s) => !hiddenIds.has(s.id) && (!s.is_private || isMine(s)) && matchesSearch(s));
+  const visibleSpaces = spaces.filter((s) => !hiddenIds.has(s.id) && (!s.is_private || isMine(s) || duo.collab[s.id] === "accepted") && matchesSearch(s));
   const myHiddenSpaces = spaces.filter((s) => hiddenIds.has(s.id) && isMine(s) && matchesSearch(s));
   const renderSpaceCard = (s: Space) => (
             <div key={s.id} className="depof-space-card depof-card-in relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
             <Link to="/space/$id" params={{ id: s.id }} className="group block h-full rounded-lg border bg-card p-4 hover:border-primary">
               {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
-              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) || duo.collab[s.id] ? " pr-20" : ""}`}><span className="relative inline-block">{s.name}<svg className="pointer-events-none absolute left-[-5px] top-[-25px] h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
+              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) || duo.collab[s.id] ? " pr-20" : ""}`}><span className="mb-1 block font-sans text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Nombre</span><span className="relative inline-block">{s.name}<svg className="pointer-events-none absolute left-[-5px] top-[-25px] h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
                   <path d="M5.2 16.2C7.1 8.8 12.7 3.5 21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-2.2 4.2H7.2z" fill="#D93636" stroke="#A91F2B" strokeWidth=".8" strokeLinejoin="round"/>
                   <path d="M21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-4.2.9c-3.5-2.4-6.1-6.3-7.1-11.9z" fill="#F05A4A" opacity=".72"/>
                   <path d="M5.2 16.2c5.8-2.1 15.4-2.4 24.8-1.9l-2.2 4.2H7.2z" fill="#F7F4EC" stroke="#D8D2C7" strokeWidth=".8"/>
@@ -587,8 +589,9 @@ function Index() {
                   </div>
                 </div>
               ); })()}
-              {!!s.domain && <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3" aria-label="Etiquetas detectadas en el código">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div>}
+              {!!s.domain && <div className="mt-3 border-t pt-3" aria-label="Etiquetas detectadas en el código"><span className="mb-2 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Etiquetas</span><div className="flex flex-wrap gap-1.5">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div></div>}
             </Link>
+            {(isMine(s) || duo.collab[s.id] === "accepted") && <button type="button" onClick={() => setLicenseSpace(s)} title="Poner licencia" aria-label={`Poner licencia en ${s.name}`} className="group absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-sm transition-all duration-150 ease-out hover:-translate-y-0.5 hover:bg-muted hover:text-foreground hover:shadow-md active:translate-y-0 active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"><ScrollText className="size-4 transition-transform duration-150 ease-out group-hover:rotate-6 group-active:scale-90 motion-reduce:transition-none" />Poner licencia</button>}
             {!s.is_private && <button type="button" onClick={() => setSharingSpace(s)} title="Compartir espacio" aria-label={`Compartir ${s.name}`} className={`absolute ${isMine(s) ? "right-[7.25rem]" : "right-2"} top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground`}><Share2 className="size-5" /></button>}
             {!isMine(s) && duo.collab[s.id] && <DuoCardButton spaceName={s.name} status={duo.collab[s.id] === "none" ? undefined : duo.collab[s.id] as "pending" | "accepted"} className={s.is_private ? "right-2" : "right-11"} onClick={() => setDuoAsk(s)} />}
             {isMine(s) && (
@@ -888,6 +891,7 @@ function Index() {
       <DepofGatewayDialog open={gatewayOpen} onClose={() => setGatewayOpen(false)} />
       <CorsDialog open={corsOpen} onClose={() => setCorsOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
+      {licenseSpace && <SpaceLicenseDialog open spaceId={licenseSpace.id} spaceName={licenseSpace.name} userName={name} onClose={() => setLicenseSpace(null)} />}
       {duoAsk && <DuoAskDialog space={duoAsk} userName={name} onClose={() => setDuoAsk(null)} onNotice={(t) => { setDuoNotice(t); void duo.refresh(); }} />}
       <DuoOwnerInbox spaces={spaces.filter(isMine)} onNotice={setDuoNotice} />
       {duoNotice && <DuoTopNotice text={duoNotice} onDone={() => setDuoNotice("")} />}
