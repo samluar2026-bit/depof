@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { X, Loader2, Copy, Check, AlertTriangle, Wrench, Eye, Brain, Braces, AudioLines, Film, Type, KeyRound, ImagePlus, Clapperboard } from "lucide-react";
+import { X, Loader2, Copy, Check, AlertTriangle, Ban, Wrench, Eye, Brain, Braces, AudioLines, Film, Type, KeyRound, ImagePlus, Clapperboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GatewayIcon } from "@/components/GatewayIcon";
 import { useUserName } from "@/lib/user";
 import {
-  GATEWAY_MAX_DAILY, GATEWAY_MAX_TOKENS, GATEWAY_PUBLIC_BASE, createGatewayKey, gatewayConfigText, loadGatewayCatalog, providerLogo,
+  GATEWAY_MAX_DAILY, GATEWAY_MAX_TOKENS, GATEWAY_PUBLIC_BASE, createGatewayKey, gatewayConfigText, loadGatewayCatalog, providerLogo, revokeGatewayKey,
   type GatewayCatalog, type GatewayFeatures, type GatewayKey, type GatewayModel,
 } from "@/lib/depofGateway";
 import { EXTERNAL_MODELS, VIDEO_NOTE, externalConfigText, type ExternalModel } from "@/lib/pollinations";
@@ -51,6 +51,11 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
   const [copiedKey, setCopiedKey] = useState(false);
   const [ext, setExt] = useState<ExternalModel | null>(null);
   const [copiedExt, setCopiedExt] = useState(false);
+  const [revoking, setRevoking] = useState(false);
+  const [revoked, setRevoked] = useState(false);
+  const [revokeError, setRevokeError] = useState("");
+  const [manualKey, setManualKey] = useState("");
+  const [manualMsg, setManualMsg] = useState("");
 
   useEffect(() => {
     if (!open || catalog) return;
@@ -82,6 +87,7 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
   const create = async () => {
     if (!model || tokensError || !name) return;
     setSaving(true); setSaveError("");
+    setRevoked(false); setRevokeError("");
     try { setResult(await createGatewayKey({ owner: name, label, model: model.id, features, max_tokens: tokensNum, daily_requests: daily, task_reserve: reserve })); }
     catch (e) { setSaveError(e instanceof Error ? e.message : "No se pudo crear."); }
     finally { setSaving(false); }
@@ -89,6 +95,23 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
   const copy = async () => { if (!result) return; await navigator.clipboard.writeText(gatewayConfigText(result)); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   const copyExt = async () => { if (!ext) return; await navigator.clipboard.writeText(externalConfigText(ext, GATEWAY_PUBLIC_BASE)); setCopiedExt(true); setTimeout(() => setCopiedExt(false), 2000); };
   const copyApiKey = async () => { if (!result) return; await navigator.clipboard.writeText(result.key); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); };
+
+  const revokeResult = async () => {
+    if (!result || !window.confirm("¿Revocar esta API key? Dejará de funcionar para siempre en todas las webs que la usen. No se puede deshacer.")) return;
+    setRevoking(true); setRevokeError("");
+    try { await revokeGatewayKey(result.key); setRevoked(true); }
+    catch (e) { setRevokeError(e instanceof Error ? e.message : "No se pudo revocar."); }
+    finally { setRevoking(false); }
+  };
+  const revokeManual = async () => {
+    const key = manualKey.trim();
+    if (!/^dgw_[a-f0-9]{48}$/.test(key)) { setManualMsg("Pega una clave completa que empiece por dgw_."); return; }
+    if (!window.confirm("¿Revocar esta API key? Dejará de funcionar para siempre. No se puede deshacer.")) return;
+    setRevoking(true); setManualMsg("");
+    try { const r = await revokeGatewayKey(key); setManualMsg(`✅ Clave revocada${r.label ? ` («${r.label}»)` : ""}. Ya no funciona.`); setManualKey(""); }
+    catch (e) { setManualMsg(e instanceof Error ? e.message : "No se pudo revocar."); }
+    finally { setRevoking(false); }
+  };
 
   if (!open) return null;
   return (
@@ -199,9 +222,25 @@ export function DepofGatewayDialog({ open, onClose }: { open: boolean; onClose: 
                 <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-[11px] leading-relaxed"><code>{gatewayConfigText(result)}</code></pre>
                 <Button className="w-full" onClick={() => void copy()}>{copied ? <><Check /> ¡Copiado!</> : <><Copy /> Copiar configuración</>}</Button>
                 <Button variant="outline" className="w-full" onClick={() => void copyApiKey()}>{copiedKey ? <><Check /> ¡API Key copiada!</> : <><KeyRound /> Copiar API Key</>}</Button>
-                <Button variant="outline" className="w-full" onClick={() => { setResult(null); setModel(null); }}>Configurar otro modelo</Button>
+                <Button variant="outline" className="w-full" onClick={() => { setResult(null); setModel(null); setRevoked(false); }}>Configurar otro modelo</Button>
+                <div className="space-y-2 border-t pt-3">
+                  <p className="text-xs text-muted-foreground">CORS ya está configurado: puedes llamar al Gateway desde cualquier dominio. Si la clave se filtra o ya no la usas, revócala.</p>
+                  {revoked
+                    ? <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-center text-sm font-medium text-destructive">🚫 API key revocada. Ya no funciona en ninguna web.</p>
+                    : <Button variant="destructive" className="w-full" disabled={revoking} onClick={() => void revokeResult()}>{revoking ? <><Loader2 className="animate-spin" /> Revocando…</> : <><Ban /> Revocar clave API key DGW</>}</Button>}
+                  {revokeError && <p className="text-sm text-destructive">{revokeError}</p>}
+                </div>
               </section>
             )}
+
+            <details className="rounded-md border p-3 text-sm">
+              <summary className="cursor-pointer font-medium">¿Ya cerraste la configuración? Revoca una clave pegándola aquí</summary>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <input value={manualKey} onChange={(e) => { setManualKey(e.target.value); setManualMsg(""); }} placeholder="dgw_…" autoComplete="off" spellCheck={false} className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 font-mono text-xs" />
+                <Button variant="destructive" disabled={revoking || !manualKey.trim()} onClick={() => void revokeManual()}><Ban /> Revocar</Button>
+              </div>
+              {manualMsg && <p className="mt-2 text-xs">{manualMsg}</p>}
+            </details>
           </>}
         </div>
       </div>

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdvancedDesignerRouteImport } from './routes/advanced-designer'
+import { Route as CorsRouteImport } from './routes/cors'
 import { Route as DefRouteImport } from './routes/def'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as GithubCallbackRouteImport } from './routes/github.callback'
@@ -42,6 +43,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdvancedDesignerRoute = AdvancedDesignerRouteImport.update({
   id: '/advanced-designer',
   path: '/advanced-designer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CorsRoute = CorsRouteImport.update({
+  id: '/cors',
+  path: '/cors',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DefRoute = DefRouteImport.update({
@@ -158,6 +164,7 @@ const ApiPublicPwaSplatRoute = ApiPublicPwaSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/advanced-designer': typeof AdvancedDesignerRoute
+  '/cors': typeof CorsRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
   '/github/callback': typeof GithubCallbackRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/advanced-designer': typeof AdvancedDesignerRoute
+  '/cors': typeof CorsRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
   '/github/callback': typeof GithubCallbackRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/advanced-designer': typeof AdvancedDesignerRoute
+  '/cors': typeof CorsRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
   '/github/callback': typeof GithubCallbackRoute
@@ -239,6 +248,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/advanced-designer'
+    | '/cors'
     | '/def'
     | '/auth/google'
     | '/github/callback'
@@ -265,6 +275,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/advanced-designer'
+    | '/cors'
     | '/def'
     | '/auth/google'
     | '/github/callback'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/advanced-designer'
+    | '/cors'
     | '/def'
     | '/auth/google'
     | '/github/callback'
@@ -318,6 +330,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdvancedDesignerRoute: typeof AdvancedDesignerRoute
+  CorsRoute: typeof CorsRoute
   DefRoute: typeof DefRoute
   AuthGoogleRoute: typeof AuthGoogleRoute
   GithubCallbackRoute: typeof GithubCallbackRoute
@@ -356,6 +369,13 @@ declare module '@tanstack/react-router' {
       path: '/advanced-designer'
       fullPath: '/advanced-designer'
       preLoaderRoute: typeof AdvancedDesignerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cors': {
+      id: '/cors'
+      path: '/cors'
+      fullPath: '/cors'
+      preLoaderRoute: typeof CorsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/def': {
@@ -518,6 +538,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdvancedDesignerRoute: AdvancedDesignerRoute,
+  CorsRoute: CorsRoute,
   DefRoute: DefRoute,
   AuthGoogleRoute: AuthGoogleRoute,
   GithubCallbackRoute: GithubCallbackRoute,

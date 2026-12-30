@@ -2,6 +2,7 @@
 // La lógica y la clave OPENROUTER_API_KEY viven en la Edge Function depof-llm-gateway (Supabase de Depof).
 export const GATEWAY_FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-llm-gateway";
 export const GATEWAY_PUBLIC_BASE = "https://depof.lovable.app/v1";
+export const CORS_PROXY = "https://depof.lovable.app/cors";
 export const GATEWAY_MAX_TOKENS = 80_000;
 export const GATEWAY_MAX_DAILY = 500;
 
@@ -30,6 +31,13 @@ export async function createGatewayKey(input: { owner: string; label: string; mo
   return body as GatewayKey;
 }
 
+export async function revokeGatewayKey(key: string): Promise<{ revoked: boolean; label?: string }> {
+  const res = await fetch(GATEWAY_FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "revoke_key", key: key.trim() }) });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.error?.message ?? "No se pudo revocar la clave.");
+  return body;
+}
+
 export function gatewayConfigText(k: GatewayKey) {
   return `// Depof Gateway — compatible con OpenAI
 // Base URL: ${GATEWAY_PUBLIC_BASE}
@@ -39,7 +47,7 @@ const API_KEY = "${k.key}";
 const res = await fetch("${GATEWAY_PUBLIC_BASE}/chat/completions", {
   method: "POST",
   headers: {
-    "Authorization": \`Bearer \${DEPOF_GATEWAY_KEY}\`,
+    "Authorization": \`Bearer \${API_KEY}\`,
     "Content-Type": "application/json",
     // "X-Depof-Task": "1", // usa la reserva para tareas
   },
@@ -53,5 +61,10 @@ const data = await res.json();
 console.log(data.choices?.[0]?.message?.content);
 
 // SDK de OpenAI: new OpenAI({ baseURL: "${GATEWAY_PUBLIC_BASE}", apiKey: API_KEY })
-// Cuota: ${k.daily_requests} peticiones/día · ${k.task_reserve} reservadas para tareas · máx. ${k.max_tokens} tokens por respuesta`;
+// Cuota: ${k.daily_requests} peticiones/día · ${k.task_reserve} reservadas para tareas · máx. ${k.max_tokens} tokens por respuesta
+
+// CORS: ya configurado. ${GATEWAY_PUBLIC_BASE} responde con Access-Control-Allow-Origin: *,
+// así que funciona desde cualquier dominio sin servidor propio.
+// Para otras APIs que bloquean CORS, usa el proxy CORS gratis de Depof:
+//   fetch("${CORS_PROXY}?url=" + encodeURIComponent("https://api.ejemplo.com/datos"))`;
 }

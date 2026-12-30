@@ -9,6 +9,7 @@ import { SupportDialog } from "@/components/SupportDialog";
 import { TinyFishIntro } from "@/components/TinyFishIntro";
 import { DepofGatewayDialog } from "@/components/DepofGatewayDialog";
 import { GatewayIcon } from "@/components/GatewayIcon";
+import { CorsDialog, CorsIcon } from "@/components/CorsDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace, hiddenSpaceIds } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
@@ -177,6 +178,7 @@ function Index() {
   const [plansOpen, setPlansOpen] = useState(false);
   const [topOpen, setTopOpen] = useState(false);
   const [gatewayOpen, setGatewayOpen] = useState(false);
+  const [corsOpen, setCorsOpen] = useState(false);
   const [commitsOpen, setCommitsOpen] = useState(false);
   const [videosOpen, setVideosOpen] = useState(false);
   const [usersOpen, setUsersOpen] = useState(false);
@@ -543,6 +545,10 @@ function Index() {
             <GatewayIcon className="size-[15px] text-primary" />
             <span className="hidden sm:inline">Ver modelos de Depof Gateway</span>
           </button>
+          <button onClick={() => setCorsOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1" aria-label="CORS conseguir" title="CORS conseguir">
+            <CorsIcon className="size-[15px] text-primary" />
+            <span className="hidden sm:inline">CORS conseguir</span>
+          </button>
           <button onClick={() => setLicensesOpen(true)} className="flex items-center gap-1.5 rounded-md border px-3 py-1" aria-label="Depof Licenses">
             <ScrollText className="size-[15px]" aria-hidden="true" />
             <span className="hidden sm:inline">Depof Licenses</span>
@@ -791,6 +797,7 @@ function Index() {
       <CommitsDialog open={commitsOpen} onClose={() => setCommitsOpen(false)} spaces={spaces} />
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <DepofGatewayDialog open={gatewayOpen} onClose={() => setGatewayOpen(false)} />
+      <CorsDialog open={corsOpen} onClose={() => setCorsOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
       {duoAsk && <DuoAskDialog space={duoAsk} userName={name} onClose={() => setDuoAsk(null)} onNotice={(t) => { setDuoNotice(t); void duo.refresh(); }} />}
       <DuoOwnerInbox spaces={spaces.filter(isMine)} onNotice={setDuoNotice} />

@@ -2,6 +2,7 @@
 // - GET  ?catalog=1        → modelos gratis vigentes (en vivo desde OpenRouter, sin los retirados).
 // - POST {action:"create_key"} → crea una clave dgw_ con modelo, funciones y cuotas (se muestra una sola vez).
 // - POST {action:"usage", key}  → uso de hoy de esa clave.
+// - POST {action:"revoke_key", key} → revoca la clave para siempre.
 // - POST /chat/completions (Authorization: Bearer dgw_...) → reenvía a OpenRouter con la clave de Depof.
 // La clave OPENROUTER_API_KEY vive solo en los secretos de Edge Functions.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -106,6 +107,16 @@ async function usage(body: Record<string, unknown>) {
   return json(data);
 }
 
+// Revocar: quien tiene la clave puede desactivarla para siempre (no se puede deshacer).
+async function revokeKey(body: Record<string, unknown>) {
+  const key = String(body.key ?? "").trim();
+  if (!/^dgw_[a-f0-9]{48}$/.test(key)) return err("Clave no válida.", 401, "invalid_key");
+  const { data, error } = await db.from("gateway_keys").update({ revoked: true }).eq("key_hash", await sha256(key)).select("label, revoked").maybeSingle();
+  if (error) { console.error(error); return err("No se pudo revocar la clave.", 500, "db_error"); }
+  if (!data) return err("Esa clave no existe en Depof Gateway.", 404, "not_found");
+  return json({ revoked: true, label: data.label });
+}
+
 async function chat(req: Request) {
   const apiKey = Deno.env.get("OPENROUTER_API_KEY");
   if (!apiKey) return err("El dueño de Depof todavía no añadió OPENROUTER_API_KEY en los secretos de Edge Functions.", 503, "not_configured");
@@ -167,6 +178,7 @@ Deno.serve(async (req) => {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     if (body.action === "create_key") return await createKey(body, ip);
     if (body.action === "usage") return await usage(body);
+    if (body.action === "revoke_key") return await revokeKey(body);
     return err("Acción no válida.", 400, "bad_action");
   } catch (e) {
     console.error("depof-llm-gateway", e);
