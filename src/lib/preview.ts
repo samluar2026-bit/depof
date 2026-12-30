@@ -7,6 +7,7 @@ export type PreviewFile = { path: string; content: string };
 import { buildDefPreview } from "@/lib/defFormat";
 import { buildDepofPreview } from "@/lib/depofPack";
 import { aiSdkRuntimeScript } from "./depofAiSdk";
+import { chatdepofAiRuntimeScript } from "./depofModels";
 import { serverOnlyPaths } from "./depofServerApi";
 import { solidPreview, usesSolid } from "./previewSolid";
 import { LANGUAGE_FILE, languagePage } from "./previewLanguages";
@@ -667,13 +668,15 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   files = files.map((file) => ({ ...file, content: inlinePublicAssets(file.content, files) }));
   // Vercel AI SDK: useChat/useCompletion responden con el modelo gratis de Depof cuando no hay servidor.
   const aiSdk = aiSdkRuntimeScript(files);
+  // Depof models: window.chatdepofAi (todos los modelos sin API key + proxies de .depof/proxies.json).
+  const depofModels = chatdepofAiRuntimeScript(files);
   // Rutas de servidor (api/*.ts, app/api/**/route.ts): su código no se envía al navegador
   // (puede tener claves); solo se ejecuta en «Publicar con servidor».
   const serverOnly = serverOnlyPaths(files);
   if (serverOnly.size) files = files.filter((file) => !serverOnly.has(file.path.replace(/^\/+/, "")));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
-  const baseShim = previewStorageShim(options.spaceId) + aiSdk + (options.spaceId ? dbRuntimeScript(options.spaceId) + stripeRuntimeScript(options.spaceId) : "");
+  const baseShim = previewStorageShim(options.spaceId) + aiSdk + depofModels + (options.spaceId ? dbRuntimeScript(options.spaceId) + stripeRuntimeScript(options.spaceId) : "");
   // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
   const kit = usesKit(files);
   // SCSS/Sass/Less se compilan solos en cualquier tipo de web.

@@ -67,7 +67,8 @@ import { DEPOF_DB_HOST, spaceDbBytes } from "@/lib/depofDb";
 import { CollaboratorChat } from "@/components/CollaboratorChat";
 import { ReportUsersDialog } from "@/components/ReportUsersDialog";
 import { ProToolsDialog, type ToolId as ProToolId } from "@/components/pro/ProToolsDialog";
-import { Brain, Gauge } from "lucide-react";
+import { Brain, Gauge, Cpu } from "lucide-react";
+import { DepofModelsDialog } from "@/components/DepofModelsDialog";
 import { ExportGithubDialog } from "@/components/godmode/ExportGithubDialog";
 import { ImportGithubDialog, type GithubImportResult } from "@/components/godmode/ImportGithubDialog";
 import { SecurityAuditDialog } from "@/components/godmode/SecurityAuditDialog";
@@ -218,6 +219,8 @@ function SpacePage() {
   const [collaboratorChatOpen, setCollaboratorChatOpen] = useState(false);
   const [reportUsersOpen, setReportUsersOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
+  // Depof models: todos los modelos sin API key (comando chatdepofAi) y proxies JSON del espacio.
+  const [modelsOpen, setModelsOpen] = useState(false);
   const [proInitialTool, setProInitialTool] = useState<ProToolId | undefined>(undefined);
   const [designOpen, setDesignOpen] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -1250,6 +1253,7 @@ function SpacePage() {
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompileOpen(true)} title="Revisar y compilar el código"><PackageCheck className="size-4" /><span className="hidden sm:inline">Compilación</span></Button>
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => { setProInitialTool("memoria"); setProOpen(true); }} title="Memoria inteligente: lo que este espacio recuerda" aria-label="Memoria inteligente"><Brain className="size-4 text-primary" /><span className="hidden sm:inline">Memoria</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => { setProInitialTool("rendimiento"); setProOpen(true); }} title="Panel de rendimiento: velocidad y problemas de carga de tus páginas" aria-label="Rendimiento"><Gauge className="size-4 text-primary" /><span className="hidden sm:inline">Rendimiento</span></Button>}
+          {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setModelsOpen(true)} title="Depof models: todos los modelos sin API key con chatdepofAi" aria-label="Depof models"><Cpu className="size-4 text-primary" /><span className="hidden sm:inline">Depof models</span></Button>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => { setProInitialTool(undefined); setProOpen(true); }} title="Herramientas Pro: Marketplace, multiventana, tareas, diagramas y más" aria-label="Herramientas Pro"><LayoutGrid className="size-4 text-primary" /><span className="hidden sm:inline">Pro</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTerminalOpen(true)} title="Terminal de comandos bash con node y npm" aria-label="Terminal"><SquareTerminal className="size-4" /><span className="hidden sm:inline">Terminal</span></Button>
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setApiTesterOpen(true)} title="Probador de API: envía HTTP y mira la respuesta" aria-label="Probador de API"><Send className="size-4" /><span className="hidden sm:inline">Probar API</span></Button>}
@@ -1324,6 +1328,7 @@ function SpacePage() {
           }} />
         </Suspense>
       )}
+      {modelsOpen && canEdit && <DepofModelsDialog spaceId={id} userName={name ?? ""} canEdit={canEdit} onClose={() => setModelsOpen(false)} />}
       {proOpen && <ProToolsDialog initialTool={proInitialTool} onClose={() => setProOpen(false)} ctx={{
         spaceId: id, spaceName: space.name, ownerName: space.owner_name, userName: name, canEdit, isOwner, domain: space.domain,
         files: liveFiles, members, offline, pendingOffline, reload: load,
