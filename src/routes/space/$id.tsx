@@ -491,9 +491,9 @@ function SpacePage() {
     try {
       if (resumerEnabled) {
         if (resumerMode === "code") {
-          const htmlFile = files.find((file) => !file.is_folder && /\\.html?$/i.test(file.path));
+          const htmlFile = files.find((file) => !file.is_folder && /\.html?$/i.test(file.path));
           if (htmlFile) {
-            const cleanedHtml = htmlFile.content.replace(/<script>\\(function\\(\\)\\{if\\(window\\.__depofResumerLoaded\\).*?<\\/script>/s, "");
+            const cleanedHtml = htmlFile.content.replace(/<script>\(function\(\)\{if\(window\.__depofResumerLoaded\).*?<\/script>/s, "");
             if (cleanedHtml !== htmlFile.content) stageSpaceOperations([{ action: "update", path: htmlFile.path, content: cleanedHtml }]);
           }
         }
@@ -504,7 +504,7 @@ function SpacePage() {
         setResumerMode("scheduled");
         setResumerEnabled(true);
       } else {
-        const htmlFile = files.find((file) => !file.is_folder && /\\.html?$/i.test(file.path));
+        const htmlFile = files.find((file) => !file.is_folder && /\.html?$/i.test(file.path));
         if (!htmlFile) { alert("No encontré un archivo HTML para insertar Depof Resumer."); return; }
         if (htmlFile.content.includes("window.__depofResumerLoaded")) {
           alert("Depof Resumer ya está insertado en el código de esta web.");
