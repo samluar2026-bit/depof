@@ -36,7 +36,7 @@ import { NextPreview } from "@/components/NextPreview";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DepofLogo } from "@/components/DepofLogo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, PanelsTopLeft, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp, Sparkles } from "lucide-react";
+import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, PanelsTopLeft, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp, Sparkles, BookOpen } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
 import { IndexDialog } from "@/components/IndexDialog";
@@ -85,6 +85,7 @@ import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOf
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { ArrowDownAZ } from "lucide-react";
 import { PreviewHideToggle, ocultaRemovedForOthers, removeOcultaForOthers } from "@/components/PreviewHideToggle";
+import { DepofResumer } from "@/components/DepofResumer";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
 
 export const Route = createFileRoute("/space/$id")({
@@ -476,6 +477,10 @@ function SpacePage() {
   const collaborators = members.filter((m) => m.status === "approved" && m.user_name !== space?.owner_name);
   // «Oculta» de la vista previa (para grabar vídeo): se recuerda en este navegador por espacio.
   const [previewHidden, setPreviewHidden] = useState(false);
+  const [resumerEnabled, setResumerEnabled] = useState(false);
+  const [resumerConfirm, setResumerConfirm] = useState(false);
+  useEffect(() => { let alive = true; void readMeta<{ enabled?: boolean }>(id, "resumer", { enabled: false }).then((value) => { if (alive) setResumerEnabled(value.enabled === true); }).catch(() => {}); return () => { alive = false; }; }, [id]);
+  const saveResumerEnabled = async () => { try { await writeMeta(id, "resumer", { enabled: !resumerEnabled, updated_at: new Date().toISOString() }); setResumerEnabled((value) => !value); setResumerConfirm(false); } catch (error) { alert(error instanceof Error ? error.message : "No se pudo guardar Depof Resumer."); } };
   const [removingOculta, setRemovingOculta] = useState(false);
   useEffect(() => { try { setPreviewHidden(localStorage.getItem(`depof:preview-oculta:${id}`) === "1"); } catch { /* */ } }, [id]);
   const ocultaRemoved = useMemo(() => ocultaRemovedForOthers(files as { path: string; content: string | null }[]), [files]);
@@ -1264,6 +1269,7 @@ function SpacePage() {
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTinyfishOpen({})} title="TinyFish: agente que prueba tus webs" aria-label="TinyFish"><TinyFishIcon className="size-4" /><span className="hidden sm:inline">TinyFish</span></Button>}
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setBrowserOpen(true)} title="Browser: Chromium para navegar" aria-label="Browser"><Chromium className="size-4 text-sky-500" /><span className="hidden sm:inline">Browser</span></Button>}
           {canEdit && !myPerms.block_ai && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
+          {canEdit && !myPerms.block_ai && <Button variant={resumerEnabled ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setResumerConfirm(true)} aria-pressed={resumerEnabled} title="Activar o desactivar Depof Resumer"><BookOpen className="size-4" /><span className="hidden sm:inline">{resumerEnabled ? "Agente resumido activado" : "Activar Agente resumido"}</span></Button>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setChangesOpen(true)} title="Ver y revisar cambios"><GitPullRequest /><span>Cambios</span></Button>
           {canEdit && stagedOperations.length > 0 && <Button size="sm" title="Publicar cambios" className="shrink-0" onClick={() => void publishChanges()}><CloudUpload /><span>{`Publish Changes (${stagedOperations.length})`}</span></Button>}
           <Button variant={showPreview || mobilePreview ? "secondary" : "outline"} size="sm" className="shrink-0 gap-2" onClick={() => { const next = !(showPreview || mobilePreview); setShowPreview(next); setMobilePreview(next); }} title="Activar o desactivar la vista previa" aria-label="Activar o desactivar la vista previa"><Eye /><span>Vista previa</span></Button>
@@ -1413,6 +1419,12 @@ function SpacePage() {
         </DialogContent>
       </Dialog>
       <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canApprove={isOwner || me?.status === "approved"} refreshKey={changesRefresh} onChanged={() => void load()} isPrivate={!!space.is_private} />
+      <Dialog open={resumerConfirm} onOpenChange={setResumerConfirm}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>{resumerEnabled ? "Desactivar Agente resumido" : "Activar Agente resumido"}</DialogTitle><DialogDescription>{resumerEnabled ? "Depof Resumer dejará de mostrarse en la vista previa y las publicaciones compatibles." : "Depof Resumer podrá analizar el código de esta web y responder preguntas. Usará la conexión Gemini configurada en los secretos de Supabase."}</DialogDescription></DialogHeader>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setResumerConfirm(false)}>Cancelar</Button><Button onClick={() => void saveResumerEnabled()}>{resumerEnabled ? "Desactivar" : "Activar"}</Button></div>
+        </DialogContent>
+      </Dialog>
       <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} activeFilePath={current?.path ?? ""} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
       <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
       {isOwner && <StripeDialog open={stripeOpen} onClose={() => setStripeOpen(false)} spaceId={id} owner={name ?? ""} domain={space.domain} />}
@@ -1597,6 +1609,7 @@ function SpacePage() {
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} relative min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
             <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa" className="min-h-0 w-full flex-1 border-0" hideChrome={shownHidden} />
+            <DepofResumer spaceId={id} spaceName={space.name} files={previewFiles} enabled={resumerEnabled} />
             {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}
             {ocultaToggle}
           </section>
@@ -1639,6 +1652,7 @@ function SpacePage() {
           </div>}
           <div className="relative flex min-h-0 flex-1 flex-col">
             <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} hideChrome={shownHidden} />
+            <DepofResumer spaceId={id} spaceName={space.name} files={previewFiles} enabled={resumerEnabled} />
             {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}
             {ocultaToggle}
           </div>
