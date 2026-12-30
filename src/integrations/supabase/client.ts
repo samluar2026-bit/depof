@@ -46,11 +46,16 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 }
 
 
+export const DEPOF_DB_URL = "https://gcvxwimitqytrracyjlt.supabase.co";
+export const DEPOF_DB_PUBLISHABLE_KEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
+
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
   // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || process.env['SUPABASE_URL'];
-  const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY'];
+  // Depof usa su base INDEPENDIENTE (Supabase gcvxwimitqytrracyjlt): la base oficial de Lovable Cloud
+  // dejó de responder (Cloudflare 530 / Origin DNS error). La URL y la clave publishable son públicas.
+  const SUPABASE_URL = DEPOF_DB_URL;
+  const SUPABASE_PUBLISHABLE_KEY = DEPOF_DB_PUBLISHABLE_KEY;
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     const missing = [
