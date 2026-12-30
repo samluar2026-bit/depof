@@ -1,4 +1,4 @@
-// Depof · Plantillas: 15 tipos de web × 6 estilos = 90 plantillas profesionales y funcionales.
+// Depof · Plantillas: 17 tipos de web × 6 estilos = 102 plantillas profesionales y funcionales.
 // Cada plantilla genera index.html + style.css + script.js listos para editar en el espacio.
 
 export type TemplateFiles = { "index.html": string; "style.css": string; "script.js": string };
@@ -51,7 +51,10 @@ export const TEMPLATE_KINDS: TemplateKind[] = [
   { id: "blog", name: "Blog y revista", group: "Contenido", emoji: "📰", brand: "Crónica Viva", tagline: "Historias que inspiran", hero: "Viajes, cultura y tecnología contados con calma.", cta: "Leer artículos", feature: "blog",
     items: [it("10 rincones secretos de Cusco", "Lugares que pocos turistas conocen.", "Viajes"), it("Cómo empezar a invertir", "Guía simple para principiantes.", "Finanzas"), it("La IA en tu día a día", "Herramientas útiles y gratis.", "Tecnología"), it("Recetas de la abuela", "Sabores que no se olvidan.", "Cultura"), it("Trabajo remoto feliz", "Rutinas para ser productivo.", "Tecnología"), it("Ruta del café peruano", "De la chacra a tu taza.", "Viajes")] },
   { id: "barberia", name: "Barbería y belleza", group: "Servicios", emoji: "💈", brand: "Barber Kings", tagline: "Cortes clásicos y modernos", hero: "Reserva tu turno en segundos y olvídate de esperar.", cta: "Reservar turno", feature: "booking",
-    items: [it("Corte clásico", "Tijera y máquina.", "30 min", 35), it("Fade moderno", "Degradado perfecto.", "40 min", 45), it("Barba completa", "Toalla caliente y perfilado.", "25 min", 30), it("Corte + barba", "El combo favorito.", "60 min", 70), it("Tinte", "Color y cobertura de canas.", "45 min", 60), it("Facial", "Limpieza y mascarilla.", "30 min", 50)] },
+    items: [it("Corte clásico", "Tijera y máquina.", "30 min", 35), it("Fade moderno", "Degradado perfecto.", "40 min", 45), it("Barba completa", "Toalla caliente y perfilado.", "25 min", 30), it("Corte + barba", "El combo favorito.", "60 min", 70), it("Tinte", "Color y cobertura de canas.", "45 min", 60), it("Facial", "Limpieza y mascarilla.", "30 min", 50)] },  { id: "libreria", name: "Librería y papelería", group: "Tiendas", emoji: "📚", brand: "Papel & Letras", tagline: "Ideas, historias y creatividad en un solo lugar", hero: "Libros, cuadernos y materiales para aprender y crear.", cta: "Explorar catálogo", feature: "shop",
+    items: [it("Novela de aventuras", "Una historia para perderse en otros mundos.", "Libros", 49), it("Cuaderno premium", "Papel de alta calidad y tapa dura.", "Papelería", 28), it("Set de marcadores", "Colores vivos para ilustrar y estudiar.", "Arte", 35), it("Agenda anual", "Organiza tus proyectos y tus ideas.", "Papelería", 42), it("Libro de ciencia", "Conceptos explicados de forma sencilla.", "Libros", 59), it("Kit de dibujo", "Lápices, goma y bloc de bocetos.", "Arte", 64)] },
+  { id: "veterinaria", name: "Veterinaria", group: "Servicios", emoji: "🐾", brand: "Huellitas Centro Veterinario", tagline: "Cuidado y bienestar para tus mascotas", hero: "Atención veterinaria, prevención y acompañamiento para cada etapa.", cta: "Solicitar cita", feature: "booking",
+    items: [it("Consulta general", "Revisión y orientación veterinaria.", "Consultas", 60), it("Vacunación", "Plan preventivo según evaluación.", "Prevención", 45), it("Control de cachorro", "Seguimiento de crecimiento y cuidados.", "Consultas", 50), it("Peluquería canina", "Baño y cepillado con cuidado.", "Estética", 55), it("Higiene felina", "Servicio de aseo para gatos.", "Estética", 50), it("Asesoría nutricional", "Orientación sobre alimentación de mascotas.", "Bienestar", 40)] },
 ];
 
 export const DEPOF_TEMPLATES: DepofTemplate[] = TEMPLATE_KINDS.flatMap((kind) => TEMPLATE_STYLES.map((style) => ({
@@ -78,6 +81,8 @@ const PHOTOS: Record<string, string[]> = {
   "hotel": ["1566073771259-6a8506099945", "1582719478250-c89cae4dc85b", "1590490360182-c33d57733427", "1611892440504-42a792e24d32", "1551882547-ff40c63fe5fa", "1542314831-068cd1dbfeeb"],
   "blog": ["1488646953014-85cb44e25828", "1469854523086-cc02fe5d8800", "1507525428034-b723cf961d3e", "1476514525535-07fb3b4ae5f1", "1501785888041-af3ef285b470", "1499678329028-101435549a4e"],
   "barberia": ["1503951914875-452162b0f3f1", "1585747860715-2ba37e788b70", "1621605815971-fbc98d665033", "1599351431202-1e0f0137899a", "1622286342621-4bd786c2447c", "1512690459411-b9245aed614b"],
+  "libreria": ["1507842217343-583bb7270b66", "1512820790803-83ca734da794", "1544947950-fa07a98d237f", "1495446815901-a7297e633e8d", "1519682337058-a94d519337bc", "1456513080510-7bf3a84b82f8"],
+  "veterinaria": ["1628009368231-7bb7cbcb1e5", "1601758228041-f3b2795255f1", "1516734212186-a967f81ad0d7", "1583337130417-3346a1be7dee", "1548199973-03cce0bbc87b", "1552053831-71594a27632d"],
 };
 // Fotos reales de Unsplash elegidas para cada tipo de web. n = número de foto (0 = portada).
 const img = (kindId: string, n: number, w = 800, h = 560) => {
