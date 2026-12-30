@@ -757,3 +757,7 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
     transform: none !important;
   }
 }
+
+
+/* La entrada de pantalla se desactiva en los espacios: el movimiento nuevo vive solo en la barra. */
+.depof-space-ui { animation: none !important; }
