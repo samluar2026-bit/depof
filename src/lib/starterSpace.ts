@@ -22,16 +22,18 @@ async function seedStarterFiles(spaceId: string, spaceName: string) {
 export async function createStarterSpace(spaceName: string, ownerName: string, hidden = false, icon = "folder", decoration = "clean") {
   const { data, error } = await supabase.from("spaces").insert({ name: spaceName, owner_name: ownerName, ...(hidden ? { is_private: true } : {}) }).select().single();
   if (error || !data) throw Object.assign(new Error(error?.message || "No se pudo crear el espacio"), { code: error?.code || "sin-datos" });
-  await seedStarterFiles(data.id, data.name);
-  if (hidden) {
-    await supabase.from("files").insert({ space_id: data.id, path: ".depof", is_folder: true, content: "", version_initialized: false });
-    await supabase.from("files").insert({ space_id: data.id, path: HIDDEN_SPACE_FILE, is_folder: false, content: JSON.stringify({ oculto: true, owner: ownerName, at: new Date().toISOString() }), version_initialized: true });
-  }
-  const { error: iconError } = await supabase.from("files").insert({
-    space_id: data.id, path: ".depof/icon.json", content: JSON.stringify({ icon, decoration }),
-    is_folder: false, version_initialized: true,
-  });
-  if (iconError) throw Object.assign(new Error(iconError.message), { code: iconError.code });
+  const initialFiles = [
+    { space_id: data.id, path: "index.html", content: "<h1>Hola desde " + data.name + "</h1>\\n<p>Edita este archivo.</p>" },
+    { space_id: data.id, path: "readme.md", content: STARTER_README },
+    { space_id: data.id, path: "save", is_folder: true, version_initialized: false },
+    { space_id: data.id, path: ".depof/icon.json", content: JSON.stringify({ icon, decoration }), is_folder: false, version_initialized: true },
+    ...(hidden ? [
+      { space_id: data.id, path: ".depof", is_folder: true, content: "", version_initialized: false },
+      { space_id: data.id, path: HIDDEN_SPACE_FILE, is_folder: false, content: JSON.stringify({ oculto: true, owner: ownerName, at: new Date().toISOString() }), version_initialized: true },
+    ] : []),
+  ];
+  const { error: filesError } = await supabase.from("files").insert(initialFiles);
+  if (filesError) throw Object.assign(new Error(filesError.message), { code: filesError.code });
   return data;
 }
 
