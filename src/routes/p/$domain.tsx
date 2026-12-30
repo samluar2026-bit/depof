@@ -75,11 +75,11 @@ function PublishedPage() {
       const savedUnlock = readSession<boolean>(sid, "unlocked", cfg);
       const [enabled, unlocked, seoList, watermark, provider] = await Promise.all([
         readSession<boolean>(sid, "authEnabled", cfg) ?? getAuthEnabled(sid).catch(() => false),
-        getAuthProvider(sid).catch(() => "depof" as const),
         savedUnlock === true ? true : siteUnlocked(sid),
         readSession<SpaceSeo[]>(sid, "seo", cfg) ?? listSpaceSeo(sid).catch(() => [] as SpaceSeo[]),
         // Marca de agua (Free: «Creado por… · desarrollado por Depof»; Pro: la propia o ninguna).
         fetch(`/api/public/watermark?space_id=${encodeURIComponent(sid)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() as Promise<Watermark> : null).catch(() => null),
+        getAuthProvider(sid).catch(() => "depof" as const),
       ]);
       if (savedUnlock === true || readSession(sid, "authEnabled", cfg) !== undefined) bumpEdgeStats(sid, { hits: 1 });
       if (unlocked) writeSession(sid, "unlocked", true, cfg);
