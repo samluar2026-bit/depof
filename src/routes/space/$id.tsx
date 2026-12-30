@@ -15,6 +15,7 @@ import { ShareButton, ShareSpaceDialog } from "@/components/ShareSpaceDialog";
 import { ImportDepofButton, ImportDepofDialog } from "@/components/DepofPackImport";
 import { DepofPackBar } from "@/components/DepofPackBar";
 import { TemplatesButton, TemplatesDialog } from "@/components/TemplatesDialog";
+import { SpaceLicenseDialog } from "@/components/SpaceLicenseDialog";
 import { AssetsButton, SpaceAssetsDialog, UploadImageButton, UploadImageConfirmDialog, type SpaceAsset } from "@/components/SpaceAssetsDialog";
 import type { TemplateFiles } from "@/lib/depofTemplates";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,7 @@ import { logActivity, isMetaPath, readMeta, writeMeta, metaPath } from "@/lib/de
 import { recordDuoEdits } from "@/lib/depofDuo";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 import { fetchAllRows } from "@/lib/fetchAllRows";
-import { ArrowDownAZ } from "lucide-react";
+import { ArrowDownAZ, ScrollText } from "lucide-react";
 import { PreviewHideToggle, ocultaRemovedForOthers, removeOcultaForOthers } from "@/components/PreviewHideToggle";
 import { DepofResumer } from "@/components/DepofResumer";
 import { injectDepofResumer } from "@/lib/depofResumerEmbed";
@@ -189,6 +190,7 @@ function SpacePage() {
   const [rolesListOpen, setRolesListOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [licenseOpen, setLicenseOpen] = useState(false);
   const [space, setSpace] = useState<Space | null>(null);
   const [files, setFiles] = useState<FileRow[]>([]);
   const [renamedNames, setRenamedNames] = useState<Record<string, string>>({});
@@ -1259,6 +1261,7 @@ function SpacePage() {
           <LiveAvatars peers={live.peers} connected={live.connected} />
           <ShareButton onClick={() => setShareOpen(true)} />
           {canEdit && <TemplatesButton onClick={() => setTemplatesOpen(true)} />}
+          {isOwner && <Button variant="outline" size="sm" className="group shrink-0 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none" onClick={() => setLicenseOpen(true)} title="Poner licencia a este espacio" aria-label="Poner licencia"><ScrollText className="size-4 transition-transform duration-200 group-hover:rotate-6 group-hover:scale-110 motion-reduce:transition-none" /><span className="hidden sm:inline">Poner licencia</span></Button>}
           {canEdit && <>
             <input ref={galleryInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => { const picked = event.target.files?.[0]; if (picked) setPickedImage(picked); event.target.value = ""; }} />
             <UploadImageButton busy={uploadingAsset} onClick={() => galleryInputRef.current?.click()} />
@@ -1703,6 +1706,7 @@ function SpacePage() {
       {canEdit && <ImportDepofDialog open={importDepofOpen} onClose={() => setImportDepofOpen(false)} onImport={importDepofFile} />}
       <ShareSpaceDialog open={shareOpen} onClose={() => setShareOpen(false)} spaceId={id} spaceName={space.name} isPrivate={!!space.is_private} />
       <TemplatesDialog open={templatesOpen} onClose={() => setTemplatesOpen(false)} onApply={applyTemplate} canEdit={canEdit} />
+      {isOwner && name && <SpaceLicenseDialog open={licenseOpen} spaceId={id} spaceName={space.name} userName={name} onClose={() => setLicenseOpen(false)} />}
       {isOwner && roleFor && <RoleDialog open onClose={() => setRoleFor(null)} spaceId={id} owner={name ?? ""} member={roleFor} role={roleOf(roleFor)} onChanged={() => void refreshRoles()} />}
       <CollaboratorChat spaceId={id} myName={name} ownerName={space.owner_name} spaceName={space.name} members={members} open={collaboratorChatOpen} onOpen={() => setCollaboratorChatOpen(true)} onClose={() => setCollaboratorChatOpen(false)} />
       <ReportUsersDialog spaceId={id} myName={name} ownerName={space.owner_name} members={members} open={reportUsersOpen} onClose={() => setReportUsersOpen(false)} />

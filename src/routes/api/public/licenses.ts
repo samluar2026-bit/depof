@@ -212,7 +212,12 @@ async function handle(body: Body) {
       const permission = (await validPermissions()).find((p) => p.data.license_id === licenseId && same(p.data.requester_name, me));
       if (permission?.data.status !== "accepted") throw new HttpError("Necesitas permiso aceptado para usar esta licencia.", 403);
     }
-    const access = await roleOf(spaceId, me);
+    const official = (await import("@/lib/officialDb.server")).getOfficialDb();
+    const { data: targetSpace, error: spaceError } = await official.from("spaces").select("owner_name").eq("id", spaceId).maybeSingle();
+    if (spaceError) throw new HttpError("No se pudo verificar el propietario del espacio: " + spaceError.message, 503);
+    if (!targetSpace) throw new HttpError("El espacio de destino no existe.", 404);
+    const isSpaceOwner = same(targetSpace.owner_name, me);
+    const access = isSpaceOwner ? "owner" : await roleOf(spaceId, me);
     if (!access) throw new HttpError("Solo el dueño o un colaborador aprobado puede poner una licencia en este espacio.", 403);
     if (access === "editor") {
       const secondary = secondaryDb();
@@ -221,7 +226,6 @@ async function handle(body: Body) {
       if ((role?.permissions as Record<string, unknown> | null)?.block_edit === true) throw new HttpError("Este colaborador tiene bloqueada la edición del espacio.", 403);
     }
     const content = await decrypt(license.id, license.enc);
-    const official = (await import("@/lib/officialDb.server")).getOfficialDb();
     const { error } = await official.from("files").upsert([
       { space_id: spaceId, path: "Licencias", is_folder: true, content: "" },
       { space_id: spaceId, path: "Licencias/License.md", is_folder: false, content: "# " + license.name + "\n\n" + content },
