@@ -121,7 +121,7 @@ try {
 export function dataPage(file: ExtraFile, shim: string) {
   const ext = file.path.split(".").pop()?.toLowerCase() ?? "";
   const base = shim + DOC_STYLE + "<style>.doc{max-width:none}details{margin-left:14px}summary{cursor:pointer}.k{color:#7c3aed}.s{color:#059669}.n{color:#2563eb}.b{color:#d97706}</style>";
-  if (ext === "json") {
+  if (ext === "json" || ext === "geojson" || ext === "webmanifest") {
     const script = `
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const view = (v, depth) => {
@@ -155,7 +155,7 @@ try {
 }
 
 export function isDataFile(path: string) {
-  return /\.(json|csv|tsv|txt|xml|log|ya?ml|toml|ini|env\.example)$/i.test(path);
+  return /\.(json|jsonc|json5|ndjson|jsonl|geojson|webmanifest|csv|tsv|txt|xml|log|ya?ml|toml|ini|conf|cfg|properties|graphql|gql|sql|prisma|env\.example)$/i.test(path);
 }
 
 /** SCSS/Sass (Dart Sass oficial) y Less compilados en el navegador, con @use/@import entre archivos del espacio. */

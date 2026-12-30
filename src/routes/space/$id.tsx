@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChristmasGarland } from "@/components/christmas/ChristmasGarland";
 import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { useLiveCollab } from "@/components/live/useLiveCollab";
 import { LiveAvatars, LiveFileBanner } from "@/components/live/LiveBar";
@@ -1247,6 +1248,7 @@ function SpacePage() {
           <Button asChild variant="outline" size="sm" className="shrink-0" title="Abre la web guardada como página real, sin iframe"><a href={`/space/${id}?vista=real`} target="_blank" rel="noopener"><Globe className="size-4" /><span className="hidden sm:inline">Vista real</span></a></Button>
         </div>
       </header>
+      <ChristmasGarland className="depof-garland--slim shrink-0" />
       <Dialog open={versionOpen} onOpenChange={setVersionOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>

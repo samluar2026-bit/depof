@@ -527,3 +527,92 @@
 @media (prefers-reduced-motion: reduce) {
   .depof-video-hat { animation: none; }
 }
+
+
+/* ===== Navidad en Depof: guirnalda, cohetes Depof y banner de Planes ===== */
+.depof-garland { position: relative; height: 22px; overflow: hidden; pointer-events: none; }
+.depof-garland__svg { position: absolute; top: 0; left: 50%; display: block; max-width: none; height: 26px; transform: translateX(-50%); }
+.depof-garland__bulb { filter: drop-shadow(0 0 4px currentColor); animation: depof-bulb 1.6s ease-in-out infinite; }
+.depof-garland__star { transform-box: fill-box; transform-origin: center; animation: depof-garland-star 2.6s ease-in-out infinite; }
+.depof-garland__ornament { transform-box: fill-box; transform-origin: 50% 0; animation: depof-ornament-swing 3.4s ease-in-out infinite; }
+@keyframes depof-bulb { 0%, 100% { opacity: 1; } 50% { opacity: .35; filter: none; } }
+@keyframes depof-garland-star { 0%, 100% { transform: scale(.85) rotate(0); opacity: .75; } 50% { transform: scale(1.15) rotate(20deg); opacity: 1; } }
+@keyframes depof-ornament-swing { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+
+.depof-rocket { display: block; overflow: visible; }
+.depof-rocket__flame { transform-box: fill-box; transform-origin: 50% 0; animation: depof-rocket-flame .18s ease-in-out infinite alternate; }
+@keyframes depof-rocket-flame { from { transform: scaleY(.8) scaleX(.92); opacity: .85; } to { transform: scaleY(1.15) scaleX(1.05); opacity: 1; } }
+.depof-rocket-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.depof-rocket-sky__lane { position: absolute; bottom: -70px; left: 18%; width: 22px; height: 100%; }
+.depof-rocket-sky__lane:nth-child(2) { left: 52%; }
+.depof-rocket-sky__lane:nth-child(3) { left: 80%; }
+.depof-rocket-sky__lane:nth-child(4) { left: 35%; }
+.depof-rocket-sky__rocket { position: absolute; bottom: 0; width: 18px; height: 36px; filter: drop-shadow(0 0 6px rgba(255,190,80,.7)); animation: depof-rocket-launch 4.2s cubic-bezier(.45,.05,.6,1) infinite; }
+.depof-rocket-sky__burst { position: absolute; left: 9px; top: 18%; width: 4px; height: 4px; border-radius: 50%; color: #ffd76a; background: currentColor; opacity: 0;
+  box-shadow: 0 -18px currentColor, 0 18px currentColor, 18px 0 currentColor, -18px 0 currentColor, 13px 13px #ff6b6b, -13px -13px #7dd3fc, 13px -13px #86efac, -13px 13px #f9a8d4;
+  animation: depof-rocket-burst 4.2s ease-out infinite; }
+.depof-rocket-sky__lane:nth-child(2) .depof-rocket-sky__rocket, .depof-rocket-sky__lane:nth-child(2) .depof-rocket-sky__burst { animation-delay: 1.4s; }
+.depof-rocket-sky__lane:nth-child(3) .depof-rocket-sky__rocket, .depof-rocket-sky__lane:nth-child(3) .depof-rocket-sky__burst { animation-delay: 2.6s; }
+.depof-rocket-sky__lane:nth-child(4) .depof-rocket-sky__rocket, .depof-rocket-sky__lane:nth-child(4) .depof-rocket-sky__burst { animation-delay: .7s; }
+@keyframes depof-rocket-launch { 0% { bottom: 0; transform: rotate(-4deg); opacity: 0; } 8% { opacity: 1; } 55% { bottom: 72%; transform: rotate(4deg); opacity: 1; } 62%, 100% { bottom: 74%; transform: rotate(4deg); opacity: 0; } }
+@keyframes depof-rocket-burst { 0%, 58% { opacity: 0; transform: scale(.2); } 66% { opacity: 1; transform: scale(1); } 85%, 100% { opacity: 0; transform: scale(1.5); } }
+
+.depof-plans-banner { position: relative; isolation: isolate; overflow: hidden; border-radius: 1.5rem; border: 1px solid rgba(245,190,70,.55); aspect-ratio: 612 / 260; max-height: 300px; width: 100%; box-shadow: 0 20px 60px rgba(212,160,55,.18); }
+.depof-plans-banner img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.depof-plans-banner::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(5,18,37,0) 40%, rgba(5,18,37,.72) 100%); }
+
+/* ===== Animaciones de los botones de espacios ===== */
+/* Entrada escalonada de la barra del espacio. */
+.depof-space-ui > header > * { animation: depof-tool-in .42s cubic-bezier(.2,.8,.2,1) both; }
+.depof-space-ui > header > *:nth-child(3n+1) { animation-delay: 40ms; }
+.depof-space-ui > header > *:nth-child(3n+2) { animation-delay: 90ms; }
+.depof-space-ui > header > *:nth-child(3n) { animation-delay: 140ms; }
+@keyframes depof-tool-in { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* Cada icono tiene su propio movimiento al pasar el ratón: libro, magia, giro, rebote y campana. */
+@layer base { .depof-space-ui button, .depof-space-card button, .depof-space-card > a { position: relative; } }
+.depof-space-ui button:not(:disabled):hover svg, .depof-space-card button:not(:disabled):hover svg { animation: depof-icon-wiggle .55s ease-in-out; }
+.depof-space-ui button:nth-of-type(5n+1):not(:disabled):hover svg, .depof-space-card button:nth-of-type(4n+1):not(:disabled):hover svg { animation: depof-icon-book .7s cubic-bezier(.3,.7,.3,1); }
+.depof-space-ui button:nth-of-type(5n+2):not(:disabled):hover svg, .depof-space-card button:nth-of-type(4n+2):not(:disabled):hover svg { animation: depof-icon-magic .8s ease-out; }
+.depof-space-ui button:nth-of-type(5n+3):not(:disabled):hover svg, .depof-space-card button:nth-of-type(4n+3):not(:disabled):hover svg { animation: depof-icon-spin .6s cubic-bezier(.3,.7,.3,1); }
+.depof-space-ui button:nth-of-type(5n+4):not(:disabled):hover svg { animation: depof-icon-bounce .6s cubic-bezier(.3,.7,.3,1); }
+@keyframes depof-icon-wiggle { 0%, 100% { transform: rotate(0) scale(1.08); } 25% { transform: rotate(-14deg) scale(1.15); } 50% { transform: rotate(10deg) scale(1.12); } 75% { transform: rotate(-5deg) scale(1.1); } }
+@keyframes depof-icon-book { 0% { transform: perspective(80px) rotateY(0); } 45% { transform: perspective(80px) rotateY(-170deg) scale(1.1); } 100% { transform: perspective(80px) rotateY(-360deg) scale(1.08); } }
+@keyframes depof-icon-magic { 0% { transform: scale(1); filter: none; } 35% { transform: scale(1.3) rotate(-8deg); filter: drop-shadow(0 0 6px #facc15) hue-rotate(60deg); } 70% { transform: scale(.95) rotate(6deg); filter: drop-shadow(0 0 10px #a855f7) hue-rotate(160deg); } 100% { transform: scale(1.08); filter: none; } }
+@keyframes depof-icon-spin { from { transform: rotate(0) scale(1); } to { transform: rotate(360deg) scale(1.08); } }
+@keyframes depof-icon-bounce { 0%, 100% { transform: translateY(0) scale(1.08); } 35% { transform: translateY(-5px) scale(1.15, .92); } 60% { transform: translateY(1px) scale(.95, 1.08); } }
+
+/* Al tocar: chispas mágicas que salen del botón. */
+.depof-space-ui button:not(:disabled)::after, .depof-space-card button:not(:disabled)::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; pointer-events: none; opacity: 0;
+  color: #facc15; background: currentColor;
+  box-shadow: 0 -14px #facc15, 0 14px #86efac, 14px 0 #7dd3fc, -14px 0 #f9a8d4, 10px 10px #fde68a, -10px -10px #c4b5fd, 10px -10px #fca5a5, -10px 10px #a7f3d0;
+}
+.depof-space-ui button:not(:disabled):active::after, .depof-space-card button:not(:disabled):active::after { animation: depof-magic-burst .5s ease-out; }
+@keyframes depof-magic-burst { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.6); } }
+
+/* Tarjetas de espacios del inicio: se levantan como una página de libro. */
+.depof-space-card { perspective: 900px; }
+.depof-space-card > a { transform-origin: left center; transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease, border-color .2s ease; }
+.depof-space-card:hover > a { transform: rotateY(-4deg) translateY(-3px); box-shadow: 14px 14px 30px rgba(0,0,0,.28), 0 0 18px oklch(0.82 0.17 150 / .16); }
+.depof-space-card button { transition: transform .16s cubic-bezier(.2,.8,.2,1), background-color .16s ease, color .16s ease; }
+.depof-space-card button:not(:disabled):hover { transform: translateY(-2px) scale(1.06); }
+.depof-space-card button:not(:disabled):active { transform: scale(.92); }
+
+/* Apartados del espacio: se abren y cierran como un libro; los apartados propios aparecen con magia. */
+body:has(.depof-space-ui) [role="dialog"][data-state="open"], body:has(.depof-space-ui) [role="alertdialog"][data-state="open"] { animation: depof-book-open .48s cubic-bezier(.2,.8,.2,1) both; transform-origin: left center; }
+body:has(.depof-space-ui) [role="dialog"][data-state="closed"], body:has(.depof-space-ui) [role="alertdialog"][data-state="closed"] { animation: depof-book-close .3s ease-in both; transform-origin: left center; }
+body:has(.depof-space-ui) [role="dialog"]:not([data-state]) { animation: depof-magic-in .5s cubic-bezier(.2,.8,.2,1) backwards; }
+body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: depof-magic-in .3s cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes depof-book-open { from { opacity: 0; transform: perspective(1400px) rotateY(-78deg) scale(.94); } 70% { opacity: 1; transform: perspective(1400px) rotateY(6deg); } to { opacity: 1; transform: perspective(1400px) rotateY(0); } }
+@keyframes depof-book-close { from { opacity: 1; transform: perspective(1400px) rotateY(0); } to { opacity: 0; transform: perspective(1400px) rotateY(-80deg) scale(.94); } }
+@keyframes depof-magic-in { from { opacity: 0; transform: scale(.9); filter: blur(6px) brightness(1.6) hue-rotate(40deg); } 60% { opacity: 1; filter: blur(0) brightness(1.15); } to { opacity: 1; transform: none; filter: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .depof-garland__bulb, .depof-garland__star, .depof-garland__ornament, .depof-rocket__flame, .depof-rocket-sky__rocket, .depof-rocket-sky__burst,
+  .depof-space-ui > header > *, .depof-space-ui button svg, .depof-space-card button svg, .depof-space-ui button::after, .depof-space-card button::after,
+  body:has(.depof-space-ui) [role="dialog"], body:has(.depof-space-ui) [role="alertdialog"], body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: none !important; }
+  .depof-space-card > a, .depof-space-card button { transition: none !important; transform: none !important; }
+  .depof-rocket-sky { display: none; }
+}
+.depof-garland--slim { height: 14px; } .depof-garland--slim .depof-garland__svg { top: -4px; }

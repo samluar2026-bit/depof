@@ -4,6 +4,8 @@ import type { useDepofPlan } from "@/lib/depofPlan";
 import { getGlobalPromoCountdown } from "@/lib/depofPlan.functions";
 import { GOOD_WEB_SCORE, PRO_PRICE_DPS } from "@/lib/depofRank";
 import proChristmasImage from "@/assets/pro-christmas.webp";
+import { DepofRocketSky } from "@/components/christmas/DepofRocket";
+import { ChristmasGarland } from "@/components/christmas/ChristmasGarland";
 
 type Plan = ReturnType<typeof useDepofPlan>;
 
@@ -65,7 +67,13 @@ export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose:
           <p className="mx-auto mt-3 max-w-xl text-muted-foreground">El Plan Pro no se paga con dinero: se consigue con <b className="text-primary">DPS</b>, los puntos que ganas creando, mejorando y manteniendo actualizadas tus webs.</p>
         </div>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
+        <div className="depof-rise depof-plans-banner mt-8" style={{ animationDelay: "60ms" }} role="img" aria-label="Pueblo navideño de noche con un árbol de Navidad iluminado">
+          <img src={proChristmasImage} alt="" aria-hidden="true" />
+          <DepofRocketSky count={4} />
+          <div className="absolute inset-x-0 top-0"><ChristmasGarland bulbs={40} /></div>
+        </div>
+
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
           <section className="depof-rise rounded-3xl border bg-card p-6 sm:p-8" style={{ animationDelay: "120ms" }} aria-labelledby="plan-free">
             <div className="flex items-center justify-between">
               <h2 id="plan-free" className="text-2xl font-bold">Plan Free</h2>
@@ -81,7 +89,7 @@ export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose:
           <section className="depof-rise depof-pro-card depof-pro-holiday relative overflow-hidden rounded-3xl border border-amber-400/70 bg-card p-6 sm:p-8" style={{ animationDelay: "240ms" }} aria-labelledby="plan-pro">
             <div className="depof-pro-card__shine" aria-hidden="true" />
             <div className="depof-pro-holiday__hero" role="img" aria-label="Imagen navideña de la oferta Pro" >
-              <img src={proChristmasImage} alt="" aria-hidden="true" className="depof-pro-holiday__image" /><div className="depof-pro-holiday__overlay" aria-hidden="true" /><div className="depof-pro-holiday__rockets" aria-hidden="true"><i /><i /></div>
+              <img src={proChristmasImage} alt="" aria-hidden="true" className="depof-pro-holiday__image" /><div className="depof-pro-holiday__overlay" aria-hidden="true" /><DepofRocketSky count={3} />
               <span className="depof-pro-holiday__badge">60% DE DESCUENTO!!!!</span>
               <span className="depof-pro-holiday__timer">Tiempo limitado: {promoTime}</span>
             </div>

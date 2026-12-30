@@ -22,6 +22,7 @@ import { CommitsDialog } from "@/components/CommitsDialog";
 import { VideoWebsitesDialog } from "@/components/VideoWebsitesDialog";
 import { UsersDialog } from "@/components/UsersDialog";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
+import { ChristmasGarland } from "@/components/christmas/ChristmasGarland";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
 import { ShareSpaceDialog } from "@/components/ShareSpaceDialog";
@@ -471,7 +472,7 @@ function Index() {
   const visibleSpaces = spaces.filter((s) => !hiddenIds.has(s.id) && (!s.is_private || isMine(s)) && matchesSearch(s));
   const myHiddenSpaces = spaces.filter((s) => hiddenIds.has(s.id) && isMine(s) && matchesSearch(s));
   const renderSpaceCard = (s: Space) => (
-            <div key={s.id} className="relative">
+            <div key={s.id} className="depof-space-card relative">
             <Link to="/space/$id" params={{ id: s.id }} className="group block h-full rounded-lg border bg-card p-4 hover:border-primary">
               {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
               <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) || duo.collab[s.id] ? " pr-20" : ""}`}><span className="relative inline-block">{s.name}<svg className="pointer-events-none absolute left-[-5px] top-[-25px] h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
@@ -560,6 +561,7 @@ function Index() {
           <button onClick={() => save(null)} className="rounded-md border px-3 py-1">Salir</button>
         </div>
       </header>
+      <ChristmasGarland />
       <main className="mx-auto max-w-4xl p-6">
         <DpsBar plan={plan} onOpen={() => setPlansOpen(true)} />
         {christmasGiftOpen && <ChristmasGiftDialog onClose={dismissChristmasGift} />}

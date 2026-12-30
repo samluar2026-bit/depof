@@ -92,6 +92,35 @@ function previewStorageShim(spaceId?: string) {
     console.error("Depof preview storage could not be initialized", error);
   }
 })();
+// CORS automático de Depof: si una web pide datos (GET/HEAD) a otra web y el navegador lo bloquea por CORS,
+// se reintenta una sola vez por el proxy gratis https://depof.lovable.app/cors. POST/PUT/DELETE no se repiten
+// para no enviar dos veces el mismo pedido.
+(() => {
+  if (window.__depofCors || typeof window.fetch !== "function") return;
+  window.__depofCors = true;
+  const PROXY = "https://depof.lovable.app/cors?url=";
+  const original = window.fetch.bind(window);
+  const blockedHost = (h) => h === "localhost" || h.startsWith("127.") || h.startsWith("10.") || h.startsWith("192.168.") || h.endsWith(".local");
+  window.fetch = async (input, init) => {
+    try {
+      return await original(input, init);
+    } catch (error) {
+      if (error && error.name === "AbortError") throw error;
+      let target;
+      try {
+        const req = typeof Request !== "undefined" && input instanceof Request ? input : null;
+        const url = new URL(req ? req.url : String(input), location.href);
+        const method = String((init && init.method) || (req && req.method) || "GET").toUpperCase();
+        const sameOrigin = location.origin !== "null" && url.origin === location.origin;
+        if (!/^https?:$/.test(url.protocol) || sameOrigin || url.href.startsWith("https://depof.lovable.app/cors") || blockedHost(url.hostname) || (method !== "GET" && method !== "HEAD")) throw error;
+        target = { url: PROXY + encodeURIComponent(url.href), options: { method, headers: new Headers((init && init.headers) || (req && req.headers) || undefined), signal: init && init.signal } };
+      } catch {
+        throw error;
+      }
+      return original(target.url, target.options);
+    }
+  };
+})();
 </script>`;
 }
 const PREVIEW_STORAGE_SHIM = previewStorageShim();
@@ -670,6 +699,8 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
     return withPreviewLoader(`${bareImportMap(body)}${shim}${interfaceLibraryTags(body, files)}${extraLibraryTags(body + js)}${cssTag(css)}${body}<script>${escScript(js)}</script>${react}`);
   }
   if (hasReact) return withPreviewLoader(`${shim}<style>${css}</style><div id="root"></div>${react}`);
+  // Archivos sueltos .ts/.mts/.cts/.js/.mjs/.cjs sin index.html: se ejecutan en el navegador y se muestra su consola.
+  if (current && SCRIPT_FILE.test(current.path)) return scriptRunnerPage(files, current, css, shim);
   const py = files.find((f) => f.path.endsWith(".py"));
   if (py) return pythonPage(py.content);
   const rb = files.find((f) => f.path.endsWith(".rb"));
@@ -678,6 +709,33 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const md = files.find((f) => /(^|\/)readme\.md$/i.test(f.path)) ?? files.find((f) => /\.md$/i.test(f.path));
   if (md) return markdownPage(md.content, PREVIEW_STORAGE_SHIM);
   return `<pre style="font-family:monospace;padding:16px">${escHtml(current?.content ?? "") || "Crea un index.html, App.tsx, main.py, main.rb o README.md para ver tu web."}</pre>`;
+}
+
+const SCRIPT_FILE = /\.(?:m|c)?[jt]s$/i;
+
+const CONSOLE_PANEL = `<style>#depof-console{margin:0;padding:14px 16px;min-height:100vh;box-sizing:border-box;background:#0b0f0c;color:#e5e7eb;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}#depof-console .t{color:#22c55e;font-weight:700;margin-bottom:8px}#depof-console .w{color:#facc15}#depof-console .e{color:#f87171}#depof-console .i{color:#93c5fd}</style>
+<pre id="depof-console"><div class="t">Consola de Depof</div></pre>
+<script>(function(){var out=document.getElementById("depof-console");
+function fmt(v){if(typeof v==="string")return v;try{return v instanceof Error?(v.stack||String(v)):JSON.stringify(v,null,2)}catch(e){return String(v)}}
+function add(kind,args){var d=document.createElement("div");if(kind)d.className=kind;d.textContent=Array.prototype.map.call(args,fmt).join(" ");out.appendChild(d)}
+["log","info","debug","warn","error","table"].forEach(function(k){var o=console[k]&&console[k].bind(console);console[k]=function(){add(k==="warn"?"w":k==="error"?"e":k==="info"?"i":"",arguments);if(o)o.apply(null,arguments)}});
+window.addEventListener("error",function(e){add("e",[e.message||"Error"])});
+window.addEventListener("unhandledrejection",function(e){add("e",["Promesa rechazada: "+fmt(e.reason)])});
+})();</script>`;
+
+/** Ejecuta un archivo de script suelto (TypeScript o JavaScript) con el mismo motor esbuild de la vista previa. */
+function scriptRunnerPage(files: PreviewFile[], current: PreviewFile, css: string, shim: string) {
+  const dir = current.path.includes("/") ? current.path.slice(0, current.path.lastIndexOf("/") + 1) : "";
+  const isCommonJs = /\.c[jt]s$/i.test(current.path) || (/\brequire\s*\(|module\.exports|\bexports\./.test(current.content) && !/^\s*(?:import|export)\b/m.test(current.content));
+  // Siempre .ts: el cargador TypeScript de esbuild también entiende JavaScript normal.
+  const entry = dir + "__depof_run__.ts";
+  const code = isCommonJs
+    ? "const module = { exports: {} as any }; const exports = module.exports; const require = (name: string) => { throw new Error('require(\"' + name + '\") no está disponible en el navegador. Usa import.'); };\n" + current.content
+    : current.content;
+  const html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + escHtml(current.path) + "</title></head><body>" + CONSOLE_PANEL +
+    '<script>console.info("Ejecutando ' + current.path.replace(/["\\<]/g, "") + ' en el navegador…")</script><script type="module" src="' + entry + '"></script></body></html>';
+  const list = files.filter((f) => f.path !== "index.html").concat([{ path: "index.html", content: html }, { path: entry, content: code }]);
+  return shadcnReactPreview(list, css, shim, true);
 }
 
 /** Ruta de una página pedida por URL real (/about, about.html, carpeta/) → archivo del espacio. */
