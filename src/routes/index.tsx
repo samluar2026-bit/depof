@@ -720,7 +720,7 @@ function Index() {
           <div className="flex gap-2">
             <input ref={newSpaceRef} aria-label="Nombre del espacio" placeholder={hiddenMode ? "Nombre de tu espacio oculto" : "Nombre de tu espacio"}
               className="min-w-0 flex-1 rounded-md border bg-input px-3 py-2" />
-            <button type="button" onClick={create} disabled={creatingSpace} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
+            <button onClick={create} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">{hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">Icono del espacio</p>
