@@ -84,8 +84,8 @@ function NodeRunnerPage() {
         setError(""); setUrl(""); setStep(0); setLog("");
         const [space, filesRes, watermarkResult] = await Promise.all([
           supabase.from("spaces").select("name, owner_name").eq("id", id).maybeSingle(),
-          fetch(`/api/public/watermark?space_id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() as Promise<Watermark> : null).catch(() => null),
           fetchAllRows((from, to) => supabase.from("files").select("path, content, is_folder").eq("space_id", id).not("path", "like", ".depof/%").order("path").range(from, to)),
+          fetch(`/api/public/watermark?space_id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() as Promise<Watermark> : null).catch(() => null),
         ]);
         if (cancelled) return;
         if (space.error || !space.data) throw new Error("No encontramos este espacio.");
