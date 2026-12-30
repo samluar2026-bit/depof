@@ -1,5 +1,5 @@
 // Nombre de Depof del usuario actual.
-// Sale de su cuenta real (Google o correo). Sin sesión → hay que entrar.
+// Sale de su cuenta real de correo. Sin sesión → hay que entrar.
 import { useEffect, useState } from "react";
 import { authClient } from "@/integrations/supabase/authClient";
 import { identityMe } from "@/lib/depofIdentityDb";
@@ -73,6 +73,6 @@ export function useUserName() {
     publish(null); setName(null);
     void authClient.auth.signOut({ scope: "local" }).catch(() => {});
   };
-  // El correo real de Google no se muestra; Depof usa su dirección @depof_<id>.bit.
+  // Depof usa su dirección interna @depof_<id>.bit.
   return { name, displayName: name, email: null as string | null, ready, save, error };
 }
