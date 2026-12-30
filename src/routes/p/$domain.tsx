@@ -12,6 +12,7 @@ import { withWatermark, type Watermark } from "@/lib/depofWatermark";
 import { bumpEdgeStats, challengePassed, clearSession, edgeFromFiles, edgeRuntimeScript, readSession, readSiteCache, solveChallenge, writeSession, writeSiteCache, EDGE_DEFAULTS, type EdgeConfig } from "@/lib/depofEdge";
 import { currentUser, finishGoogleSignIn, getAuthEnabled, getAuthProvider, injectAuth, signIn, signOut, signUp, startGoogleSignIn, type DepofAuthUser } from "@/lib/depofAuth";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { injectDepofResumer } from "@/lib/depofResumerEmbed";
 
 export const Route = createFileRoute("/p/$domain")({
   head: ({ params }) => ({
@@ -36,6 +37,9 @@ function PublishedPage() {
   const [html, setHtml] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [spaceId, setSpaceId] = useState<string | null>(null);
+  const [spaceName, setSpaceName] = useState(domain);
+  const [resumerEnabled, setResumerEnabled] = useState(false);
+  const [resumerFiles, setResumerFiles] = useState<{ path: string; content: string }[]>([]);
   const [authOn, setAuthOn] = useState(false);
   const [authProvider, setAuthProvider] = useState<"depof" | "supabase">("depof");
   const [user, setUser] = useState<DepofAuthUser | null>(null);
@@ -64,6 +68,11 @@ function PublishedPage() {
         sid = space.id;
         const { data: files } = await fetchAllRows((from, to) => supabase.from("files").select("path, content").eq("space_id", sid).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to));
         list = (files ?? []).map((f) => ({ path: f.path, content: f.content ?? "" }));
+        setResumerFiles(list);
+        const resumerMeta = list.find((file) => file.path === ".depof/resumer.json");
+        try { setResumerEnabled(JSON.parse(resumerMeta?.content ?? "{}").enabled === true); } catch { setResumerEnabled(false); }
+        const { data: spaceInfo } = await supabase.from("spaces").select("name").eq("id", sid).maybeSingle();
+        if (spaceInfo?.name) setSpaceName(spaceInfo.name);
         writeSiteCache(domain, sid, list);
         if (edgeFromFiles(list).cache) bumpEdgeStats(sid, { misses: 1 });
       }
@@ -131,10 +140,10 @@ function PublishedPage() {
 }
 
 // Página real: la web publicada reemplaza la página entera (sin iframe), en el origen de depof.
-function RealSite({ html, spaceId, seo }: { html: string; spaceId: string | null; seo: SpaceSeo | null }) {
+function RealSite({ html, spaceId, seo, resumerEnabled, spaceName, files }: { html: string; spaceId: string | null; seo: SpaceSeo | null; resumerEnabled: boolean; spaceName: string; files: { path: string; content: string }[] }) {
   useEffect(() => {
     if (spaceId) (window as any).__depofAuthSignOut = () => { clearSession(spaceId, "user"); return signOut(spaceId).finally(() => location.reload()); };
-    showRealPage(html);
+    showRealPage(resumerEnabled && spaceId ? injectDepofResumer(html, spaceId, spaceName, files) : html);
     // El SEO del espacio (botón SEO) pone el título, la descripción y la imagen al compartir.
     if (seo) applySeoToDocument(seo);
   }, [html, spaceId, seo]);
