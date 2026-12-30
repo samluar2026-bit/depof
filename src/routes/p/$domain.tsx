@@ -10,7 +10,7 @@ import { applySeoToDocument, listSpaceSeo, type SpaceSeo } from "@/lib/depofSeo"
 import { showRealPage } from "@/lib/realPage";
 import { withWatermark, type Watermark } from "@/lib/depofWatermark";
 import { bumpEdgeStats, challengePassed, clearSession, edgeFromFiles, edgeRuntimeScript, readSession, readSiteCache, solveChallenge, writeSession, writeSiteCache, EDGE_DEFAULTS, type EdgeConfig } from "@/lib/depofEdge";
-import { currentUser, finishGoogleSignIn, getAuthEnabled, injectAuth, signIn, signOut, signUp, startGoogleSignIn, type DepofAuthUser } from "@/lib/depofAuth";
+import { currentUser, finishGoogleSignIn, getAuthEnabled, getAuthProvider, injectAuth, signIn, signOut, signUp, startGoogleSignIn, type DepofAuthUser } from "@/lib/depofAuth";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export const Route = createFileRoute("/p/$domain")({
@@ -37,6 +37,7 @@ function PublishedPage() {
   const [missing, setMissing] = useState(false);
   const [spaceId, setSpaceId] = useState<string | null>(null);
   const [authOn, setAuthOn] = useState(false);
+  const [authProvider, setAuthProvider] = useState<"depof" | "supabase">("depof");
   const [user, setUser] = useState<DepofAuthUser | null>(null);
   const [checking, setChecking] = useState(true);
   const [locked, setLocked] = useState(false);
@@ -72,8 +73,9 @@ function PublishedPage() {
       void trackVisit(sid);
       // Depof Redis → Sesiones: recuerda la contraseña y la cuenta sin repetir la comprobación.
       const savedUnlock = readSession<boolean>(sid, "unlocked", cfg);
-      const [enabled, unlocked, seoList, watermark] = await Promise.all([
+      const [enabled, unlocked, seoList, watermark, provider] = await Promise.all([
         readSession<boolean>(sid, "authEnabled", cfg) ?? getAuthEnabled(sid).catch(() => false),
+        getAuthProvider(sid).catch(() => "depof" as const),
         savedUnlock === true ? true : siteUnlocked(sid),
         readSession<SpaceSeo[]>(sid, "seo", cfg) ?? listSpaceSeo(sid).catch(() => [] as SpaceSeo[]),
         // Marca de agua (Free: «Creado por… · desarrollado por Depof»; Pro: la propia o ninguna).
@@ -86,8 +88,9 @@ function PublishedPage() {
       setSeo(seoList[0] ?? null);
       setLocked(!unlocked);
       setAuthOn(enabled);
+      setAuthProvider(provider);
       if (enabled) {
-        let found = readSession<DepofAuthUser>(sid, "user", cfg) ?? await currentUser(sid);
+        let found = await currentUser(sid);
         if (!found) found = await finishGoogleSignIn(sid).catch((err: Error) => { setGoogleError(err.message); return null; });
         if (found) writeSession(sid, "user", found, cfg); else clearSession(sid, "user");
         setUser(found);
@@ -123,7 +126,7 @@ function PublishedPage() {
   if (html === null || checking || (spaceId && denied === null)) return <main className="grid min-h-screen place-items-center font-mono text-muted-foreground">Cargando…</main>;
   if (!challenged && spaceId) return <ChallengeScreen domain={domain} spaceId={spaceId} onDone={() => setChallenged(true)} />;
   if (locked && spaceId) return <PasswordScreen domain={domain} spaceId={spaceId} onUnlocked={() => { writeSession(spaceId, "unlocked", true, edge); setLocked(false); }} />;
-  if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} onDone={(u) => { writeSession(spaceId, "user", u, edge); setUser(u); }} initialError={googleError} />;
+  if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} provider={authProvider} onDone={(u) => { writeSession(spaceId, "user", u, edge); setUser(u); }} initialError={googleError} />;
   return <RealSite html={authOn && user ? injectAuth(html, user) : html} spaceId={spaceId} seo={seo} />;
 }
 
@@ -174,7 +177,7 @@ function GoogleIcon() {
   );
 }
 
-function AuthScreen({ domain, spaceId, onDone, initialError = "" }: { domain: string; spaceId: string; onDone: (u: DepofAuthUser) => void; initialError?: string }) {
+function AuthScreen({ domain, spaceId, provider, onDone, initialError = "" }: { domain: string; spaceId: string; provider: "depof" | "supabase"; onDone: (u: DepofAuthUser) => void; initialError?: string }) {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -218,7 +221,7 @@ function AuthScreen({ domain, spaceId, onDone, initialError = "" }: { domain: st
         <input className={field} type="password" required minLength={6} maxLength={72} placeholder="Contraseña (mínimo 6)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
         {error && <p className="text-sm text-destructive">{error}</p>}
         <button type="submit" disabled={busy} className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">{busy ? "Un momento…" : mode === "in" ? "Entrar" : "Crear cuenta"}</button>
-        <p className="text-center text-[11px] text-muted-foreground">Protegido con depof.auth</p>
+        <p className="text-center text-[11px] text-muted-foreground">Protegido con {provider === "supabase" ? "Supabase Auth" : "depof.auth"}</p>
       </form>
     </main>
   );
