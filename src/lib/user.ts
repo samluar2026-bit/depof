@@ -4,7 +4,7 @@
 // sin credenciales.
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { claimDepofName } from "@/lib/depofIdentity.functions";
+import { identityMe } from "@/lib/depofIdentityDb";
 import { isAutomatedClient } from "@/lib/depofEntry";
 
 const KEY = "depof-name";
@@ -30,15 +30,10 @@ async function nameForSession(): Promise<string | null> {
     try { legacy = localStorage.getItem(KEY); } catch { /* */ }
     return legacy && isAutomatedClient() ? legacy : null;
   }
-  const fromMeta = session.user.app_metadata?.["depof_name"];
-  let name = typeof fromMeta === "string" && fromMeta.trim() ? fromMeta.trim() : null;
-  if (!name) {
-    let preferred: string | undefined;
-    try { preferred = localStorage.getItem(KEY) ?? undefined; } catch { /* */ }
-    const res = await claimDepofName({ data: { accessToken: session.access_token, preferred } });
-    name = res.name;
-    await supabase.auth.refreshSession().catch(() => {});
-  }
+  // El nombre vive en la base independiente de Depof, ligado al id de la cuenta real.
+  let preferred: string | undefined;
+  try { preferred = localStorage.getItem(KEY) ?? undefined; } catch { /* */ }
+  const { name } = await identityMe(session.access_token, preferred);
   try { localStorage.setItem(ACCOUNT_FLAG, "1"); } catch { /* */ }
   return name;
 }

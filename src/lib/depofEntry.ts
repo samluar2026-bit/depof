@@ -38,7 +38,7 @@ export async function takenNames(): Promise<Set<string>> {
 
 // ---- Entrada de personas con Google (Lovable Cloud / Supabase Auth) ----
 // La sesión de Supabase Auth se QUEDA abierta: es la identidad real.
-// El nombre de Depof lo decide el servidor (ver depofIdentity.functions.ts).
+// El nombre de Depof lo decide el servidor (base independiente: ver depofIdentityDb.ts).
 export const GOOGLE_PENDING_KEY = "depof-entry-google-pending";
 
 // true si la sesión ya está lista aquí mismo, false si la página se va a Google.

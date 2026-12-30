@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountAccessToken, resolveUserName, useUserName } from "@/lib/user";
 import { finishGoogleEntry, GOOGLE_PENDING_KEY, isAutomatedClient, startGoogleEntry, takenNames } from "@/lib/depofEntry";
-import { isNameClaimed, renameDepofName } from "@/lib/depofIdentity.functions";
+import { identityClaimed, identityRename } from "@/lib/depofIdentityDb";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DefHolidayLogo } from "@/components/DefHolidayLogo";
 import { DepofLogo } from "@/components/DepofLogo";
@@ -376,7 +376,7 @@ function Index() {
     try {
       const taken = await takenNames();
       if (taken.has(candidate.toLocaleLowerCase())) { setNameError("Por seguridad, ese nombre ya existe. Intenta con otro."); return; }
-      const { claimed } = await isNameClaimed({ data: { name: candidate } });
+      const { claimed } = await identityClaimed(candidate);
       if (claimed) { setNameError("Ese nombre pertenece a una cuenta. Entra con Google."); return; }
       if (userIcon !== "none") localStorage.setItem(`depof-user-icon:${candidate.toLocaleLowerCase()}`, userIcon);
       save(candidate);
@@ -419,8 +419,8 @@ function Index() {
       }
       const previous = name ?? "";
       const token = await accountAccessToken();
-      if (token) await renameDepofName({ data: { accessToken: token, name: candidate } });
-      const undoAccount = async () => { if (token) await renameDepofName({ data: { accessToken: token, name: previous } }).catch(() => {}); };
+      if (token) await identityRename(token, candidate);
+      const undoAccount = async () => { if (token) await identityRename(token, previous).catch(() => {}); };
       const { error: membersError } = await supabase.from("members").update({ user_name: candidate }).ilike("user_name", previous);
       if (membersError) { await undoAccount(); throw membersError; }
       const { error: spacesError } = await supabase.from("spaces").update({ owner_name: candidate }).ilike("owner_name", previous);
@@ -433,7 +433,7 @@ function Index() {
       const newIconKey = `depof-user-icon:${normalized}`;
       const storedIcon = localStorage.getItem(oldIconKey);
       if (storedIcon !== null) localStorage.setItem(newIconKey, storedIcon);
-      if (token) { await supabase.auth.refreshSession().catch(() => {}); await resolveUserName(true); } else save(candidate);
+      if (token) await resolveUserName(true); else save(candidate);
       setEditNameOpen(false);
       void load();
     } catch (error) {
