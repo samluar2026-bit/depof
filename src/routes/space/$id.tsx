@@ -1596,6 +1596,7 @@ function SpacePage() {
               <div className="flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1 font-mono text-sm">
                 <span className="min-w-0 truncate" title={current.path}>{displayName(current)}</span>
                 <div className="flex shrink-0 items-center gap-1">
+                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground" onClick={() => setCurrentId(null)} title="Salir del archivo" aria-label="Salir del archivo"><X className="size-5" /></Button>
                   <Button variant="outline" size="icon" className="relative h-8 w-8" onClick={() => setHistoryOpen(true)} title="Historial de versiones" aria-label="Historial de versiones"><History />{historyVersions.length > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground">{historyVersions.length}</span>}</Button>
                   {canEdit && <Button size="icon" className="h-8 w-8 shrink-0" onClick={() => void saveFile()} title="Guardar" aria-label="Guardar"><Save /></Button>}
                 </div>
@@ -1652,7 +1653,6 @@ function SpacePage() {
             </>
           ) : <div className="depof-empty-editor flex min-h-0 flex-1 items-center justify-center p-3 text-center text-sm text-muted-foreground">
             <div className="depof-empty-editor__message relative">
-              <DepofChristmasHat hatClass="depof-empty-editor__hat" />
               <svg className="depof-empty-editor__rocket depof-empty-editor__rocket--left" viewBox="0 0 42 58" aria-hidden="true">
                 <path d="M21 3C12 12 10 25 13 37l8 7 8-7C32 25 30 12 21 3Z" fill="#55D98B" stroke="#168A55" strokeWidth="1.8"/>
                 <circle cx="21" cy="23" r="5" fill="#10251D" stroke="#D8FFE8" strokeWidth="1.8"/>
@@ -1665,7 +1665,7 @@ function SpacePage() {
                 <path d="m13 32-8 9 10-2m14-7 8 9-10-2" fill="#F4C95D" stroke="#B77A20" strokeWidth="1.5"/>
                 <path d="M17 43 21 55 25 43" fill="#55D98B"/><path d="M19 46 21 54 23 46" fill="#FFE49A"/>
               </svg>
-              <span>Elige o crea un archivo</span>
+              <span>Elige <span className="depof-empty-editor__hat-anchor">o<DepofChristmasHat hatClass="depof-empty-editor__hat" /></span> crea un archivo</span>
             </div>
           </div>}
         </section>
