@@ -224,7 +224,7 @@ async function handle(body: Body) {
     const official = (await import("@/lib/officialDb.server")).getOfficialDb();
     const { error } = await official.from("files").upsert([
       { space_id: spaceId, path: "Licencias", is_folder: true, content: "" },
-      { space_id: spaceId, path: "Licencias/License.md", is_folder: false, content: "# " + license.name + "\\n\\n" + content },
+      { space_id: spaceId, path: "Licencias/License.md", is_folder: false, content: "# " + license.name + "\n\n" + content },
     ], { onConflict: "space_id,path" });
     if (error) throw new HttpError("No se pudo guardar License.md: " + error.message, 502);
     return { ok: true, space_id: spaceId, license_name: license.name };
