@@ -4,7 +4,7 @@ import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { useLiveCollab } from "@/components/live/useLiveCollab";
 import { LiveAvatars, LiveFileBanner } from "@/components/live/LiveBar";
 import { TestsDialog } from "@/components/godmode/TestsDialog";
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { roleKey, useSpaceRoles, type RolePermissions } from "@/lib/spaceRoles";
