@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { BookOpen, Loader2, Send, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -7,7 +7,7 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 
 function MessageBody({ content }: { content: string }) {
   const rows = content.split("\n");
-  const blocks: React.ReactNode[] = [];
+  const blocks: ReactNode[] = [];
   let table: string[][] = [];
   const flushTable = () => {
     if (!table.length) return;
