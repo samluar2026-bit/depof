@@ -490,7 +490,7 @@ function SpacePage() {
     catch (e) { alert("No se pudo quitar Oculta: " + (e instanceof Error ? e.message : String(e))); }
     finally { setRemovingOculta(false); }
   };
-  const ocultaToggle = <PreviewHideToggle hidden={shownHidden} onToggle={togglePreviewHidden} canUse={canUseOculta} showRemove={isOwner && !ocultaRemoved} onRemove={() => void removeOculta()} removing={removingOculta} />;
+  const ocultaToggle = <PreviewHideToggle spaceId={id} hidden={shownHidden} onToggle={togglePreviewHidden} canUse={canUseOculta} showRemove={isOwner && !ocultaRemoved} onRemove={() => void removeOculta()} removing={removingOculta} />;
   // Marca de agua: la misma que se ve en la web publicada y en «Publicar con servidor».
   const { wm, setWm } = useWatermark(id, space?.owner_name);
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
