@@ -8,6 +8,7 @@ import { anyEdgeOn, edgeFromFiles, edgeRuntimeScript } from "./depofEdge";
 import { ENV_SCRIPT_PATH, envScript, withEnvBuild } from "./depofEnv";
 import { withAuthGate } from "./depofAuthGate";
 import { nextServerFiles } from "./depofServerApi";
+import { injectDepofResumer } from "./depofResumerEmbed";
 
 const accessSnapshotSchema = z.object({
   space: z.object({
@@ -30,6 +31,14 @@ const publishSnapshotSchema = accessSnapshotSchema.extend({
 });
 
 type PublishFile = { path: string; content: string };
+
+function withResumerEmbed(html: string, inputFiles: PublishFile[], spaceId?: string): string {
+  if (!spaceId) return html;
+  const meta = inputFiles.find((file) => file.path === ".depof/resumer.json");
+  let enabled = false;
+  try { enabled = JSON.parse(meta?.content ?? "{}").enabled === true; } catch { /* */ }
+  return enabled ? injectDepofResumer(html, spaceId, "Web publicada", inputFiles) : html;
+}
 
 // Ajuste de pantalla oculto para "Publicar con servidor": deja bajar hasta el final en cualquier
 // pantalla o DPI y agranda un poco (5 %) en tablets. No se ve ningún aviso ni cambia el diseño.
@@ -112,7 +121,7 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
     let safeFiles = authSpaceId ? withAuthGate(keptFiles, authSpaceId) : keptFiles;
     // La app TanStack propia también recibe la marca de agua en su documento HTML de entrada.
     safeFiles = safeFiles.map((file) => file.path === "index.html"
-      ? { ...file, content: withWatermark(file.content, spaceId, watermark) }
+      ? { ...file, content: withResumerEmbed(withWatermark(file.content, spaceId, watermark), inputFiles, spaceId) }
       : file);
     const withGames = withGameDependencies(
       manifest,
@@ -177,7 +186,7 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
     ? html.replace(/<head\b[^>]*>/i, (tag) => tag + edgeScript)
     : edgeScript + html;
   // Marca de agua de Depof (Free siempre; Pro la suya o ninguna). Se actualiza sola desde Depof.
-  const previewHtml = withWatermark(withScreenFit(injectEdge(buildPreview(
+  const previewHtml = withResumerEmbed(withWatermark(withScreenFit(injectEdge(buildPreview(
     files.map((file) => ({ path: file.path, content: file.content })),
     undefined,
     spaceId ? { spaceId } : undefined,
