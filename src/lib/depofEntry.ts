@@ -2,6 +2,7 @@
 // Los navegadores automatizados (bots / IA) además pueden entrar con un nombre
 // que no pertenezca a ninguna cuenta.
 import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/integrations/supabase/authClient";
 import { lovable } from "@/integrations/lovable";
 
 const BOT_UA = /HeadlessChrome|Headless|Playwright|Puppeteer|PhantomJS|Selenium|WebDriver|Cypress|Lighthouse|bot\b|crawler|spider|slurp/i;
@@ -15,7 +16,7 @@ export function isAutomatedClient(): boolean {
   const ua = nav.userAgent || "";
   if (BOT_UA.test(ua)) return true;
   if (["__playwright__binding__", "__pwInitScripts", "_phantom", "callPhantom", "domAutomation", "domAutomationController", "_selenium", "__nightmare", "Cypress"].some((k) => k in w)) return true;
-  // Linux de escritorio (no Android ni Chromebook): típico de sandbox, nube y navegadores de IA.
+  // Linux de escritorio (sin Android ni Chromebook): típico de sandbox, nube y navegadores de IA.
   const platform = `${nav.userAgentData?.platform ?? ""} ${nav.platform ?? ""} ${ua}`;
   if (/Linux/i.test(platform) && !/Android|CrOS/i.test(ua)) return true;
   return false;
@@ -37,8 +38,8 @@ export async function takenNames(): Promise<Set<string>> {
 
 
 // ---- Entrada de personas con Google (autenticación oficial de Depof) ----
-// El proveedor oficial valida Google y entrega la sesión para el Supabase independiente.
-// El nombre de Depof lo decide el servidor (base independiente: ver depofIdentityDb.ts).
+// Google y las sesiones viven en el proyecto de autenticación de Depof.
+// Los espacios, archivos y miembros siguen en el Supabase independiente.
 export const GOOGLE_PENDING_KEY = "depof-entry-google-pending";
 
 // true si la sesión queda lista aquí mismo; false si el navegador se redirige a Google.
@@ -51,13 +52,12 @@ export async function startGoogleEntry(): Promise<boolean> {
   return true;
 }
 
-// Al volver de Google: limpia la URL. true si había una entrada pendiente.
+// Al volver de Google, recuperar la sesión desde el proyecto de autenticación de Depof.
 export async function finishGoogleEntry(): Promise<boolean> {
   let pending: string | null = null;
   try { pending = sessionStorage.getItem(GOOGLE_PENDING_KEY); } catch { /* */ }
   if (!pending) return false;
-  // Recuperar la sesión ANTES de limpiar el fragmento: puede contener los tokens OAuth.
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } = await authClient.auth.getSession();
   if (error) throw error;
   if (!data.session) throw new Error("No se pudo completar el inicio de sesión con Google. Inténtalo de nuevo.");
   try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
