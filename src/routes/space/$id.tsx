@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChristmasGarland } from "@/components/christmas/ChristmasGarland";
 import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { useLiveCollab } from "@/components/live/useLiveCollab";
@@ -175,6 +175,8 @@ function getContentSize(content: string | null | undefined) {
 
 function SpacePage() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
+  const [leavingSpace, setLeavingSpace] = useState(false);
   const { name, ready } = useUserName();
   const { roles, refresh: refreshRoles } = useSpaceRoles(id);
   const [roleFor, setRoleFor] = useState<string | null>(null);
@@ -1168,10 +1170,10 @@ function SpacePage() {
   const decide = async (m: Member, ok: boolean) => { if (ok) await supabase.from("members").update({ status: "approved" }).eq("id", m.id); else await supabase.from("members").delete().eq("id", m.id); await load(); };
 
   return (
-    <div className="depof-space-ui flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className={`depof-space-ui flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground${leavingSpace ? " depof-space-leaving" : ""}`}>
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="text-xl text-primary"><DepofLogo /></Link>
-        <Button asChild variant="outline" size="sm"><Link to="/">Salir</Link></Button>
+        <Button asChild variant="outline" size="sm"><Link to="/" onClick={(event) => { event.preventDefault(); if (leavingSpace) return; setLeavingSpace(true); window.setTimeout(() => navigate({ to: "/" }), 360); }}>Salir</Link></Button>
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
         {isOwner && <Button variant="outline" size="sm" onClick={async () => { setProxyDialogOpen(true); setLoadingProxyKeys(true); setProxyLoadError(""); setProxyKeys([]); try { const result = await getProxyKeys({ data: { spaceId: id, owner: name ?? "" } }); if (result.error) { setProxyLoadError(result.error); } else { setProxyKeys(result.names); } } catch { setProxyLoadError("Ocurrió un error al consultar las API Keys guardadas."); } finally { setLoadingProxyKeys(false); } }} title="Ver los proxys guardados y revocarlos individualmente" aria-label="Ver proxys y revocar proxys"><Unplug className="size-4" /><span>Ver Proxys y revocar proxys</span></Button>}
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
