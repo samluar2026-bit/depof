@@ -363,7 +363,7 @@ function SpacePage() {
         const request = await submitSpaceChange(id, name, summary, batch as never);
         await reviewSpaceChange(request.id, "Depof (mantenimiento)", "approve");
         for (const operation of batch) {
-          const actionLabel = operation.action === "create" ? (operation.is_folder ? "creó una carpeta" : "creó un archivo") : operation.action === "update" ? "editó un archivo" : "eliminó un archivo";
+          const actionLabel = operation.action === "create" ? (operation.is_folder ? "creó una carpeta" : "creó un archivo") : operation.action === "update" ? "editó un archivo" : "eliminó un elemento";
           await logActivity(id, name, actionLabel, operation.path, "Aplicado automáticamente durante el mantenimiento.", { changeId: request.id });
         }
         if (!isOwner) void recordDuoEdits(id, name, batch.filter((o) => o.action === "update").map((o) => o.path)).catch(() => {});
