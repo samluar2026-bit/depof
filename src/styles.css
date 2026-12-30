@@ -413,10 +413,10 @@
 .depof-space-card:hover { border-color: hsl(var(--primary) / .55); }
 .depof-space-ui { animation: depof-screen-in .28s ease-out both; }
 .depof-space-ui button, .depof-space-ui header a { transition: transform .22s ease, box-shadow .22s ease, background-color .22s ease, border-color .22s ease; }
-.depof-space-ui button:not(:disabled):hover, .depof-space-ui header a:hover { transform: translateY(-1px); }
+.depof-space-ui button:not(:disabled), .depof-space-ui header a { animation: depof-card-in .35s ease-out both; }
+.depof-space-ui button:not(:disabled) svg, .depof-space-ui header a svg { animation: depof-template-flip 3.2s ease-in-out infinite; }
 .depof-space-ui button:not(:disabled):active, .depof-space-ui header a:active { transform: scale(.97); }
-.depof-space-ui button:hover svg, .depof-space-ui header a:hover svg { animation: depof-template-flip .8s ease-in-out; }
-@media (prefers-reduced-motion: reduce) { .depof-space-ui, .depof-space-card { animation: none !important; transition: none !important; } .depof-space-ui button:hover svg, .depof-space-ui header a:hover svg { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .depof-space-ui, .depof-space-card { animation: none !important; transition: none !important; } .depof-space-ui button svg, .depof-space-ui header a svg { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .depof-share-icon, .depof-template-icon, .depof-pop-in, .depof-card-in { animation: none; } }
 
 /* .depof y nuevas herramientas Pro: animaciones propias y suaves */
