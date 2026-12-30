@@ -19,26 +19,27 @@
 
 ### Inicio de sesión e identidad
 
-- [x] Inicio de sesión real de personas mediante Google, con autenticación del proyecto oficial.
+- [x] Implementación inicial del inicio de sesión real de personas mediante Google, con autenticación del proyecto oficial (avance parcial; falta completar y verificar su integración en toda la aplicación).
 - [x] Verificación del token de la sesión oficial desde la función independiente `depof-identity`.
 - [x] Guardar la identidad y el nombre único de Depof en la base independiente, en `depof_identities`.
 - [x] Mantener la tabla de identidades con RLS cerrada al acceso público y realizar sus operaciones desde el servidor.
 - [x] Permitir consultar la identidad de la cuenta y cambiar su nombre.
 - [x] Comprobar que los nombres usados por IA y bots no estén reservados por cuentas reales.
 - [x] Mantener la entrada por nombre local para IA, bots y clientes automatizados; no es el método de inicio de sesión de las personas.
+- [ ] Completar y probar el flujo de login real de principio a fin en la web.
 
 **Implementación:** [commit e114dcbd](https://github.com/samluar2026-bit/depof/commit/e114dcbdc59ab258912266cafefa2b76b854f12e). La función está en `supabase/functions/depof-identity/index.ts`.
 
 ### Límite conocido
 
-La identidad de las cuentas ya utiliza la base independiente de Depof. Sin embargo, los espacios y archivos continúan almacenados en la base oficial y siguen sujetos a sus reglas y permisos actuales. La identidad independiente no significa que esos datos ya se hayan migrado.
+**El login real está implementado parcialmente:** la identidad y los nombres de las cuentas usan la base independiente de Depof, pero todavía falta completar y verificar el flujo de principio a fin. **Los espacios siguen funcionando**, pero continúan almacenados en la base oficial y usan sus reglas y permisos actuales. El login real todavía no controla ni reemplaza el acceso de los espacios y archivos. Esos datos no se han migrado a la base independiente.
 
 ## Próximos trabajos
 
 ### Datos, espacios y permisos
 
-- [ ] Evaluar y planificar la migración de espacios y archivos a la base independiente.
-- [ ] Si se realiza esa migración, definir y probar permisos por propietario y colaborador, políticas RLS y acceso a archivos antes de cambiar el sistema activo.
+- [ ] Migrar los espacios y archivos desde la base oficial a la base independiente, conservando los datos existentes y sin interrumpir el funcionamiento actual.
+- [ ] Integrar el login real con los espacios y definir y probar permisos por propietario y colaborador, políticas RLS y acceso a archivos antes de cambiar el sistema activo.
 - [ ] Verificar que las operaciones existentes de espacios, miembros y archivos sigan funcionando correctamente durante cualquier futura migración.
 
 ### Integración con IA
