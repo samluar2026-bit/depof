@@ -136,16 +136,16 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
     if (spaceId && watermark && watermark.show) {
       const script = watermarkScript(spaceId, watermark)
         .replace(/^<script[^>]*>/i, "")
-        .replace(/<\\/script>\\s*$/i, "");
+        .replace(/<\/script>\s*$/i, "");
       const instrumentation = nextFiles.find((file) => file.path === "instrumentation-client.ts");
       nextFiles = instrumentation
         ? nextFiles.map((file) => file.path === "instrumentation-client.ts"
-            ? { ...file, content: file.content + "\\n\\n// Marca de agua de Depof\\n" + script + "\\n" }
+            ? { ...file, content: file.content + "\n\n// Marca de agua de Depof\n" + script + "\n" }
             : file)
-        : [...nextFiles, { path: "instrumentation-client.ts", content: "// Marca de agua de Depof\\n" + script + "\\n" }];
+        : [...nextFiles, { path: "instrumentation-client.ts", content: "// Marca de agua de Depof\n" + script + "\n" }];
     }
     // Phaser, Three.js, PixiJS, Rapier, Matter.js o GSAP importados sin declarar: se añaden al package.json para que npm los instale.
-    const withGames = withGameDependencies(manifest, nextFiles.filter((file) => /\\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content));
+    const withGames = withGameDependencies(manifest, nextFiles.filter((file) => /\.(?:[cm]?[jt]sx?)$/.test(file.path)).map((file) => file.content));
     return withGames === manifest ? nextFiles : nextFiles.map((file) => file.path === "package.json" ? { ...file, content: JSON.stringify(withGames, null, 2) } : file);
   }
 
