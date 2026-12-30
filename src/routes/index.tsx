@@ -481,10 +481,12 @@ function Index() {
     setCreatingSpace(true);
     setCreateError(null);
     try {
-      await createStarterSpace(spaceName, name, hiddenMode, newSpaceIcon, newSpaceDecoration);
+      const created = await createStarterSpace(spaceName, name, hiddenMode, newSpaceIcon, newSpaceDecoration);
+      setSpaces((current) => [created as Space, ...current.filter((item) => item.id !== created.id)]);
       if (newSpaceRef.current) newSpaceRef.current.value = "";
       setNewSpaceIcon("none"); setNewSpaceDecoration("clean");
-      void load(); void plan.refresh();
+      await load();
+      void plan.refresh();
     } catch (error) {
       const e = error as { code?: string; status?: number; message?: string; name?: string };
       setCreateError({ code: String(e?.code ?? e?.status ?? e?.name ?? "desconocido"), message: "No se pudo crear el espacio: " + (e?.message || String(error)) });
@@ -718,7 +720,7 @@ function Index() {
           <div className="flex gap-2">
             <input ref={newSpaceRef} aria-label="Nombre del espacio" placeholder={hiddenMode ? "Nombre de tu espacio oculto" : "Nombre de tu espacio"}
               className="min-w-0 flex-1 rounded-md border bg-input px-3 py-2" />
-            <button onClick={create} disabled={creatingSpace} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{creatingSpace ? "Creando…" : hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
+            <button onClick={create} disabled={creatingSpace} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">Icono del espacio</p>
