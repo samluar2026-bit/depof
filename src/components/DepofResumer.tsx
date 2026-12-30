@@ -93,7 +93,7 @@ export function DepofResumer({ spaceId, spaceName, files, enabled }: { spaceId: 
           </form>
         </section>
       )}
-      <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Cerrar Depof Resumer" : "Abrir Depof Resumer"} className="ml-auto grid size-[58px] place-items-center rounded-full border border-blue-300/70 bg-white text-blue-600 shadow-[0_5px_24px_rgba(37,99,235,.28)] transition-transform duration-500 hover:scale-105">
+      <button type="button" onClick={() => { setOpen((value) => !value); if (!messages.length) setDraft("Resume esta web y explica su estructura y funcionamiento."); }} aria-label={open ? "Cerrar Depof Resumer" : "Abrir Depof Resumer"} className="ml-auto grid size-[58px] place-items-center rounded-full border border-blue-300/70 bg-white text-blue-600 shadow-[0_5px_24px_rgba(37,99,235,.28)] transition-transform duration-500 hover:scale-105">
         <svg viewBox="0 0 48 48" className="size-9 animate-[depof-resumer-float_4s_ease-in-out_infinite]" fill="none" aria-hidden="true"><path d="M24 5 40 14v19L24 42 8 33V14L24 5Z" stroke="currentColor" strokeWidth="2.2"/><path d="m16 19 8-5 8 5v10l-8 5-8-5V19Z" stroke="currentColor" strokeWidth="2"/><path d="m20 24 4-2 4 2-4 2-4-2Z" fill="currentColor"/><path d="M24 26v5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
       </button>
       <style>{`@keyframes depof-resumer-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(3deg)}}`}</style>
