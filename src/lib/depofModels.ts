@@ -9,7 +9,7 @@ export const PROXIES_PATH = ".depof/proxies.json";
 export type ModelCategory = "texto" | "multimodal" | "imagen" | "video" | "audio";
 export type DepofModel = {
   id: string; name: string; provider: string; categories: ModelCategory[]; input: string[]; output: string[];
-  context: number | null; tools: boolean; vision: boolean; reasoning: boolean; description: string; source: "depof" | "pollinations" | "proxy";
+  context: number | null; tools: boolean; vision: boolean; reasoning: boolean; description: string; source: "depof" | "pollinations" | "lovable" | "proxy";
 };
 export type DepofModelsCatalog = { name: string; updatedAt: string; categories: Record<ModelCategory, number>; models: DepofModel[] };
 
@@ -146,6 +146,13 @@ export function chatdepofAiRuntimeScript(files: { path: string; content?: string
 /** Llamada desde el propio editor (panel Depof models), con los proxies del espacio. */
 export async function runModel(model: DepofModel, prompt: string, proxies: DepofProxy[]): Promise<{ kind: "text" | "media"; value: string }> {
   const media = !model.output.includes("text");
+  if (model.source === "lovable") {
+    const res = await fetch(`${MODELS_FN}/${media ? "image" : "chat"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(media ? { model: model.id, prompt } : { model: model.id, prompt }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error?.message ?? `Error ${res.status}`);
+    if (media) return { kind: "media", value: data.url ?? `data:${data.mime_type ?? "image/png"};base64,${data.b64_json}` };
+    return { kind: "text", value: data?.choices?.[0]?.message?.content ?? "" };
+  }
   if (model.source === "proxy") {
     const p = proxies.find((x) => `proxy/${x.name}` === model.id);
     if (!p) throw new Error("Ese proxy ya no existe.");
