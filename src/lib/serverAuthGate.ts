@@ -113,7 +113,7 @@ export default function DepofAuthGate() {
       if (provider === "supabase") {
         const session = mode === "in"
           ? await supaAuth("token?grant_type=password", { email, password })
-          : await supaAuth("signup", { email, password, data: { name } });
+          : await supaAuth("signup?redirect_to=" + encodeURIComponent(window.location.origin + window.location.pathname), { email, password, data: { name } });
         if (!session.access_token) throw new Error("Te enviamos un correo de confirmación de Supabase. Confirma tu email y después inicia sesión.");
         saveToken(session.access_token);
         setUser(asUser(session.user));
