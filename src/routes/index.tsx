@@ -71,9 +71,9 @@ function analyzePublicSpaceFiles(files: SpaceCodeFile[]): Record<string, string[
     const code = raw.toLocaleLowerCase();
     const tags: string[] = [];
     if (/openai|chatgpt|anthropic|claude|gemini|groq|ollama|huggingface|generative ai|artificial intelligence|\bllm\b|chatbot|inteligencia artificial/.test(code)) tags.push("IA");
-    if (/phaser|three\.js|pixi\.js|matter\.js|rapier|game\.loop|requestanimationframe|<canvas/.test(code)) tags.push("Juegos");
+    if (/\bphaser\b|\bpixi\.js\b|\bmatter\.js\b|\brapier\b|\bgame\.loop\b|\bgame\.scene\b|\brequestanimationframe\s*\(/.test(code) || (/<canvas\b/.test(code) && /\b(score|level|player|enemy|collision|keydown|keyup|game.?loop)\b/.test(code))) tags.push("Juegos");
     if (/stripe|checkout|shopping.?cart|add.?to.?cart|product.?price|carrito|pasarela de pago/.test(code)) tags.push("Tienda");
-    if (/websocket|socket\.io|supabase\.channel|realtime|chat.?message|mensajes/.test(code)) tags.push("Chat");
+    if (/\bwebsocket\b|\bsocket\.io\b|\bsupabase\.channel\s*\(|\bnew\s+websocket\s*\(|\bchat.?message\b/.test(code)) tags.push("Chat");
     if (/<(audio|video)\b|howler|hls\.js|mediastream|getusermedia/.test(code)) tags.push("Multimedia");
     if (/serviceworker|service-worker|manifest\.json|webmanifest|beforeinstallprompt/.test(code)) tags.push("PWA");
     if (/fetch\s*\(|axios|graphql|trpc|\/api\//.test(code)) tags.push("API");
@@ -591,6 +591,7 @@ function Index() {
               ); })()}
               {!!s.domain && <div className="mt-3 border-t pt-3" aria-label="Etiquetas detectadas en el código"><span className="mb-2 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Etiquetas</span><div className="flex flex-wrap gap-1.5">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div></div>}
             </Link>
+            {(isMine(s) || duo.collab[s.id] === "accepted") && <button type="button" onClick={() => setLicenseSpace(s)} title="Poner licencia" aria-label={`Poner licencia en ${s.name}`} className="group absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-sm transition-all duration-150 ease-out hover:-translate-y-0.5 hover:bg-muted hover:text-foreground hover:shadow-md active:translate-y-0 active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"><ScrollText className="size-4 transition-transform duration-150 ease-out group-hover:rotate-6 group-active:scale-90 motion-reduce:transition-none" />Poner licencia</button>}
             {!s.is_private && <button type="button" onClick={() => setSharingSpace(s)} title="Compartir espacio" aria-label={`Compartir ${s.name}`} className={`absolute ${isMine(s) ? "right-[7.25rem]" : "right-2"} top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground`}><Share2 className="size-5" /></button>}
             {!isMine(s) && duo.collab[s.id] && <DuoCardButton spaceName={s.name} status={duo.collab[s.id] === "none" ? undefined : duo.collab[s.id] as "pending" | "accepted"} className={s.is_private ? "right-2" : "right-11"} onClick={() => setDuoAsk(s)} />}
             {isMine(s) && (
