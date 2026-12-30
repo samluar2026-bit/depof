@@ -10,13 +10,48 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
 
+// ===== Proveedores compatibles (texto con formato OpenAI chat/completions) =====
+type Prov = { url: string; key: string; label: string; auth?: "bearer" | "anthropic" };
+const TEXT_PROVIDERS: Record<string, Prov> = {
+  groq: { label: "Groq", url: "https://api.groq.com/openai/v1/chat/completions", key: "GROQ_API_KEY" },
+  openai: { label: "OpenAI", url: "https://api.openai.com/v1/chat/completions", key: "OPENAI_API_KEY" },
+  gemini: { label: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: "GEMINI_API_KEY" },
+  anthropic: { label: "Anthropic Claude", url: "https://api.anthropic.com/v1/chat/completions", key: "ANTHROPIC_API_KEY", auth: "anthropic" },
+  openrouter: { label: "OpenRouter", url: "https://openrouter.ai/api/v1/chat/completions", key: "OPENROUTER_API_KEY" },
+  mistral: { label: "Mistral", url: "https://api.mistral.ai/v1/chat/completions", key: "MISTRAL_API_KEY" },
+  deepseek: { label: "DeepSeek", url: "https://api.deepseek.com/chat/completions", key: "DEEPSEEK_API_KEY" },
+  xai: { label: "xAI Grok", url: "https://api.x.ai/v1/chat/completions", key: "XAI_API_KEY" },
+  together: { label: "Together AI", url: "https://api.together.xyz/v1/chat/completions", key: "TOGETHER_API_KEY" },
+  fireworks: { label: "Fireworks", url: "https://api.fireworks.ai/inference/v1/chat/completions", key: "FIREWORKS_API_KEY" },
+  cerebras: { label: "Cerebras", url: "https://api.cerebras.ai/v1/chat/completions", key: "CEREBRAS_API_KEY" },
+  perplexity: { label: "Perplexity", url: "https://api.perplexity.ai/chat/completions", key: "PERPLEXITY_API_KEY" },
+  deepinfra: { label: "DeepInfra", url: "https://api.deepinfra.com/v1/openai/chat/completions", key: "DEEPINFRA_API_KEY" },
+  sambanova: { label: "SambaNova", url: "https://api.sambanova.ai/v1/chat/completions", key: "SAMBANOVA_API_KEY" },
+  nvidia: { label: "NVIDIA NIM", url: "https://integrate.api.nvidia.com/v1/chat/completions", key: "NVIDIA_API_KEY" },
+  huggingface: { label: "Hugging Face", url: "https://router.huggingface.co/v1/chat/completions", key: "HF_TOKEN" },
+  cohere: { label: "Cohere", url: "https://api.cohere.ai/compatibility/v1/chat/completions", key: "COHERE_API_KEY" },
+  moonshot: { label: "Moonshot Kimi", url: "https://api.moonshot.ai/v1/chat/completions", key: "MOONSHOT_API_KEY" },
+  qwen: { label: "Alibaba Qwen", url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions", key: "DASHSCOPE_API_KEY" },
+  zai: { label: "Z.ai GLM", url: "https://api.z.ai/api/paas/v4/chat/completions", key: "ZAI_API_KEY" },
+  novita: { label: "Novita", url: "https://api.novita.ai/openai/v1/chat/completions", key: "NOVITA_API_KEY" },
+  hyperbolic: { label: "Hyperbolic", url: "https://api.hyperbolic.xyz/v1/chat/completions", key: "HYPERBOLIC_API_KEY" },
+  nebius: { label: "Nebius", url: "https://api.studio.nebius.com/v1/chat/completions", key: "NEBIUS_API_KEY" },
+  github: { label: "GitHub Models", url: "https://models.github.ai/inference/chat/completions", key: "GITHUB_TOKEN" },
+};
+const authHeaders = (p: Prov, key: string): Record<string, string> =>
+  p.auth === "anthropic"
+    ? { "x-api-key": key, "anthropic-version": "2023-06-01", "Authorization": `Bearer ${key}` }
+    : { "Authorization": `Bearer ${key}` };
+// ===== fin proveedores =====
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
     const input = await req.json();
-    const { spaceId, keyName = "GROQ_API_KEY", provider = "groq", model, messages, tools, tool_choice } = input ?? {};
+    const { spaceId, provider = "groq", model, messages, tools, tool_choice } = input ?? {};
+    const keyName = input?.keyName ?? TEXT_PROVIDERS[provider]?.key ?? "GROQ_API_KEY";
 
     if (typeof spaceId !== "string" || !/^[0-9a-f-]{36}$/i.test(spaceId)) {
       return json({ error: "spaceId no válido" }, 400);
@@ -24,8 +59,9 @@ Deno.serve(async (req) => {
     if (typeof keyName !== "string" || !/^[A-Z][A-Z0-9_]{0,99}$/.test(keyName)) {
       return json({ error: "keyName no válido" }, 400);
     }
-    if (provider !== "groq" && provider !== "openai") {
-      return json({ error: "Proveedor no compatible. Usa groq u openai." }, 400);
+    const prov = TEXT_PROVIDERS[provider];
+    if (!prov) {
+      return json({ error: `Proveedor no compatible. Usa: ${Object.keys(TEXT_PROVIDERS).join(", ")}` }, 400);
     }
     if (typeof model !== "string" || !/^[a-zA-Z0-9._:/-]{1,120}$/.test(model)) {
       return json({ error: "model no válido" }, 400);
@@ -88,16 +124,9 @@ Deno.serve(async (req) => {
 
     if (keyError || !savedKey?.value) return json({ error: "No se encontró esa API Key para el espacio" }, 404);
 
-    const endpoint = provider === "groq"
-      ? "https://api.groq.com/openai/v1/chat/completions"
-      : "https://api.openai.com/v1/chat/completions";
-
-    const upstream = await fetch(endpoint, {
+    const upstream = await fetch(prov.url, {
       method: "POST",
-      headers: {
-        "Authorization": `Bearer ${savedKey.value}`,
-        "Content-Type": "application/json",
-      },
+      headers: { ...authHeaders(prov, savedKey.value), "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
         messages,
