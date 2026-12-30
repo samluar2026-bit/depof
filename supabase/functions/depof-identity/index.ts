@@ -91,8 +91,16 @@ Deno.serve(async (req) => {
       if (!n) return json({ error: "Escribe un nombre." }, 400);
       const owner = await ownerOf(n);
       if (owner && owner !== user.id) return json({ error: "Ese nombre pertenece a otra cuenta. Elige otro." }, 409);
+      const { data: before } = await db.from("depof_identities").select("depof_name").eq("user_id", user.id).maybeSingle();
       const { error } = await db.from("depof_identities").upsert({ user_id: user.id, depof_name: n, name_key: key(n) }, { onConflict: "user_id" });
       if (error) return json({ error: "No se pudo guardar tu nombre de Depof." }, 500);
+      // Con RLS solo el dueño edita sus espacios: el cambio de nombre mueve aquí (con la clave de servicio) sus espacios y membresías.
+      const previous = before?.depof_name ? clean(before.depof_name) : "";
+      if (previous && key(previous) !== key(n)) {
+        const esc = previous.replace(/[\\%_]/g, (c) => "\\" + c);
+        await db.from("spaces").update({ owner_name: n }).ilike("owner_name", esc);
+        await db.from("members").update({ user_name: n }).ilike("user_name", esc);
+      }
       return json({ name: n });
     }
     return json({ error: "Acción desconocida." }, 400);

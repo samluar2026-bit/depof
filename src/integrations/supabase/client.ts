@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
+import { authClient } from './authClient';
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
@@ -18,7 +19,7 @@ function serverSupabaseUrl(publicUrl: string, supabaseKey: string): string | und
 function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof fetch {
   const publicUrl = supabaseUrl.replace(/\/+$/, '');
   const serverUrl = serverSupabaseUrl(publicUrl, supabaseKey);
-  return (input, init) => {
+  return async (input, init) => {
     const headers = new Headers(
       typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined,
     );
@@ -30,6 +31,13 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
     // New Supabase API keys are opaque strings, not bearer JWTs.
     if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
       headers.delete('Authorization');
+    }
+
+    // Login real: en el navegador se manda la sesión de la cuenta de Depof (correo y contraseña),
+    // para que las reglas RLS sepan quién edita los espacios.
+    if (typeof window !== 'undefined' && !headers.get('Authorization') && !new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url).pathname.startsWith('/auth/')) {
+      const token = (await authClient.auth.getSession().catch(() => null))?.data.session?.access_token;
+      if (token) headers.set('Authorization', `Bearer ${token}`);
     }
 
     headers.set('apikey', supabaseKey);
