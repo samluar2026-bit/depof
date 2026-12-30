@@ -68,7 +68,11 @@ export function DepofResumer({ spaceId, spaceName, files, enabled }: { spaceId: 
           messages: next.map((message) => ({ role: message.role, content: message.content + (message.role === "user" && !messages.length ? "\\n\\nArchivos del proyecto:\\n" + selected.map((file) => "\\n--- " + file.path + " ---\\n" + file.content).join("\\n") : "") })),
         },
       });
-      if (invokeError) {\n        const context = (invokeError as { context?: Response }).context;\n        const detail = context instanceof Response ? await context.clone().json().catch(() => null) : null;\n        throw new Error(detail?.error?.message || invokeError.message || "El modelo no pudo completar el resumen.");\n      }
+      if (invokeError) {
+        const context = (invokeError as { context?: Response }).context;
+        const detail = context instanceof Response ? await context.clone().json().catch(() => null) : null;
+        throw new Error(detail?.error?.message || invokeError.message || "El modelo no pudo completar el resumen.");
+      }
       if (data?.error) throw new Error(data.error.message || data.error);
       const answer = typeof data?.choices?.[0]?.message?.content === "string" ? data.choices[0].message.content : "No recibí una respuesta válida.";
       setMessages((current) => [...current, { role: "assistant", content: answer }]);
