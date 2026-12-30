@@ -178,10 +178,10 @@
 .christmas-hat {
   position: absolute;
   z-index: 2;
-  width: .9em;
-  height: .68em;
-  left: -.055em;
-  top: -.29em;
+  width: 1.02em;
+  height: .76em;
+  left: -.11em;
+  top: -.34em;
   overflow: visible;
   transform-origin: 75% 90%;
   animation: depof-hat-settle 5.5s ease-in-out infinite;
