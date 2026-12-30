@@ -1,8 +1,7 @@
-// Entrada a Depof: las personas entran con Google (Google gestionado de Lovable Cloud, Supabase Auth)
-// y su sesión es real. Los navegadores automatizados (bots / IA) además pueden entrar con un nombre
+// Entrada a Depof: las personas entran con Google mediante el Supabase independiente.
+// Los navegadores automatizados (bots / IA) además pueden entrar con un nombre
 // que no pertenezca a ninguna cuenta.
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 
 const BOT_UA = /HeadlessChrome|Headless|Playwright|Puppeteer|PhantomJS|Selenium|WebDriver|Cypress|Lighthouse|bot\b|crawler|spider|slurp/i;
 
@@ -36,19 +35,24 @@ export async function takenNames(): Promise<Set<string>> {
 }
 
 
-// ---- Entrada de personas con Google (Lovable Cloud / Supabase Auth) ----
-// La sesión de Supabase Auth se QUEDA abierta: es la identidad real.
+// ---- Entrada de personas con Google (Supabase Auth independiente) ----
+// La sesión de Supabase Auth se queda abierta como identidad real.
 // El nombre de Depof lo decide el servidor (base independiente: ver depofIdentityDb.ts).
 export const GOOGLE_PENDING_KEY = "depof-entry-google-pending";
 
-// true si la sesión ya está lista aquí mismo, false si la página se va a Google.
+// Inicia OAuth directamente en el Supabase independiente de Depof.
 export async function startGoogleEntry(): Promise<boolean> {
   try { sessionStorage.setItem(GOOGLE_PENDING_KEY, "1"); } catch { /* */ }
-  const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/" });
-  if (result.redirected) return false;
-  try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
-  if (result.error) throw result.error;
-  return true;
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + "/" },
+  });
+  if (error) {
+    try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
+    throw error;
+  }
+  // Supabase redirige a Google; al volver, finishGoogleEntry recupera la sesión.
+  return false;
 }
 
 // Al volver de Google: limpia la URL. true si había una entrada pendiente.
@@ -58,7 +62,8 @@ export async function finishGoogleEntry(): Promise<boolean> {
   if (!pending) return false;
   try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
   if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
-  const { data } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
   if (!data.session) throw new Error("No se completó el inicio de sesión con Google. Inténtalo de nuevo.");
   return true;
 }
