@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChristmasGarland } from "@/components/christmas/ChristmasGarland";
-import { reviewSpaceChange, submitSpaceChange, submitSpaceChangeResult } from "@/lib/spaceChanges";
+import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { useLiveCollab } from "@/components/live/useLiveCollab";
 import { LiveAvatars, LiveFileBanner } from "@/components/live/LiveBar";
 import { TestsDialog } from "@/components/godmode/TestsDialog";
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserName } from "@/lib/user";
 import { roleKey, useSpaceRoles, type RolePermissions } from "@/lib/spaceRoles";
@@ -212,8 +212,6 @@ function SpacePage() {
   const [renamerNotice, setRenamerNotice] = useState("");
   const [stagedOperations, setStagedOperations] = useState<PendingSpaceOperation[]>([]);
   const [stagedByAi, setStagedByAi] = useState(false);
-  const maintenanceActive = Date.now() < new Date("2027-01-01T00:00:00-05:00").getTime();
-  const maintenanceProcessing = useRef(false);
   const [showPreview, setShowPreview] = useState(true);
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
@@ -354,7 +352,7 @@ function SpacePage() {
   };
 
   const publishChanges = async () => {
-    if (maintenanceActive || !canEdit || !name || !stagedOperations.length) return;
+    if (!canEdit || !name || !stagedOperations.length) return;
     const actions = stagedOperations.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
     const summary = `${stagedByAi ? "Propuesta preparada por Depof AI. " : ""}Propuso ${actions.create ?? 0} creaciones, ${actions.update ?? 0} ediciones y ${actions.delete ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
     const { error } = await submitSpaceChangeResult(id, name, summary, stagedOperations as never);
@@ -469,32 +467,6 @@ function SpacePage() {
   const myPerms: RolePermissions = isOwner ? {} : roles.find((r) => r.member_key === roleKey(name))?.permissions ?? {};
   const canEdit = isOwner || (me?.status === "approved" && !myPerms.block_edit);
 
-  useEffect(() => {
-    if (!maintenanceActive || !canEdit || !name || !stagedOperations.length || maintenanceProcessing.current) return;
-    const batch = stagedOperations;
-    maintenanceProcessing.current = true;
-    void (async () => {
-      const actions = batch.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
-      const summary = "Mantenimiento temporal de Depof. " + (stagedByAi ? "Propuesta preparada por Depof AI. " : "") + "Se registraron automáticamente " + (actions.create ?? 0) + " creaciones, " + (actions.update ?? 0) + " ediciones y " + (actions.delete ?? 0) + " eliminaciones."; 
-      try {
-        const request = await submitSpaceChange(id, name, summary, batch as never);
-        await reviewSpaceChange(request.id, "Depof (mantenimiento)", "approve");
-        for (const operation of batch) {
-          const actionLabel = operation.action === "create" ? (operation.is_folder ? "creó una carpeta" : "creó un archivo") : operation.action === "update" ? "editó un archivo" : "eliminó un elemento";
-          await logActivity(id, name, actionLabel, operation.path, "Aplicado automáticamente durante el mantenimiento.", { changeId: request.id });
-        }
-        if (!isOwner) void recordDuoEdits(id, name, batch.filter((o) => o.action === "update").map((o) => o.path)).catch(() => {});
-        const completed = new Set(batch.map((operation) => JSON.stringify(operation)));
-        setStagedOperations((current) => current.filter((operation) => !completed.has(JSON.stringify(operation))));
-        setStagedByAi(false);
-        setChangesRefresh((value) => value + 1);
-      } catch (error) {
-        alert("No se pudieron guardar automáticamente los cambios durante el mantenimiento: " + (error instanceof Error ? error.message : String(error)));
-      } finally {
-        maintenanceProcessing.current = false;
-      }
-    })();
-  }, [maintenanceActive, canEdit, name, stagedOperations, stagedByAi, id, isOwner, changesRefresh]);
   const canPublish = canEdit && !myPerms.block_publish;
   const canExport = !myPerms.block_export;
   const roleOf = (user: string) => roles.find((r) => r.member_key === roleKey(user));
@@ -1291,7 +1263,7 @@ function SpacePage() {
           {canEdit && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setBrowserOpen(true)} title="Browser: Chromium para navegar" aria-label="Browser"><Chromium className="size-4 text-sky-500" /><span className="hidden sm:inline">Browser</span></Button>}
           {canEdit && !myPerms.block_ai && <Button variant={agentOpen ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setAgentOpen((open) => !open)}>Agente</Button>}
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setChangesOpen(true)} title="Ver y revisar cambios"><GitPullRequest /><span>Cambios</span></Button>
-          {canEdit && (stagedOperations.length > 0 || maintenanceActive) && <Button size="sm" disabled={maintenanceActive} title={maintenanceActive ? "En mantenimiento: ha ocurrido un error crítico en Depof. Los cambios se guardan automáticamente hasta el 1 de enero de 2027." : "Publicar cambios"} className={`shrink-0 ${maintenanceActive ? "bg-muted text-muted-foreground opacity-70 hover:bg-muted" : ""}`} onClick={() => void publishChanges()}><CloudUpload /><span>{maintenanceActive ? "En mantenimiento: error crítico" : `Publish Changes (${stagedOperations.length})`}</span></Button>}
+          {canEdit && stagedOperations.length > 0 && <Button size="sm" title="Publicar cambios" className="shrink-0" onClick={() => void publishChanges()}><CloudUpload /><span>{`Publish Changes (${stagedOperations.length})`}</span></Button>}
           <Button variant={showPreview || mobilePreview ? "secondary" : "outline"} size="sm" className="shrink-0 gap-2" onClick={() => { const next = !(showPreview || mobilePreview); setShowPreview(next); setMobilePreview(next); }} title="Activar o desactivar la vista previa" aria-label="Activar o desactivar la vista previa"><Eye /><span>Vista previa</span></Button>
           <Button size="icon" className="shrink-0" onClick={() => setFull(true)} title="Vista previa completa" aria-label="Vista previa completa"><Maximize /></Button>
           <Button asChild variant="outline" size="sm" className="shrink-0" title="Abre la web guardada como página real, sin iframe"><a href={`/space/${id}?vista=real`} target="_blank" rel="noopener"><Globe className="size-4" /><span className="hidden sm:inline">Vista real</span></a></Button>
@@ -1438,7 +1410,7 @@ function SpacePage() {
           </div>
         </DialogContent>
       </Dialog>
-      <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canApprove={isOwner || me?.status === "approved"} refreshKey={changesRefresh} onChanged={() => void load()} isPrivate={!!space.is_private} maintenanceMode={maintenanceActive} />
+      <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canApprove={isOwner || me?.status === "approved"} refreshKey={changesRefresh} onChanged={() => void load()} isPrivate={!!space.is_private} />
       <DepofAiPanel spaceId={id} spaceName={space.name} files={liveFiles} activeFilePath={current?.path ?? ""} open={agentOpen} onClose={() => setAgentOpen(false)} onApplyChanges={applyAiChanges} onRequestPublish={(domain) => { setAiPublishDomain(domain); setPublishOpen(true); }} />
       <IdeCompilationDialog open={compileOpen} files={liveFiles} onClose={() => setCompileOpen(false)} />
       {isOwner && <StripeDialog open={stripeOpen} onClose={() => setStripeOpen(false)} spaceId={id} owner={name ?? ""} domain={space.domain} />}
