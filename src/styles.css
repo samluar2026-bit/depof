@@ -622,10 +622,10 @@
 .depof-space-card button:not(:disabled):active { transform: scale(.92); }
 
 /* Entrada y salida del espacio; las transiciones de apartados se aplican a todos los espacios, incluidos los de otros usuarios. */
-.depof-space-ui { animation: depof-space-enter .42s cubic-bezier(.2,.8,.2,1) both; }
-.depof-space-ui.depof-space-leaving { animation: depof-space-exit .32s cubic-bezier(.4,0,1,1) both; pointer-events: none; }
-@keyframes depof-space-enter { from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes depof-space-exit { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: translateY(10px) scale(.985); filter: blur(4px); } }
+.depof-space-ui { animation: depof-space-enter 200ms ease-out both; }
+.depof-space-ui.depof-space-leaving { animation: depof-space-exit 200ms ease-in both; pointer-events: none; }
+@keyframes depof-space-enter { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes depof-space-exit { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.95); } }
 
 /* Apartados del espacio: se abren y cierran como un libro; los apartados propios aparecen con magia. */
 body:has(.depof-space-ui) [role="dialog"][data-state="open"], body:has(.depof-space-ui) [role="alertdialog"][data-state="open"] { animation: depof-book-open .48s cubic-bezier(.2,.8,.2,1) both; transform-origin: left center; }
