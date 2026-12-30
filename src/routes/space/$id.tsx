@@ -484,15 +484,24 @@ function SpacePage() {
   // «Oculta» de la vista previa (para grabar vídeo): se recuerda en este navegador por espacio.
   const [previewHidden, setPreviewHidden] = useState(false);
   const [resumerEnabled, setResumerEnabled] = useState(false);
+  const [resumerMode, setResumerMode] = useState<"code" | "scheduled">("scheduled");
   const [resumerConfirm, setResumerConfirm] = useState(false);
-  useEffect(() => { let alive = true; void readMeta<{ enabled?: boolean }>(id, "resumer", { enabled: false }).then((value) => { if (alive) setResumerEnabled(value.enabled === true); }).catch(() => {}); return () => { alive = false; }; }, [id]);
+  useEffect(() => { let alive = true; void readMeta<{ enabled?: boolean; mode?: "code" | "scheduled" }>(id, "resumer", { enabled: false }).then((value) => { if (alive) { setResumerEnabled(value.enabled === true); setResumerMode(value.mode === "code" ? "code" : "scheduled"); } }).catch(() => {}); return () => { alive = false; }; }, [id]);
   const saveResumerEnabled = async (mode: "code" | "scheduled") => {
     try {
       if (resumerEnabled) {
-        await writeMeta(id, "resumer", { enabled: false, mode, updated_at: new Date().toISOString() });
+        if (resumerMode === "code") {
+          const htmlFile = files.find((file) => !file.is_folder && /\\.html?$/i.test(file.path));
+          if (htmlFile) {
+            const cleanedHtml = htmlFile.content.replace(/<script>\\(function\\(\\)\\{if\\(window\\.__depofResumerLoaded\\).*?<\\/script>/s, "");
+            if (cleanedHtml !== htmlFile.content) stageSpaceOperations([{ action: "update", path: htmlFile.path, content: cleanedHtml }]);
+          }
+        }
+        await writeMeta(id, "resumer", { enabled: false, mode: resumerMode, updated_at: new Date().toISOString() });
         setResumerEnabled(false);
       } else if (mode === "scheduled") {
         await writeMeta(id, "resumer", { enabled: true, mode: "scheduled", updated_at: new Date().toISOString() });
+        setResumerMode("scheduled");
         setResumerEnabled(true);
       } else {
         const htmlFile = files.find((file) => !file.is_folder && /\\.html?$/i.test(file.path));
@@ -507,6 +516,7 @@ function SpacePage() {
         const updatedHtml = injectDepofResumer(htmlFile.content, id, space?.name ?? "Mi web", sourceFiles);
         stageSpaceOperations([{ action: "update", path: htmlFile.path, content: updatedHtml }]);
         await writeMeta(id, "resumer", { enabled: true, mode: "code", updated_at: new Date().toISOString() });
+        setResumerMode("code");
         setResumerEnabled(true);
       }
       setResumerConfirm(false);
