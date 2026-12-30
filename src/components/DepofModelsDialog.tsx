@@ -22,6 +22,7 @@ const TABS: { id: Tab; label: string }[] = [
 function tagsOf(m: DepofModel) {
   const t: string[] = [];
   if (m.source === "proxy") t.push("Proxy");
+  if (m.source === "lovable") t.push("Lovable Gateway");
   if (m.output.includes("image")) t.push("Genera imágenes");
   if (m.output.includes("video")) t.push("Genera video");
   if (m.output.includes("audio")) t.push("Genera audio");
