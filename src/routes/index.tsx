@@ -580,6 +580,20 @@ function Index() {
       </header>
       <ChristmasGarland />
       <main className="mx-auto max-w-4xl p-6">
+        <section className="relative isolate mb-5 overflow-hidden rounded-2xl border border-sky-500/30 bg-card px-4 py-4 shadow-[0_0_24px_rgba(59,130,246,0.12)] sm:px-5" role="note" aria-label="Aviso sobre etiquetas de espacios">
+          <div className="pointer-events-none absolute -left-8 top-1/2 size-24 -translate-y-1/2 rounded-full bg-red-500/20 blur-2xl animate-pulse" aria-hidden="true" />
+          <div className="pointer-events-none absolute -right-8 top-1/2 size-24 -translate-y-1/2 rounded-full bg-blue-500/25 blur-2xl animate-pulse" aria-hidden="true" />
+          <div className="relative flex items-start gap-3">
+            <div className="mt-1 flex shrink-0 items-center gap-1.5" aria-hidden="true">
+              <span className="size-3 rounded-full bg-red-500 shadow-[0_0_12px_rgba(239,68,68,0.9)] animate-pulse" />
+              <span className="size-3 rounded-full bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.9)] animate-pulse [animation-delay:500ms]" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold tracking-wide text-foreground">Aviso sobre las etiquetas de espacios</p>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">Las etiquetas se detectan automáticamente y pueden cometer errores o generar falsos positivos. No las tomes como información definitiva: revisa el contenido del espacio antes de confiar en una etiqueta.</p>
+            </div>
+          </div>
+        </section>
         <DpsBar plan={plan} onOpen={() => setPlansOpen(true)} />
         {christmasGiftOpen && <ChristmasGiftDialog onClose={dismissChristmasGift} />}
         <section className="def-hero relative mb-6 overflow-hidden rounded-3xl border border-yellow-400/25 bg-[radial-gradient(120%_140%_at_50%_0%,rgba(250,204,21,0.16),transparent_60%)] bg-card p-6 text-center shadow-sm sm:p-9" aria-labelledby="def-announcement-title">
