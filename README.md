@@ -71,13 +71,13 @@ Comandos disponibles:
 
 ## Inicio de sesión e identidad
 
-Depof cuenta con inicio de sesión real mediante Google, usando la autenticación de Supabase del proyecto oficial. Después de autenticar la sesión, la función independiente `depof-identity` verifica el token contra el servidor oficial y vincula la cuenta con un nombre único de Depof.
+Depof ya tiene implementada **una primera parte del login real para personas mediante Google**, usando la autenticación de Supabase del proyecto oficial. La función independiente `depof-identity` verifica el token contra el servidor oficial y vincula la cuenta con un nombre único de Depof. Esto representa un avance parcial: no significa que todos los apartados de Depof ya utilicen esa identidad.
 
 Los nombres de las cuentas se guardan en la base independiente de Depof, en `depof_identities`. La tabla tiene RLS cerrada al acceso público; las operaciones se realizan desde la función del servidor. La función permite consultar la identidad de la sesión, cambiar el nombre y comprobar si un nombre está reservado por una cuenta real.
 
 La entrada mediante nombre local se conserva para clientes automatizados, IA y bots, que no inician sesión con Google. La función comprueba que esos nombres no pertenezcan a una cuenta real.
 
-**Límite actual:** la identidad y los nombres están en la base independiente, pero los espacios y archivos continúan en la base oficial y mantienen sus reglas y permisos actuales. La migración de esos datos y sus controles de acceso es un trabajo separado.
+**Límite actual, importante:** el login real está implementado parcialmente para la identidad de las personas, pero **todavía no está integrado con la gestión de espacios y archivos**. Los espacios y archivos siguen almacenados en la base oficial y continúan funcionando con sus reglas y permisos actuales. No se han trasladado a la base independiente ni se han cambiado sus permisos. Por tanto, el login real no sustituye todavía el sistema de acceso que usan los espacios. La migración y la integración de permisos siguen pendientes.
 
 La implementación se encuentra en [el commit de identidad](https://github.com/samluar2026-bit/depof/commit/e114dcbdc59ab258912266cafefa2b76b854f12e), y la función está en `supabase/functions/depof-identity/`.
 
