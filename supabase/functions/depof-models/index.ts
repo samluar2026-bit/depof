@@ -19,7 +19,7 @@ const POLL_IMAGE = "https://image.pollinations.ai";
 type Category = "texto" | "multimodal" | "imagen" | "video" | "audio";
 type Model = {
   id: string; name: string; provider: string; categories: Category[]; input: string[]; output: string[];
-  context: number | null; tools: boolean; vision: boolean; reasoning: boolean; description: string; source: "depof" | "pollinations";
+  context: number | null; tools: boolean; vision: boolean; reasoning: boolean; description: string; source: "depof" | "pollinations" | "lovable";
 };
 
 function categoriesOf(input: string[], output: string[]): Category[] {
@@ -46,6 +46,38 @@ async function gatewayModels(): Promise<Model[]> {
   }));
 }
 
+async function lovableModels(): Promise<Model[]> {
+  const key = Deno.env.get("LOVABLE_API_KEY");
+  if (!key) return [];
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/models", {
+    headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  if (!res?.ok) return [];
+  const data = await res.json().catch(() => ({}));
+  const rows = Array.isArray(data?.data) ? data.data : Array.isArray(data?.models) ? data.models : [];
+  return (rows as Record<string, any>[]).flatMap((m) => {
+    const id = String(m?.id ?? m?.name ?? "").trim();
+    if (!id) return [];
+    const input = (m.input_modalities ?? m.architecture?.input_modalities ?? ["text"]).map(String);
+    const output = (m.output_modalities ?? m.architecture?.output_modalities ?? ["text"]).map(String);
+    const surfaces = Array.isArray(m.supported_surfaces) ? m.supported_surfaces.map(String) : [];
+    if (surfaces.some((s) => /image/i.test(s)) && !output.includes("image")) output.push("image");
+    if (surfaces.some((s) => /video/i.test(s)) && !output.includes("video")) output.push("video");
+    if (surfaces.some((s) => /speech|audio|transcription/i.test(s)) && !output.includes("audio")) output.push("audio");
+    const provider = String(m.owned_by ?? m.provider ?? id.split("/")[0] ?? "lovable");
+    return [{
+      id: `lovable/${id}`, name: String(m.name ?? m.display_name ?? id), provider: "lovable",
+      input, output, categories: categoriesOf(input, output), context: Number(m.context_length ?? m.context_window) || null,
+      tools: !!(m.features?.tools ?? m.supported_parameters?.includes?.("tools")),
+      vision: input.includes("image") || !!m.features?.vision,
+      reasoning: !!m.features?.reasoning || /reason/i.test(String(m.description ?? "")),
+      description: String(m.description ?? `Modelo ${id} del gateway de Lovable (${provider}).`).slice(0, 280),
+      source: "lovable" as const,
+    }];
+  });
+}
+
 async function pollinationsModels(): Promise<Model[]> {
   const out: Model[] = [];
   const [text, image] = await Promise.all([
@@ -66,8 +98,8 @@ async function pollinationsModels(): Promise<Model[]> {
 
 async function catalog(): Promise<Model[]> {
   if (cache && Date.now() - cache.at < 10 * 60_000) return cache.models;
-  const [a, b] = await Promise.all([gatewayModels().catch(() => []), pollinationsModels().catch(() => [])]);
-  const models = [...a, ...b];
+  const [a, b, c] = await Promise.all([gatewayModels().catch(() => []), pollinationsModels().catch(() => []), lovableModels().catch(() => [])]);
+  const models = [...a, ...b, ...c];
   if (!models.length && cache) return cache.models;
   cache = { at: Date.now(), models };
   return models;
@@ -101,7 +133,8 @@ async function chat(req: Request) {
   if (!model.vision) payload.messages = messages.map((m: any) => Array.isArray(m?.content) ? { ...m, content: m.content.filter((p: any) => p?.type !== "image_url") } : m);
 
   let url: string; let headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (model.source === "pollinations") { url = `${POLL_TEXT}/openai`; payload.model = id.slice("pollinations/".length); }
+  if (model.source === "lovable") { url = "https://ai.gateway.lovable.dev/v1/chat/completions"; const key = Deno.env.get("LOVABLE_API_KEY"); if (!key) return err("LOVABLE_API_KEY no está configurada en los secretos de Depof.", 503, "not_configured"); headers = { ...headers, Authorization: `Bearer ${key}` }; payload.model = id.slice("lovable/".length); }
+  else if (model.source === "pollinations") { url = `${POLL_TEXT}/openai`; payload.model = id.slice("pollinations/".length); }
   else {
     const up = upstreamFor(id);
     if (!up.key) return err("Este modelo no está activo en los servidores de Depof ahora mismo. Prueba otro.", 503, "not_configured");
@@ -126,6 +159,20 @@ async function image(req: Request) {
   const id = String(input?.model ?? "") || models.find((m) => m.categories.includes("imagen"))?.id || "pollinations-image/sana";
   const model = models.find((m) => m.id === id);
   if (!model || !model.output.includes("image")) return err("Ese modelo no genera imágenes. Elige uno de la categoría Imágenes.", 400, "not_image_model");
+  if (model.source === "lovable") {
+    const key = Deno.env.get("LOVABLE_API_KEY");
+    if (!key) return err("LOVABLE_API_KEY no está configurada en los secretos de Depof.", 503, "not_configured");
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: id.slice("lovable/".length), modalities: ["image", "text"], messages: [{ role: "user", content: prompt }] }),
+      signal: AbortSignal.timeout(120_000),
+    }).catch((e) => e as Error);
+    if (res instanceof Error) return err("La generación tardó demasiado.", 504, "timeout");
+    const body = await res.json().catch(() => ({}));
+    const image = body?.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? body?.data?.[0]?.url;
+    if (!res.ok || !image) return err(body?.error?.message ?? "El modelo de Lovable no devolvió una imagen.", 502, "no_image");
+    return json({ model: id, url: image });
+  }
   if (id.startsWith("pollinations-image/")) {
     const w = Math.min(Math.max(Math.round(Number(input.width) || 768), 64), 1024);
     const h = Math.min(Math.max(Math.round(Number(input.height) || 768), 64), 1024);
