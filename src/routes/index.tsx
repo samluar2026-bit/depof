@@ -401,7 +401,12 @@ function Index() {
 
   // Entrada con correo y contraseña (cuenta real en el Supabase "Depof").
   const enterWithEmail = async () => {
-    if (checkingName || !authEmail.trim() || authPassword.length < 6) return;
+    const normalizedEmail = authEmail.trim();
+    if (checkingName || !normalizedEmail || authPassword.length < 6) return;
+    if (!/^[^@\\s]+@depof\\.bit$/i.test(normalizedEmail)) {
+      setNameError("Usa un correo de Depof con el formato nombre@depof.bit.");
+      return;
+    }
     setCheckingName(true);
     setNameError(""); setAuthNotice("");
     try { if (userIcon !== "none") sessionStorage.setItem("depof-pending-icon", userIcon); else sessionStorage.removeItem("depof-pending-icon"); } catch { /* */ }
@@ -494,7 +499,7 @@ function Index() {
           <button type="button" onClick={() => { setAuthMode("in"); setNameError(""); setAuthNotice(""); }} className={`rounded px-2 py-1.5 font-medium ${authMode === "in" ? "bg-background shadow" : "text-muted-foreground"}`}>Iniciar sesión</button>
           <button type="button" onClick={() => { setAuthMode("up"); setNameError(""); setAuthNotice(""); }} className={`rounded px-2 py-1.5 font-medium ${authMode === "up" ? "bg-background shadow" : "text-muted-foreground"}`}>Crear cuenta</button>
         </div>
-        <input aria-label="Correo" type="email" required autoComplete="email" value={authEmail} onChange={(e) => { setAuthEmail(e.target.value); setNameError(""); }} placeholder="Correo"
+        <input aria-label="Correo" type="email" required pattern="[^@\\s]+@depof\\.bit" autoComplete="email" value={authEmail} onChange={(e) => { setAuthEmail(e.target.value); setNameError(""); }} placeholder="nombre@depof.bit"
           className="mt-3 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
         <input aria-label="Contraseña" type="password" required minLength={6} maxLength={72} autoComplete={authMode === "in" ? "current-password" : "new-password"} value={authPassword} onChange={(e) => { setAuthPassword(e.target.value); setNameError(""); }} placeholder="Contraseña (mínimo 6)"
           className="mt-3 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
