@@ -169,6 +169,7 @@ function AuthConfigPanel({ spaceId, isOwner }: { spaceId: string; isOwner: boole
   const [loading, setLoading] = useState(true);
   const [files, setFiles] = useState<string[]>([]);
   const [enabled, setEnabled] = useState(false);
+  const [provider, setProvider] = useState<"depof" | "supabase">("depof");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -178,7 +179,7 @@ function AuthConfigPanel({ spaceId, isOwner }: { spaceId: string; isOwner: boole
     void (async () => {
       try {
         const [{ data: setting, error: settingError }, { data, error: queryError }] = await Promise.all([
-          supabase.from("depof_auth_settings").select("enabled").eq("space_id", spaceId).maybeSingle(),
+          supabase.from("depof_auth_settings").select("enabled, auth_provider").eq("space_id", spaceId).maybeSingle(),
           fetchAllRows((from, to) => supabase.from("files").select("path, content, is_folder")
             .eq("space_id", spaceId).eq("is_folder", false).order("path").range(from, to)),
         ]);
@@ -190,7 +191,7 @@ function AuthConfigPanel({ spaceId, isOwner }: { spaceId: string; isOwner: boole
           return /type\s*=\s*["']password["']|type\s*=\{\s*["']password["']\s*\}/i.test(source)
             && /signInWithPassword|signUp\s*\(|login|iniciar sesión|crear cuenta|iniciar-sesion/i.test(source);
         }).map((file) => file.path);
-        if (active) { setEnabled(!!setting?.enabled); setFiles(matches); }
+        if (active) { setEnabled(!!setting?.enabled); setProvider(setting?.auth_provider === "supabase" ? "supabase" : "depof"); setFiles(matches); }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : String(e));
       } finally { if (active) setLoading(false); }
@@ -206,7 +207,22 @@ function AuthConfigPanel({ spaceId, isOwner }: { spaceId: string; isOwner: boole
       const { data, error: rpcError } = await supabase.rpc("depof_auth_set_enabled", { p_space_id: spaceId, p_enabled: next });
       if (rpcError) throw new Error(rpcError.message);
       setEnabled(data === true);
-      setMessage(data === true ? "Inicio de sesión activado para este espacio." : "Inicio de sesión desactivado para este espacio.");
+      setMessage(data === true ? "Inicio de sesión activado. Este espacio conserva su proveedor actual." : "Inicio de sesión desactivado para este espacio.");
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setSaving(false); }
+  };
+
+  const changeProvider = async () => {
+    if (!isOwner || saving || provider === "supabase") return;
+    const accepted = window.confirm("Vas a sustituir depof.auth por Supabase Auth en esta web publicada y en Publicar con servidor. Las cuentas y sesiones antiguas de depof.auth no se trasladan automáticamente. Las nuevas cuentas usarán la confirmación de email configurada en el proyecto Supabase. ¿Continuar?");
+    if (!accepted) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const { data, error: rpcError } = await supabase.rpc("depof_auth_set_provider", { p_space_id: spaceId, p_provider: "supabase" });
+      if (rpcError) throw new Error(rpcError.message);
+      if (data !== "supabase") throw new Error("Supabase no confirmó el cambio de proveedor.");
+      setProvider("supabase");
+      setMessage("Supabase Auth seleccionado para este espacio. Las sesiones anteriores de depof.auth ya no se utilizarán.");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setSaving(false); }
   };
@@ -218,27 +234,38 @@ function AuthConfigPanel({ spaceId, isOwner }: { spaceId: string; isOwner: boole
           <p className="font-medium">Acceso de usuarios de este espacio</p>
           <span className={`rounded-full px-2 py-1 text-xs ${enabled ? "bg-green-500/10 text-green-700" : "bg-muted text-muted-foreground"}`}>{enabled ? "Activado" : "Desactivado"}</span>
         </div>
-        <p className="text-muted-foreground">Controla si la web publicada solicita una cuenta antes de mostrar su contenido.</p>
+        <p className="text-muted-foreground">Activar el acceso por sí solo no cambia el proveedor de autenticación.</p>
         <Button className="w-full" variant={enabled ? "outline" : "default"} onClick={() => void toggle()} disabled={!isOwner || loading || saving}>
           {saving ? <Loader2 className="animate-spin" /> : null}
           {enabled ? "Desactivar inicio de sesión" : "Activar inicio de sesión"}
         </Button>
-        {!isOwner && <p className="text-xs text-muted-foreground">Solo el propietario del espacio puede cambiar este ajuste.</p>}
-        {message && <p className="text-xs text-green-700">{message}</p>}
+      </div>
+      <div className="rounded-md border p-3 space-y-2">
+        <p className="font-medium">Proveedor de autenticación</p>
+        <p>Actual: <b>{provider === "supabase" ? "Supabase Auth" : "depof.auth"}</b></p>
+        {provider === "depof" ? (
+          <>
+            <p className="text-muted-foreground">Al cambiarlo, las webs publicadas y los proyectos con Publicar con servidor usarán Supabase Auth. El cambio requiere confirmación y no migra las contraseñas ni las cuentas antiguas.</p>
+            <Button className="w-full" onClick={() => void changeProvider()} disabled={!isOwner || !enabled || loading || saving}>
+              {saving ? <Loader2 className="animate-spin" /> : <ShieldCheck />}Cambiar a Supabase Auth
+            </Button>
+            {!enabled && <p className="text-xs text-muted-foreground">Primero activa el inicio de sesión de este espacio.</p>}
+          </>
+        ) : <p className="text-muted-foreground">Este espacio ya usa Supabase Auth. Los formularios de acceso emplean el servicio Auth del proyecto Supabase.</p>}
+      </div>
+      <div className="rounded-md border p-3 space-y-1">
+        <p className="font-medium">Confirmación de email</p>
+        <p className="text-muted-foreground">Cuando Supabase Auth tenga activada la confirmación de email en la configuración del proyecto, al crear una cuenta se enviará el correo y la web avisará que debe confirmarse antes de iniciar sesión. Este ajuste de Supabase es global al proyecto, no independiente por espacio.</p>
       </div>
       <div className="rounded-md border p-3 space-y-2">
         <p className="font-medium">Detección del formulario de login</p>
         {loading ? <p className="text-muted-foreground">Revisando archivos…</p> : error ? <p className="text-destructive">{error}</p> : files.length ? (
-          <div className="space-y-1">
-            <p className="text-muted-foreground">Posibles formularios encontrados:</p>
-            {files.map((path) => <p key={path} className="rounded bg-muted px-2 py-1 font-mono text-xs break-all">{path}</p>)}
-          </div>
+          <div className="space-y-1"><p className="text-muted-foreground">Posibles formularios encontrados:</p>{files.map((path) => <p key={path} className="rounded bg-muted px-2 py-1 font-mono text-xs break-all">{path}</p>)}</div>
         ) : <p className="text-muted-foreground">No se encontró un formulario reconocible con contraseña y acción de acceso.</p>}
       </div>
-      <div className="rounded-md border p-3 space-y-1">
-        <p className="font-medium">Confirmación de email de Supabase</p>
-        <p className="text-muted-foreground">La autenticación actual de las webs publicadas usa el sistema depof.auth, no Supabase Auth. La confirmación de email de Supabase no se puede activar desde este panel ni por espacio sin migrar ese sistema. No se ha cambiado la configuración global de Auth.</p>
-      </div>
+      {error && <p className="text-destructive">{error}</p>}
+      {message && <p className="text-xs text-green-700">{message}</p>}
+      {!isOwner && <p className="text-xs text-muted-foreground">Solo el propietario del espacio puede cambiar estos ajustes.</p>}
     </div>
   );
 }
