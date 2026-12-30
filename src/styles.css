@@ -664,3 +664,96 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
 @keyframes depof-hat-bob { 0%, 100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(6deg) translateY(-2px); } }
 .depof-hat-bob { animation: depof-hat-bob 1.8s ease-in-out infinite; transform-origin: 30% 90%; }
 @media (prefers-reduced-motion: reduce) { .depof-hat-bob { animation: none; } }
+
+
+/* Barra superior de herramientas: microinteracciones precisas para ratón, tacto y teclado. */
+.depof-space-toolbar > button,
+.depof-space-toolbar > a,
+.depof-space-toolbar [role="button"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform-origin: center;
+  transition: transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s ease, border-color .24s ease, background-color .24s ease, filter .24s ease;
+}
+.depof-space-toolbar > button::before,
+.depof-space-toolbar > a::before,
+.depof-space-toolbar [role="button"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.24) 48%, transparent 76%);
+  transform: translateX(-130%);
+}
+.depof-space-toolbar > button svg,
+.depof-space-toolbar > a svg,
+.depof-space-toolbar [role="button"] svg {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .depof-space-toolbar > button:not(:disabled):hover,
+  .depof-space-toolbar > a:hover,
+  .depof-space-toolbar [role="button"]:not([aria-disabled="true"]):hover {
+    transform: translateY(-2px) scale(1.035);
+    border-color: hsl(var(--primary) / .55);
+    box-shadow: 0 5px 16px hsl(var(--primary) / .13), 0 0 0 1px hsl(var(--primary) / .12);
+    filter: saturate(1.12);
+  }
+  .depof-space-toolbar > button:not(:disabled):hover::before,
+  .depof-space-toolbar > a:hover::before,
+  .depof-space-toolbar [role="button"]:not([aria-disabled="true"]):hover::before {
+    opacity: 1;
+    animation: depof-toolbar-sheen .72s ease-out both;
+  }
+  .depof-space-toolbar > button:not(:disabled):hover svg,
+  .depof-space-toolbar > a:hover svg,
+  .depof-space-toolbar [role="button"]:not([aria-disabled="true"]):hover svg {
+    animation: depof-toolbar-icon .52s cubic-bezier(.2,.8,.2,1) both;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .depof-space-toolbar > button:active,
+  .depof-space-toolbar > a:active,
+  .depof-space-toolbar [role="button"]:active {
+    transform: scale(.95);
+    box-shadow: 0 0 0 2px hsl(var(--primary) / .16);
+  }
+  .depof-space-toolbar > button:active svg,
+  .depof-space-toolbar > a:active svg,
+  .depof-space-toolbar [role="button"]:active svg {
+    animation: depof-toolbar-icon .42s cubic-bezier(.2,.8,.2,1) both;
+  }
+}
+.depof-space-toolbar > button:focus-visible,
+.depof-space-toolbar > a:focus-visible,
+.depof-space-toolbar [role="button"]:focus-visible {
+  outline: 2px solid hsl(var(--primary) / .75);
+  outline-offset: 3px;
+}
+@keyframes depof-toolbar-sheen {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(130%); }
+}
+@keyframes depof-toolbar-icon {
+  0% { transform: translateY(0) scale(1); }
+  42% { transform: translateY(-2px) scale(1.17) rotate(-7deg); }
+  72% { transform: translateY(1px) scale(.96) rotate(4deg); }
+  100% { transform: translateY(0) scale(1.06) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .depof-space-toolbar > button,
+  .depof-space-toolbar > a,
+  .depof-space-toolbar [role="button"],
+  .depof-space-toolbar svg,
+  .depof-space-toolbar > button::before,
+  .depof-space-toolbar > a::before,
+  .depof-space-toolbar [role="button"]::before {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
