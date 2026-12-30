@@ -190,7 +190,7 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
     files.map((file) => ({ path: file.path, content: file.content })),
     undefined,
     spaceId ? { spaceId } : undefined,
-  ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, ""))), spaceId, watermark);
+  ).replace(/<script\b(?=[^>]*\bsrc=["'](?:\/|\.\/)?src\/(?:main|index)\.(?:tsx?|jsx?)["'])[^>]*>\s*<\/script>/gi, ""))), spaceId, watermark), inputFiles, spaceId);
 
   for (const file of publicFiles) {
     // Con depof.auth, index.html no queda público: va dentro de la página que pide iniciar sesión.
