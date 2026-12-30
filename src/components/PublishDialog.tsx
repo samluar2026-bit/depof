@@ -73,7 +73,7 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
   const deleteEntry = async (entry: PublishEntry) => { if (!window.confirm(`¿Eliminar la publicación anterior del ${formatDate(entry.at)}? Esta acción también elimina su copia de respaldo.`)) return; setDeletingEntryId(entry.id); setHistoryError(""); try { await deletePublishHistoryEntry(spaceId, entry); loadHistory(); } catch (e) { setHistoryError(e instanceof Error ? e.message : "No se pudo eliminar la publicación."); } finally { setDeletingEntryId(""); } };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="dialog" aria-label="Publicar">
+    <div className={`depof-publish-dialog fixed inset-0 z-50 grid place-items-center bg-black/60 p-4${closing ? " is-closing" : ""}`} role="dialog" aria-label="Publicar">
       <div className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-lg border bg-background p-5 shadow-lg">
         {step !== "loading" && !restoring && <button onClick={closeDialog} className="absolute right-3 top-3 text-muted-foreground" aria-label="Cerrar"><X className="size-4" /></button>}
         {step === "form" && (
