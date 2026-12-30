@@ -56,9 +56,7 @@ export function DepofResumer({ spaceId, spaceName, files, enabled }: { spaceId: 
           activeFilePath: "",
           fileManifest: sourceFiles.map((file) => file.path).slice(0, 300),
           files: selected,
-          messages: [
-            { role: "user", content: "Eres Depof Resumer. Analiza la web y su código fuente, explica de qué trata, cómo está organizada, qué tecnologías usa y cómo funcionan sus partes. No modifiques archivos. Responde en Markdown, usa tablas cuando ayuden. Si faltan archivos por el límite de contexto, indícalo claramente.\n\n" + text },
-          ],
+          messages: next.map((message, index) => index === 0 ? { ...message, content: "Eres Depof Resumer. Analiza la web y su código fuente, explica de qué trata, cómo está organizada, qué tecnologías usa y cómo funcionan sus partes. No modifiques archivos. Responde en Markdown, usa tablas cuando ayuden. Si faltan archivos por el límite de contexto, indícalo claramente.\\n\\n" + message.content } : message),
         },
       });
       if (invokeError) throw new Error(invokeError.message);
