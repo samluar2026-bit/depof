@@ -86,6 +86,7 @@ import { fetchAllRows } from "@/lib/fetchAllRows";
 import { ArrowDownAZ } from "lucide-react";
 import { PreviewHideToggle, ocultaRemovedForOthers, removeOcultaForOthers } from "@/components/PreviewHideToggle";
 import { DepofResumer } from "@/components/DepofResumer";
+import { injectDepofResumer } from "@/lib/depofResumerEmbed";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
 
 export const Route = createFileRoute("/space/$id")({
@@ -119,7 +120,12 @@ function RealPreview() {
       if (!list.length) { setError("Este espacio todavía no tiene archivos."); return; }
       // La Vista real lleva la misma marca de agua que la web publicada.
       const wm = await fetch(`/api/public/watermark?space_id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() as Promise<Watermark> : null).catch(() => null);
-      showRealPage(withWatermark(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: id }), id, wm));
+      const resumerMeta = list.find((file) => file.path === ".depof/resumer.json");
+      let resumerEnabled = false;
+      try { resumerEnabled = JSON.parse(resumerMeta?.content ?? "{}").enabled === true; } catch { /* */ }
+      const { data: spaceInfo } = await supabase.from("spaces").select("name").eq("id", id).maybeSingle();
+      const page = withWatermark(buildPreview(list, list.find((f) => f.path === "index.html") ?? list[0], { spaceId: id }), id, wm);
+      showRealPage(resumerEnabled ? injectDepofResumer(page, id, spaceInfo?.name ?? "Vista previa", list) : page);
     })();
   }, [id]);
   return <main className="grid min-h-screen place-items-center p-6 text-center font-mono text-muted-foreground">{error || "Cargando vista previa real…"}</main>;
