@@ -1,18 +1,8 @@
 # Depof
 
-## Aclaración importante para la comunidad
+## ¡El creador se recuperó: buena noticia!
 
-> **El anuncio sobre el supuesto fallecimiento de Sammy (Samuel), creador de Depof, fue una broma y era falso. Sammy no ha fallecido.**
->
-> Los avisos de fallecimiento y el homenaje publicados anteriormente fueron retirados. Lamentamos la preocupación y la confusión que ese mensaje pudo causar.
-
-Esta aclaración se publica para que la comunidad tenga la información correcta.
-
-## Disculpas por el tiempo del plan Pro
-
-Pedimos disculpas a la comunidad por el contador de tiempo limitado del plan Pro. Inicialmente, el reloj se implementó de forma local en el navegador, por lo que podía reiniciarse al volver a entrar a la página. Ese comportamiento no correspondía a una promoción con un único tiempo global.
-
-Durante la asistencia para corregirlo, ChatGPT realizó cambios en el repositorio de Depof, pero la primera corrección no quedó desplegada ni verificada correctamente. Lamentamos la confusión y las molestias que esto pudo causar. Gracias por su paciencia mientras corregimos y comprobamos el funcionamiento del contador.
+Ya me recuperé, mi gente. Hemos hecho muchas actualizaciones en Depof; quizá no se dieron cuenta de algunas mientras estuve enfermo. Perdón por no avisar antes. ¡Gracias por seguir acompañando el proyecto!
 
 
 ## Identidad y origen del proyecto
