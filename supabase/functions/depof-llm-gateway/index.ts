@@ -4,7 +4,9 @@
 // - POST {action:"usage", key}  → uso de hoy de esa clave.
 // - POST {action:"revoke_key", key} → revoca la clave para siempre.
 // - POST /chat/completions (Authorization: Bearer dgw_...) → reenvía a OpenRouter con la clave de Depof.
-// La clave OPENROUTER_API_KEY vive solo en los secretos de Edge Functions.
+// - POST /images/generations (Authorization: Bearer dgw_...) → genera imágenes con el modelo de la clave.
+// Proveedores: OpenRouter (modelos gratis), Groq (GROQ_API_KEY) y Google AI Studio (GEMINI_API_KEY).
+// Las claves de proveedor viven solo en los secretos de Edge Functions.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
@@ -33,13 +35,63 @@ export type GatewayModel = {
 
 let cache: { at: number; models: GatewayModel[] } | null = null;
 const isFree = (m: OrModel) => m.id.endsWith(":free") || (Object.keys(m.pricing ?? {}).length > 0 && ["prompt", "completion", "request", "image"].every((k) => !m.pricing?.[k] || Number(m.pricing[k]) === 0));
-const PROVIDER_NAMES: Record<string, string> = { openai: "OpenAI", anthropic: "Anthropic", google: "Google", "meta-llama": "Meta", meta: "Meta", "x-ai": "xAI", deepseek: "DeepSeek", mistralai: "Mistral", qwen: "Qwen", nvidia: "NVIDIA", "z-ai": "Z.ai (GLM)", moonshotai: "Moonshot (Kimi)", microsoft: "Microsoft", cohere: "Cohere", liquid: "Liquid", "prime-intellect": "Prime Intellect", openrouter: "OpenRouter", recursive: "Recursive", scaledown: "ScaleDown", "particle-ai": "Particle AI", minimax: "MiniMax", tencent: "Tencent", amazon: "Amazon", baidu: "Baidu", "bytedance-seed": "ByteDance" };
+const PROVIDER_NAMES: Record<string, string> = { groq: "Groq", "google-ai": "Google AI Studio (Gemini)", openai: "OpenAI", anthropic: "Anthropic", google: "Google", "meta-llama": "Meta", meta: "Meta", "x-ai": "xAI", deepseek: "DeepSeek", mistralai: "Mistral", qwen: "Qwen", nvidia: "NVIDIA", "z-ai": "Z.ai (GLM)", moonshotai: "Moonshot (Kimi)", microsoft: "Microsoft", cohere: "Cohere", liquid: "Liquid", "prime-intellect": "Prime Intellect", openrouter: "OpenRouter", recursive: "Recursive", scaledown: "ScaleDown", "particle-ai": "Particle AI", minimax: "MiniMax", tencent: "Tencent", amazon: "Amazon", baidu: "Baidu", "bytedance-seed": "ByteDance" };
 export const providerOf = (id: string) => id.split("/")[0].replace(/^~/, "");
+
+const noFeatures = { tools: false, vision: false, reasoning: false, json: false, audio: false, video: false };
+
+// Groq: modelos de chat de la cuenta de Depof (sin voz, transcripción ni filtros de seguridad).
+async function groqCatalog(): Promise<GatewayModel[]> {
+  const key = Deno.env.get("GROQ_API_KEY"); if (!key) return [];
+  const res = await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!res?.ok) return [];
+  const data = ((await res.json()).data ?? []) as { id: string; owned_by?: string; active?: boolean; context_window?: number; max_completion_tokens?: number }[];
+  return data
+    .filter((m) => m.active !== false && !/whisper|tts|playai|orpheus|guard|prompt-guard|safeguard|distil|compound/i.test(m.id))
+    .map((m) => {
+      const vision = /llama-4|vision|scout|maverick/i.test(m.id);
+      return {
+        id: `groq/${m.id}`, name: `${m.id} (Groq)`, provider: "groq", context: m.context_window ?? 8192, maxOutput: m.max_completion_tokens ?? null,
+        input: vision ? ["text", "image"] : ["text"], output: ["text"],
+        features: { ...noFeatures, tools: true, vision, json: true, reasoning: /gpt-oss|qwen3|deepseek|r1|qwq/i.test(m.id) },
+        expires: null, description: `Modelo ${m.id} servido por Groq (muy rápido). Proveedor original: ${m.owned_by ?? "—"}.`,
+      };
+    });
+}
+
+// Google AI Studio: modelos Gemini de texto y el generador de imágenes, con la clave de Depof.
+async function geminiCatalog(): Promise<GatewayModel[]> {
+  const key = Deno.env.get("GEMINI_API_KEY"); if (!key) return [];
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!res?.ok) return [];
+  const data = ((await res.json()).models ?? []) as { name: string; displayName?: string; description?: string; inputTokenLimit?: number; outputTokenLimit?: number; supportedGenerationMethods?: string[] }[];
+  return data
+    .filter((m) => m.supportedGenerationMethods?.includes("generateContent") && /gemini|gemma/i.test(m.name) && !/embedding|tts|live|audio|robotics|computer-use|aqa/i.test(m.name))
+    .map((m) => {
+      const id = m.name.replace(/^models\//, "");
+      const image = /image/i.test(id);
+      const gemma = /gemma/i.test(id);
+      return {
+        id: `google-ai/${id}`, name: `${m.displayName ?? id}`, provider: "google-ai", context: m.inputTokenLimit ?? 32_000, maxOutput: m.outputTokenLimit ?? null,
+        input: gemma ? ["text"] : ["text", "image"], output: image ? ["text", "image"] : ["text"],
+        features: { ...noFeatures, tools: !image && !gemma, vision: !gemma, json: !image && !gemma, reasoning: /2\.5|3/.test(id) && !image },
+        expires: null, description: (m.description ?? `Gemini ${id} desde Google AI Studio.`).slice(0, 280),
+      };
+    });
+}
 
 async function catalog(): Promise<GatewayModel[]> {
   if (cache && Date.now() - cache.at < 10 * 60_000) return cache.models;
+  const [or, groq, gemini] = await Promise.all([openRouterCatalog().catch(() => cache?.models.filter((m) => !["groq", "google-ai"].includes(m.provider)) ?? []), groqCatalog().catch(() => []), geminiCatalog().catch(() => [])]);
+  const models = [...or, ...groq, ...gemini].sort((a, b) => a.provider.localeCompare(b.provider) || a.name.localeCompare(b.name));
+  if (!models.length) throw new Error("Ningún proveedor respondió.");
+  cache = { at: Date.now(), models };
+  return models;
+}
+
+async function openRouterCatalog(): Promise<GatewayModel[]> {
   const res = await fetch("https://openrouter.ai/api/v1/models", { signal: AbortSignal.timeout(15_000) });
-  if (!res.ok) { if (cache) return cache.models; throw new Error(`OpenRouter ${res.status}`); }
+  if (!res.ok) throw new Error(`OpenRouter ${res.status}`);
   const data = (await res.json()).data as OrModel[];
   const now = Date.now();
   const models = data
@@ -53,8 +105,14 @@ async function catalog(): Promise<GatewayModel[]> {
       };
     })
     .sort((a, b) => a.provider.localeCompare(b.provider) || a.name.localeCompare(b.name));
-  cache = { at: Date.now(), models };
   return models;
+}
+
+// A qué API va cada modelo: el prefijo del id decide el proveedor.
+function upstreamFor(model: string): { url: string; key: string | undefined; model: string; name: string; headers: Record<string, string> } {
+  if (model.startsWith("groq/")) return { url: "https://api.groq.com/openai/v1/chat/completions", key: Deno.env.get("GROQ_API_KEY"), model: model.slice(5), name: "GROQ_API_KEY", headers: {} };
+  if (model.startsWith("google-ai/")) return { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: Deno.env.get("GEMINI_API_KEY"), model: model.slice(10), name: "GEMINI_API_KEY", headers: {} };
+  return { url: "https://openrouter.ai/api/v1/chat/completions", key: Deno.env.get("OPENROUTER_API_KEY"), model, name: "OPENROUTER_API_KEY", headers: { "HTTP-Referer": "https://depof.lovable.app", "X-Title": "Depof Gateway" } };
 }
 
 async function sha256(text: string) {
@@ -118,8 +176,6 @@ async function revokeKey(body: Record<string, unknown>) {
 }
 
 async function chat(req: Request) {
-  const apiKey = Deno.env.get("OPENROUTER_API_KEY");
-  if (!apiKey) return err("El dueño de Depof todavía no añadió OPENROUTER_API_KEY en los secretos de Edge Functions.", 503, "not_configured");
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   if (!/^dgw_[a-f0-9]{48}$/.test(token)) return err("Falta tu clave de Depof Gateway (Authorization: Bearer dgw_...).", 401, "invalid_key");
   if (Number(req.headers.get("content-length") || 0) > 4_000_000) return err("La solicitud supera 4 MB.", 413, "too_large");
@@ -138,29 +194,69 @@ async function chat(req: Request) {
   }
   if (!allowRate(row.key_id)) return err("Máximo 20 peticiones por minuto. Espera un momento.", 429, "rate_limited");
 
+  const up = upstreamFor(String(row.model));
+  if (!up.key) return err(`El dueño de Depof todavía no añadió ${up.name} en los secretos de Edge Functions.`, 503, "not_configured");
+  if (String(row.model).startsWith("google-ai/") && /image/i.test(String(row.model))) return err("Esta clave es de un modelo de imágenes: usa /v1/images/generations.", 400, "use_images_endpoint");
   const features = (row.features ?? {}) as Record<string, boolean>;
   const requested = Number(input.max_tokens ?? input.max_completion_tokens);
-  const payload: Record<string, unknown> = { ...input, model: row.model, max_tokens: Math.min(Number.isFinite(requested) && requested > 0 ? requested : row.max_tokens, row.max_tokens, MAX_TOKENS) };
+  const payload: Record<string, unknown> = { ...input, model: up.model, max_tokens: Math.min(Number.isFinite(requested) && requested > 0 ? requested : row.max_tokens, row.max_tokens, MAX_TOKENS) };
   delete payload.max_completion_tokens; delete payload.models; delete payload.provider; delete payload.route;
   if (!features.tools) { delete payload.tools; delete payload.tool_choice; delete payload.parallel_tool_calls; }
   if (!features.json) { delete payload.response_format; }
-  if (!features.reasoning) { payload.reasoning = { enabled: false, exclude: true }; delete payload.include_reasoning; }
+  if (up.name !== "OPENROUTER_API_KEY") { delete payload.reasoning; delete payload.include_reasoning; delete payload.transforms; }
+  else if (!features.reasoning) { payload.reasoning = { enabled: false, exclude: true }; delete payload.include_reasoning; }
   if (!features.vision) {
     payload.messages = (input.messages as { content?: unknown }[]).map((m) => Array.isArray(m.content) ? { ...m, content: m.content.filter((p: { type?: string }) => p?.type !== "image_url") } : m);
   }
 
-  const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const upstream = await fetch(up.url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "HTTP-Referer": "https://depof.lovable.app", "X-Title": "Depof Gateway" },
+    headers: { Authorization: `Bearer ${up.key}`, "Content-Type": "application/json", ...up.headers },
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(120_000),
   }).catch((e) => e as Error);
   if (upstream instanceof Error) return err("El modelo tardó demasiado en responder.", 504, "timeout");
-  const headers = { ...cors, "Content-Type": upstream.headers.get("content-type") ?? "application/json", "X-Depof-Remaining": String(row.remaining) };
+  const headers = { ...cors, "Content-Type": upstream.headers.get("content-type") ?? "application/json", "X-Depof-Remaining": String(row.remaining), "X-Depof-Provider": String(row.model).split("/")[0] };
   if (payload.stream) return new Response(upstream.body, { status: upstream.status, headers });
   const text = await upstream.text();
   try { const tokens = JSON.parse(text)?.usage?.total_tokens; if (tokens) await db.rpc("gateway_add_tokens", { p_key_id: row.key_id, p_tokens: tokens }); } catch { /* respuesta no JSON */ }
   return new Response(text, { status: upstream.status, headers });
+}
+
+// Imágenes con la clave dgw_ de un modelo de imagen de Google AI Studio (p. ej. gemini-2.5-flash-image).
+async function images(req: Request) {
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!/^dgw_[a-f0-9]{48}$/.test(token)) return err("Falta tu clave de Depof Gateway (Authorization: Bearer dgw_...).", 401, "invalid_key");
+  let input: Record<string, unknown>;
+  try { input = await req.json(); } catch { return err("El cuerpo debe ser JSON.", 400, "bad_json"); }
+  const prompt = String(input.prompt ?? "").trim().slice(0, 4000);
+  if (!prompt) return err("Falta prompt.", 400, "missing_prompt");
+  const { data, error } = await db.rpc("gateway_consume", { p_key_hash: await sha256(token), p_is_task: false });
+  const row = Array.isArray(data) ? data[0] : data;
+  if (error || !row) { console.error(error); return err("No se pudo comprobar la cuota.", 500, "db_error"); }
+  if (!row.ok) return err(row.reason === "invalid_key" ? "Clave de Depof Gateway no válida o revocada." : "Llegaste a tu cuota de hoy.", row.reason === "invalid_key" ? 401 : 429, row.reason ?? "quota_exceeded");
+  if (!allowRate(row.key_id)) return err("Máximo 20 peticiones por minuto. Espera un momento.", 429, "rate_limited");
+  const model = String(row.model);
+  if (!model.startsWith("google-ai/") || !/image/i.test(model)) return err("Esta clave no es de un modelo de imágenes. Crea una clave con un modelo «Genera imágenes».", 400, "not_image_model");
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) return err("El dueño de Depof todavía no añadió GEMINI_API_KEY en los secretos de Edge Functions.", 503, "not_configured");
+  const n = Math.min(Math.max(Math.round(Number(input.n ?? 1)) || 1, 1), 4);
+  const out: { b64_json: string; mime_type: string; revised_prompt: string }[] = [];
+  for (let i = 0; i < n; i++) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.slice(10)}:generateContent`, {
+      method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }),
+      signal: AbortSignal.timeout(120_000),
+    }).catch((e) => e as Error);
+    if (res instanceof Error) return err("La imagen tardó demasiado.", 504, "timeout");
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) return err(body?.error?.message ?? `Google respondió ${res.status}.`, res.status === 429 ? 429 : 502, res.status === 429 ? "upstream_rate_limited" : "upstream_error");
+    const parts = (body?.candidates?.[0]?.content?.parts ?? []) as { inlineData?: { data: string; mimeType: string } }[];
+    const img = parts.find((p) => p.inlineData?.data);
+    if (!img?.inlineData) return err("El modelo no devolvió imagen. Prueba con otro prompt.", 502, "no_image");
+    out.push({ b64_json: img.inlineData.data, mime_type: img.inlineData.mimeType, revised_prompt: prompt });
+  }
+  return json({ created: Math.floor(Date.now() / 1000), model, data: out });
 }
 
 Deno.serve(async (req) => {
@@ -170,10 +266,11 @@ Deno.serve(async (req) => {
     if (req.method === "GET") {
       const models = await catalog();
       if (url.pathname.endsWith("/models")) return json({ object: "list", data: models.map((m) => ({ id: m.id, object: "model", owned_by: m.provider, created: 0 })) });
-      return json({ name: "Depof Gateway", updatedAt: new Date(cache?.at ?? Date.now()).toISOString(), configured: Boolean(Deno.env.get("OPENROUTER_API_KEY")), limits: { maxTokens: MAX_TOKENS, maxDailyRequests: MAX_DAILY, perMinute: 20 }, providers: Object.fromEntries([...new Set(models.map((m) => m.provider))].map((p) => [p, PROVIDER_NAMES[p] ?? p])), models });
+      return json({ name: "Depof Gateway", updatedAt: new Date(cache?.at ?? Date.now()).toISOString(), configured: Boolean(Deno.env.get("OPENROUTER_API_KEY") || Deno.env.get("GROQ_API_KEY") || Deno.env.get("GEMINI_API_KEY")), limits: { maxTokens: MAX_TOKENS, maxDailyRequests: MAX_DAILY, perMinute: 20 }, providers: Object.fromEntries([...new Set(models.map((m) => m.provider))].map((p) => [p, PROVIDER_NAMES[p] ?? p])), models });
     }
     if (req.method !== "POST") return err("Método no permitido.", 405, "method_not_allowed");
     if (url.pathname.endsWith("/chat/completions")) return await chat(req);
+    if (url.pathname.endsWith("/images/generations")) return await images(req);
     const body = await req.json().catch(() => ({}));
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     if (body.action === "create_key") return await createKey(body, ip);

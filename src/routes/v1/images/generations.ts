@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { allowExternal, clientIp, externalModel, imageUrl } from "@/lib/pollinations";
+import { GATEWAY_FN } from "@/lib/depofGateway";
+import { allowExternal, clientIp, externalModel, imageUrl, isExternalModel } from "@/lib/pollinations";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -9,8 +10,14 @@ const err = (message: string, status: number, code: string) => json({ error: { m
 async function generate(request: Request) {
   let body: { model?: unknown; prompt?: unknown; n?: unknown; size?: unknown; seed?: unknown; response_format?: unknown };
   try { body = await request.json(); } catch { return err("El cuerpo debe ser JSON.", 400, "bad_json"); }
+  // Con clave dgw_ (y sin modelo pollinations/*): el Gateway usa el modelo de imagen de esa clave (Gemini).
+  const auth = request.headers.get("authorization");
+  if (auth && /^Bearer\s+dgw_/i.test(auth) && !isExternalModel(body.model)) {
+    const res = await fetch(`${GATEWAY_FN}/images/generations`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: auth }, body: JSON.stringify(body) });
+    return new Response(res.body, { status: res.status, headers: { ...cors, "Content-Type": res.headers.get("content-type") ?? "application/json" } });
+  }
   const m = externalModel(body.model ?? "pollinations/sana");
-  if (!m || m.kind !== "imagen") return err("Modelo de imagen no disponible. Usa pollinations/sana.", 400, "model_unavailable");
+  if (!m || m.kind !== "imagen") return err("Modelo de imagen no disponible. Usa pollinations/sana sin clave, o tu clave dgw_ de un modelo «Genera imágenes» (Authorization: Bearer dgw_...).", 400, "model_unavailable");
   const prompt = String(body.prompt ?? "").trim();
   if (!prompt) return err("Falta prompt.", 400, "missing_prompt");
   const n = Math.min(Math.max(Math.round(Number(body.n ?? 1)) || 1, 1), 4);
