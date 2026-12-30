@@ -17,6 +17,16 @@
 
 ## Estado actual
 
+### Error crítico en Depof: mantenimiento temporal
+
+- [x] Se ha dejado Depof en modo experimental tras un error crítico.
+- [x] El botón **Publish Changes** queda desactivado y muestra «En mantenimiento» hasta el 1 de enero de 2027.
+- [x] Durante la pausa, los cambios se registran automáticamente en **Cambios** y se aplican sin autorización manual.
+- [ ] Reanudar el flujo normal de publicación cuando Lovable Cloud vuelva a estar disponible.
+
+Los espacios pueden seguir funcionando, pero la publicación está temporalmente pausada. La fecha indicada es el objetivo de reanudación, no una garantía de disponibilidad de Lovable Cloud. Gracias por la paciencia.
+
+
 ### Inicio de sesión e identidad
 
 - [x] Implementación inicial del inicio de sesión real de personas mediante Google, con autenticación del proyecto oficial (avance parcial; falta completar y verificar su integración en toda la aplicación).
