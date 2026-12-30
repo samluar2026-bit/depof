@@ -14,6 +14,7 @@ import { currentUser, getAuthEnabled, signOut, type DepofAuthUser } from "@/lib/
 import { withAuthGate } from "@/lib/depofAuthGate";
 import { DepofAuthScreen } from "@/components/DepofAuthScreen";
 import { autoNodeFiles } from "@/lib/nodeAuto";
+import type { Watermark } from "@/lib/depofWatermark";
 
 type Search = { full?: boolean | undefined };
 
@@ -42,6 +43,8 @@ function NodeRunnerPage() {
   const [needLogin, setNeedLogin] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authToken, setAuthToken] = useState("");
+  const [watermark, setWatermark] = useState<Watermark | null>(null);
+  const [watermarkDismissed, setWatermarkDismissed] = useState(false);
   const logRef = useRef<HTMLPreElement>(null);
 
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [log, showLog]);
@@ -79,8 +82,9 @@ function NodeRunnerPage() {
     void (async () => {
       try {
         setError(""); setUrl(""); setStep(0); setLog("");
-        const [space, filesRes] = await Promise.all([
-          supabase.from("spaces").select("name").eq("id", id).maybeSingle(),
+        const [space, filesRes, watermarkResult] = await Promise.all([
+          supabase.from("spaces").select("name, owner_name").eq("id", id).maybeSingle(),
+          fetch(`/api/public/watermark?space_id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() as Promise<Watermark> : null).catch(() => null),
           fetchAllRows((from, to) => supabase.from("files").select("path, content, is_folder").eq("space_id", id).not("path", "like", ".depof/%").order("path").range(from, to)),
         ]);
         if (cancelled) return;
@@ -89,6 +93,7 @@ function NodeRunnerPage() {
         if (await isBlocked(id, "block_server")) { if (!cancelled) setDenied(true); return; }
         if (cancelled) return;
         setName(space.data.name ?? "");
+        setWatermark(watermarkResult);
         // depof.auth: no se rechaza el proyecto Node.js; se pide la cuenta y se añade a la web.
         const authOn = await getAuthEnabled(id).catch(() => false);
         if (cancelled) return;
@@ -191,6 +196,15 @@ function NodeRunnerPage() {
         )}
         {needLogin && <DepofAuthScreen title={name || "Espacio"} spaceId={id} initialError={authError} onGoogle={googleSignIn} onDone={() => { setAuthError(""); setNeedLogin(false); setRun((n) => n + 1); }} />}
         {url && !needLogin && <iframe title={name || "Web con Node.js"} src={frameUrl} className={`min-h-0 flex-1 border-0 bg-white ${error ? "hidden" : ""}`} allow="cross-origin-isolated; clipboard-write" />}
+        {url && !needLogin && watermark?.show && !watermarkDismissed && (
+          <div className="pointer-events-none absolute bottom-2.5 right-5 z-20 flex max-w-[calc(100%-66px)]">
+            <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(9,12,16,.78)] py-1 pl-1 pr-1.5 text-[11px] font-medium leading-tight text-[#e8fff4] opacity-85 shadow-md backdrop-blur">
+              <img src={watermark.icon} alt="" className="size-[18px] shrink-0 rounded-[5px] object-cover" />
+              <span className="truncate">{watermark.text}</span>
+              <button type="button" onClick={() => setWatermarkDismissed(true)} className="ml-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-white/55 hover:bg-white/10" title="Cerrar marca de agua" aria-label="Cerrar marca de agua"><X className="size-4" /></button>
+            </div>
+          </div>
+        )}
 
         {showLog && (
           <div className="absolute inset-x-0 bottom-0 z-10 flex h-1/2 flex-col border-t bg-zinc-950 text-zinc-100 shadow-2xl">
