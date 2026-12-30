@@ -115,6 +115,8 @@ function ProxiesEditor({ spaceId, userName, canEdit }: { spaceId: string; userNa
 }
 
 export function DepofModelsDialog({ spaceId, userName, canEdit, onClose }: { spaceId: string; userName: string; canEdit: boolean; onClose: () => void }) {
+  const [closing, setClosing] = useState(false);
+  const close = () => { if (closing) return; setClosing(true); window.setTimeout(onClose, 360); };
   const [catalog, setCatalog] = useState<DepofModelsCatalog | null>(null);
   const [loadError, setLoadError] = useState("");
   const [tab, setTab] = useState<Tab>("todos");
@@ -129,13 +131,15 @@ export function DepofModelsDialog({ spaceId, userName, canEdit, onClose }: { spa
   }, [all, tab, query]);
   const count = (t: Tab) => t === "todos" ? all.length : t === "proxies" ? proxyList.length : all.filter((m) => m.categories.includes(t)).length;
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/60 p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Depof models">
-      <div className="flex min-h-0 w-full max-w-6xl flex-col overflow-hidden border bg-background text-foreground sm:rounded-xl">
+    <>
+      <style>{`@keyframes depofModelsBackdropIn{from{opacity:0}to{opacity:1}}@keyframes depofModelsBackdropOut{from{opacity:1}to{opacity:0}}@keyframes depofModelsPanelIn{0%{opacity:0;transform:translateY(28px) scale(.965);filter:blur(8px)}65%{opacity:1;transform:translateY(-3px) scale(1.008);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}@keyframes depofModelsPanelOut{from{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}to{opacity:0;transform:translateY(18px) scale(.975);filter:blur(6px)}}.depof-models-backdrop{animation:depofModelsBackdropIn .32s ease-out both}.depof-models-backdrop.is-closing{animation:depofModelsBackdropOut .34s ease-in both}.depof-models-panel{animation:depofModelsPanelIn .55s cubic-bezier(.2,.8,.2,1) both}.depof-models-panel.is-closing{animation:depofModelsPanelOut .34s cubic-bezier(.4,0,1,1) both}@media(prefers-reduced-motion:reduce){.depof-models-backdrop,.depof-models-backdrop.is-closing,.depof-models-panel,.depof-models-panel.is-closing{animation-duration:.01ms!important}}`}</style>
+      <div className={`fixed inset-0 z-50 flex items-stretch justify-center bg-black/60 p-0 sm:p-4 depof-models-backdrop${closing ? " is-closing" : ""}`} role="dialog" aria-modal="true" aria-label="Depof models">
+      <div className={`flex min-h-0 w-full max-w-6xl flex-col overflow-hidden border bg-background text-foreground sm:rounded-xl depof-models-panel${closing ? " is-closing" : ""}`}>
         <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
           <Cpu className="size-5 text-primary" />
           <b className="font-mono text-primary">depof</b>
           <span className="min-w-0 flex-1 truncate font-semibold">Depof models</span>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar"><X /></Button>
+          <Button variant="ghost" size="icon" onClick={close} aria-label="Cerrar"><X /></Button>
         </div>
         <div className="shrink-0 space-y-2 border-b px-3 py-2">
           <p className="text-xs text-muted-foreground">Todos los modelos funcionan sin API key: los servidores de Depof los gestionan. Úsalos en tu web con <code className="rounded bg-muted px-1">await chatdepofAi("Hola")</code> o <code className="rounded bg-muted px-1">await chatdepofAi.image("un gato")</code>.</p>
@@ -156,6 +160,7 @@ export function DepofModelsDialog({ spaceId, userName, canEdit, onClose }: { spa
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
