@@ -202,7 +202,14 @@ try {
 </script>`;
 }
 // Versiones por defecto cuando el espacio no tiene package.json (probadas en la vista previa).
-const UI_LIBRARY_DEFAULTS: Record<string, string> = { antd: "5" };
+const UI_LIBRARY_DEFAULTS: Record<string, string> = {
+  antd: "5",
+  "@a2ui/react": "0.17.3",
+  "@a2ui/web_core": "0.19.1",
+  "@json-render/core": "0.24.0",
+  "@json-render/react": "0.24.0",
+  "@arrow-js/core": "1.0.6",
+};
 // zod que se usa con el Vercel AI SDK cuando el espacio no lo fija (en esm.sh, zod 4.x/v4 sale roto; 3.25 incluye zod/v4 completo).
 const AI_ZOD_VERSION = "3.25.76";
 // Ant Design Pro sin package.json: ProComponents 3 + antd 6 (probados juntos en la vista previa).
