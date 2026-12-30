@@ -777,10 +777,11 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
 @media (prefers-reduced-motion: reduce) { .depof-space-toolbar button, .depof-space-toolbar a, .depof-space-toolbar [role="button"], .depof-publish-dialog { animation: none !important; } }
 
 
-/* Detalle navideño del estado vacío del editor, sin alterar el logo de la barra. */
-.depof-empty-editor__message { padding-top: 30px; }
+/* Gorro pequeño colocado directamente sobre la letra «o» del estado vacío. */
+.depof-empty-editor__message { padding-top: 12px; }
+.depof-empty-editor__hat-anchor { position: relative; display: inline-block; }
 .depof-empty-editor__hat {
-  position: absolute; width: 42px; height: 31px; left: 50%; top: -8px; z-index: 2;
+  position: absolute; width: 22px; height: 16px; left: 50%; top: -10px; z-index: 2;
   transform: translate(-50%, -50%) rotate(-9deg); transform-origin: 75% 90%;
   animation: depof-empty-hat-bob 4.8s ease-in-out infinite;
 }
