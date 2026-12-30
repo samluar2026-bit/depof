@@ -1,1 +1,4 @@
 project_id = "yesbhfkbzawkjirgrtzx"
+
+[functions.depof-lovable-gateway]
+verify_jwt = false
