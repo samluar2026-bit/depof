@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Globe, Loader2, Copy, Check, X, Zap, History, RotateCcw } from "lucide-react";
+import { Globe, Loader2, Copy, Check, X, Zap, History, RotateCcw, ExternalLink, Trash2 } from "lucide-react";
 import { useUserName } from "@/lib/user";
 import { cachedPlan } from "@/lib/depofPlan";
-import { buildPublishRestoreOperations, listPublishHistory, savePublishSnapshot, type PublishEntry } from "@/lib/publishHistory";
+import { buildPublishRestoreOperations, deletePublishHistoryEntry, listPublishHistory, savePublishSnapshot, type PublishEntry } from "@/lib/publishHistory";
 
 const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const formatDate = (iso: string) => { try { return new Date(iso).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; } };
@@ -25,6 +25,10 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
   const [restoring, setRestoring] = useState(false);
   const [restoredAt, setRestoredAt] = useState("");
   const [snapshotNote, setSnapshotNote] = useState("");
+  const [copiedEntryId, setCopiedEntryId] = useState("");
+  const [deletingEntryId, setDeletingEntryId] = useState("");
+  const [closing, setClosing] = useState(false);
+  const closeDialog = () => { if (closing) return; setClosing(true); setTimeout(onClose, 300); };
   const loadHistory = () => { setHistoryError(""); listPublishHistory(spaceId).then(setHistory).catch(() => { setHistory([]); setHistoryError("No se pudo cargar el historial."); }); };
   useEffect(() => { loadHistory(); }, [spaceId]);
   const restore = async (entry: PublishEntry) => {
@@ -65,11 +69,13 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
   }, [step, seconds]);
 
   const copy = async () => { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copyEntry = async (entry: PublishEntry) => { const url = `${window.location.origin}/p/${entry.domain}`; await navigator.clipboard.writeText(url); setCopiedEntryId(entry.id); setTimeout(() => setCopiedEntryId((id) => id === entry.id ? "" : id), 1800); };
+  const deleteEntry = async (entry: PublishEntry) => { if (!window.confirm(`¿Eliminar la publicación anterior del ${formatDate(entry.at)}? Esta acción también elimina su copia de respaldo.`)) return; setDeletingEntryId(entry.id); setHistoryError(""); try { await deletePublishHistoryEntry(spaceId, entry); loadHistory(); } catch (e) { setHistoryError(e instanceof Error ? e.message : "No se pudo eliminar la publicación."); } finally { setDeletingEntryId(""); } };
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="dialog" aria-label="Publicar">
       <div className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-lg border bg-background p-5 shadow-lg">
-        {step !== "loading" && !restoring && <button onClick={onClose} className="absolute right-3 top-3 text-muted-foreground" aria-label="Cerrar"><X className="size-4" /></button>}
+        {step !== "loading" && !restoring && <button onClick={closeDialog} className="absolute right-3 top-3 text-muted-foreground" aria-label="Cerrar"><X className="size-4" /></button>}
         {step === "form" && (
           <form onSubmit={(e) => { e.preventDefault(); if (clean) void publish(); }} className="space-y-3">
             <h2 className="flex items-center gap-2 font-mono text-lg font-bold"><Globe className="size-5 text-primary" /> Publicar</h2>
@@ -97,7 +103,12 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
                           <p className="truncate font-mono text-muted-foreground">/p/{entry.domain} · {entry.files} archivos · {formatBytes(entry.bytes)}</p>
                           <p className="truncate text-muted-foreground">por {entry.user}</p>
                         </div>
-                        {canRestore && <Button type="button" size="sm" variant="outline" className="h-7 shrink-0 px-2" disabled={restoring} onClick={() => setConfirmEntry(entry)}><RotateCcw className="size-3" />Restaurar</Button>}
+                        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                          <Button type="button" size="icon" variant="ghost" className="size-7" title="Abrir publicación" aria-label="Abrir publicación" onClick={() => window.open(`/p/${entry.domain}`, "_blank", "noopener,noreferrer")}><ExternalLink className="size-3.5" /></Button>
+                          <Button type="button" size="icon" variant="ghost" className="size-7" title="Copiar enlace" aria-label="Copiar enlace" onClick={() => void copyEntry(entry)}>{copiedEntryId === entry.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}</Button>
+                          {canRestore && <Button type="button" size="sm" variant="outline" className="h-7 px-2" disabled={restoring} onClick={() => setConfirmEntry(entry)}><RotateCcw className="size-3" />Restaurar</Button>}
+                          <Button type="button" size="icon" variant="ghost" className="size-7 text-destructive hover:text-destructive" title="Eliminar publicación anterior" aria-label="Eliminar publicación anterior" disabled={deletingEntryId === entry.id} onClick={() => void deleteEntry(entry)}>{deletingEntryId === entry.id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}</Button>
+                        </div>
                       </div>
                       {confirmEntry?.id === entry.id && (
                         <div className="mt-2 space-y-2 rounded-md bg-muted p-2">
