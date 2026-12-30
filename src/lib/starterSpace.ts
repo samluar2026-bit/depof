@@ -9,12 +9,18 @@ export const HIDDEN_SPACE_FILE = ".depof/oculto.json";
 const KEEP_ON_RESET = new Set([".depof", ".depof/plan.json", HIDDEN_SPACE_FILE]);
 
 async function seedStarterFiles(spaceId: string, spaceName: string) {
-  const { error } = await supabase.from("files").insert([
+  const starterFiles = [
     { space_id: spaceId, path: "index.html", content: "<h1>Hola desde " + spaceName + "</h1>\n<p>Edita este archivo.</p>" },
     { space_id: spaceId, path: "readme.md", content: STARTER_README },
-  ]);
-  if (error) throw new Error(error.message);
-  await supabase.from("files").insert({ space_id: spaceId, path: "save", is_folder: true, version_initialized: false });
+  ];
+  for (const file of starterFiles) {
+    const { error } = await supabase.from("files").insert(file);
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
+  }
+  const { error: folderError } = await supabase.from("files").insert({
+    space_id: spaceId, path: "save", is_folder: true, version_initialized: false,
+  });
+  if (folderError) throw Object.assign(new Error(folderError.message), { code: folderError.code });
 }
 
 // Crea un espacio con sus archivos iniciales. Lo usan el inicio y Def.
