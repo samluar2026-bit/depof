@@ -49,6 +49,10 @@ function NodeRunnerPage() {
 
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [log, showLog]);
 
+  useEffect(() => {
+    try { setWatermarkDismissed(localStorage.getItem(`depof-watermark-dismissed:${id}`) === "1"); } catch { /* */ }
+  }, [id]);
+
   // Mensajes de depof.auth desde la web: cerrar sesión o pedir Google (se hace en esta página).
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -201,7 +205,7 @@ function NodeRunnerPage() {
             <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(9,12,16,.78)] py-1 pl-1 pr-1.5 text-[11px] font-medium leading-tight text-[#e8fff4] opacity-85 shadow-md backdrop-blur">
               <img src={watermark.icon} alt="" className="size-[18px] shrink-0 rounded-[5px] object-cover" />
               <span className="truncate">{watermark.text}</span>
-              <button type="button" onClick={() => setWatermarkDismissed(true)} className="ml-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-white/55 hover:bg-white/10" title="Cerrar marca de agua" aria-label="Cerrar marca de agua"><X className="size-4" /></button>
+              <button type="button" onClick={() => { try { localStorage.setItem(`depof-watermark-dismissed:${id}`, "1"); } catch { /* */ } setWatermarkDismissed(true); }} className="ml-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-white/55 hover:bg-white/10" title="Cerrar marca de agua" aria-label="Cerrar marca de agua"><X className="size-4" /></button>
             </div>
           </div>
         )}
