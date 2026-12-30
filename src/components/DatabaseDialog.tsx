@@ -184,11 +184,11 @@ function AuthConfigPanel({ spaceId, isOwner }: { spaceId: string; isOwner: boole
         ]);
         if (settingError) throw new Error(settingError.message);
         if (queryError) throw new Error(queryError.message);
-        const candidates = (data ?? []).filter((file) => /\\.(html?|jsx?|tsx?|vue|svelte)$/i.test(file.path));
+        const candidates = (data ?? []).filter((file) => /\.(html?|jsx?|tsx?|vue|svelte)$/i.test(file.path));
         const matches = candidates.filter((file) => {
           const source = String(file.content ?? "");
-          return /type\\s*=\\s*["']password["']|type\\s*=\\{\\s*["']password["']\\s*\\}/i.test(source)
-            && /signInWithPassword|signUp\\s*\\(|login|iniciar sesión|crear cuenta|iniciar-sesion/i.test(source);
+          return /type\s*=\s*["']password["']|type\s*=\{\s*["']password["']\s*\}/i.test(source)
+            && /signInWithPassword|signUp\s*\(|login|iniciar sesión|crear cuenta|iniciar-sesion/i.test(source);
         }).map((file) => file.path);
         if (active) { setEnabled(!!setting?.enabled); setFiles(matches); }
       } catch (e) {
