@@ -16,7 +16,7 @@ type GateFile = { path: string; content: string };
 const GATE_BODY = String.raw`
   if (window.__depofAuthGate) return;
   window.__depofAuthGate = true;
-  var SPACE = __SPACE_ID__, DB = __DB__, KEY = __DB_KEY__, DEPOF = __DEPOF_URL__;
+  var SPACE = __SPACE_ID__, DB = __DB__, KEY = __DB_KEY__, DEPOF = __DEPOF_URL__, PROVIDER = "depof";
   var TOKEN_KEY = "depof-auth:" + SPACE;
   var root = document.documentElement;
   var locked = true, gate = null, user = null, resolveReady;
@@ -28,7 +28,7 @@ const GATE_BODY = String.raw`
     signOut: function () {
       var t = readToken(); dropToken();
       try { if (window.parent !== window) window.parent.postMessage({ depofAuth: "signout" }, "*"); } catch (e) {}
-      return (t ? rpc("depof_auth_sign_out", { p_token: t }).catch(function () {}) : Promise.resolve()).then(function () { location.reload(); });
+      return (t ? (PROVIDER === "supabase" ? supaRequest("logout", null, t).catch(function () {}) : rpc("depof_auth_sign_out", { p_token: t }).catch(function () {})) : Promise.resolve()).then(function () { location.reload(); });
     }
   };
   function readToken() { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
@@ -40,6 +40,20 @@ const GATE_BODY = String.raw`
         if (!res.ok) throw new Error((data && data.message) || "No se pudo conectar con depof.auth");
         return data;
       }); });
+  }
+  function supaRequest(path, body, token) {
+    var headers = { apikey: KEY, "content-type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
+    return fetch(DB + "/auth/v1/" + path, { method: body === null && path === "user" ? "GET" : "POST", headers: headers, ...(body === null || body === undefined ? {} : { body: JSON.stringify(body) }) })
+      .then(function (res) { return res.json().catch(function () { return null; }).then(function (data) {
+        if (!res.ok) throw new Error((data && (data.msg || data.message || data.error_description || data.error)) || "Error de Supabase Auth");
+        return data;
+      }); });
+  }
+  function toUser(u) { return { id: u.id, email: u.email || "", name: (u.user_metadata && (u.user_metadata.name || u.user_metadata.full_name)) || null, created_at: u.created_at || new Date().toISOString() }; }
+  function loadProvider() {
+    return fetch(DB + "/rest/v1/depof_auth_settings?select=auth_provider&space_id=eq." + encodeURIComponent(SPACE), { headers: { apikey: KEY } })
+      .then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) { PROVIDER = rows && rows[0] && rows[0].auth_provider === "supabase" ? "supabase" : "depof"; });
   }
   // Oculta la web hasta comprobar la sesión (sin tocar el código del proyecto).
   var style = document.createElement("style");
@@ -101,27 +115,41 @@ const GATE_BODY = String.raw`
       toggle.addEventListener("click", function () { mode = mode === "in" ? "up" : "in"; setError(""); paint(); });
       shadow.querySelector(".g").addEventListener("click", function () {
         // Dentro de «Publicar con servidor → Node.js» la página de Depof ya pidió la sesión.
+        if (PROVIDER === "supabase") { location.href = DB + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(location.href.split("#")[0]); return; }
         if (window.parent !== window) { try { window.parent.postMessage({ depofAuth: "google" }, "*"); } catch (e) {} return; }
         location.href = DEPOF + "/auth/google?space=" + encodeURIComponent(SPACE) + "&return=" + encodeURIComponent(location.origin + location.pathname);
       });
       form.addEventListener("submit", function (ev) {
         ev.preventDefault(); setError(""); submit.disabled = true; submit.textContent = "Un momento…";
         var email = shadow.querySelector("input[name=email]").value, password = shadow.querySelector("input[name=password]").value;
-        var call = mode === "in"
-          ? rpc("depof_auth_sign_in", { p_space_id: SPACE, p_email: email, p_password: password })
-          : rpc("depof_auth_sign_up", { p_space_id: SPACE, p_email: email, p_password: password, p_name: nameInput.value });
-        call.then(function (session) { saveToken(session.token); unlock(session.user); })
+        var call = PROVIDER === "supabase"
+          ? (mode === "in" ? supaRequest("token?grant_type=password", { email: email, password: password }) : supaRequest("signup", { email: email, password: password, data: { name: nameInput.value } }))
+          : (mode === "in" ? rpc("depof_auth_sign_in", { p_space_id: SPACE, p_email: email, p_password: password }) : rpc("depof_auth_sign_up", { p_space_id: SPACE, p_email: email, p_password: password, p_name: nameInput.value }));
+        call.then(function (session) {
+          if (PROVIDER === "supabase") {
+            if (!session.access_token) throw new Error("Te enviamos un correo de confirmación de Supabase. Confirma tu email y después inicia sesión.");
+            saveToken(session.access_token); unlock(toUser(session.user));
+          } else { saveToken(session.token); unlock(session.user); }
+        })
           .catch(function (e) { setError(e.message); submit.disabled = false; paint(); });
       });
       document.body.appendChild(gate);
     });
   }
 
-  var token = readToken();
-  if (!token) showGate();
-  else rpc("depof_auth_get_user", { p_space_id: SPACE, p_token: token })
-    .then(function (found) { if (found) unlock(found); else { dropToken(); showGate(); } })
-    .catch(function () { dropToken(); showGate(); });
+  function checkSession() {
+    var hash = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+    var oauthToken = hash.get("access_token");
+    if (oauthToken) { saveToken(oauthToken); try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} }
+    var token = readToken();
+    if (!token) { showGate(); return; }
+    var check = PROVIDER === "supabase"
+      ? supaRequest("user", null, token).then(toUser)
+      : rpc("depof_auth_get_user", { p_space_id: SPACE, p_token: token });
+    check.then(function (found) { if (found) unlock(found); else { dropToken(); showGate(); } })
+      .catch(function () { dropToken(); showGate(); });
+  }
+  loadProvider().then(checkSession).catch(function () { showGate(); });
 `;
 
 function fill(spaceId: string) {
