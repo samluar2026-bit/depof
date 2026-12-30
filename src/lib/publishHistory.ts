@@ -91,3 +91,12 @@ export async function buildPublishRestoreOperations(spaceId: string, entry: Publ
   if (operations.length > 500) throw new Error("Esta restauración supera el límite de 500 operaciones. Divide la restauración en varias partes.");
   return operations;
 }
+
+
+/** Elimina una publicación del índice y su copia almacenada. */
+export async function deletePublishHistoryEntry(spaceId: string, entry: PublishEntry): Promise<void> {
+  const list = await listPublishHistory(spaceId);
+  await writeMeta(spaceId, INDEX_NAME, list.filter((item) => item.id !== entry.id));
+  const { error } = await supabase.from("files").delete().eq("space_id", spaceId).eq("path", snapshotPath(entry.id));
+  if (error) throw new Error(error.message);
+}
