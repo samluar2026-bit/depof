@@ -37,7 +37,7 @@ export function SpaceLicenseDialog({ open, spaceId, spaceName, userName, onClose
 
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value && !saving) onClose(); }}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto animate-in fade-in zoom-in-95 slide-in-from-bottom-3 duration-200 animate-out fade-out zoom-out-95 slide-out-to-bottom-2 data-[state=closed]:duration-150 sm:max-w-lg">
+      <DialogContent className="max-h-[85vh] overflow-y-auto data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:zoom-in-95 data-[state=open]:slide-in-from-bottom-3 data-[state=open]:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:zoom-out-95 data-[state=closed]:slide-out-to-bottom-2 data-[state=closed]:duration-150 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="group flex items-center gap-2"><ScrollText className="size-5 transition-transform duration-200 ease-out group-hover:rotate-6" />Poner licencia</DialogTitle>
           <DialogDescription>Elige una licencia disponible para el espacio «{spaceName}». Solo aparecen licencias propias o con permiso aceptado.</DialogDescription>
@@ -54,7 +54,7 @@ export function SpaceLicenseDialog({ open, spaceId, spaceName, userName, onClose
           </div>
         ) : <p className="py-6 text-center text-sm text-muted-foreground">No tienes licencias disponibles. Publica una o solicita permiso y espera a que el dueño lo acepte.</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <DialogFooter><Button variant="outline" onClick={onClose} disabled={saving}>Cancelar</Button><Button onClick={() => void apply()} disabled={!selected || saving || loading}>{saving ? <LoaderCircle className="animate-spin" /> : <Check />}Listo</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" className="transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.97] motion-reduce:transition-none" onClick={onClose} disabled={saving}>Cancelar</Button><Button className="group transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.97] motion-reduce:transition-none" onClick={() => void apply()} disabled={!selected || saving || loading}>{saving ? <LoaderCircle className="animate-spin" /> : <Check className="transition-transform duration-150 group-hover:scale-110" />}Listo</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
