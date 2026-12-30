@@ -1,4 +1,4 @@
-// Entrada a Depof: cuentas reales (Google o correo y contraseña) en el Supabase independiente "Depof".
+// Entrada a Depof: cuentas reales con correo y contraseña en el Supabase independiente "Depof".
 import { authClient } from "@/integrations/supabase/authClient";
 
 // ---- Entrada con correo y contraseña ----
