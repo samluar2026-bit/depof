@@ -88,9 +88,8 @@ export default function DepofAuthGate() {
         if (errorMatch) setError(decodeURIComponent(errorMatch[1]));
         const token = readToken();
         if (token) {
-          const found = activeProvider === "supabase"
-            ? asUser(await supaAuth("user", undefined, token).catch(() => null))
-            : await rpc("depof_auth_get_user", { p_space_id: SPACE_ID, p_token: token }).catch(() => null);
+          const supaUser = activeProvider === "supabase" ? await supaAuth("user", undefined, token).catch(() => null) : null;
+          const found = activeProvider === "supabase" ? (supaUser ? asUser(supaUser) : null) : await rpc("depof_auth_get_user", { p_space_id: SPACE_ID, p_token: token }).catch(() => null);
           if (found) setUser(found as User); else dropToken();
         }
       } finally { setChecking(false); }
@@ -105,7 +104,7 @@ export default function DepofAuthGate() {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [provider]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
