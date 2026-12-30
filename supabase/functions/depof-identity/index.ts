@@ -1,10 +1,8 @@
 // depof-identity: nombre de Depof ligado a un login real.
-// 1) Verifica el token de la sesión oficial (Google en Lovable Cloud / Supabase Auth) contra su servidor.
+// 1) Verifica el token de la sesión (Google o correo) con el Auth de este mismo Supabase "Depof".
 // 2) Lee/escribe la tabla public.depof_identities de esta base independiente con service role (RLS cerrada al público).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const OFFICIAL_URL = "https://yesbhfkbzawkjirgrtzx.supabase.co";
-const OFFICIAL_KEY = "sb_publishable_5oUm4kow-0LZM92HJguiuw_5zBBpwHh"; // clave pública
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 const cors = {
@@ -20,10 +18,9 @@ type OfficialUser = { id: string; email?: string; app_metadata?: Record<string, 
 
 async function verify(token: unknown): Promise<OfficialUser> {
   if (typeof token !== "string" || token.length < 20 || token.length > 8000) throw new Error("Tu sesión no es válida. Vuelve a iniciar sesión.");
-  const r = await fetch(`${OFFICIAL_URL}/auth/v1/user`, { headers: { apikey: OFFICIAL_KEY, Authorization: `Bearer ${token}` } });
-  if (!r.ok) throw new Error("Tu sesión no es válida. Vuelve a iniciar sesión.");
-  const u = await r.json() as OfficialUser;
-  if (!u?.id) throw new Error("Tu sesión no es válida. Vuelve a iniciar sesión.");
+  const { data, error } = await db.auth.getUser(token);
+  const u = data?.user as OfficialUser | undefined;
+  if (error || !u?.id) throw new Error("Tu sesión no es válida. Vuelve a iniciar sesión.");
   return u;
 }
 
@@ -36,9 +33,9 @@ async function ownerOf(name: string): Promise<string | null> {
 async function officialNamesInUse(): Promise<Set<string>> {
   const out = new Set<string>();
   for (const [table, col] of [["spaces", "owner_name"], ["members", "user_name"]]) {
-    const r = await fetch(`${OFFICIAL_URL}/rest/v1/${table}?select=${col}`, { headers: { apikey: OFFICIAL_KEY } });
-    if (!r.ok) continue;
-    for (const row of await r.json() as Record<string, string | null>[]) if (row[col]) out.add(key(row[col]!));
+    const { data, error } = await db.from(table).select(col);
+    if (error || !data) continue;
+    for (const row of data as Record<string, string | null>[]) if (row[col]) out.add(key(row[col]!));
   }
   return out;
 }
@@ -63,7 +60,7 @@ async function me(user: OfficialUser, preferred: unknown) {
     name = base;
     for (let i = 2; used.has(key(name)) || !(await free(name)); i++) name = `${base} ${i}`;
   }
-  const { error: insErr } = await db.from("depof_identities").insert({ user_id: user.id, depof_name: name, name_key: key(name), provider: String(user.app_metadata?.["provider"] ?? "google") });
+  const { error: insErr } = await db.from("depof_identities").insert({ user_id: user.id, depof_name: name, name_key: key(name), provider: String(user.app_metadata?.["provider"] ?? "email") });
   if (insErr) throw new Error("No se pudo guardar tu nombre de Depof. Inténtalo de nuevo.");
   return name;
 }

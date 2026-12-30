@@ -1,11 +1,8 @@
 // Nombre de Depof del usuario actual.
-// Personas: sale de su cuenta real (sesión de Supabase Auth con Google). Sin sesión → hay que entrar.
-// Bots/IA (navegador automatizado): pueden entrar solo con un nombre que no pertenezca a ninguna cuenta,
-// sin credenciales.
+// Sale de su cuenta real (Google o correo). Sin sesión → hay que entrar.
 import { useEffect, useState } from "react";
 import { authClient } from "@/integrations/supabase/authClient";
 import { identityMe } from "@/lib/depofIdentityDb";
-import { isAutomatedClient } from "@/lib/depofEntry";
 
 const KEY = "depof-name";
 export const ACCOUNT_FLAG = "depof-account-session";
@@ -25,10 +22,7 @@ async function nameForSession(): Promise<string | null> {
   const session = data.session;
   if (!session) {
     try { localStorage.removeItem(ACCOUNT_FLAG); } catch { /* */ }
-    // Sin cuenta: solo los bots/IA pueden seguir con el nombre guardado.
-    let legacy: string | null = null;
-    try { legacy = localStorage.getItem(KEY); } catch { /* */ }
-    return legacy && isAutomatedClient() ? legacy : null;
+    return null;
   }
   // El nombre vive en la base independiente de Depof, ligado al id de la cuenta real.
   let preferred: string | undefined;
@@ -47,7 +41,7 @@ export function resolveUserName(force = false): Promise<string | null> {
   return resolving;
 }
 
-/** Token de la sesión real (Google), o null si es un bot/IA o no hay sesión. */
+/** Token de la sesión real, o null si no hay sesión. */
 export async function accountAccessToken(): Promise<string | null> {
   const { data } = await authClient.auth.getSession();
   return data.session?.access_token ?? null;
@@ -72,7 +66,7 @@ export function useUserName() {
       .catch((e) => { if (alive) { setError(e instanceof Error ? e.message : "No se pudo abrir tu cuenta."); setName(null); setReady(true); } });
     return () => { alive = false; listeners.delete(l); };
   }, []);
-  /** save(nombre): bots/IA o tras renombrar. save(null): cerrar sesión de verdad. */
+  /** save(nombre): tras renombrar. save(null): cerrar sesión de verdad. */
   const save = (n: string | null) => {
     if (n) { publish(n); setName(n); return; }
     try { localStorage.removeItem(ACCOUNT_FLAG); } catch { /* */ }

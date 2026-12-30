@@ -1,10 +1,8 @@
 // depof-changes: guarda y revisa las solicitudes de «Publish Changes».
 // - Las solicitudes viven en ESTE proyecto (Supabase independiente de Depof).
-// - La base oficial (Lovable Cloud) solo se LEE para saber dueño y colaboradores.
+// - Dueño y colaboradores también se leen de aquí.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const OFFICIAL_URL = "https://yesbhfkbzawkjirgrtzx.supabase.co";
-const OFFICIAL_KEY = "sb_publishable_5oUm4kow-0LZM92HJguiuw_5zBBpwHh"; // clave pública, solo lectura
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -13,10 +11,19 @@ const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STALE_MS = 5 * 60 * 1000;
 
+// Lee de este mismo Supabase "Depof" (antes leía la base de Lovable Cloud).
 async function official(path: string) {
-  const r = await fetch(`${OFFICIAL_URL}/rest/v1/${path}`, { headers: { apikey: OFFICIAL_KEY, Authorization: `Bearer ${OFFICIAL_KEY}` } });
-  if (!r.ok) throw new Error("No se pudo leer la base oficial de Depof.");
-  return await r.json();
+  const [table, query] = path.split("?");
+  const p = new URLSearchParams(query);
+  let q: any = db.from(table).select(p.get("select") ?? "*");
+  for (const [k, v] of p.entries()) {
+    if (k === "select") continue;
+    if (k === "limit") { q = q.limit(Number(v)); continue; }
+    if (v.startsWith("eq.")) q = q.eq(k, v.slice(3));
+  }
+  const { data, error } = await q;
+  if (error) throw new Error("No se pudo leer la base de Depof.");
+  return data ?? [];
 }
 async function role(spaceId: string, name: string): Promise<"owner" | "collaborator" | null> {
   const spaces = await official(`spaces?select=owner_name&id=eq.${spaceId}&limit=1`);

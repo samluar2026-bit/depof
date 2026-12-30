@@ -1,58 +1,36 @@
-// Entrada a Depof: Google se autentica mediante el servicio oficial de Depof/Lovable.
-// Los navegadores automatizados (bots / IA) además pueden entrar con un nombre
-// que no pertenezca a ninguna cuenta.
-import { supabase } from "@/integrations/supabase/client";
+// Entrada a Depof: cuentas reales (Google o correo y contraseña) en el Supabase independiente "Depof".
 import { authClient } from "@/integrations/supabase/authClient";
-import { lovable } from "@/integrations/lovable";
-
-const BOT_UA = /HeadlessChrome|Headless|Playwright|Puppeteer|PhantomJS|Selenium|WebDriver|Cypress|Lighthouse|bot\b|crawler|spider|slurp/i;
-
-// true si parece un navegador controlado por un bot o una IA.
-export function isAutomatedClient(): boolean {
-  if (typeof window === "undefined") return false;
-  const nav = navigator as Navigator & { webdriver?: boolean; userAgentData?: { platform?: string } };
-  const w = window as unknown as Record<string, unknown>;
-  if (nav.webdriver) return true;
-  const ua = nav.userAgent || "";
-  if (BOT_UA.test(ua)) return true;
-  if (["__playwright__binding__", "__pwInitScripts", "_phantom", "callPhantom", "domAutomation", "domAutomationController", "_selenium", "__nightmare", "Cypress"].some((k) => k in w)) return true;
-  // Linux de escritorio (sin Android ni Chromebook): típico de sandbox, nube y navegadores de IA.
-  const platform = `${nav.userAgentData?.platform ?? ""} ${nav.platform ?? ""} ${ua}`;
-  if (/Linux/i.test(platform) && !/Android|CrOS/i.test(ua)) return true;
-  return false;
-}
-
-const norm = (s: string) => s.trim().toLocaleLowerCase();
-
-export async function takenNames(): Promise<Set<string>> {
-  const [spaces, members] = await Promise.all([
-    supabase.from("spaces").select("owner_name"),
-    supabase.from("members").select("user_name"),
-  ]);
-  if (spaces.error || members.error) throw new Error("No se pudo comprobar el nombre. Inténtalo de nuevo.");
-  return new Set([
-    ...(spaces.data ?? []).map((r) => norm(r.owner_name ?? "")),
-    ...(members.data ?? []).map((r) => norm(r.user_name ?? "")),
-  ]);
-}
-
 
 // ---- Entrada de personas con Google (autenticación oficial de Depof) ----
-// Google y las sesiones viven en el proyecto de autenticación de Depof.
-// Los espacios, archivos y miembros siguen en el Supabase independiente.
 export const GOOGLE_PENDING_KEY = "depof-entry-google-pending";
 
 // true si la sesión queda lista aquí mismo; false si el navegador se redirige a Google.
 export async function startGoogleEntry(): Promise<boolean> {
   try { sessionStorage.setItem(GOOGLE_PENDING_KEY, "1"); } catch { /* */ }
-  const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/" });
-  if (result.redirected) return false;
-  try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
-  if (result.error) throw result.error;
-  return true;
+  const { error } = await authClient.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/" } });
+  if (error) {
+    try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
+    throw new Error(/provider is not enabled|Unsupported provider/i.test(error.message)
+      ? "Google aún no está activado. Entra con tu correo y contraseña."
+      : error.message);
+  }
+  return false; // el navegador se va a Google
 }
 
-// Al volver de Google, recuperar la sesión desde el proyecto de autenticación de Depof.
+// ---- Entrada con correo y contraseña ----
+export async function emailSignIn(email: string, password: string) {
+  const { error } = await authClient.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw new Error(/Invalid login/i.test(error.message) ? "Correo o contraseña incorrectos." : /Email not confirmed/i.test(error.message) ? "Confirma tu correo primero (revisa tu bandeja)." : error.message);
+}
+
+/** true si la cuenta ya quedó abierta; false si hay que confirmar el correo. */
+export async function emailSignUp(email: string, password: string): Promise<boolean> {
+  const { data, error } = await authClient.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/" } });
+  if (error) throw new Error(/already registered/i.test(error.message) ? "Ese correo ya tiene cuenta. Inicia sesión." : error.message);
+  return !!data.session;
+}
+
+// Al volver de Google, recuperar la sesión.
 export async function finishGoogleEntry(): Promise<boolean> {
   let pending: string | null = null;
   try { pending = sessionStorage.getItem(GOOGLE_PENDING_KEY); } catch { /* */ }

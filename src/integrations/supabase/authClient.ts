@@ -1,9 +1,9 @@
-// Cliente de autenticación del proyecto Depof (Lovable Cloud).
-// La base independiente gcvx... se reserva para espacios, archivos y miembros.
+// Cliente de autenticación de Depof: vive en el Supabase independiente "Depof" (gcvx...).
+// Ya no depende de Lovable Cloud.
 import { createClient } from "@supabase/supabase-js";
 
-export const DEPOF_AUTH_URL = "https://c--afdc45a6-7300-4b4e-8003-17af3331f7d3-prod.lovable.cloud";
-export const DEPOF_AUTH_PUBLISHABLE_KEY = "sb_publishable_5oUm4kow-0LZM92HJguiuw_5zBBpwHh";
+export const DEPOF_AUTH_URL = "https://gcvxwimitqytrracyjlt.supabase.co";
+export const DEPOF_AUTH_PUBLISHABLE_KEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
 
 export const authClient = createClient(
   DEPOF_AUTH_URL,
@@ -13,6 +13,7 @@ export const authClient = createClient(
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+      storageKey: "depof-account-auth",
     },
   },
 );

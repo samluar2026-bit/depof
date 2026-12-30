@@ -3,8 +3,8 @@ import { DepofHatWheel, DepofLoadFailed, type DepofLoadError } from "@/component
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountAccessToken, resolveUserName, useUserName } from "@/lib/user";
-import { finishGoogleEntry, GOOGLE_PENDING_KEY, isAutomatedClient, startGoogleEntry, takenNames } from "@/lib/depofEntry";
-import { identityClaimed, identityRename } from "@/lib/depofIdentityDb";
+import { emailSignIn, emailSignUp, finishGoogleEntry, GOOGLE_PENDING_KEY, startGoogleEntry } from "@/lib/depofEntry";
+import { identityRename } from "@/lib/depofIdentityDb";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DefHolidayLogo } from "@/components/DefHolidayLogo";
 import { DepofLogo } from "@/components/DepofLogo";
@@ -170,7 +170,6 @@ function DecorationMark({ name, className = "size-5" }: { name: string; classNam
 
 function Index() {
   const { name, displayName, email: accountEmail, ready, save, error: accountError } = useUserName();
-  const [input, setInput] = useState("");
   const [editNameOpen, setEditNameOpen] = useState(false);
   const [editNameValue, setEditNameValue] = useState("");
   const [editNameError, setEditNameError] = useState("");
@@ -190,9 +189,11 @@ function Index() {
   }, [name, userIcon]);
   const [nameError, setNameError] = useState("");
   const [checkingName, setCheckingName] = useState(false);
-  const [automated, setAutomated] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
-  useEffect(() => { setAutomated(isAutomatedClient()); }, []);
+  const [authMode, setAuthMode] = useState<"in" | "up">("in");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
   // Al volver de Google: termina la entrada con la sesión real de Supabase Auth.
   useEffect(() => {
     let pending = false;
@@ -425,21 +426,18 @@ function Index() {
     setGoogleBusy(false);
   };
 
-  // Solo bots/IA: entran con un nombre libre, sin credenciales.
-  const enterWithName = async () => {
-    const candidate = input.normalize("NFC").trim().replace(/\s+/g, " ");
-    if (!candidate || checkingName || !automated) return;
+  // Entrada con correo y contraseña (cuenta real en el Supabase "Depof").
+  const enterWithEmail = async () => {
+    if (checkingName || !authEmail.trim() || authPassword.length < 6) return;
     setCheckingName(true);
-    setNameError("");
+    setNameError(""); setAuthNotice("");
+    try { if (userIcon !== "none") sessionStorage.setItem("depof-pending-icon", userIcon); else sessionStorage.removeItem("depof-pending-icon"); } catch { /* */ }
     try {
-      const taken = await takenNames();
-      if (taken.has(candidate.toLocaleLowerCase())) { setNameError("Por seguridad, ese nombre ya existe. Intenta con otro."); return; }
-      const { claimed } = await identityClaimed(candidate);
-      if (claimed) { setNameError("Ese nombre pertenece a una cuenta. Entra con Google."); return; }
-      if (userIcon !== "none") localStorage.setItem(`depof-user-icon:${candidate.toLocaleLowerCase()}`, userIcon);
-      save(candidate);
-    } catch {
-      setNameError("No se pudo comprobar el nombre. Inténtalo de nuevo.");
+      if (authMode === "in") await emailSignIn(authEmail, authPassword);
+      else if (!(await emailSignUp(authEmail, authPassword))) { setAuthNotice("Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego inicia sesión."); return; }
+      await resolveUserName(true);
+    } catch (e) {
+      setNameError(e instanceof Error ? e.message : "No se pudo entrar.");
     } finally {
       setCheckingName(false);
     }
@@ -505,10 +503,10 @@ function Index() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <TinyFishIntro />
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
-        onSubmit={(e) => { e.preventDefault(); void enterWithName(); }}>
+        onSubmit={(e) => { e.preventDefault(); void enterWithEmail(); }}>
         <h2 className="mb-5 text-center text-2xl font-bold leading-tight text-primary sm:text-3xl">¡Te deseamos una feliz Navidad! ¡Feliz Navidad para todos! ¡Feliz Navidad 🎄!!!</h2>
         <h1 className="text-4xl font-bold text-primary"><DepofLogo /></h1>
-        <p className="mt-2 text-sm text-muted-foreground">Entra con tu cuenta de Google. Tu nombre y tus espacios quedan ligados a tu cuenta.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Entra con Google o con tu correo. Tu nombre y tus espacios quedan ligados a tu cuenta.</p>
         <button type="button" onClick={() => void enterWithGoogle()} disabled={googleBusy}
           className="mt-6 flex w-full items-center justify-center gap-3 rounded-md border border-[#dadce0] bg-white px-4 py-2 text-sm font-medium text-[#3c4043] shadow-sm hover:bg-[#f8f9fa] disabled:opacity-60">
           <svg viewBox="0 0 48 48" className="size-[18px]" aria-hidden="true">
@@ -529,14 +527,17 @@ function Index() {
           </div>
         </div>
         {(nameError || accountError) && <p role="alert" className="mt-2 text-sm text-red-600">{nameError || accountError}</p>}
-        {automated && (
-          <>
-            <p className="mt-6 text-sm text-muted-foreground">Detectamos un navegador automatizado (bot o IA). Puedes entrar con un nombre que no sea de ninguna cuenta, sin credenciales.</p>
-            <input aria-label="Nombre del bot o IA" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Nombre del bot o IA"
-              className="mt-3 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
-            <button disabled={checkingName || !input.trim()} className="mt-3 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">{checkingName ? "Comprobando…" : "Entrar con nombre"}</button>
-          </>
-        )}
+        <div className="mt-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />o con tu correo<span className="h-px flex-1 bg-border" /></div>
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-md bg-muted p-1 text-sm">
+          <button type="button" onClick={() => { setAuthMode("in"); setNameError(""); setAuthNotice(""); }} className={`rounded px-2 py-1.5 font-medium ${authMode === "in" ? "bg-background shadow" : "text-muted-foreground"}`}>Iniciar sesión</button>
+          <button type="button" onClick={() => { setAuthMode("up"); setNameError(""); setAuthNotice(""); }} className={`rounded px-2 py-1.5 font-medium ${authMode === "up" ? "bg-background shadow" : "text-muted-foreground"}`}>Crear cuenta</button>
+        </div>
+        <input aria-label="Correo" type="email" required autoComplete="email" value={authEmail} onChange={(e) => { setAuthEmail(e.target.value); setNameError(""); }} placeholder="Correo"
+          className="mt-3 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
+        <input aria-label="Contraseña" type="password" required minLength={6} maxLength={72} autoComplete={authMode === "in" ? "current-password" : "new-password"} value={authPassword} onChange={(e) => { setAuthPassword(e.target.value); setNameError(""); }} placeholder="Contraseña (mínimo 6)"
+          className="mt-3 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
+        {authNotice && <p role="status" className="mt-2 text-sm text-primary">{authNotice}</p>}
+        <button disabled={checkingName || !authEmail.trim() || authPassword.length < 6} className="mt-3 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">{checkingName ? "Un momento…" : authMode === "in" ? "Entrar" : "Crear cuenta"}</button>
         <button type="button" onClick={() => void enterWithGoogle()} disabled={googleBusy}
           className="mt-4 w-full text-center text-sm font-semibold text-[oklch(0.88_0.12_165)] transition-opacity hover:opacity-80 hover:underline disabled:opacity-60">Regresar a una cuenta</button>
       </form>
