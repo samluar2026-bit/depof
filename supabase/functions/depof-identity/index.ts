@@ -60,9 +60,18 @@ async function me(user: OfficialUser, preferred: unknown) {
     name = base;
     for (let i = 2; used.has(key(name)) || !(await free(name)); i++) name = `${base} ${i}`;
   }
-  const { error: insErr } = await db.from("depof_identities").insert({ user_id: user.id, depof_name: name, name_key: key(name), provider: String(user.app_metadata?.["provider"] ?? "email") });
-  if (insErr) throw new Error("No se pudo guardar tu nombre de Depof. Inténtalo de nuevo.");
-  return name;
+  const provider = String(user.app_metadata?.["provider"] ?? "email");
+  const base = name;
+  for (let i = 2; i < 50; i++) {
+    const { error: insErr } = await db.from("depof_identities").insert({ user_id: user.id, depof_name: name, name_key: key(name), provider });
+    if (!insErr) return name;
+    // Otra pestaña/llamada ya creó la cuenta al mismo tiempo: usamos esa.
+    const { data: again } = await db.from("depof_identities").select("depof_name").eq("user_id", user.id).maybeSingle();
+    if (again) return again.depof_name;
+    if (insErr.code !== "23505") { console.error("depof-identity insert", insErr); break; }
+    name = `${base} ${i}`; // el nombre lo tomó otra cuenta justo ahora
+  }
+  throw new Error("No se pudo guardar tu nombre de Depof. Inténtalo de nuevo.");
 }
 
 Deno.serve(async (req) => {

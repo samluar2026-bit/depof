@@ -352,32 +352,6 @@ function SpacePage() {
       return next;
     });
   };
-  useEffect(() => {
-    if (!maintenanceActive || !canEdit || !name || !stagedOperations.length || maintenanceProcessing.current) return;
-    const batch = stagedOperations;
-    maintenanceProcessing.current = true;
-    void (async () => {
-      const actions = batch.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
-      const summary = "Mantenimiento temporal de Depof. " + (stagedByAi ? "Propuesta preparada por Depof AI. " : "") + "Se registraron automáticamente " + (actions.create ?? 0) + " creaciones, " + (actions.update ?? 0) + " ediciones y " + (actions.delete ?? 0) + " eliminaciones."; 
-      try {
-        const request = await submitSpaceChange(id, name, summary, batch as never);
-        await reviewSpaceChange(request.id, "Depof (mantenimiento)", "approve");
-        for (const operation of batch) {
-          const actionLabel = operation.action === "create" ? (operation.is_folder ? "creó una carpeta" : "creó un archivo") : operation.action === "update" ? "editó un archivo" : "eliminó un elemento";
-          await logActivity(id, name, actionLabel, operation.path, "Aplicado automáticamente durante el mantenimiento.", { changeId: request.id });
-        }
-        if (!isOwner) void recordDuoEdits(id, name, batch.filter((o) => o.action === "update").map((o) => o.path)).catch(() => {});
-        const completed = new Set(batch.map((operation) => JSON.stringify(operation)));
-        setStagedOperations((current) => current.filter((operation) => !completed.has(JSON.stringify(operation))));
-        setStagedByAi(false);
-        setChangesRefresh((value) => value + 1);
-      } catch (error) {
-        alert("No se pudieron guardar automáticamente los cambios durante el mantenimiento: " + (error instanceof Error ? error.message : String(error)));
-      } finally {
-        maintenanceProcessing.current = false;
-      }
-    })();
-  }, [maintenanceActive, canEdit, name, stagedOperations, stagedByAi, id, isOwner, changesRefresh]);
 
   const publishChanges = async () => {
     if (maintenanceActive || !canEdit || !name || !stagedOperations.length) return;
@@ -494,6 +468,33 @@ function SpacePage() {
   // Permisos que el dueño fijó para este colaborador (el dueño nunca tiene restricciones).
   const myPerms: RolePermissions = isOwner ? {} : roles.find((r) => r.member_key === roleKey(name))?.permissions ?? {};
   const canEdit = isOwner || (me?.status === "approved" && !myPerms.block_edit);
+
+  useEffect(() => {
+    if (!maintenanceActive || !canEdit || !name || !stagedOperations.length || maintenanceProcessing.current) return;
+    const batch = stagedOperations;
+    maintenanceProcessing.current = true;
+    void (async () => {
+      const actions = batch.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
+      const summary = "Mantenimiento temporal de Depof. " + (stagedByAi ? "Propuesta preparada por Depof AI. " : "") + "Se registraron automáticamente " + (actions.create ?? 0) + " creaciones, " + (actions.update ?? 0) + " ediciones y " + (actions.delete ?? 0) + " eliminaciones."; 
+      try {
+        const request = await submitSpaceChange(id, name, summary, batch as never);
+        await reviewSpaceChange(request.id, "Depof (mantenimiento)", "approve");
+        for (const operation of batch) {
+          const actionLabel = operation.action === "create" ? (operation.is_folder ? "creó una carpeta" : "creó un archivo") : operation.action === "update" ? "editó un archivo" : "eliminó un elemento";
+          await logActivity(id, name, actionLabel, operation.path, "Aplicado automáticamente durante el mantenimiento.", { changeId: request.id });
+        }
+        if (!isOwner) void recordDuoEdits(id, name, batch.filter((o) => o.action === "update").map((o) => o.path)).catch(() => {});
+        const completed = new Set(batch.map((operation) => JSON.stringify(operation)));
+        setStagedOperations((current) => current.filter((operation) => !completed.has(JSON.stringify(operation))));
+        setStagedByAi(false);
+        setChangesRefresh((value) => value + 1);
+      } catch (error) {
+        alert("No se pudieron guardar automáticamente los cambios durante el mantenimiento: " + (error instanceof Error ? error.message : String(error)));
+      } finally {
+        maintenanceProcessing.current = false;
+      }
+    })();
+  }, [maintenanceActive, canEdit, name, stagedOperations, stagedByAi, id, isOwner, changesRefresh]);
   const canPublish = canEdit && !myPerms.block_publish;
   const canExport = !myPerms.block_export;
   const roleOf = (user: string) => roles.find((r) => r.member_key === roleKey(user));
