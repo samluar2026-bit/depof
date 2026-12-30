@@ -68,14 +68,14 @@ function PublishedPage() {
         sid = space.id;
         const { data: files } = await fetchAllRows((from, to) => supabase.from("files").select("path, content").eq("space_id", sid).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to));
         list = (files ?? []).map((f) => ({ path: f.path, content: f.content ?? "" }));
-        setResumerFiles(list);
-        const resumerMeta = list.find((file) => file.path === ".depof/resumer.json");
-        try { setResumerEnabled(JSON.parse(resumerMeta?.content ?? "{}").enabled === true); } catch { setResumerEnabled(false); }
-        const { data: spaceInfo } = await supabase.from("spaces").select("name").eq("id", sid).maybeSingle();
-        if (spaceInfo?.name) setSpaceName(spaceInfo.name);
         writeSiteCache(domain, sid, list);
         if (edgeFromFiles(list).cache) bumpEdgeStats(sid, { misses: 1 });
       }
+      setResumerFiles(list);
+      const resumerMeta = list.find((file) => file.path === ".depof/resumer.json");
+      try { setResumerEnabled(JSON.parse(resumerMeta?.content ?? "{}").enabled === true); } catch { setResumerEnabled(false); }
+      const { data: spaceInfo } = await supabase.from("spaces").select("name").eq("id", sid).maybeSingle();
+      if (spaceInfo?.name) setSpaceName(spaceInfo.name);
       const cfg = edgeFromFiles(list);
       setEdge(cfg);
       setSpaceId(sid);
