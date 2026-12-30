@@ -30,6 +30,7 @@ import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
 import { ShareSpaceDialog } from "@/components/ShareSpaceDialog";
 import { DuoAskDialog, DuoCardButton, DuoOwnerInbox, DuoTopNotice, useDuoCollab } from "@/components/duo/DuoHeart";
+import { Heart } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -93,6 +94,53 @@ const HOME_MESSAGES = [
   "Tu creatividad merece un lugar propio. Empieza tu próxima web en Depof.",
 ];
 
+
+
+const SPACE_TIPS = [
+  "¿Tu web necesita reglas para bots y agentes? Crea un AGENT.md.",
+  "Tu espacio, pruébalo. ¡Te encantará!",
+];
+
+function RotatingSpaceTip() {
+  const [tipIndex, setTipIndex] = useState(() => Math.floor(Math.random() * SPACE_TIPS.length));
+  const [visibleCount, setVisibleCount] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+  const message = SPACE_TIPS[tipIndex];
+
+  useEffect(() => {
+    let delay = 65;
+    if (!deleting && visibleCount === message.length) delay = 3200;
+    else if (deleting) delay = 38;
+    if (deleting && visibleCount === 0) delay = 500;
+
+    const timer = window.setTimeout(() => {
+      if (!deleting && visibleCount < message.length) {
+        setVisibleCount((count) => count + 1);
+      } else if (!deleting) {
+        setDeleting(true);
+      } else if (visibleCount > 0) {
+        setVisibleCount((count) => count - 1);
+      } else {
+        setTipIndex((current) => (current + 1 + Math.floor(Math.random() * (SPACE_TIPS.length - 1))) % SPACE_TIPS.length);
+        setDeleting(false);
+      }
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [deleting, message.length, visibleCount]);
+
+  return (
+    <p className="mt-2 min-h-5 text-xs text-muted-foreground/75 sm:text-sm" aria-live="polite">
+      <span className="mr-2 font-semibold uppercase tracking-wider opacity-70">TIP</span>
+      <span>{message.slice(0, visibleCount)}</span>
+      <span className="ml-0.5 inline-block animate-pulse opacity-70" aria-hidden="true">|</span>
+      {tipIndex === 1 && visibleCount === message.length && (
+        <span className="ml-1 inline-flex items-center align-middle" aria-label="corazón rojo">
+          <Heart className="size-3.5 fill-red-500 text-red-500" />
+        </span>
+      )}
+    </p>
+  );
+}
 
 function DecorationMark({ name, className = "size-5" }: { name: string; className?: string }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -724,6 +772,7 @@ function Index() {
             <EyeOff className="size-4" aria-hidden="true" />Oculta
           </button>
         </div>
+        <RotatingSpaceTip />
         {hiddenMode && <p className="mt-1 text-sm text-muted-foreground">Modo oculto activado: los espacios que crees solo los verás tú, aquí abajo en «Espacios ocultos».</p>}
         <div className="mt-3 flex flex-col gap-3">
           <div className="flex gap-2">
