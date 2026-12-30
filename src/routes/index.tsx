@@ -99,6 +99,16 @@ const HOME_MESSAGES = [
 const SPACE_TIPS = [
   "¿Tu web necesita reglas para bots y agentes? Crea un AGENT.md.",
   "Tu espacio, pruébalo. ¡Te encantará! ✓",
+  "Organiza tus archivos en carpetas para tener tu proyecto en orden.",
+  "Prueba tu web antes de compartirla con otras personas.",
+  "Pon nombres claros a tus archivos para encontrarlos fácilmente.",
+  "Usa HTML para estructurar tu página y CSS para darle estilo.",
+  "Añade JavaScript para que tu web pueda responder a las acciones.",
+  "Empieza con una versión sencilla y mejora tu proyecto poco a poco.",
+  "Revisa tu página desde el móvil y también desde una pantalla grande.",
+  "Guarda los cambios de tu proyecto mientras lo construyes.",
+  "Comparte tu espacio público cuando esté listo para que otros lo visiten.",
+  "Una buena idea puede empezar con una sola página.",
 ];
 
 function RotatingSpaceTip() {
