@@ -3,7 +3,7 @@
 // Bots/IA (navegador automatizado): pueden entrar solo con un nombre que no pertenezca a ninguna cuenta,
 // sin credenciales.
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/integrations/supabase/authClient";
 import { identityMe } from "@/lib/depofIdentityDb";
 import { isAutomatedClient } from "@/lib/depofEntry";
 
@@ -21,7 +21,7 @@ function publish(n: string | null) {
 }
 
 async function nameForSession(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await authClient.auth.getSession();
   const session = data.session;
   if (!session) {
     try { localStorage.removeItem(ACCOUNT_FLAG); } catch { /* */ }
@@ -49,12 +49,12 @@ export function resolveUserName(force = false): Promise<string | null> {
 
 /** Token de la sesión real (Google), o null si es un bot/IA o no hay sesión. */
 export async function accountAccessToken(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await authClient.auth.getSession();
   return data.session?.access_token ?? null;
 }
 
 if (typeof window !== "undefined") {
-  supabase.auth.onAuthStateChange((event) => {
+  authClient.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_IN" || event === "SIGNED_OUT") void resolveUserName(true).catch(() => {});
   });
 }
@@ -77,7 +77,7 @@ export function useUserName() {
     if (n) { publish(n); setName(n); return; }
     try { localStorage.removeItem(ACCOUNT_FLAG); } catch { /* */ }
     publish(null); setName(null);
-    void supabase.auth.signOut({ scope: "local" }).catch(() => {});
+    void authClient.auth.signOut({ scope: "local" }).catch(() => {});
   };
   // El correo real de Google no se muestra; Depof usa su dirección @depof_<id>.bit.
   return { name, displayName: name, email: null as string | null, ready, save, error };
