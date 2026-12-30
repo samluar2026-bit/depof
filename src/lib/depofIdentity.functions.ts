@@ -85,3 +85,19 @@ export const isNameClaimed = createServerFn({ method: "POST" })
     const claimed = await claimedNames(db);
     return { claimed: claimed.has(norm(data.name)) };
   });
+
+/** Cambia el nombre de Depof ligado a la cuenta con sesión (solo si ninguna otra cuenta lo tiene). */
+export const renameDepofName = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ accessToken: z.string().min(20).max(8000), name: z.string().min(1).max(60) }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await admin();
+    const user = await userFromToken(db, data.accessToken);
+    const name = clean(data.name);
+    if (!name) throw new Error("Escribe un nombre.");
+    const claimed = await claimedNames(db);
+    const owner = claimed.get(norm(name));
+    if (owner && owner !== user.id) throw new Error("Ese nombre pertenece a otra cuenta. Elige otro.");
+    const { error } = await db.auth.admin.updateUserById(user.id, { app_metadata: { ...(user.app_metadata ?? {}), depof_name: name } });
+    if (error) throw new Error("No se pudo guardar tu nombre de Depof. Inténtalo de nuevo.");
+    return { name };
+  });

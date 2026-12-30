@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { DepofHatWheel, DepofLoadFailed, type DepofLoadError } from "@/components/DepofHat";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { DEPOF_ACCOUNTS_FN, useUserName, type DepofSession } from "@/lib/user";
+import { accountAccessToken, resolveUserName, useUserName } from "@/lib/user";
+import { finishGoogleEntry, GOOGLE_PENDING_KEY, isAutomatedClient, startGoogleEntry, takenNames } from "@/lib/depofEntry";
+import { isNameClaimed, renameDepofName } from "@/lib/depofIdentity.functions";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DefHolidayLogo } from "@/components/DefHolidayLogo";
 import { DepofLogo } from "@/components/DepofLogo";
@@ -27,7 +29,6 @@ import { ChristmasGarland } from "@/components/christmas/ChristmasGarland";
 import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
 import { ShareSpaceDialog } from "@/components/ShareSpaceDialog";
-import { DepofAccountFlow } from "@/components/DepofAccountFlow";
 import { DuoAskDialog, DuoCardButton, DuoOwnerInbox, DuoTopNotice, useDuoCollab } from "@/components/duo/DuoHeart";
 
 
@@ -110,43 +111,18 @@ function DecorationMark({ name, className = "size-5" }: { name: string; classNam
 }
 
 function Index() {
-  const { name, displayName, email: accountEmail, ready, save } = useUserName();
+  const { name, displayName, email: accountEmail, ready, save, error: accountError } = useUserName();
   const [input, setInput] = useState("");
   const [editNameOpen, setEditNameOpen] = useState(false);
   const [editNameValue, setEditNameValue] = useState("");
   const [editNameError, setEditNameError] = useState("");
   const [savingName, setSavingName] = useState(false);
-  const [editEmailOpen, setEditEmailOpen] = useState(false);
-  const [editEmailValue, setEditEmailValue] = useState("");
-  const [editEmailCode, setEditEmailCode] = useState("");
-  const [editEmailError, setEditEmailError] = useState("");
-  const [savingEmail, setSavingEmail] = useState(false);
-
-  const changeAccountEmail = async () => {
-    const nextEmail = editEmailValue.trim().toLowerCase();
-    if (!/^[a-z0-9]+(?:[.][a-z0-9]+)*@depof\\.bit$/.test(nextEmail)) {
-      setEditEmailError("Escribe un correo válido terminado en @depof.bit."); return;
-    }
-    if (!accountEmail || !name) { setEditEmailError("No se encontró la cuenta activa."); return; }
-    if (nextEmail === accountEmail.toLowerCase()) { setEditEmailError("Ese ya es tu correo actual."); return; }
-    if (!/^\\d{6}$/.test(editEmailCode)) { setEditEmailError("Escribe tu código de verificación de 6 números."); return; }
-    setSavingEmail(true); setEditEmailError("");
-    try {
-      const response = await fetch(DEPOF_ACCOUNTS_FN, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "changeEmail", identity: name, code: editEmailCode, newEmail: nextEmail }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data?.error || "No se pudo cambiar el correo.");
-      save(data as DepofSession);
-      setEditEmailOpen(false); setEditEmailCode(""); setEditEmailValue("");
-    } catch (error) {
-      setEditEmailError(error instanceof Error ? error.message : "No se pudo cambiar el correo.");
-    } finally { setSavingEmail(false); }
-  };
   const [userIcon, setUserIcon] = useState("none");
   useEffect(() => {
     if (!name) { setUserIcon("none"); return; }
+    let pendingIcon: string | null = null;
+    try { pendingIcon = sessionStorage.getItem("depof-pending-icon"); sessionStorage.removeItem("depof-pending-icon"); } catch { /* */ }
+    if (pendingIcon) { localStorage.setItem(`depof-user-icon:${name.trim().toLocaleLowerCase()}`, pendingIcon); setUserIcon(pendingIcon); return; }
     setUserIcon(localStorage.getItem(`depof-user-icon:${name.trim().toLocaleLowerCase()}`) ?? "none");
   }, [name]);
   useEffect(() => {
@@ -155,7 +131,21 @@ function Index() {
     void (supabase as any).from("depof_user_profiles").upsert({ user_key: userKey, user_name: name.trim(), icon: userIcon, updated_at: new Date().toISOString() }, { onConflict: "user_key" });
   }, [name, userIcon]);
   const [nameError, setNameError] = useState("");
-  const [accountFlow, setAccountFlow] = useState<{ mode: "enter" | "return"; name: string } | null>(null);
+  const [checkingName, setCheckingName] = useState(false);
+  const [automated, setAutomated] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  useEffect(() => { setAutomated(isAutomatedClient()); }, []);
+  // Al volver de Google: termina la entrada con la sesión real de Supabase Auth.
+  useEffect(() => {
+    let pending = false;
+    try { pending = !!sessionStorage.getItem(GOOGLE_PENDING_KEY); } catch { /* */ }
+    if (!pending) return;
+    setGoogleBusy(true);
+    void finishGoogleEntry()
+      .then((ok) => (ok ? resolveUserName(true) : null))
+      .catch((e) => setNameError(e instanceof Error ? e.message : "No se pudo entrar con Google."))
+      .finally(() => setGoogleBusy(false));
+  }, []);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [spacesLoading, setSpacesLoading] = useState(true);
   const [loadError, setLoadError] = useState<DepofLoadError | null>(null);
@@ -362,11 +352,39 @@ function Index() {
 
   if (!ready) return <div className="min-h-screen bg-background" />;
 
-  const enterWithName = () => {
-    const candidate = input.trim();
-    if (!candidate) return;
+  const enterWithGoogle = async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
     setNameError("");
-    setAccountFlow({ mode: "enter", name: candidate });
+    try { if (userIcon !== "none") sessionStorage.setItem("depof-pending-icon", userIcon); else sessionStorage.removeItem("depof-pending-icon"); } catch { /* */ }
+    try {
+      const ok = await startGoogleEntry();
+      if (!ok) return; // se fue a Google; al volver termina solo
+      await resolveUserName(true);
+    } catch (e) {
+      setNameError(e instanceof Error ? e.message : "No se pudo entrar con Google.");
+    }
+    setGoogleBusy(false);
+  };
+
+  // Solo bots/IA: entran con un nombre libre, sin credenciales.
+  const enterWithName = async () => {
+    const candidate = input.normalize("NFC").trim().replace(/\s+/g, " ");
+    if (!candidate || checkingName || !automated) return;
+    setCheckingName(true);
+    setNameError("");
+    try {
+      const taken = await takenNames();
+      if (taken.has(candidate.toLocaleLowerCase())) { setNameError("Por seguridad, ese nombre ya existe. Intenta con otro."); return; }
+      const { claimed } = await isNameClaimed({ data: { name: candidate } });
+      if (claimed) { setNameError("Ese nombre pertenece a una cuenta. Entra con Google."); return; }
+      if (userIcon !== "none") localStorage.setItem(`depof-user-icon:${candidate.toLocaleLowerCase()}`, userIcon);
+      save(candidate);
+    } catch {
+      setNameError("No se pudo comprobar el nombre. Inténtalo de nuevo.");
+    } finally {
+      setCheckingName(false);
+    }
   };
 
   const openEditName = () => {
@@ -400,18 +418,22 @@ function Index() {
         return;
       }
       const previous = name ?? "";
+      const token = await accountAccessToken();
+      if (token) await renameDepofName({ data: { accessToken: token, name: candidate } });
+      const undoAccount = async () => { if (token) await renameDepofName({ data: { accessToken: token, name: previous } }).catch(() => {}); };
       const { error: membersError } = await supabase.from("members").update({ user_name: candidate }).ilike("user_name", previous);
-      if (membersError) throw membersError;
+      if (membersError) { await undoAccount(); throw membersError; }
       const { error: spacesError } = await supabase.from("spaces").update({ owner_name: candidate }).ilike("owner_name", previous);
       if (spacesError) {
         await supabase.from("members").update({ user_name: previous }).ilike("user_name", candidate);
+        await undoAccount();
         throw spacesError;
       }
       const oldIconKey = `depof-user-icon:${previous.trim().toLocaleLowerCase()}`;
       const newIconKey = `depof-user-icon:${normalized}`;
       const storedIcon = localStorage.getItem(oldIconKey);
       if (storedIcon !== null) localStorage.setItem(newIconKey, storedIcon);
-      save(candidate);
+      if (token) { await supabase.auth.refreshSession().catch(() => {}); await resolveUserName(true); } else save(candidate);
       setEditNameOpen(false);
       void load();
     } catch (error) {
@@ -424,20 +446,21 @@ function Index() {
   if (!name) return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <TinyFishIntro />
-      {accountFlow ? <DepofAccountFlow key={accountFlow.mode + accountFlow.name} mode={accountFlow.mode} initialName={accountFlow.name}
-        onBack={() => setAccountFlow(null)}
-        onEnter={(session) => {
-          if (accountFlow.mode === "enter" && userIcon !== "none") localStorage.setItem(`depof-user-icon:${session.identity.trim().toLocaleLowerCase()}`, userIcon);
-          setAccountFlow(null);
-          save(session);
-        }} /> :
       <form className="w-full max-w-sm rounded-xl border bg-card p-8"
         onSubmit={(e) => { e.preventDefault(); void enterWithName(); }}>
         <h2 className="mb-5 text-center text-2xl font-bold leading-tight text-primary sm:text-3xl">¡Te deseamos una feliz Navidad! ¡Feliz Navidad para todos! ¡Feliz Navidad 🎄!!!</h2>
         <h1 className="text-4xl font-bold text-primary"><DepofLogo /></h1>
-        <p className="mt-2 text-sm text-muted-foreground">Escribe tu nombre para entrar.</p>
-        <input aria-label="Tu nombre" value={input} onChange={(e) => { const next = e.target.value; setInput(next); setNameError(""); setUserIcon(next.trim() ? localStorage.getItem(`depof-user-icon:${next.trim().toLocaleLowerCase()}`) ?? "none" : "none"); }} placeholder="Tu nombre"
-          className="mt-6 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
+        <p className="mt-2 text-sm text-muted-foreground">Entra con tu cuenta de Google. Tu nombre y tus espacios quedan ligados a tu cuenta.</p>
+        <button type="button" onClick={() => void enterWithGoogle()} disabled={googleBusy}
+          className="mt-6 flex w-full items-center justify-center gap-3 rounded-md border border-[#dadce0] bg-white px-4 py-2 text-sm font-medium text-[#3c4043] shadow-sm hover:bg-[#f8f9fa] disabled:opacity-60">
+          <svg viewBox="0 0 48 48" className="size-[18px]" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+          </svg>
+          {googleBusy ? "Conectando con Google…" : "Continuar con Google"}
+        </button>
         <div className="mt-5">
           <p className="mb-2 text-sm font-medium">Elige tu icono</p>
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
@@ -447,11 +470,18 @@ function Index() {
               className={`flex min-h-12 items-center justify-center rounded-lg border p-2 transition-colors ${userIcon === item.id ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "bg-background hover:border-primary/50"}`}><SpaceIcon name={item.id} className="size-7" /></button>)}
           </div>
         </div>
-        {nameError && <p role="alert" className="mt-2 text-sm text-red-600">{nameError}</p>}
-        <button disabled={!input.trim()} className="mt-4 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">Entrar</button>
-        <button type="button" onClick={() => { setAccountFlow({ mode: "return", name: "" }); setNameError(""); }}
-          className="mt-4 w-full text-center text-sm font-semibold text-[oklch(0.88_0.12_165)] transition-opacity hover:opacity-80 hover:underline">Regresar a una cuenta</button>
-      </form>}
+        {(nameError || accountError) && <p role="alert" className="mt-2 text-sm text-red-600">{nameError || accountError}</p>}
+        {automated && (
+          <>
+            <p className="mt-6 text-sm text-muted-foreground">Detectamos un navegador automatizado (bot o IA). Puedes entrar con un nombre que no sea de ninguna cuenta, sin credenciales.</p>
+            <input aria-label="Nombre del bot o IA" value={input} onChange={(e) => { setInput(e.target.value); setNameError(""); }} placeholder="Nombre del bot o IA"
+              className="mt-3 w-full rounded-md border bg-input px-3 py-2 text-foreground outline-hidden focus:ring-2 focus:ring-ring" />
+            <button disabled={checkingName || !input.trim()} className="mt-3 w-full rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60">{checkingName ? "Comprobando…" : "Entrar con nombre"}</button>
+          </>
+        )}
+        <button type="button" onClick={() => void enterWithGoogle()} disabled={googleBusy}
+          className="mt-4 w-full text-center text-sm font-semibold text-[oklch(0.88_0.12_165)] transition-opacity hover:opacity-80 hover:underline disabled:opacity-60">Regresar a una cuenta</button>
+      </form>
     </div>
   );
 
@@ -637,27 +667,6 @@ function Index() {
           <div className="text-xs font-semibold uppercase tracking-wider text-primary">Una idea para hoy</div>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold leading-relaxed sm:text-xl">{homeMessage} {displayName ?? name}{userIcon !== "none" && <SpaceIcon name={userIcon} className="inline-block size-7 align-middle" />}{accountEmail ? <> <span className="break-all font-mono text-sm text-[oklch(0.88_0.12_165)]">{accountEmail}</span></> : systemId && <> <span className="break-all font-mono text-sm text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span></>}</p>
 
-          {name && <div className="mt-3">
-            <button type="button" onClick={() => { setEditEmailValue(accountEmail); setEditEmailCode(""); setEditEmailError(""); setEditEmailOpen((open) => !open); }}
-              className="rounded-md border border-primary/30 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/10">Editar correo</button>
-            {editEmailOpen && <div className="mt-3 max-w-md rounded-xl border bg-background p-4 text-left">
-              <p className="text-sm font-semibold">Correo de tu cuenta</p>
-              <p className="mt-1 break-all font-mono text-sm text-[oklch(0.88_0.12_165)]">{accountEmail || "No se pudo cargar el correo de esta cuenta."}</p>
-              <label className="mt-3 block text-sm font-medium" htmlFor="depof-new-email">Nuevo correo @depof.bit</label>
-              <input id="depof-new-email" type="email" autoComplete="off" value={editEmailValue} onChange={(e) => setEditEmailValue(e.target.value)}
-                placeholder="nuevo.nombre@depof.bit" className="mt-1 w-full rounded-md border bg-input px-3 py-2 text-sm" />
-              <label className="mt-3 block text-sm font-medium" htmlFor="depof-email-code">Código de verificación (6 números)</label>
-              <input id="depof-email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={editEmailCode}
-                onChange={(e) => setEditEmailCode(e.target.value.replace(/\\D/g, "").slice(0, 6))}
-                className="mt-1 w-full rounded-md border bg-input px-3 py-2 font-mono text-sm" />
-              {editEmailError && <p role="alert" className="mt-2 text-sm text-red-500">{editEmailError}</p>}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" disabled={savingEmail} onClick={() => void changeAccountEmail()}
-                  className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">{savingEmail ? "Guardando…" : "Guardar correo"}</button>
-                <button type="button" onClick={() => setEditEmailOpen(false)} className="rounded-md border px-3 py-2 text-sm">Cancelar</button>
-              </div>
-            </div>}
-          </div>}
           <p className="mt-2 text-sm text-muted-foreground">Empieza con una idea. Depof te da un espacio para construirla.</p>
         </section>
         <section className="mb-9 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="mcp-announcement-title">

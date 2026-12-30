@@ -2,6 +2,7 @@
 // y su sesión es real. Los navegadores automatizados (bots / IA) además pueden entrar con un nombre
 // que no pertenezca a ninguna cuenta.
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
 
 const BOT_UA = /HeadlessChrome|Headless|Playwright|Puppeteer|PhantomJS|Selenium|WebDriver|Cypress|Lighthouse|bot\b|crawler|spider|slurp/i;
 
@@ -34,3 +35,30 @@ export async function takenNames(): Promise<Set<string>> {
   ]);
 }
 
+
+// ---- Entrada de personas con Google (Lovable Cloud / Supabase Auth) ----
+// La sesión de Supabase Auth se QUEDA abierta: es la identidad real.
+// El nombre de Depof lo decide el servidor (ver depofIdentity.functions.ts).
+export const GOOGLE_PENDING_KEY = "depof-entry-google-pending";
+
+// true si la sesión ya está lista aquí mismo, false si la página se va a Google.
+export async function startGoogleEntry(): Promise<boolean> {
+  try { sessionStorage.setItem(GOOGLE_PENDING_KEY, "1"); } catch { /* */ }
+  const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/" });
+  if (result.redirected) return false;
+  try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
+  if (result.error) throw result.error;
+  return true;
+}
+
+// Al volver de Google: limpia la URL. true si había una entrada pendiente.
+export async function finishGoogleEntry(): Promise<boolean> {
+  let pending: string | null = null;
+  try { pending = sessionStorage.getItem(GOOGLE_PENDING_KEY); } catch { /* */ }
+  if (!pending) return false;
+  try { sessionStorage.removeItem(GOOGLE_PENDING_KEY); } catch { /* */ }
+  if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("No se completó el inicio de sesión con Google. Inténtalo de nuevo.");
+  return true;
+}
