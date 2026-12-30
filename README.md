@@ -69,13 +69,17 @@ Comandos disponibles:
 - npm run lint: revisión ESLint.
 - npm test: ejecución de pruebas con Vitest.
 
-## Inicio de sesión y próximos trabajos
+## Inicio de sesión e identidad
 
-El **27 de diciembre de 2026, aproximadamente a las 4:19 p. m. (hora de Perú)** se retiró el acceso con Google de la pantalla de entrada. Mientras se termina y verifica el inicio de sesión real, Depof vuelve temporalmente a la entrada anterior: **escribir un nombre y pulsar «Entrar»**, sin contraseña ni proveedor de Google.
+Depof cuenta con inicio de sesión real mediante Google, usando la autenticación de Supabase del proyecto oficial. Después de autenticar la sesión, la función independiente `depof-identity` verifica el token contra el servidor oficial y vincula la cuenta con un nombre único de Depof.
 
-El **1 de enero de 2027** está prevista la salida del inicio de sesión real. Hasta que esté corregido, el acceso con Google permanecerá fuera de la pantalla. La identidad y los permisos completos deberán revisarse y probarse desde Lovable con el proyecto oficial de Supabase.
+Los nombres de las cuentas se guardan en la base independiente de Depof, en `depof_identities`. La tabla tiene RLS cerrada al acceso público; las operaciones se realizan desde la función del servidor. La función permite consultar la identidad de la sesión, cambiar el nombre y comprobar si un nombre está reservado por una cuenta real.
 
-Depof continúa activo.
+La entrada mediante nombre local se conserva para clientes automatizados, IA y bots, que no inician sesión con Google. La función comprueba que esos nombres no pertenezcan a una cuenta real.
+
+**Límite actual:** la identidad y los nombres están en la base independiente, pero los espacios y archivos continúan en la base oficial y mantienen sus reglas y permisos actuales. La migración de esos datos y sus controles de acceso es un trabajo separado.
+
+La implementación se encuentra en [el commit de identidad](https://github.com/samluar2026-bit/depof/commit/e114dcbdc59ab258912266cafefa2b76b854f12e), y la función está en `supabase/functions/depof-identity/`.
 
 ## Estado del proyecto
 
