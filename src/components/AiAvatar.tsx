@@ -1,7 +1,8 @@
 export type AiKind = "zapia" | "claude" | "openai" | "gemini" | "perplexity";
 
 export function aiKind(name: string | null | undefined): AiKind | null {
-  const n = (name ?? "").trim().toLowerCase();
+  const raw = (name ?? "").trim().toLowerCase();
+  const n = /^[^@\s]+@depof\.bit$/i.test(raw) ? raw.slice(0, raw.indexOf("@")) : raw;
   if (n === "zapia") return "zapia";
   if (n === "claude") return "claude";
   if (n === "chatgpt" || n === "openai") return "openai";
