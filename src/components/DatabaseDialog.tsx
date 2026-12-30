@@ -87,7 +87,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {status === "ok" && view.kind === "proxy" && <ProxyPanel spaceId={spaceId} />}
           {status === "ok" && view.kind === "edge-fns" && canEdit && <EdgeFunctionsPanel spaceId={spaceId} userName={userName} />}
           {status === "ok" && view.kind === "edge-secrets" && canEdit && <EdgeSecretsPanel spaceId={spaceId} userName={userName} />}
-          {status === "ok" && view.kind === "auth-config" && <AuthConfigPanel spaceId={spaceId} />}
+          {status === "ok" && view.kind === "auth-config" && <AuthConfigPanel spaceId={spaceId} isOwner={isOwner} />}
           {status === "ok" && view.kind === "rls" && canEdit && <DatabaseRlsPanel tables={tables ?? []} isOwner={isOwner} onApplied={() => void refresh()} />}
           {status === "ok" && view.kind === "create" && canEdit && (
             <CreateTable
@@ -164,55 +164,80 @@ function TableList({ tables, canEdit, onOpen, onCreate, onApiKey, onProxy, onRls
 
 
 
-function AuthConfigPanel({ spaceId }: { spaceId: string }) {
+
+function AuthConfigPanel({ spaceId, isOwner }: { spaceId: string; isOwner: boolean }) {
   const [loading, setLoading] = useState(true);
   const [files, setFiles] = useState<string[]>([]);
+  const [enabled, setEnabled] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     let active = true;
     void (async () => {
       try {
-        const { data, error: queryError } = await fetchAllRows((from, to) =>
-          supabase.from("files").select("path, content, is_folder")
-            .eq("space_id", spaceId).eq("is_folder", false)
-            .order("path").range(from, to)
-        );
+        const [{ data: setting, error: settingError }, { data, error: queryError }] = await Promise.all([
+          supabase.from("depof_auth_settings").select("enabled").eq("space_id", spaceId).maybeSingle(),
+          fetchAllRows((from, to) => supabase.from("files").select("path, content, is_folder")
+            .eq("space_id", spaceId).eq("is_folder", false).order("path").range(from, to)),
+        ]);
+        if (settingError) throw new Error(settingError.message);
         if (queryError) throw new Error(queryError.message);
-        const candidates = (data ?? []).filter((file) =>
-          /\.(html?|jsx?|tsx?|vue|svelte)$/i.test(file.path)
-        );
+        const candidates = (data ?? []).filter((file) => /\\.(html?|jsx?|tsx?|vue|svelte)$/i.test(file.path));
         const matches = candidates.filter((file) => {
           const source = String(file.content ?? "");
-          const hasPassword = /type\s*=\s*["']password["']|type\s*=\{\s*["']password["']\s*\}/i.test(source);
-          const hasAuthAction = /signInWithPassword|signUp\s*\(|login|iniciar sesión|crear cuenta|iniciar-sesion/i.test(source);
-          return hasPassword && hasAuthAction;
+          return /type\\s*=\\s*["']password["']|type\\s*=\\{\\s*["']password["']\\s*\\}/i.test(source)
+            && /signInWithPassword|signUp\\s*\\(|login|iniciar sesión|crear cuenta|iniciar-sesion/i.test(source);
         }).map((file) => file.path);
-        if (active) setFiles(matches);
+        if (active) { setEnabled(!!setting?.enabled); setFiles(matches); }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : String(e));
-      } finally {
-        if (active) setLoading(false);
-      }
+      } finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
   }, [spaceId]);
 
+  const toggle = async () => {
+    if (!isOwner || saving) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const next = !enabled;
+      const { data, error: rpcError } = await supabase.rpc("depof_auth_set_enabled", { p_space_id: spaceId, p_enabled: next });
+      if (rpcError) throw new Error(rpcError.message);
+      setEnabled(data === true);
+      setMessage(data === true ? "Inicio de sesión activado para este espacio." : "Inicio de sesión desactivado para este espacio.");
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setSaving(false); }
+  };
+
   return (
     <div className="space-y-3 text-sm">
-      <div className="rounded-md border p-3">
-        <p className="font-medium">Configuración Auth Invetado</p>
-        <p className="mt-1 text-muted-foreground">Revisión de los archivos de este espacio para localizar formularios de inicio de sesión. No se cambia el diseño ni se modifica ningún archivo automáticamente.</p>
-        {loading ? <p className="mt-3 text-muted-foreground">Revisando archivos…</p> : error ? <p className="mt-3 text-destructive">No se pudieron revisar los archivos: {error}</p> : files.length ? (
-          <div className="mt-3 space-y-1">
-            <p className="font-medium">Posibles formularios de acceso encontrados:</p>
+      <div className="rounded-md border p-3 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-medium">Acceso de usuarios de este espacio</p>
+          <span className={`rounded-full px-2 py-1 text-xs ${enabled ? "bg-green-500/10 text-green-700" : "bg-muted text-muted-foreground"}`}>{enabled ? "Activado" : "Desactivado"}</span>
+        </div>
+        <p className="text-muted-foreground">Controla si la web publicada solicita una cuenta antes de mostrar su contenido.</p>
+        <Button className="w-full" variant={enabled ? "outline" : "default"} onClick={() => void toggle()} disabled={!isOwner || loading || saving}>
+          {saving ? <Loader2 className="animate-spin" /> : null}
+          {enabled ? "Desactivar inicio de sesión" : "Activar inicio de sesión"}
+        </Button>
+        {!isOwner && <p className="text-xs text-muted-foreground">Solo el propietario del espacio puede cambiar este ajuste.</p>}
+        {message && <p className="text-xs text-green-700">{message}</p>}
+      </div>
+      <div className="rounded-md border p-3 space-y-2">
+        <p className="font-medium">Detección del formulario de login</p>
+        {loading ? <p className="text-muted-foreground">Revisando archivos…</p> : error ? <p className="text-destructive">{error}</p> : files.length ? (
+          <div className="space-y-1">
+            <p className="text-muted-foreground">Posibles formularios encontrados:</p>
             {files.map((path) => <p key={path} className="rounded bg-muted px-2 py-1 font-mono text-xs break-all">{path}</p>)}
           </div>
-        ) : <p className="mt-3 text-muted-foreground">No se encontró un formulario reconocible con contraseña y acción de acceso en los archivos revisados.</p>}
+        ) : <p className="text-muted-foreground">No se encontró un formulario reconocible con contraseña y acción de acceso.</p>}
       </div>
-      <div className="rounded-md border p-3">
-        <p className="font-medium">Confirmación de email</p>
-        <p className="mt-1 text-muted-foreground">Este ajuste pertenece a la configuración Auth del proyecto Supabase. Para cambiarlo de verdad se necesita acceso administrativo seguro al proyecto; la clave pública del navegador no permite modificarlo. Por seguridad, todavía no se ha cambiado.</p>
+      <div className="rounded-md border p-3 space-y-1">
+        <p className="font-medium">Confirmación de email de Supabase</p>
+        <p className="text-muted-foreground">La autenticación actual de las webs publicadas usa el sistema depof.auth, no Supabase Auth. La confirmación de email de Supabase no se puede activar desde este panel ni por espacio sin migrar ese sistema. No se ha cambiado la configuración global de Auth.</p>
       </div>
     </div>
   );
