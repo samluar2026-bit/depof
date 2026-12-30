@@ -16,8 +16,7 @@ import { CorsDialog, CorsIcon } from "@/components/CorsDialog";
 import { latestSeoFor, type SpaceSeo } from "@/lib/depofSeo";
 import { createStarterSpace, hiddenSpaceIds } from "@/lib/starterSpace";
 import { LicensesDialog } from "@/components/LicensesDialog";
-import { SpaceLicenseDialog } from "@/components/SpaceLicenseDialog";
-import { Crown, ScrollText, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle, GitCommit, UserRound } from "lucide-react";
+import { Crown, Trophy, BrainCircuit, Gamepad2, ShoppingBag, MessageCircle, Video, Smartphone, Code2, Users, Activity, Clock3, LoaderCircle, GitCommit, UserRound } from "lucide-react";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
@@ -201,7 +200,6 @@ function Index() {
   const [renaming, setRenaming] = useState<Space | null>(null);
   const [deletingSpaceId, setDeletingSpaceId] = useState<string | null>(null);
   const [sharingSpace, setSharingSpace] = useState<Space | null>(null);
-  const [licenseSpace, setLicenseSpace] = useState<Space | null>(null);
   const [duoAsk, setDuoAsk] = useState<Space | null>(null);
   const [duoNotice, setDuoNotice] = useState("");
   const isMine = (s: Space) => !!name && s.owner_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() === name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
@@ -591,7 +589,6 @@ function Index() {
               ); })()}
               {!!s.domain && <div className="mt-3 border-t pt-3" aria-label="Etiquetas detectadas en el código"><span className="mb-2 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Etiquetas</span><div className="flex flex-wrap gap-1.5">{(spaceTags[s.id] ?? []).map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs font-medium">{tag === "IA" ? <BrainCircuit className="size-3.5" /> : tag === "Juegos" ? <Gamepad2 className="size-3.5" /> : tag === "Tienda" ? <ShoppingBag className="size-3.5" /> : tag === "Chat" ? <MessageCircle className="size-3.5" /> : tag === "Multimedia" ? <Video className="size-3.5" /> : tag === "PWA" ? <Smartphone className="size-3.5" /> : <Code2 className="size-3.5" />}{tag}</span>)}</div></div>}
             </Link>
-            {(isMine(s) || duo.collab[s.id] === "accepted") && <button type="button" onClick={() => setLicenseSpace(s)} title="Poner licencia" aria-label={`Poner licencia en ${s.name}`} className="group absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-sm transition-all duration-150 ease-out hover:-translate-y-0.5 hover:bg-muted hover:text-foreground hover:shadow-md active:translate-y-0 active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"><ScrollText className="size-4 transition-transform duration-150 ease-out group-hover:rotate-6 group-active:scale-90 motion-reduce:transition-none" />Poner licencia</button>}
             {!s.is_private && <button type="button" onClick={() => setSharingSpace(s)} title="Compartir espacio" aria-label={`Compartir ${s.name}`} className={`absolute ${isMine(s) ? "right-[7.25rem]" : "right-2"} top-2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground`}><Share2 className="size-5" /></button>}
             {!isMine(s) && duo.collab[s.id] && <DuoCardButton spaceName={s.name} status={duo.collab[s.id] === "none" ? undefined : duo.collab[s.id] as "pending" | "accepted"} className={s.is_private ? "right-2" : "right-11"} onClick={() => setDuoAsk(s)} />}
             {isMine(s) && (
@@ -891,7 +888,6 @@ function Index() {
       <DepofGatewayDialog open={gatewayOpen} onClose={() => setGatewayOpen(false)} />
       <CorsDialog open={corsOpen} onClose={() => setCorsOpen(false)} />
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
-      {licenseSpace && <SpaceLicenseDialog open spaceId={licenseSpace.id} spaceName={licenseSpace.name} userName={name} onClose={() => setLicenseSpace(null)} />}
       {duoAsk && <DuoAskDialog space={duoAsk} userName={name} onClose={() => setDuoAsk(null)} onNotice={(t) => { setDuoNotice(t); void duo.refresh(); }} />}
       <DuoOwnerInbox spaces={spaces.filter(isMine)} onNotice={setDuoNotice} />
       {duoNotice && <DuoTopNotice text={duoNotice} onDone={() => setDuoNotice("")} />}
