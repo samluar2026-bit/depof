@@ -47,7 +47,8 @@ async function handle(request: Request, splat: string) {
   const { resolvePreviewPath, buildPreviewPage } = await import("@/lib/preview");
   const path = resolvePreviewPath(files, wanted);
   const ext = (path.match(/\.([a-z0-9]+)$/i)?.[1] ?? "").toLowerCase();
-  const isPage = ext === "html" || ext === "htm";
+  // Un .depof abierto como página (no pedido con fetch) se ejecuta en la vista previa de Depof.
+  const isPage = ext === "html" || ext === "htm" || (ext === "depof" && ["document", "iframe"].includes(request.headers.get("sec-fetch-dest") ?? ""));
   if (isPage) {
     const embedded = url.searchParams.get("embed") === "1" || (request.headers.get("sec-fetch-dest") === "iframe" && url.searchParams.get("guardada") !== "1");
     if (embedded) return html(LOADER);

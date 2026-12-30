@@ -12,6 +12,8 @@ import { RoleDialog } from "@/components/roles/RoleDialog";
 import { RoleNotices } from "@/components/roles/RoleNotices";
 import { RolesListDialog } from "@/components/roles/RolesListDialog";
 import { ShareButton, ShareSpaceDialog } from "@/components/ShareSpaceDialog";
+import { ImportDepofButton, ImportDepofDialog } from "@/components/DepofPackImport";
+import { DepofPackBar } from "@/components/DepofPackBar";
 import { TemplatesButton, TemplatesDialog } from "@/components/TemplatesDialog";
 import { AssetsButton, SpaceAssetsDialog, UploadImageButton, UploadImageConfirmDialog, type SpaceAsset } from "@/components/SpaceAssetsDialog";
 import type { TemplateFiles } from "@/lib/depofTemplates";
@@ -252,6 +254,7 @@ function SpacePage() {
   const [storageFullDismissed, setStorageFullDismissed] = useState(false);
   const [resettingSpace, setResettingSpace] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const [importDepofOpen, setImportDepofOpen] = useState(false);
   const assetInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const [pickedImage, setPickedImage] = useState<File | null>(null);
@@ -502,7 +505,7 @@ function SpacePage() {
   }, [previewFiles, currentId, id]);
   // Vista previa con URL real (/api/public/preview/<espacio>/…): páginas al navegar dentro de ella.
   const previewBase = `/api/public/preview/${id}/`;
-  const previewPagePath = current && !current.is_folder && /\.html?$/i.test(current.path) ? current.path : "index.html";
+  const previewPagePath = current && !current.is_folder && /\.(html?|depof)$/i.test(current.path) ? current.path : "index.html";
   const buildPreviewAt = useCallback((path: string) => {
     const list = previewFiles.filter((f) => !f.is_folder);
     return edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreviewPage(list, resolvePreviewPath(list, path), { spaceId: id });
@@ -723,8 +726,8 @@ function SpacePage() {
   };
   // Importar con GitHub: pone los archivos del repositorio en la raíz del espacio (sin pisar nada: los nombres
   // repetidos se guardan con «(copia)») y los prepara para «Publish Changes», igual que «Importar».
-  const importGithubFiles = async (result: GithubImportResult) => {
-    if (!canEdit) throw new Error("No tienes permiso para importar archivos en este espacio.");
+  // Prepara archivos importados (GitHub, .depof…) como cambios, sin pisar los que ya existen: los repetidos se guardan como «(copia N)».
+  const stageImportedFiles = (entries: { path: string; content: string }[], activity: string, detail: string, emptyMessage = "No hay archivos para importar.") => {
     const known = new Map(files.map((item) => [item.path, item.is_folder]));
     const additions: { path: string; is_folder: boolean; content: string }[] = [];
     const folderRemap = new Map<string, string>();
@@ -751,7 +754,7 @@ function SpacePage() {
       folderRemap.set(folderPath, path);
       return path;
     };
-    for (const entry of result.files) {
+    for (const entry of entries) {
       const parts = entry.path.split("/");
       if (!entry.path || isMetaPath(entry.path) || parts.some((part) => !part || part === "." || part === "..")) continue;
       let parent = "";
@@ -761,11 +764,21 @@ function SpacePage() {
       known.set(finalPath, false);
       additions.push({ path: finalPath, is_folder: false, content: entry.content });
     }
-    if (!additions.length) throw new Error("No hay archivos para importar.");
+    if (!additions.length) throw new Error(emptyMessage);
     const addedBytes = additions.reduce((sum, item) => sum + getContentSize(item.content), 0);
-    if (!fitsInStorage(addedBytes)) throw new Error("No hay espacio suficiente en tu almacenamiento para este repositorio.");
+    if (!fitsInStorage(addedBytes)) throw new Error("No hay espacio suficiente en tu almacenamiento para estos archivos.");
     stageSpaceOperations(additions.map((item) => ({ action: "create" as const, path: item.path, content: item.content, is_folder: item.is_folder })));
-    void logActivity(id, name ?? "", "importó un repositorio de GitHub", undefined, `${result.repo}@${result.branch}`);
+    void logActivity(id, name ?? "", activity, undefined, detail);
+    return additions.filter((item) => !item.is_folder).map((item) => item.path);
+  };
+  const importGithubFiles = async (result: GithubImportResult) => {
+    if (!canEdit) throw new Error("No tienes permiso para importar archivos en este espacio.");
+    stageImportedFiles(result.files, "importó un repositorio de GitHub", `${result.repo}@${result.branch}`);
+  };
+  // Importar .depof: añade el archivo al espacio y, si se pide, también saca los archivos que guarda dentro.
+  const importDepofFile = (fileName: string, content: string, innerFiles: { path: string; content: string }[]) => {
+    if (!canEdit) throw new Error("No tienes permiso para importar archivos en este espacio.");
+    return stageImportedFiles([{ path: fileName, content }, ...innerFiles], "importó un archivo .depof", fileName);
   };
   const applyTemplate = (templateFiles: TemplateFiles, template: { name: string }) => {
     if (!canEdit) throw new Error("No tienes permiso para editar este espacio.");
@@ -1202,6 +1215,7 @@ function SpacePage() {
           {canEdit && <>
             <input ref={importInputRef} type="file" multiple className="hidden" onChange={(event) => void importFiles(event.target.files)} />
             <Button variant="outline" size="sm" className="shrink-0" disabled={importing} onClick={() => importInputRef.current?.click()} aria-label="Importar archivos"><Upload /><span className="hidden sm:inline">{importing ? "Importando…" : "Importar"}</span></Button>
+            <ImportDepofButton onClick={() => setImportDepofOpen(true)} />
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("github-import")} title="Vincula tu cuenta de GitHub y trae todos los archivos de un repositorio" aria-label="Importar con GitHub"><Github /><span className="hidden sm:inline">Importar con GitHub</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setImportUrlOpen(true)} title="Importar archivos de una web por su URL" aria-label="Importar archivos por URL"><Link2 /><span className="hidden sm:inline">Importar archivos por URL</span></Button>
           </>}
@@ -1518,6 +1532,7 @@ function SpacePage() {
                 </div>
               </div>
               <LiveFileBanner samePath={live.samePath} remote={live.remote} currentDraft={draft} canEdit={canEdit} onApply={(content) => { live.markApplied(content); setDraft(content); }} onDismiss={live.clearRemote} />
+              {current.path.toLowerCase().endsWith(".depof") && <DepofPackBar path={current.path} value={draft} readOnly={!canEdit} author={name ?? undefined} spaceFiles={files.filter((file) => !file.is_folder && !isMetaPath(file.path) && file.id !== current.id).map((file) => ({ path: file.path, content: file.content ?? "" }))} onChange={setDraft} onExtract={(inner) => stageImportedFiles(inner, "sacó archivos de un .depof", current.path, "Este .depof no guarda archivos.")} />}
               {current.path.toLowerCase().endsWith(".def") ? <DefFormatEditor value={draft} readOnly={!canEdit} onChange={setDraft} /> : <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} />}
               {canEdit && <>
                 <input
@@ -1598,6 +1613,7 @@ function SpacePage() {
       {isOwner && <RolesListDialog open={rolesListOpen} onClose={() => setRolesListOpen(false)} collaborators={collaborators} roleOf={roleOf} onPick={(user) => setRoleFor(user)} />}
       <UploadImageConfirmDialog file={pickedImage} existing={spaceAssets.map((a) => a.path)} onCancel={() => setPickedImage(null)} onConfirm={(file) => void confirmUploadImage(file)} />
       <SpaceAssetsDialog open={assetsOpen} onClose={() => setAssetsOpen(false)} assets={spaceAssets} spaceId={id} canEdit={canEdit} highlight={highlightAsset} onDelete={deleteAsset} onUpload={() => galleryInputRef.current?.click()} />
+      {canEdit && <ImportDepofDialog open={importDepofOpen} onClose={() => setImportDepofOpen(false)} onImport={importDepofFile} />}
       <ShareSpaceDialog open={shareOpen} onClose={() => setShareOpen(false)} spaceId={id} spaceName={space.name} isPrivate={!!space.is_private} />
       <TemplatesDialog open={templatesOpen} onClose={() => setTemplatesOpen(false)} onApply={applyTemplate} canEdit={canEdit} />
       {isOwner && roleFor && <RoleDialog open onClose={() => setRoleFor(null)} spaceId={id} owner={name ?? ""} member={roleFor} role={roleOf(roleFor)} onChanged={() => void refreshRoles()} />}

@@ -5,6 +5,7 @@ import { GAME_VERSIONS, RAPIER_SHIM_JS, bareImportMap, dataPage, extraLibraryTag
 
 export type PreviewFile = { path: string; content: string };
 import { buildDefPreview } from "@/lib/defFormat";
+import { buildDepofPreview } from "@/lib/depofPack";
 export type PreviewOptions = { spaceId?: string };
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"]);
@@ -666,6 +667,14 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const shim = (kit ? baseShim + kitHead(files, options.spaceId, "react") + kitStart("react") : baseShim) + styles;
   const get = (p: string) => files.find((f) => f.path === p)?.content;
   if (current?.path.toLowerCase().endsWith(".def")) return buildDefPreview(current.content);
+  // .depof: ejecuta la web que guarda dentro, con sus archivos y su historia.
+  if (current?.path.toLowerCase().endsWith(".depof")) {
+    return buildDepofPreview(current.content, current.path, (inner): string => {
+      const list = inner.filter((f) => !f.path.toLowerCase().endsWith(".depof"));
+      const entry = list.find((f) => f.path === "index.html") ?? list.find((f) => /\.html?$/i.test(f.path)) ?? list.find((f) => /(^|\/)(main|app|index)\.(tsx|jsx|ts|js|py|rb|md)$/i.test(f.path)) ?? list[0];
+      return buildPreview(list, entry, options);
+    });
+  }
   if (current?.path.endsWith(".py")) return pythonPage(current.content);
   if (current && /\.(md|markdown)$/i.test(current.path)) return markdownPage(current.content, PREVIEW_STORAGE_SHIM);
   if (current?.path.endsWith(".rb")) return rubyPage(current.content, PREVIEW_STORAGE_SHIM);

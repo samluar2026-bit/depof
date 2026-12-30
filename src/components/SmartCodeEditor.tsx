@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type UIEvent } from "react";
 import { DepofChristmasHat } from "@/components/DepofLogo";
+import { COMMENT_TAGS, TAG_STYLE, isWholeComment, scanComments, toggleMarkers, withoutComments, type CommentRange } from "@/lib/codeComments";
 
 type Props = {
   value: string;
@@ -85,7 +86,8 @@ function stripStringsAndComments(line: string, ext: string) {
 
 function unclosedQuote(line: string, ext: string) {
   const clean = line.replace(/\\./g, "");
-  const noComment = ext === "py" ? clean.replace(/#.*$/, "") : JS_EXT.includes(ext) ? clean.replace(/\/\/.*$/, "") : clean;
+  // Los comentarios ya llegan quitados (scanComments): cortar en «//» rompía URLs como "https://…".
+  const noComment = clean;
   for (const q of ext === "html" ? ['"'] : ['"', "'"]) {
     let count = 0;
     let inOther: string | null = null;
@@ -109,7 +111,7 @@ function analyze(code: string, ext: string): Map<number, LineInfo> {
   const setError = (i: number, message: string) => result.set(i, { kind: "error", message });
   const setWarning = (i: number, message: string) => { if (result.get(i)?.kind !== "error") result.set(i, { kind: "warning", message }); };
 
-  if (ext === "json" && code.trim()) {
+  if ((ext === "json" || (ext === "depof" && code.trim().startsWith("{"))) && code.trim()) {
     try { JSON.parse(code); } catch (error) {
       const msg = error instanceof Error ? error.message : "JSON inválido";
       const pos = Number(msg.match(/position (\d+)/)?.[1]);
@@ -157,7 +159,11 @@ function analyze(code: string, ext: string): Map<number, LineInfo> {
     stack.forEach((open) => setError(open.line, `"${open.ch}" abierto sin cerrar`));
   }
 
-  lines.forEach((line, i) => {
+  // Los comentarios no se revisan como código: así «// console.log» o «// it's» no dan avisos falsos.
+  const comments = scanComments(lines, ext);
+  lines.forEach((original, i) => {
+    if (/\b(TODO|FIXME|HACK)\b/.test(original)) setWarning(i, "Tarea pendiente en el código");
+    const line = withoutComments(original, comments[i] ?? []);
     const trimmed = line.trim();
     if (!trimmed) return;
 
@@ -200,7 +206,6 @@ function analyze(code: string, ext: string): Map<number, LineInfo> {
       if (/!important/.test(trimmed)) setWarning(i, "!important dificulta cambiar estilos");
     }
 
-    if (/\b(TODO|FIXME|HACK)\b/.test(trimmed)) setWarning(i, "Tarea pendiente en el código");
   });
 
   return result;
@@ -223,28 +228,30 @@ function WarningIcon({ className = "" }: { className?: string }) {
   );
 }
 
-/** Reconoce /// al inicio de la línea para mostrar el indicador gris en el margen. */
-function isSpecialCommentLine(line: string) {
-  return line.trimStart().startsWith("///");
-}
-
-/** Pinta en gris todo el texto que sigue al marcador ///. */
-function renderLineTokens(line: string, lineIndex: number) {
+/** Pinta cada comentario con su color (// hola gris, // ! rojo, // TODO naranja, // @ morado…). */
+function renderLineTokens(line: string, lineIndex: number, ranges: CommentRange[]) {
+  const parts: { text: string; cls?: string; at: number }[] = [];
+  let pos = 0;
+  for (const r of ranges) {
+    if (r.from > pos) parts.push({ text: line.slice(pos, r.from), at: pos });
+    parts.push({ text: line.slice(r.from, r.to), cls: TAG_STYLE[r.tag].text, at: r.from });
+    pos = r.to;
+  }
+  if (pos < line.length) parts.push({ text: line.slice(pos), at: pos });
+  if (!parts.length) return " ";
+  // El gorrito de Depof va sobre el primer carácter del archivo, sin mover ni perder letras.
   const withHat = lineIndex === 0 && line.length > 0;
-  const firstCharacter = withHat ? (
-    <span className="depof-code-first-character">
-      <DepofChristmasHat hatClass="depof-code-hat" />
-      {line[0]}
-    </span>
-  ) : null;
-  let first = 0;
-  while (first < line.length && (line[first] === " " || line[first] === "\t")) first++;
-  if (!line.startsWith("///", first)) return withHat ? <>{firstCharacter}{line.slice(1) || " "}</> : line || " ";
-
   return (
     <>
-      {line.slice(0, first)}
-      <span className="text-muted-foreground">{withHat ? <>{firstCharacter}{line.slice(first + 1)}</> : line.slice(first)}</span>
+      {parts.map((part, k) => {
+        if (!withHat || part.at !== 0) return part.cls ? <span key={k} className={part.cls}>{part.text}</span> : <span key={k}>{part.text}</span>;
+        return (
+          <span key={k} className={part.cls}>
+            <span className="depof-code-first-character"><DepofChristmasHat hatClass="depof-code-hat" />{part.text[0]}</span>
+            {part.text.slice(1)}
+          </span>
+        );
+      })}
     </>
   );
 }
@@ -280,6 +287,8 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
   }, [extension, files, readOnly, token]);
 
   const lines = useMemo(() => value.split("\n"), [value]);
+  const commentRanges = useMemo(() => scanComments(lines, extension), [lines, extension]);
+  const [legendOpen, setLegendOpen] = useState(false);
   // El análisis y el diff van "diferidos": escribir nunca espera a que terminen (teclado fluido).
   const deferredValue = useDeferredValue(value);
   const issues = useMemo(() => analyze(deferredValue, extension), [deferredValue, extension]);
@@ -333,7 +342,8 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
     editor.setSelectionRange(caret, caret);
   };
 
-  const commentToken = extension === "py" ? "# " : extension === "css" || extension === "scss" || extension === "less" ? null : MARKUP_EXT.includes(extension) && !JS_EXT.includes(extension) ? null : "// ";
+  const markers = toggleMarkers(extension);
+  const commentToken = "line" in markers ? markers.line : null;
 
   const fastKeys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (readOnly) return false;
@@ -364,9 +374,9 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
       if (commentToken) {
         const t = commentToken.trim();
         const allCommented = rows.every((row) => !row.trim() || row.trim().startsWith(t));
-        out = rows.map((row) => !row.trim() ? row : allCommented ? row.replace(new RegExp("^(\\s*)" + t.replace(/[/#]/g, "\\$&") + " ?"), "$1") : row.replace(/^(\s*)/, "$1" + commentToken)).join("\n");
+        out = rows.map((row) => !row.trim() ? row : allCommented ? row.replace(new RegExp("^(\\s*)" + t.replace(/[.*+?^${}()|[\]\\/#-]/g, "\\$&") + " ?"), "$1") : row.replace(/^(\s*)/, "$1" + commentToken)).join("\n");
       } else {
-        const [o, c] = extension === "css" || extension === "scss" || extension === "less" ? ["/* ", " */"] : ["<!-- ", " -->"];
+        const [o, c] = "open" in markers ? [markers.open, markers.close] : ["/* ", " */"];
         const trimmed = block.trim();
         out = trimmed.startsWith(o.trim()) && trimmed.endsWith(c.trim())
           ? block.replace(o.trim() + " ", "").replace(o.trim(), "").replace(" " + c.trim(), "").replace(c.trim(), "")
@@ -462,27 +472,27 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
       <div ref={wrapperRef} className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-card">
         <div ref={gutterRef} aria-hidden="true" className="w-12 shrink-0 select-none overflow-hidden border-r border-border/60 bg-muted/30 py-3 font-mono text-xs leading-6 text-muted-foreground sm:py-4">
           {lineInfo.map((info, i) => {
-            const isComment = isSpecialCommentLine(lines[i] ?? "");
+            const ranges = commentRanges[i] ?? [];
+            const tag = ranges[0]?.tag;
+            const whole = isWholeComment(lines[i] ?? "", ranges);
             return (
-              <div key={i} title={info.message} className={`flex h-6 items-center justify-end gap-1 pr-2 ${KIND_STYLES[isComment ? "changed" : info.kind].bg}`}>
+              <div key={i} title={info.message ?? (tag ? TAG_STYLE[tag].label : undefined)} className={`flex h-6 items-center justify-end gap-1 pr-2 ${KIND_STYLES[info.kind].bg}`}>
                 {info.kind === "warning" && <WarningIcon className="h-3.5 w-3.5 shrink-0 text-orange-500" />}
                 {info.kind === "error" && <ErrorIcon className="h-3.5 w-3.5 shrink-0 text-red-500" />}
-                {(isComment || info.kind === "changed") && <span className="font-bold text-green-600 dark:text-green-400">+</span>}
-                <span className={isComment ? KIND_STYLES.changed.text : info.kind === "normal" ? "" : KIND_STYLES[info.kind].text}>{i + 1}</span>
+                {info.kind === "changed" && <span className="font-bold text-green-600 dark:text-green-400">+</span>}
+                {tag && info.kind === "normal" && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${TAG_STYLE[tag].dot} ${whole ? "" : "opacity-60"}`} />}
+                <span className={info.kind === "normal" ? "" : KIND_STYLES[info.kind].text}>{i + 1}</span>
               </div>
             );
           })}
         </div>
         <div className="relative min-h-0 min-w-0 flex-1">
           <pre ref={highlightRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 m-0 overflow-hidden ${textMetrics}`} style={{ tabSize: 2 }}>
-            {lineInfo.map((info, i) => {
-              const isComment = isSpecialCommentLine(lines[i] ?? "");
-              return (
-                <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${isComment ? `${KIND_STYLES.changed.bg} text-muted-foreground` : `${KIND_STYLES[info.kind].bg} ${KIND_STYLES[info.kind].text}`}`}>
-                  {renderLineTokens(lines[i] ?? "", i)}
-                </div>
-              );
-            })}
+            {lineInfo.map((info, i) => (
+              <div key={i} title={info.message} className={`-mx-3 h-6 px-3 sm:-mx-4 sm:px-4 ${KIND_STYLES[info.kind].bg} ${KIND_STYLES[info.kind].text}`}>
+                {renderLineTokens(lines[i] ?? "", i, commentRanges[i] ?? [])}
+              </div>
+            ))}
             <div className="h-6" />
           </pre>
           <textarea ref={editorRef} aria-label="Editor" value={value} readOnly={readOnly} wrap="off"
@@ -521,7 +531,23 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-blue-500" />Normal</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-gray-400" />Comentario</span>
+        <span className="relative">
+          <button type="button" onClick={() => setLegendOpen((open) => !open)} aria-expanded={legendOpen} className="flex items-center gap-1.5 rounded px-1 hover:bg-muted hover:text-foreground" title="Colores de los comentarios">
+            <span className="flex -space-x-0.5">{COMMENT_TAGS.slice(0, 4).map((t) => <span key={t.tag} className={`h-2.5 w-2.5 rounded-full ring-1 ring-card ${t.dot}`} />)}</span>Comentarios
+          </button>
+          {legendOpen && (
+            <span className="depof-pop-up absolute bottom-6 left-0 z-30 grid w-60 gap-1 rounded-lg border bg-popover p-2 text-popover-foreground shadow-xl">
+              <b className="px-1 text-xs">Comentarios de colores</b>
+              {COMMENT_TAGS.map((t) => (
+                <span key={t.tag} className="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-[11px] hover:bg-muted">
+                  <span className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${t.dot}`} />{t.label}</span>
+                  <code className={`font-mono ${t.text}`}>{t.example}</code>
+                </span>
+              ))}
+              <span className="px-1 text-[10px] text-muted-foreground">Ctrl + / comenta o descomenta las líneas.</span>
+            </span>
+          )}
+        </span>
         <span className="flex items-center gap-1.5 text-orange-600 dark:text-orange-400"><WarningIcon className="h-3.5 w-3.5" />Puede fallar · {counts.warning}</span>
         <span className="flex items-center gap-1.5 text-red-600 dark:text-red-400"><ErrorIcon className="h-3.5 w-3.5" />Falla · {counts.error}</span>
         <span className="flex items-center gap-1.5 text-green-700 dark:text-green-400"><span className="font-bold">+</span>Cambiado · {counts.changed}</span>

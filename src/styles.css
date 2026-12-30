@@ -411,6 +411,20 @@
 .depof-card-in { animation: depof-card-in .35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .depof-share-icon, .depof-template-icon, .depof-pop-in, .depof-card-in { animation: none; } }
 
+/* .depof y nuevas herramientas Pro: animaciones propias y suaves */
+/* «Ir y alejarse»: el icono se acerca a ti y vuelve a alejarse, como el de Compartir. */
+@keyframes depof-goaway { 0%, 100% { transform: translateY(0) scale(1); opacity: 1; } 35% { transform: translateY(-2px) scale(1.22); } 70% { transform: translateY(1px) scale(.84); opacity: .75; } }
+@keyframes depof-swap { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px) scaleX(-1); } 50% { transform: translateX(0) scaleX(-1); } 75% { transform: translateX(2px); } }
+@keyframes depof-swing { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-16deg); } 60% { transform: rotate(12deg); } }
+@keyframes depof-pop-up { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+.depof-pack-icon, .depof-tool-goaway { animation: depof-goaway 3s ease-in-out infinite; transform-origin: center; }
+.depof-tool-swap { animation: depof-swap 3.4s ease-in-out infinite; }
+.depof-tool-swing { animation: depof-swing 3s ease-in-out infinite; transform-origin: 50% 80%; }
+.group:hover .depof-pack-icon, .group:hover .depof-tool-goaway, .group:active .depof-pack-icon { animation-duration: .9s; }
+.group:hover .depof-tool-swap, .group:hover .depof-tool-swing { animation-duration: .8s; }
+.depof-pop-up { animation: depof-pop-up .2s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .depof-pack-icon, .depof-tool-goaway, .depof-tool-swap, .depof-tool-swing, .depof-pop-up { animation: none; } }
+
 
 /* Oferta navideña del Plan Pro: paisaje, oro y cohetes animados. */
 .depof-pro-holiday { border-color: rgba(245, 190, 70, .75); box-shadow: 0 0 24px rgba(212, 160, 55, .12), inset 0 0 28px rgba(212, 160, 55, .06); }

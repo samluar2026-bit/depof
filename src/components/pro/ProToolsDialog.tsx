@@ -1,10 +1,13 @@
 // Herramientas avanzadas de depof: un panel con todas las funciones de entorno de desarrollo.
 import { useState } from "react";
-import { Activity, AppWindow, Brain, Archive, ArrowLeft, BookOpen, Bug, ClipboardList, CopyX, FileCode2, ShieldCheck, FlaskConical, Gauge, Image as ImageIcon, KeyRound, ListTodo, MessageSquareText, Network, Puzzle, Store, WifiOff, X } from "lucide-react";
+import { Activity, AppWindow, Brain, Archive, ArrowLeft, BookOpen, Bug, ClipboardList, CopyX, FileCode2, ShieldCheck, FlaskConical, Gauge, Image as ImageIcon, KeyRound, ListTodo, MessageSquareText, NotebookPen, Palette, Replace, Network, Puzzle, Store, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ActivityLog } from "./ActivityLog";
 import { ApiDocs } from "./ApiDocs";
 import { CodeComments } from "./CodeComments";
+import { CodeNotes } from "./CodeNotes";
+import { ColorPalette } from "./ColorPalette";
+import { FindReplace } from "./FindReplace";
 import { Diagram } from "./Diagram";
 import { DuplicateCode } from "./DuplicateCode";
 import { EnvVars } from "./EnvVars";
@@ -22,8 +25,11 @@ import { QualityPack } from "./packs/QualityPack";
 import { SnippetsPack } from "./packs/SnippetsPack";
 import type { ProContext } from "./types";
 
-export type ToolId = "memoria" | "marketplace" | "multiventana" | "duplicados" | "diagramas" | "entorno" | "rendimiento" | "extensiones" | "actividad" | "tareas" | "imagenes" | "offline" | "errores" | "api" | "pruebas" | "comentarios" | "pack-formularios" | "pack-calidad" | "pack-copias" | "pack-fragmentos";
-const TOOLS: { id: ToolId; title: string; description: string; icon: typeof Store; pack?: boolean }[] = [
+export type ToolId = "memoria" | "marketplace" | "multiventana" | "duplicados" | "diagramas" | "entorno" | "rendimiento" | "extensiones" | "actividad" | "tareas" | "imagenes" | "offline" | "errores" | "api" | "pruebas" | "comentarios" | "pack-formularios" | "pack-calidad" | "pack-copias" | "pack-fragmentos" | "buscar-reemplazar" | "paleta" | "notas";
+const TOOLS: { id: ToolId; title: string; description: string; icon: typeof Store; pack?: boolean; anim?: string }[] = [
+  { id: "buscar-reemplazar", title: "Buscar y reemplazar", description: "Busca en todos los archivos a la vez y reemplaza con vista previa.", icon: Replace, pack: true, anim: "depof-tool-swap" },
+  { id: "paleta", title: "Paleta del proyecto", description: "Todos los colores de tu web: cópialos o cámbialos en todo el proyecto.", icon: Palette, pack: true, anim: "depof-tool-swing" },
+  { id: "notas", title: "Notas del código", description: "Todos los // TODO, // !, // ? y // @ del espacio, por colores.", icon: NotebookPen, pack: true, anim: "depof-tool-goaway" },
   { id: "memoria", title: "Memoria inteligente", description: "Lo que el espacio aprende solo y lo que tu equipo decide recordar.", icon: Brain, pack: true },
   { id: "pack-formularios", title: "Pack Formularios", description: "Formularios para tu web con respuestas en su propia tabla y exportación CSV.", icon: ClipboardList, pack: true },
   { id: "pack-calidad", title: "Pack Calidad", description: "Auditoría de accesibilidad, SEO y enlaces rotos con puntuación.", icon: ShieldCheck, pack: true },
@@ -87,8 +93,8 @@ export function ProToolsDialog({ ctx, onClose, initialTool }: { ctx: ProContext;
               {TOOLS.map((t) => {
                 const Icon = t.icon;
                 return (
-                  <button key={t.id} onClick={() => open(t.id)} className="flex items-start gap-3 rounded-lg border bg-card p-3 text-left transition hover:border-primary">
-                    <Icon className="mt-0.5 size-5 shrink-0 text-primary" />
+                  <button key={t.id} onClick={() => open(t.id)} className="group flex items-start gap-3 rounded-lg border bg-card p-3 text-left transition hover:border-primary">
+                    <Icon className={`mt-0.5 size-5 shrink-0 text-primary ${t.anim ?? ""}`} />
                     <span><b className="block text-sm">{t.title}{t.pack && <span className="ml-1.5 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">Nuevo</span>}</b><span className="text-xs text-muted-foreground">{t.description}</span></span>
                   </button>
                 );
@@ -110,6 +116,9 @@ export function ProToolsDialog({ ctx, onClose, initialTool }: { ctx: ProContext;
           {tool === "api" && <ApiDocs ctx={ctx} />}
           {tool === "pruebas" && <TestEnvs ctx={ctx} />}
           {tool === "comentarios" && <CodeComments ctx={ctx} />}
+          {tool === "buscar-reemplazar" && <FindReplace ctx={ctx} />}
+          {tool === "paleta" && <ColorPalette ctx={ctx} />}
+          {tool === "notas" && <CodeNotes ctx={ctx} />}
           {tool === "pack-formularios" && <FormsPack ctx={ctx} />}
           {tool === "pack-calidad" && <QualityPack ctx={ctx} />}
           {tool === "pack-copias" && <BackupsPack ctx={ctx} />}
