@@ -52,7 +52,16 @@ async function handle(request: Request, splat: string) {
   if (isPage) {
     const embedded = url.searchParams.get("embed") === "1" || (request.headers.get("sec-fetch-dest") === "iframe" && url.searchParams.get("guardada") !== "1");
     if (embedded) return html(LOADER);
-    return html(buildPreviewPage(files, path, { spaceId }));
+    const { data: resumerMeta } = await db.from("files").select("content").eq("space_id", spaceId).eq("path", ".depof/resumer.json").maybeSingle();
+    let resumerEnabled = false;
+    try { resumerEnabled = JSON.parse(resumerMeta?.content ?? "{}").enabled === true; } catch { /* */ }
+    const page = buildPreviewPage(files, path, { spaceId });
+    if (resumerEnabled) {
+      const { injectDepofResumer } = await import("@/lib/depofResumerEmbed");
+      const { data: spaceInfo } = await db.from("spaces").select("name").eq("id", spaceId).maybeSingle();
+      return html(injectDepofResumer(page, spaceId, spaceInfo?.name ?? "Web publicada", files));
+    }
+    return html(page);
   }
   const file = files.find((f) => f.path === path);
   if (!file) return html("<h1>404 · No existe " + path.replace(/[<>&"]/g, "") + "</h1>", 404);
