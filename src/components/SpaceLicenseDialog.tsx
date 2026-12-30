@@ -37,18 +37,18 @@ export function SpaceLicenseDialog({ open, spaceId, spaceName, userName, onClose
 
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value && !saving) onClose(); }}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[85vh] overflow-y-auto animate-in fade-in zoom-in-95 slide-in-from-bottom-3 duration-200 animate-out fade-out zoom-out-95 slide-out-to-bottom-2 data-[state=closed]:duration-150 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><ScrollText className="size-5" />Poner licencia</DialogTitle>
+          <DialogTitle className="group flex items-center gap-2"><ScrollText className="size-5 transition-transform duration-200 ease-out group-hover:rotate-6" />Poner licencia</DialogTitle>
           <DialogDescription>Elige una licencia disponible para el espacio «{spaceName}». Solo aparecen licencias propias o con permiso aceptado.</DialogDescription>
         </DialogHeader>
         {loading ? <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Cargando licencias…</div> : licenses.length ? (
           <div className="space-y-2">
             {licenses.map((license) => (
-              <label key={license.id} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition ${selected === license.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
+              <label key={license.id} className={`group flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-all duration-150 ease-out hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.99] motion-reduce:transform-none motion-reduce:transition-none ${selected === license.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
                 <input type="radio" name="space-license" value={license.id} checked={selected === license.id} onChange={() => setSelected(license.id)} />
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{license.name}</span><span className="block text-xs text-muted-foreground">de {license.owner_name}</span></span>
-                {selected === license.id && <Check className="size-4 text-primary" />}
+                {selected === license.id && <Check className="size-4 text-primary transition-transform duration-150 group-hover:scale-110" />}
               </label>
             ))}
           </div>
