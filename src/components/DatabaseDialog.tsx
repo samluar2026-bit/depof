@@ -180,12 +180,12 @@ function AuthConfigPanel({ spaceId }: { spaceId: string }) {
         );
         if (queryError) throw new Error(queryError.message);
         const candidates = (data ?? []).filter((file) =>
-          /\\.(html?|jsx?|tsx?|vue|svelte)$/i.test(file.path)
+          /\.(html?|jsx?|tsx?|vue|svelte)$/i.test(file.path)
         );
         const matches = candidates.filter((file) => {
           const source = String(file.content ?? "");
-          const hasPassword = /type\\s*=\\s*["']password["']|type\\s*=\\{\\s*["']password["']\\s*\\}/i.test(source);
-          const hasAuthAction = /signInWithPassword|signUp\\s*\\(|login|iniciar sesión|crear cuenta|iniciar-sesion/i.test(source);
+          const hasPassword = /type\s*=\s*["']password["']|type\s*=\{\s*["']password["']\s*\}/i.test(source);
+          const hasAuthAction = /signInWithPassword|signUp\s*\(|login|iniciar sesión|crear cuenta|iniciar-sesion/i.test(source);
           return hasPassword && hasAuthAction;
         }).map((file) => file.path);
         if (active) setFiles(matches);
