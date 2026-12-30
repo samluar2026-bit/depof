@@ -54,7 +54,6 @@ import { TinyFishIcon } from "@/components/TinyFishIcon";
 import { Chromium, Boxes } from "lucide-react";
 import { STARTER_README } from "@/lib/starterSpace";
 import { getVisitStats, sitePasswordEnabled, type VisitStats } from "@/lib/depofSite";
-import { getLocalWebVersion, syncLocalWebVersion } from "@/lib/localWebVersion";
 import { DepofAiPanel } from "@/components/DepofAiPanel";
 import { SpaceChangesDialog } from "@/components/SpaceChangesDialog";
 import { SmartCodeEditor } from "@/components/SmartCodeEditor";
@@ -390,14 +389,12 @@ function SpacePage() {
       if (snap) {
         const queue = await readQueue(id);
         const cachedFiles = (snap.files as FileRow[]).map((file) => { const change = queue.find((q) => q.fileId === file.id); return change ? { ...file, content: change.content } : file; });
-        const localVersion = syncLocalWebVersion(id, cachedFiles, (snap.space as Space).web_version);
-        setSpace({ ...(snap.space as Space), logo_url: localLogo, web_version: localVersion }); setFiles(cachedFiles); setMembers((snap.members as Member[]) ?? []);
+        setSpace({ ...(snap.space as Space), logo_url: localLogo }); setFiles(cachedFiles); setMembers((snap.members as Member[]) ?? []);
         setOffline(true); setPendingOffline(queue.length);
         return;
       }
     }
-    const localVersion = s.data && f.data ? syncLocalWebVersion(id, f.data, s.data.web_version) : undefined;
-    setSpace(s.data ? { ...s.data, logo_url: localLogo, ...(localVersion === undefined ? {} : { web_version: localVersion }) } : null);
+    setSpace(s.data ? { ...s.data, logo_url: localLogo } : null);
     setFiles(f.data ?? []); setMembers(m.data ?? []);
     if (s.data && f.data) { setOffline(false); void saveSnapshot(id, { space: s.data, files: f.data, members: m.data ?? [] }); }
   };
@@ -430,8 +427,8 @@ function SpacePage() {
       if (!navigator.onLine) return;
       void supabase.from("spaces").select("web_version").eq("id", id).maybeSingle().then(({ data }) => {
         if (data) {
-          const localVersion = getLocalWebVersion(id, data.web_version);
-          setSpace((current) => current && current.web_version !== localVersion ? { ...current, web_version: localVersion } : current);
+          const serverVersion = Number(data.web_version ?? 1);
+          setSpace((current) => current && Number(current.web_version ?? 1) !== serverVersion ? { ...current, web_version: serverVersion } : current);
         }
       });
     }, 10000);
