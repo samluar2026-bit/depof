@@ -60,7 +60,10 @@ export const edgeAdmin = createServerFn({ method: "POST" })
         return {
           functions: (fns ?? []).map((f) => ({ id: f.id, name: f.name, code: f.code, deployed_at: f.deployed_at, updated_at: f.updated_at, updated_by: f.updated_by,
             status: f.deployed_code == null ? "pendiente" : f.deployed_code === f.code ? "desplegada" : "no_actualizada" })),
-          secrets: (secs ?? []).map((s) => ({ id: s.id, name: s.name, preview: maskSecret(s.value), updated_at: s.updated_at })),
+          secrets: await Promise.all((secs ?? []).map(async (s) => {
+            const { data: plain, error } = await (db as any).rpc("depof_decrypt_secret", { p_value: s.value });
+            return { id: s.id, name: s.name, preview: maskSecret(error ? "" : String(plain ?? "")), updated_at: s.updated_at };
+          })),
         };
       }
       if (op.action === "save_function") {
