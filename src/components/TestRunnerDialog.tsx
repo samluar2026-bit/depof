@@ -48,8 +48,8 @@ function ScaledFrame({ srcDoc, width, height, title }: { srcDoc: string; width: 
   );
 }
 
-export function TestRunnerDialog({ open, onClose, files, preview, buildYml }: {
-  open: boolean; onClose: () => void; files: TestFile[]; preview: string; buildYml?: string | null;
+export function TestRunnerDialog({ open, onClose, onPassed, files, preview, buildYml }: {
+  open: boolean; onClose: () => void; onPassed?: () => void; files: TestFile[]; preview: string; buildYml?: string | null;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [token, setToken] = useState(() => crypto.randomUUID());
@@ -152,6 +152,7 @@ export function TestRunnerDialog({ open, onClose, files, preview, buildYml }: {
       setIssues(found); setPassedTests(passed);
       setExtra(maybe(found.length ? FAIL_EXTRAS : PASS_EXTRAS));
       setPhase("done");
+      if (found.length === 0) onPassed?.();
     } finally { window.clearInterval(timer); }
   };
 
