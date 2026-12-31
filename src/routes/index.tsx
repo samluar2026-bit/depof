@@ -224,7 +224,7 @@ function Index() {
   const [duoNotice, setDuoNotice] = useState("");
   const isMine = (s: Space) => !!name && s.owner_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() === name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const [spaceSearch, setSpaceSearch] = useState("");
-  const [spaceSort, setSpaceSort] = useState<"recientes" | "nombre" | "personas">("recientes");
+  const [spaceSort, setSpaceSort] = useState<"recientes" | "nombre" | "personas" | "mios">("recientes");
   const [spaceTags, setSpaceTags] = useState<Record<string, string[]>>({});
   const [spaceLiveStats, setSpaceLiveStats] = useState<Record<string, SpaceLiveStats>>({});
   const [liveClock, setLiveClock] = useState(Date.now());
@@ -605,8 +605,8 @@ function Index() {
   const matchesSearch = (s: Space) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); };
   // Los espacios ocultos no salen nunca en la lista normal; solo su creador los ve en «Espacios ocultos».
   // Orden al estilo GitHub: recientes, nombre o más personas trabajando ahora.
-  const sortSpaces = (list: Space[]) => spaceSort === "recientes" ? list : [...list].sort((a, b) => spaceSort === "nombre" ? a.name.localeCompare(b.name, "es", { numeric: true, sensitivity: "base" }) : (spaceLiveStats[b.id]?.people ?? 1) - (spaceLiveStats[a.id]?.people ?? 1));
-  const visibleSpaces = sortSpaces(spaces.filter((s) => !hiddenIds.has(s.id) && (!s.is_private || isMine(s) || duo.collab[s.id] === "accepted") && matchesSearch(s)));
+  const sortSpaces = (list: Space[]) => spaceSort === "recientes" || spaceSort === "mios" ? list : [...list].sort((a, b) => spaceSort === "nombre" ? a.name.localeCompare(b.name, "es", { numeric: true, sensitivity: "base" }) : (spaceLiveStats[b.id]?.people ?? 1) - (spaceLiveStats[a.id]?.people ?? 1));
+  const visibleSpaces = sortSpaces(spaces.filter((s) => !hiddenIds.has(s.id) && (!s.is_private || isMine(s) || duo.collab[s.id] === "accepted") && (spaceSort !== "mios" || isMine(s)) && matchesSearch(s)));
   const myHiddenSpaces = spaces.filter((s) => hiddenIds.has(s.id) && isMine(s) && matchesSearch(s));
   const renderSpaceCard = (s: Space) => (
             <div key={s.id} className="depof-space-card depof-card-in relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
@@ -914,6 +914,7 @@ function Index() {
               <option value="recientes">Recientes</option>
               <option value="nombre">Nombre</option>
               <option value="personas">Más personas</option>
+              <option value="mios">Espacios Tuyos</option>
             </select>
           </label>
           {!spacesLoading && <span className="text-sm tabular-nums text-muted-foreground">{visibleSpaces.length} {visibleSpaces.length === 1 ? "espacio" : "espacios"}</span>}
