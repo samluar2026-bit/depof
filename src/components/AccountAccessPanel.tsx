@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, X, LoaderCircle, ShieldCheck, UserRound, Snowflake } from "lucide-react";
+import { Check, X, LoaderCircle, ShieldCheck, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type OwnSpace = { id: string; name: string };
 type PendingRequest = { request_id: string; requester_name: string; created_at: string };
 
-export function AccountAccessPanel({ userName, ownSpaces, onNotice }: {
-  userName: string; ownSpaces: OwnSpace[]; onNotice: (message: string) => void;
+export function AccountAccessPanel({ userName, ownSpaces }: {
+  userName: string; ownSpaces: OwnSpace[];
 }) {
   const [ownerName, setOwnerName] = useState("");
   const [sending, setSending] = useState(false);
@@ -15,6 +15,9 @@ export function AccountAccessPanel({ userName, ownSpaces, onNotice }: {
   const [selected, setSelected] = useState<string[]>([]);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [rejectedId, setRejectedId] = useState<string | null>(null);
+  useEffect(() => { if (!feedback) return; const timer = window.setTimeout(() => setFeedback(""), 6500); return () => window.clearTimeout(timer); }, [feedback]);
 
   const refresh = useCallback(async () => {
     const { data, error } = await supabase.rpc("depof_list_account_access_requests");
@@ -32,10 +35,10 @@ export function AccountAccessPanel({ userName, ownSpaces, onNotice }: {
     try {
       const { error } = await supabase.rpc("depof_request_account_access", { p_owner_name: ownerName.trim() });
       if (error) throw error;
-      onNotice("Solicitud enviada al propietario. Cuando la acepte y elija los espacios, tendrás acceso a ellos hasta que lo revoque.");
+      setFeedback("Lo hemos enviado al propietario. Cuando te acepte y seleccione los espacios, tendrás acceso a ellos hasta que lo revoque.");
       setOwnerName("");
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : "No se pudo enviar la solicitud.");
+      setFeedback(error instanceof Error ? error.message : "No se pudo enviar la solicitud.");
     } finally { setSending(false); }
   };
 
@@ -52,14 +55,25 @@ export function AccountAccessPanel({ userName, ownSpaces, onNotice }: {
       if (error) throw error;
       setPending((items) => items.filter((item) => item.request_id !== active.request_id));
       setActive(null); setSelected([]); setAll(false);
-      onNotice(accept ? "Acceso concedido a los espacios seleccionados." : "Solicitud rechazada.");
+      setFeedback(accept ? "Acceso concedido a los espacios seleccionados." : "Vale.");
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : "No se pudo responder la solicitud.");
+      setFeedback(error instanceof Error ? error.message : "No se pudo responder la solicitud.");
     } finally { setBusy(false); }
   };
 
   const first = pending[0];
+  const rejectFirst = async () => {
+    if (!first || busy) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("depof_decide_account_access", { p_request_id: first.request_id, p_accept: false, p_space_ids: [] });
+    setBusy(false);
+    if (error) { setFeedback(error.message); return; }
+    setRejectedId(first.request_id);
+    window.setTimeout(() => { setPending((items) => items.filter((item) => item.request_id !== first.request_id)); setRejectedId(null); }, 650);
+  };
+
   return <section className="mb-6 space-y-3">
+    {feedback && <div role="status" className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{feedback}</div>}
     <div className="rounded-2xl border border-emerald-500/25 bg-card p-4">
       <div className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-emerald-500" />Solicitar acceso a espacios</div>
       <p className="mt-1 text-sm text-muted-foreground">Escribe el nombre de Depof del propietario. No necesitas su contraseña.</p>
@@ -77,18 +91,14 @@ export function AccountAccessPanel({ userName, ownSpaces, onNotice }: {
       <div className="flex items-start gap-3">
         <div className="relative mt-0.5 shrink-0 rounded-lg bg-white/10 p-2">
           <UserRound className="size-6 text-emerald-400" />
-          <span className="absolute -right-2 -top-3 text-xl" aria-hidden="true">🎅</span>
+          <span className="absolute -left-1 -top-4 text-xl" aria-hidden="true">🎅</span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">Te ha enviado {first.requester_name} una solicitud para unirse a tus espacios. ¿Quieres aceptarla?</p>
+          <p className="font-semibold"><span className="relative inline-block">D<span className="relative inline-block">e<span className="absolute -top-4 left-0 text-base">🎅</span></span>pof</span>: {rejectedId === first.request_id ? "Vale." : `Te ha enviado ${first.requester_name} una solicitud para unirse a tus espacios. ¿Quieres aceptarla?`}</p>
           {!active && <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => { setActive(first); setSelected([]); setAll(false); }}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Aceptar</button>
-            <button type="button" disabled={busy} onClick={() => void (async () => {
-              setActive(first); await supabase.rpc("depof_decide_account_access", { p_request_id: first.request_id, p_accept: false, p_space_ids: [] });
-              setPending((items) => items.filter((item) => item.request_id !== first.request_id));
-              setActive(null);
-            })()} className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold">Rechazar</button>
+            <button type="button" disabled={busy} onClick={() => void rejectFirst()} className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold">Rechazar</button>
           </div>}
         </div>
       </div>
