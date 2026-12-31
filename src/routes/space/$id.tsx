@@ -92,7 +92,7 @@ import { fetchAllRows } from "@/lib/fetchAllRows";
 import { ArrowDownAZ } from "lucide-react";
 import { SpaceRepoHome } from "@/components/SpaceRepoHome";
 import { FolderClosed, FileCode2 } from "lucide-react";
-import { PreviewHideToggle, ocultaRemovedForOthers, removeOcultaForOthers } from "@/components/PreviewHideToggle";
+import { PreviewHideToggle } from "@/components/PreviewHideToggle";
 import { DepofResumer } from "@/components/DepofResumer";
 import { injectDepofResumer } from "@/lib/depofResumerEmbed";
 import { TestRunnerButton, TestRunnerDialog } from "@/components/TestRunnerDialog";
@@ -550,21 +550,10 @@ function SpacePage() {
       alert(error instanceof Error ? error.message : "No se pudo guardar Depof Resumer.");
     }
   };
-  const [removingOculta, setRemovingOculta] = useState(false);
   useEffect(() => { try { setPreviewHidden(localStorage.getItem(`depof:preview-oculta:${id}`) === "1"); } catch { /* */ } }, [id]);
-  const ocultaRemoved = useMemo(() => ocultaRemovedForOthers(files as { path: string; content: string | null }[]), [files]);
-  const canUseOculta = isOwner || !ocultaRemoved;
-  const shownHidden = previewHidden && canUseOculta;
+  const shownHidden = previewHidden;
   const togglePreviewHidden = () => setPreviewHidden((v) => { const next = !v; try { localStorage.setItem(`depof:preview-oculta:${id}`, next ? "1" : "0"); } catch { /* */ } return next; });
-  const removeOculta = async () => {
-    if (!isOwner || removingOculta) return;
-    if (!window.confirm("¿Quitar «Oculta» de la vista previa para siempre? Tus colaboradores aprobados y los demás ya no lo verán. Tú lo conservas.")) return;
-    setRemovingOculta(true);
-    try { await removeOcultaForOthers(id, name); await load(); }
-    catch (e) { alert("No se pudo quitar Oculta: " + (e instanceof Error ? e.message : String(e))); }
-    finally { setRemovingOculta(false); }
-  };
-  const ocultaToggle = <PreviewHideToggle spaceId={id} hidden={shownHidden} onToggle={togglePreviewHidden} canUse={canUseOculta} showRemove={isOwner && !ocultaRemoved} onRemove={() => void removeOculta()} removing={removingOculta} />;
+  const ocultaToggle = <PreviewHideToggle hidden={shownHidden} onToggle={togglePreviewHidden} />;
   // Marca de agua: la misma que se ve en la web publicada y en «Publicar con servidor».
   const { wm, setWm } = useWatermark(id, space?.owner_name);
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
