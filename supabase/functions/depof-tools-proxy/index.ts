@@ -123,10 +123,12 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (keyError || !savedKey?.value) return json({ error: "No se encontró esa API Key para el espacio" }, 404);
+    const { data: plainKey, error: decryptError } = await admin.rpc("depof_decrypt_secret", { p_value: savedKey.value });
+    if (decryptError || typeof plainKey !== "string") return json({ error: "No se pudo descifrar la API Key guardada" }, 500);
 
     const upstream = await fetch(prov.url, {
       method: "POST",
-      headers: { ...authHeaders(prov, savedKey.value), "Content-Type": "application/json" },
+      headers: { ...authHeaders(prov, plainKey), "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
         messages,
