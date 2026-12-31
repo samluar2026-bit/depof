@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Globe, ImagePlus, Loader2, Lock, Send, Trash2, X } from "lucide-react";
+import { Check, Globe, ImagePlus, Loader2, Lock, Send, Trash2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DepofBrowserIcon } from "@/components/browser/DepofBrowserIcon";
@@ -9,7 +10,7 @@ import {
 } from "@/lib/depofBrowser";
 
 /** Publicar el espacio en Depof Browser: dominio libre (hola.com, mi-web.pe…), logo, título y descripción SEO, privado o público. */
-export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, onOpenBrowser }: { spaceId: string; spaceName: string; userName: string; onClose: () => void; onOpenBrowser?: (domain: string) => void }) {
+export function PublishBrowserDialog({ open, spaceId, spaceName, userName, onClose, onOpenBrowser }: { open: boolean; spaceId: string; spaceName: string; userName: string; onClose: () => void; onOpenBrowser?: (domain: string) => void }) {
   const [existing, setExisting] = useState<BrowserSite | null | undefined>(undefined);
   const [domainInput, setDomainInput] = useState("");
   const [title, setTitle] = useState("");
@@ -23,7 +24,9 @@ export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, on
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (!open) return;
     let alive = true;
+    setExisting(undefined); setDone(null); setError("");
     void getBrowserSiteForSpace(spaceId).then((site) => {
       if (!alive) return;
       setExisting(site);
@@ -31,8 +34,7 @@ export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, on
       else { setDomainInput(""); setTitle(spaceName.slice(0, BROWSER_TITLE_MAX)); }
     }).catch(() => { if (alive) setExisting(null); });
     return () => { alive = false; };
-  }, [spaceId, spaceName]);
-  useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) onClose(); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose, busy]);
+  }, [open, spaceId, spaceName]);
 
   const typedSuffix = domainInput.trim().replace(/^https?:\/\//i, "").includes(".");
   const preview = normalizeBrowserDomain(domainInput || spaceName);
@@ -67,15 +69,17 @@ export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-3" role="dialog" aria-modal="true" aria-label="Publicar a Depof Browser">
-      <div className="depof-browser-pop relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-lg border bg-background shadow-lg">
-        <div className="flex items-center gap-2 border-b px-4 py-3">
-          <DepofBrowserIcon className="size-5 text-primary" />
-          <h2 className="font-semibold">Publicar a Depof Browser</h2>
-          <button type="button" disabled={busy} onClick={onClose} className="ml-auto rounded p-1 text-muted-foreground hover:text-foreground" aria-label="Cerrar"><X className="size-5" /></button>
+    <Dialog open={open} onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
+      <DialogContent className="flex max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-lg p-0" onInteractOutside={(e) => { if (busy) e.preventDefault(); }} onEscapeKeyDown={(e) => { if (busy) e.preventDefault(); }}>
+        <div className="flex items-center gap-2 border-b px-4 py-3 pr-12">
+          <DepofBrowserIcon className="depof-browser-publish-icon depof-browser-publish-icon--hero size-6 text-primary" />
+          <div className="min-w-0">
+            <DialogTitle className="text-base font-semibold">Publicar a Depof Browser</DialogTitle>
+            <DialogDescription className="text-xs">Tu web con dominio, logo y SEO dentro de Depof Browser.</DialogDescription>
+          </div>
         </div>
         {existing === undefined ? <div className="grid place-items-center p-10 text-muted-foreground"><Loader2 className="size-5 animate-spin" /></div> : (
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="depof-browser-pop min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           <label className="block text-sm font-medium">Dominio
             <div className="mt-1 flex items-center gap-2 rounded-md border bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
               <Globe className="size-4 shrink-0 text-muted-foreground" />
@@ -126,10 +130,10 @@ export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, on
         <div className="flex gap-2 border-t p-3">
           {existing && <Button type="button" variant="outline" disabled={busy} onClick={() => void remove()} aria-label="Quitar de Depof Browser"><Trash2 className="size-4" /></Button>}
           <Button className="flex-1" disabled={busy || preparing || existing === undefined || !title.trim()} onClick={() => void publish()}>
-            {busy ? <><Loader2 className="animate-spin" /> Publicando…</> : <><Send /> {existing ? "Actualizar" : "Publicar"}</>}
+            {busy ? <><Loader2 className="animate-spin" /> Publicando…</> : <><Send className="depof-browser-send" /> {existing ? "Actualizar" : "Publicar"}</>}
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

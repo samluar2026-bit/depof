@@ -1,11 +1,14 @@
-// Depof · Plantillas: 17 tipos de web × 6 estilos = 102 plantillas profesionales y funcionales.
+// Depof · Plantillas: 25 tipos de web + 8 juegos, × 6 estilos = 198 plantillas profesionales y funcionales.
 // Cada plantilla genera index.html + style.css + script.js listos para editar en el espacio.
+
+import { GAME_KINDS, buildGame } from "@/lib/depofGames";
 
 export type TemplateFiles = { "index.html": string; "style.css": string; "script.js": string };
 export type TemplateStyle = { id: string; name: string; bg: string; surface: string; text: string; muted: string; primary: string; accent: string; radius: string; font: string; heading: string };
 export type TemplateKind = {
   id: string; name: string; group: string; emoji: string; brand: string; tagline: string; hero: string; cta: string;
-  feature: "shop" | "menu" | "portfolio" | "pricing" | "schedule" | "booking" | "listings" | "courses" | "event" | "rooms" | "blog";
+  feature: "shop" | "menu" | "portfolio" | "pricing" | "schedule" | "booking" | "listings" | "courses" | "event" | "rooms" | "blog" | "game";
+  game?: string;
   items: { title: string; text: string; price?: number | undefined; tag: string }[];
 };
 export type DepofTemplate = { id: string; name: string; group: string; emoji: string; kind: TemplateKind; style: TemplateStyle; description: string };
@@ -55,14 +58,32 @@ export const TEMPLATE_KINDS: TemplateKind[] = [
     items: [it("Novela de aventuras", "Una historia para perderse en otros mundos.", "Libros", 49), it("Cuaderno premium", "Papel de alta calidad y tapa dura.", "Papelería", 28), it("Set de marcadores", "Colores vivos para ilustrar y estudiar.", "Arte", 35), it("Agenda anual", "Organiza tus proyectos y tus ideas.", "Papelería", 42), it("Libro de ciencia", "Conceptos explicados de forma sencilla.", "Libros", 59), it("Kit de dibujo", "Lápices, goma y bloc de bocetos.", "Arte", 64)] },
   { id: "veterinaria", name: "Veterinaria", group: "Servicios", emoji: "🐾", brand: "Huellitas Centro Veterinario", tagline: "Cuidado y bienestar para tus mascotas", hero: "Atención veterinaria, prevención y acompañamiento para cada etapa.", cta: "Solicitar cita", feature: "booking",
     items: [it("Consulta general", "Revisión y orientación veterinaria.", "Consultas", 60), it("Vacunación", "Plan preventivo según evaluación.", "Prevención", 45), it("Control de cachorro", "Seguimiento de crecimiento y cuidados.", "Consultas", 50), it("Peluquería canina", "Baño y cepillado con cuidado.", "Estética", 55), it("Higiene felina", "Servicio de aseo para gatos.", "Estética", 50), it("Asesoría nutricional", "Orientación sobre alimentación de mascotas.", "Bienestar", 40)] },
+  { id: "fotografia", name: "Estudio de fotografía", group: "Creativos", emoji: "📸", brand: "Luz Norte Foto", tagline: "Fotografía que cuenta tu historia", hero: "Sesiones de retrato, bodas y producto con edición profesional incluida.", cta: "Ver galería", feature: "portfolio",
+    items: [it("Retratos", "Sesiones en estudio y exteriores.", "Retrato"), it("Bodas", "Cobertura completa del gran día.", "Eventos"), it("Producto", "Fotos para e-commerce y catálogos.", "Comercial"), it("Paisaje", "Series de viajes por los Andes.", "Viajes"), it("Moda", "Lookbooks para marcas locales.", "Comercial"), it("Familia", "Recuerdos naturales en casa.", "Retrato")] },
+  { id: "abogados", name: "Estudio de abogados", group: "Negocios", emoji: "⚖️", brand: "Vega & Asociados", tagline: "Asesoría legal clara y cercana", hero: "Defendemos a personas y empresas con más de 20 años de experiencia.", cta: "Agendar consulta", feature: "booking",
+    items: [it("Consulta inicial", "Evaluamos tu caso y te orientamos.", "30 min", 60), it("Derecho laboral", "Despidos, beneficios y contratos.", "60 min", 180), it("Derecho de familia", "Divorcios, alimentos y tenencia.", "60 min", 200), it("Empresas", "Constitución y contratos comerciales.", "60 min", 250), it("Inmobiliario", "Compraventa y saneamiento.", "45 min", 220), it("Penal", "Defensa y acompañamiento.", "60 min", 300)] },
+  { id: "yoga", name: "Estudio de yoga", group: "Salud y deporte", emoji: "🧘", brand: "Prana Yoga", tagline: "Respira, muévete, encuentra calma", hero: "Clases para todos los niveles, meditación y talleres de fin de semana.", cta: "Reservar clase", feature: "schedule",
+    items: [it("Hatha suave", "Lunes · 7:30 · Sala Sol", "Lunes"), it("Vinyasa flow", "Lunes · 19:00 · Sala Luna", "Lunes"), it("Yin yoga", "Martes · 20:00 · Sala Sol", "Martes"), it("Meditación", "Miércoles · 7:00 · Jardín", "Miércoles"), it("Yoga prenatal", "Jueves · 10:00 · Sala Luna", "Jueves"), it("Ashtanga", "Sábado · 9:00 · Sala Sol", "Sábado")] },
+  { id: "conferencia", name: "Conferencia tech", group: "Eventos", emoji: "🎤", brand: "DevSummit Lima", tagline: "El evento de tecnología del año", hero: "2 días · 40 charlas · 1500 asistentes · Centro de Convenciones de Lima", cta: "Comprar entrada", feature: "event",
+    items: [it("Registro y café", "08:30 · Hall principal", "Día 1"), it("Keynote: IA en 2027", "09:30 · Auditorio A", "Día 1"), it("Talleres prácticos", "11:00 · Salas 1 a 6", "Día 1"), it("Networking", "18:00 · Terraza", "Día 1"), it("Panel de startups", "10:00 · Auditorio A", "Día 2"), it("Hackathon y premios", "15:00 · Auditorio B", "Día 2")] },
+  { id: "musica", name: "Academia de música", group: "Educación", emoji: "🎸", brand: "Ritmo Academia", tagline: "Aprende a tocar tu instrumento favorito", hero: "Clases presenciales y online para niños y adultos, desde cero.", cta: "Inscribirme", feature: "courses",
+    items: [it("Guitarra acústica", "Acordes, ritmos y canciones.", "Cuerdas", 180), it("Piano desde cero", "Lectura y técnica básica.", "Teclados", 220), it("Batería", "Coordinación y grooves.", "Percusión", 200), it("Canto", "Respiración y afinación.", "Voz", 190), it("Violín", "Postura y primeras piezas.", "Cuerdas", 230), it("Producción musical", "Graba y mezcla en casa.", "Producción", 260)] },
+  { id: "podcast", name: "Podcast", group: "Contenido", emoji: "🎙️", brand: "Charla Abierta", tagline: "Conversaciones que valen la pena", hero: "Cada martes un episodio nuevo sobre emprendimiento, cultura y tecnología.", cta: "Escuchar ahora", feature: "blog",
+    items: [it("Ep. 42 · Emprender sin miedo", "Con una fundadora que empezó en su cocina.", "Emprendimiento"), it("Ep. 41 · La música peruana hoy", "Nuevos sonidos que viajan por el mundo.", "Cultura"), it("Ep. 40 · IA para todos", "Cómo usarla sin ser experto.", "Tecnología"), it("Ep. 39 · Finanzas personales", "Ahorrar con metas claras.", "Emprendimiento"), it("Ep. 38 · Cine independiente", "Hacer películas con poco presupuesto.", "Cultura"), it("Ep. 37 · Apps que cambian vidas", "Historias de desarrolladores locales.", "Tecnología")] },
+  { id: "app-movil", name: "Landing de app móvil", group: "Negocios", emoji: "📱", brand: "Pocket", tagline: "Tus finanzas en el bolsillo", hero: "Controla gastos, ahorra con metas y recibe alertas. Descárgala gratis.", cta: "Descargar app", feature: "pricing",
+    items: [it("Gratis", "Registro de gastos y 3 metas.", "plan", 0), it("Plus", "Metas ilimitadas y reportes.", "plan", 5), it("Familia", "Hasta 5 cuentas compartidas.", "plan", 12), it("Alertas inteligentes", "Avisos antes de pasarte del presupuesto.", "feature"), it("Sincronización", "Tus datos en todos tus dispositivos.", "feature"), it("Seguridad", "Cifrado y bloqueo con huella.", "feature")] },
+  { id: "taller", name: "Taller mecánico", group: "Servicios", emoji: "🔧", brand: "Motor Pro", tagline: "Tu auto en manos expertas", hero: "Mantenimiento, diagnóstico computarizado y repuestos originales con garantía.", cta: "Reservar revisión", feature: "booking",
+    items: [it("Cambio de aceite", "Aceite sintético y filtro.", "30 min", 120), it("Diagnóstico", "Escáner computarizado.", "45 min", 80), it("Frenos", "Pastillas y discos.", "90 min", 250), it("Alineamiento", "Alineación y balanceo.", "60 min", 90), it("Afinamiento", "Bujías, filtros e inyectores.", "120 min", 320), it("Aire acondicionado", "Carga y revisión.", "60 min", 150)] },
 ];
 
-export const DEPOF_TEMPLATES: DepofTemplate[] = TEMPLATE_KINDS.flatMap((kind) => TEMPLATE_STYLES.map((style) => ({
+const ALL_KINDS: TemplateKind[] = [...TEMPLATE_KINDS, ...GAME_KINDS];
+
+export const DEPOF_TEMPLATES: DepofTemplate[] = ALL_KINDS.flatMap((kind) => TEMPLATE_STYLES.map((style) => ({
   id: `${kind.id}-${style.id}`, name: `${kind.name} · ${style.name}`, group: kind.group, emoji: kind.emoji, kind, style,
   description: `${kind.brand}: ${kind.tagline}.`,
 })));
 
-export const TEMPLATE_GROUPS = ["Todas", ...Array.from(new Set(TEMPLATE_KINDS.map((k) => k.group)))];
+export const TEMPLATE_GROUPS = ["Todas", ...Array.from(new Set(ALL_KINDS.map((k) => k.group)))];
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const PHOTOS: Record<string, string[]> = {
@@ -83,6 +104,14 @@ const PHOTOS: Record<string, string[]> = {
   "barberia": ["1503951914875-452162b0f3f1", "1585747860715-2ba37e788b70", "1621605815971-fbc98d665033", "1599351431202-1e0f0137899a", "1622286342621-4bd786c2447c", "1512690459411-b9245aed614b"],
   "libreria": ["1507842217343-583bb7270b66", "1512820790803-83ca734da794", "1544947950-fa07a98d237f", "1495446815901-a7297e633e8d", "1519682337058-a94d519337bc", "1456513080510-7bf3a84b82f8"],
   "veterinaria": ["1628009368231-7bb7cbcb1e5", "1601758228041-f3b2795255f1", "1516734212186-a967f81ad0d7", "1583337130417-3346a1be7dee", "1548199973-03cce0bbc87b", "1552053831-71594a27632d"],
+  "fotografia": ["1452587925148-ce544e77e70d", "1516035069371-29a1b244cc32", "1502920917128-1aa500764cbd", "1495745966610-2a67f2297e5e", "1493863641943-9b68992a8d07", "1471341971476-ae15ff5dd4ea"],
+  "abogados": ["1589829545856-d10d557cf95f", "1505664194779-8beaceb93744", "1450101499163-c8848c66ca85", "1521791055366-0d553872125f", "1436450412740-6b988f486c6b", "1479142506502-19b3a3b7ff33"],
+  "yoga": ["1544367567-0f2fcb009e0b", "1506126613408-eca07ce68773", "1575052814086-f385e2e2ad1b", "1599901860904-17e6ed7083a0", "1545205597-3d9d02c29597", "1588286840104-8957b019727f"],
+  "conferencia": ["1540575467063-178a50c2df87", "1505373877841-8d25f7d46678", "1475721027785-f74eccf877e2", "1511578314322-379afb476865", "1492684223066-81342ee5ff30", "1559223607-a43c990c692c"],
+  "musica": ["1511379938547-c1f69419868d", "1520523839897-bd0b52f945a0", "1507838153414-b4b713384a76", "1514320291840-2e0a9bf2a9ae", "1465847899084-d164df4dedc6", "1460036521480-ff49c08c2781"],
+  "podcast": ["1478737270239-2f02b77fc618", "1590602847861-f357a9332bbc", "1589903308904-1010c2294adc", "1581368135153-a506cf13b1e1", "1559523161-0fc0d8b38a7a", "1524678606370-a47ad25cb82a"],
+  "app-movil": ["1512941937669-90a1b58e7e9c", "1551650975-87deedd944c3", "1555774698-0b77e0d5fac6", "1526498460520-4c246339dccb", "1563986768609-322da13575f3", "1607252650355-f7fd0460ccdb"],
+  "taller": ["1486262715619-67b85e0b08d3", "1487754180451-c456f719a1fc", "1625047509248-ec889cbff17f", "1619642751034-765dfdf7c58e", "1503376780353-7e6692767b70", "1492144534655-ae79c964c9d7"],
 };
 // Fotos reales de Unsplash elegidas para cada tipo de web. n = número de foto (0 = portada).
 const img = (kindId: string, n: number, w = 800, h = 560) => {
@@ -90,13 +119,20 @@ const img = (kindId: string, n: number, w = 800, h = 560) => {
   return `https://images.unsplash.com/photo-${list[n % list.length]}?auto=format&fit=crop&w=${w}&h=${h}&q=75`;
 };
 /** Foto pequeña de portada para el selector de plantillas. */
-export const templateThumb = (kindId: string) => img(kindId, 0, 240, 180);
+export const templateThumb = (kindId: string) => {
+  const g = GAME_KINDS.find((k) => k.id === kindId);
+  if (!g) return img(kindId, 0, 240, 180);
+  const hue = (kindId.length * 47 + kindId.charCodeAt(6) * 13) % 360;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},85%,55%)"/><stop offset="1" stop-color="hsl(${(hue + 70) % 360},80%,25%)"/></linearGradient></defs><rect width="240" height="180" fill="url(#g)"/><circle cx="200" cy="30" r="50" fill="#ffffff22"/><circle cx="30" cy="160" r="60" fill="#00000022"/><text x="120" y="108" font-size="72" text-anchor="middle">${g.emoji}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+};
 const money = (n: number) => `S/ ${n.toLocaleString("es-PE")}`;
 
 function featureSection(k: TemplateKind): string {
   const tags = Array.from(new Set(k.items.map((i) => i.tag)));
   const filters = `<div class="chips" data-filters>${["Todos", ...tags].map((t, i) => `<button class="chip${i === 0 ? " active" : ""}" data-filter="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
   switch (k.feature) {
+    case "game": return "";
     case "shop":
       return `<section id="productos" class="section"><div class="container"><h2 class="reveal">Productos destacados</h2>${filters}
 <div class="grid">${k.items.map((i, n) => `<article class="card reveal" data-tag="${esc(i.tag)}"><img src="${img(k.id, n + 1)}" alt="${esc(i.title)}" loading="lazy"><div class="card-body"><span class="pill">${esc(i.tag)}</span><h3>${esc(i.title)}</h3><p>${esc(i.text)}</p><div class="row"><strong>${money(i.price ?? 0)}</strong><button class="btn small" data-add="${esc(i.title)}" data-price="${i.price ?? 0}">Agregar</button></div></div></article>`).join("")}</div></div></section>
@@ -145,8 +181,9 @@ function featureSection(k: TemplateKind): string {
 }
 
 export function buildTemplate(t: DepofTemplate): TemplateFiles {
+  if (t.kind.feature === "game") return buildGame(t);
   const { kind: k, style: s } = t;
-  const navLinks = { shop: ["productos", "contacto"], menu: ["carta", "reservas", "contacto"], portfolio: ["proyectos", "contacto"], pricing: ["funciones", "precios", "faq"], schedule: ["horarios", "imc", "planes", "contacto"], booking: ["servicios", "cita", "contacto"], listings: ["propiedades", "credito", "contacto"], courses: ["cursos", "contacto"], event: ["cuenta", "programa", "rsvp"], rooms: ["habitaciones", "reservar", "contacto"], blog: ["articulos", "newsletter"] }[k.feature];
+  const navLinks = { shop: ["productos", "contacto"], menu: ["carta", "reservas", "contacto"], portfolio: ["proyectos", "contacto"], pricing: ["funciones", "precios", "faq"], schedule: ["horarios", "imc", "planes", "contacto"], booking: ["servicios", "cita", "contacto"], listings: ["propiedades", "credito", "contacto"], courses: ["cursos", "contacto"], event: ["cuenta", "programa", "rsvp"], rooms: ["habitaciones", "reservar", "contacto"], blog: ["articulos", "newsletter"], game: [] as string[] }[k.feature];
   const label = (id: string) => ({ productos: "Productos", contacto: "Contacto", carta: "Carta", reservas: "Reservas", proyectos: "Proyectos", funciones: "Funciones", precios: "Precios", faq: "FAQ", horarios: "Horarios", imc: "IMC", planes: "Planes", servicios: "Servicios", cita: "Citas", propiedades: "Propiedades", credito: "Crédito", cursos: "Cursos", cuenta: "Cuenta regresiva", programa: "Programa", rsvp: "Confirmar", habitaciones: "Habitaciones", reservar: "Reservar", articulos: "Artículos", newsletter: "Newsletter" } as Record<string, string>)[id] ?? id;
   const first = navLinks[0];
   const contact = navLinks.includes("contacto") ? `<section id="contacto" class="section alt"><div class="container narrow"><h2 class="reveal">Contáctanos</h2><form class="form reveal" data-form="contacto"><div class="two"><label>Nombre<input name="nombre" required></label><label>Correo<input name="email" type="email" required></label></div><label>Mensaje<textarea name="mensaje" rows="4" required></textarea></label><button class="btn full">Enviar mensaje</button><p class="ok" hidden>✅ ¡Mensaje enviado! Te responderemos pronto.</p></form></div></section>` : "";

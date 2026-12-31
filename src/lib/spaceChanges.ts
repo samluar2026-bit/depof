@@ -9,7 +9,11 @@ import { authClient } from "@/integrations/supabase/authClient";
 
 const INDEPENDENT_URL = "https://gcvxwimitqytrracyjlt.supabase.co";
 const CHANGES_FN = `${INDEPENDENT_URL}/functions/v1/depof-changes`;
-const changesDb = createClient(INDEPENDENT_URL, DEPOF_DB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-changes" } });
+// La lista de «Cambios» está protegida con RLS (solo dueño y colaboradores aprobados con sesión real),
+// así que este cliente manda la sesión de la cuenta de Depof. Sin ella la base devolvía la lista vacía
+// y parecía que los cambios no se guardaban.
+const sessionToken = async () => (await authClient.auth.getSession().catch(() => null))?.data.session?.access_token ?? null;
+const changesDb = createClient(INDEPENDENT_URL, DEPOF_DB_KEY, { accessToken: sessionToken });
 
 export type ChangeOperation = { action: string; path: string; content?: string; is_folder?: boolean };
 export type ChangeRequest = {
@@ -36,6 +40,7 @@ export async function submitSpaceChange(spaceId: string, author: string, summary
 }
 
 export async function listSpaceChanges(spaceId: string) {
+  if (!(await sessionToken())) throw new Error("Inicia sesión en Depof para ver los cambios del espacio.");
   const { data, error } = await changesDb.from("space_change_requests").select("*").eq("space_id", spaceId).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error(error.message);
   return (data ?? []) as ChangeRequest[];

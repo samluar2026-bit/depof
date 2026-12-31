@@ -6,7 +6,7 @@ import { DEPOF_TEMPLATES, TEMPLATE_GROUPS, buildTemplate, inlineTemplate, templa
 
 export function TemplatesButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button variant="outline" size="sm" className="group shrink-0" onClick={onClick} title={`Plantillas: ${DEPOF_TEMPLATES.length} webs profesionales listas para usar`} aria-label="Plantillas">
+    <Button variant="outline" size="sm" className="group shrink-0" onClick={onClick} title={`Plantillas: ${DEPOF_TEMPLATES.length} plantillas de webs y juegos listas para usar`} aria-label="Plantillas">
       <LayoutTemplate className="size-4 text-primary depof-template-icon" /><span className="hidden sm:inline">Plantillas</span><span className="inline-flex min-w-6 h-6 items-center justify-center rounded-full border border-emerald-500/35 bg-emerald-500/15 px-1.5 text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-300" aria-label={`${DEPOF_TEMPLATES.length} plantillas`}>{DEPOF_TEMPLATES.length}</span>
     </Button>
   );
@@ -51,7 +51,7 @@ export function TemplatesDialog({ open, onClose, onApply, canEdit }: { open: boo
       <DialogContent className="flex max-h-[90vh] max-w-5xl flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><LayoutTemplate className="size-5 text-primary depof-template-icon" />Plantillas</DialogTitle>
-          <DialogDescription>{DEPOF_TEMPLATES.length} webs profesionales y funcionales: tiendas, restaurantes, portafolios, reservas y más.</DialogDescription>
+          <DialogDescription>{DEPOF_TEMPLATES.length} plantillas profesionales y funcionales: tiendas, restaurantes, portafolios, reservas, eventos y juegos listos para jugar.</DialogDescription>
         </DialogHeader>
         {selected && files ? (
           <div className="flex min-h-0 flex-1 flex-col gap-3">
