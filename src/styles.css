@@ -891,3 +891,25 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
 .depof-hat-letter { position: relative; display: inline-block; }
 .depof-hat-letter__hat { position: absolute; left: 50%; top: -0.62em; width: 1.05em; height: .78em; transform: translateX(-38%) rotate(14deg); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .depof-commit-icon, .depof-hourglass, .depof-bell-ring, .depof-pop-in-inline, .depof-commits-dialog { animation: none !important; } }
+
+
+/* Selector flotante del motor Vue en la vista previa */
+@keyframes depof-vue-selector-enter {
+  from { opacity: 0; transform: translateY(9px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes depof-vue-selector-exit {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(7px) scale(.97); }
+}
+@keyframes depof-vue-selector-logo {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+.depof-vue-selector-in { animation: depof-vue-selector-enter .2s cubic-bezier(.2,.8,.2,1) both; }
+.depof-vue-selector-out { animation: depof-vue-selector-exit .18s ease-in both; }
+.depof-vue-selector-logo { display: inline-flex; animation: depof-vue-selector-logo 2.8s ease-in-out infinite; }
+.depof-vue-selector-trigger { animation: depof-vue-selector-enter .2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .depof-vue-selector-in, .depof-vue-selector-out, .depof-vue-selector-logo, .depof-vue-selector-trigger { animation: none; }
+}
