@@ -4,11 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 
 type OwnSpace = { id: string; name: string };
 type PendingRequest = { request_id: string; requester_name: string; created_at: string };
+type AcceptedAccess = { request_id: string; requester_name: string; space_ids: string[] };
 
 export function AccountAccessPanel({ ownSpaces }: { ownSpaces: OwnSpace[] }) {
   const [ownerName, setOwnerName] = useState("");
   const [sending, setSending] = useState(false);
   const [pending, setPending] = useState<PendingRequest[]>([]);
+  const [accepted, setAccepted] = useState<AcceptedAccess[]>([]);
   const [active, setActive] = useState<PendingRequest | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [all, setAll] = useState(false);
@@ -18,8 +20,12 @@ export function AccountAccessPanel({ ownSpaces }: { ownSpaces: OwnSpace[] }) {
   useEffect(() => { if (!feedback) return; const timer = window.setTimeout(() => setFeedback(""), 6500); return () => window.clearTimeout(timer); }, [feedback]);
 
   const refresh = useCallback(async () => {
-    const { data, error } = await supabase.rpc("depof_list_account_access_requests");
+    const [{ data, error }, { data: grants }] = await Promise.all([
+      supabase.rpc("depof_list_account_access_requests"),
+      supabase.rpc("depof_list_accepted_account_access"),
+    ]);
     if (!error) setPending((data ?? []) as PendingRequest[]);
+    setAccepted((grants ?? []) as AcceptedAccess[]);
   }, []);
   useEffect(() => {
     void refresh();
@@ -60,6 +66,15 @@ export function AccountAccessPanel({ ownSpaces }: { ownSpaces: OwnSpace[] }) {
   };
 
   const first = pending[0];
+  const revoke = async (requestId: string) => {
+    if (busy || !window.confirm("¿Revocar el acceso de esta persona a los espacios que autorizaste?")) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("depof_revoke_account_access", { p_request_id: requestId });
+    setBusy(false);
+    if (error) setFeedback(error.message);
+    else { setFeedback("Acceso revocado."); void refresh(); }
+  };
+
   const rejectFirst = async () => {
     if (!first || busy) return;
     setBusy(true);
@@ -85,10 +100,11 @@ export function AccountAccessPanel({ ownSpaces }: { ownSpaces: OwnSpace[] }) {
       </div>
     </div>
 
-    {first && <div className="depof-access-notice fixed left-1/2 top-4 z-[95] w-[min(94vw,520px)] -translate-x-1/2 rounded-2xl border border-emerald-500/40 bg-zinc-950 p-4 text-white shadow-2xl">
+    {first && <div className={`depof-access-notice fixed left-1/2 top-4 z-[95] w-[min(94vw,520px)] -translate-x-1/2 rounded-2xl border border-emerald-500/40 bg-zinc-950 p-4 text-white shadow-2xl transition-all duration-500 ${rejectedId === first.request_id ? "-translate-y-5 opacity-0" : ""}`}>
       <div className="flex items-start gap-3">
         <div className="relative mt-0.5 shrink-0 rounded-lg bg-white/10 p-2">
           <UserRound className="size-6 text-emerald-400" />
+          {rejectedId === first.request_id && <X className="absolute inset-0 m-auto size-5 text-red-500" />}
           <span className="absolute -left-1 -top-4 text-xl" aria-hidden="true">🎅</span>
         </div>
         <div className="min-w-0 flex-1">
@@ -122,6 +138,13 @@ export function AccountAccessPanel({ ownSpaces }: { ownSpaces: OwnSpace[] }) {
           </button>
         </div>
       </div>}
+    </div>}
+    {accepted.length > 0 && <div className="rounded-2xl border bg-card p-4">
+      <p className="font-semibold">Accesos autorizados</p>
+      <div className="mt-2 space-y-2">{accepted.map((grant) => <div key={grant.request_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2 text-sm">
+        <span>{grant.requester_name} · {grant.space_ids.length} espacios</span>
+        <button type="button" disabled={busy} onClick={() => void revoke(grant.request_id)} className="rounded-md border border-red-500/40 px-3 py-1.5 text-red-600 disabled:opacity-50">Revocar</button>
+      </div>)}</div>
     </div>}
   </section>;
 }
