@@ -3,11 +3,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Check, Copy, KeyRound, Loader2, Play, Plus, Rocket, Save, Trash2, Zap } from "lucide-react";
 import { EDGE_RUN_BASE, checkEdgeCode, edgeAdmin, type EdgeOp, type EdgeFn, type EdgeFnStatus, type EdgeSecret } from "@/lib/edge.functions";
+import { authClient } from "@/integrations/supabase/authClient";
 
 type Ctx = { spaceId: string; userName: string };
 type Op = EdgeOp;
 async function call(ctx: Ctx, op: Op) {
-  const r = await edgeAdmin({ data: { spaceId: ctx.spaceId, user: ctx.userName, op } });
+  const { data: sessionData } = await authClient.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) throw new Error("Inicia sesión para administrar Edge.");
+  const r = await edgeAdmin({ data: { spaceId: ctx.spaceId, user: ctx.userName, accessToken, op } });
   if ("error" in r) throw new Error(r.error);
   return r;
 }
