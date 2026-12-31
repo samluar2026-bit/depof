@@ -50,7 +50,7 @@ export function AccountAccessPanel({ ownSpaces }: { ownSpaces: OwnSpace[] }) {
     if (!active || busy) return;
     if (accept && all && !window.confirm("PELIGRO: vas a conceder acceso a TODOS tus espacios actuales. El acceso permitirá editar esos espacios. ¿Confirmas?")) return;
     const ids = all ? ownSpaces.map((space) => space.id) : selected;
-    if (accept && ids.length === 0) { onNotice("Selecciona al menos un espacio."); return; }
+    if (accept && ids.length === 0) { setFeedback("Selecciona al menos un espacio."); return; }
     setBusy(true);
     try {
       const { error } = await supabase.rpc("depof_decide_account_access", {
@@ -105,10 +105,9 @@ export function AccountAccessPanel({ ownSpaces }: { ownSpaces: OwnSpace[] }) {
         <div className="relative mt-0.5 shrink-0 rounded-lg bg-white/10 p-2">
           <UserRound className="size-6 text-emerald-400" />
           {rejectedId === first.request_id && <X className="absolute inset-0 m-auto size-5 text-red-500" />}
-          <span className="absolute -left-1 -top-4 text-xl" aria-hidden="true">🎅</span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 font-semibold">{rejectedId === first.request_id ? <><X className="size-5 text-red-500" />Vale.</> : <><span className="relative inline-block">D<span className="relative inline-block">e<span className="absolute -top-4 left-0 text-base">🎅</span></span>pof</span>: Te ha enviado {first.requester_name} una solicitud para unirse a tus espacios. ¿Quieres aceptarla?</>}</p>
+          <p className="flex items-center gap-2 font-semibold">{rejectedId === first.request_id ? "Vale." : <><span className="relative inline-block">D<span className="relative inline-block">e<span className="absolute -top-4 left-0 text-base">🎅</span></span>pof</span>: Te ha enviado {first.requester_name} una solicitud para unirse a tus espacios. ¿Quieres aceptarla?</>}</p>
           {!active && rejectedId !== first.request_id && <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => { setActive(first); setSelected([]); setAll(false); }}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Aceptar</button>
