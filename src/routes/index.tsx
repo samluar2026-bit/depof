@@ -295,7 +295,7 @@ function Index() {
     const { data, error } = await supabase.from("spaces").select("*").order("created_at", { ascending: false });
     if (error) {
       setLoadError({ code: error.code || "sin código", message: error.message || "No se pudieron cargar los espacios." });
-      setSpaces([]);
+      // Conserva los espacios ya cargados: un fallo al actualizar no debe vaciar la lista.
       setSpacesLoading(false);
       return;
     }
@@ -715,6 +715,7 @@ function Index() {
       <ChristmasGarland />
       <main className="mx-auto max-w-4xl p-6">
         <DepofNewsToggle userName={name ?? null} />
+        {loadError && <div className="mb-4"><DepofLoadFailed error={loadError} onRetry={() => void load()} /></div>}
         <section className="relative isolate mb-5 overflow-hidden rounded-2xl border border-sky-500/30 bg-card px-4 py-4 shadow-[0_0_24px_rgba(59,130,246,0.12)] sm:px-5" role="note" aria-label="Aviso sobre etiquetas de espacios">
           <div className="pointer-events-none absolute -left-8 top-1/2 size-24 -translate-y-1/2 rounded-full bg-red-500/20 blur-2xl animate-pulse" aria-hidden="true" />
           <div className="pointer-events-none absolute -right-8 top-1/2 size-24 -translate-y-1/2 rounded-full bg-blue-500/25 blur-2xl animate-pulse" aria-hidden="true" />
@@ -909,7 +910,6 @@ function Index() {
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {myHiddenSpaces.map(renderSpaceCard)}
               {myHiddenSpaces.length === 0 && !spacesLoading && !loadError && <><p className="text-muted-foreground sm:col-span-2">No tienes espacios ocultos todavía. Crea uno arriba: solo lo verás tú.</p><DepofHatWheel /></>}
-              {loadError && <DepofLoadFailed error={loadError} onRetry={() => void load()} />}
               {createError && <DepofLoadFailed error={createError} />}
               {renaming && <RenameSpaceDialog open spaceId={renaming.id} currentName={renaming.name} userName={name ?? ""} onClose={() => setRenaming(null)}
                 onRenamed={(newName) => setSpaces((current) => current.map((item) => item.id === renaming.id ? { ...item, name: newName } : item))} />}
@@ -949,7 +949,6 @@ function Index() {
           ) : loadError ? null : spaces.length === 0 ? (
             <p className="text-muted-foreground">Aún no hay espacios.</p>
           ) : null}
-          {!spacesLoading && loadError && <DepofLoadFailed error={loadError} onRetry={() => void load()} />}
           {createError && <DepofLoadFailed error={createError} />}
           {renaming && <RenameSpaceDialog open spaceId={renaming.id} currentName={renaming.name} userName={name ?? ""} onClose={() => setRenaming(null)}
             onRenamed={(newName) => setSpaces((current) => current.map((item) => item.id === renaming.id ? { ...item, name: newName } : item))} />}
