@@ -36,6 +36,7 @@ import { ShareSpaceDialog } from "@/components/ShareSpaceDialog";
 import { DuoAskDialog, DuoCardButton, DuoOwnerInbox, DuoTopNotice, useDuoCollab } from "@/components/duo/DuoHeart";
 import { Heart, Link2, Check } from "lucide-react";
 import { createSpaceLink, takePendingAction } from "@/lib/depofActions";
+import { AccountAccessPanel } from "@/components/AccountAccessPanel";
 
 
 export const Route = createFileRoute("/")({
@@ -968,6 +969,7 @@ function Index() {
       <LicensesDialog open={licensesOpen} userName={name} onClose={() => setLicensesOpen(false)} />
       {licenseSpace && <SpaceLicenseDialog open spaceId={licenseSpace.id} spaceName={licenseSpace.name} userName={name} onClose={() => setLicenseSpace(null)} />}
       {duoAsk && <DuoAskDialog space={duoAsk} userName={name} onClose={() => setDuoAsk(null)} onNotice={(t) => { setDuoNotice(t); void duo.refresh(); }} />}
+      <AccountAccessPanel userName={name} ownSpaces={spaces.filter(isMine)} onNotice={setDuoNotice} />
       <DuoOwnerInbox spaces={spaces.filter(isMine)} onNotice={setDuoNotice} />
       {duoNotice && <DuoTopNotice text={duoNotice} onDone={() => setDuoNotice("")} />}
       {sharingSpace && <ShareSpaceDialog open spaceId={sharingSpace.id} spaceName={sharingSpace.name} isPrivate={false} onClose={() => setSharingSpace(null)} />}
