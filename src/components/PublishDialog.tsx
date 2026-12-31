@@ -91,7 +91,7 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
             {clean && <p className="break-all font-mono text-xs text-muted-foreground">Tu web: /p/{clean}</p>}
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={!clean}>Publicar</Button>
-            <Button type="button" variant="outline" className="w-full justify-center gap-2" onClick={onGithubPages}><Github className="size-4" />Publicar con GitHub Pages<span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">DEPOF</span></Button>
+            <Button type="button" variant="outline" className="w-full justify-center gap-2 group" onClick={onGithubPages}><Github className="size-4 depof-github-pages-icon" />Publicar con GitHub Pages<span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">DEPOF</span></Button>
             <div className="border-t pt-3">
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" /> Publicaciones anteriores</h3>
               {restoredAt && <p className="mb-2 rounded-md bg-green-600/10 p-2 text-xs text-green-700 dark:text-green-400">✅ Restaurada la publicación del {formatDate(restoredAt)}. La restauración está preparada y espera autorización en «Cambios».</p>}
