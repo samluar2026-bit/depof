@@ -8,19 +8,27 @@ export const HIDDEN_SPACE_FILE = ".depof/oculto.json";
 /** Archivos que se conservan al reiniciar: la compra del plan (DPS) y la marca de oculto. */
 const KEEP_ON_RESET = new Set([".depof", ".depof/plan.json", HIDDEN_SPACE_FILE]);
 
+async function insertStarterFile(file: Record<string, unknown>) {
+  const isFolder = file.is_folder === true;
+  let storedContent = typeof file.content === "string" ? file.content : "";
+  if (!isFolder) {
+    const { data, error } = await (supabase as any).rpc("depof_encrypt_file_content", { p_value: storedContent });
+    if (error || typeof data !== "string") throw Object.assign(new Error(error?.message || "No se pudo cifrar el archivo inicial."), { code: error?.code || "ENCRYPTION_FAILED" });
+    storedContent = data;
+  }
+  const { error } = await (supabase as any).from("depof_files_encrypted_store").insert({ ...file, content: storedContent });
+  if (error) throw Object.assign(new Error(error.message), { code: error.code });
+}
+
 async function seedStarterFiles(spaceId: string, spaceName: string) {
   const starterFiles = [
     { space_id: spaceId, path: "index.html", content: "<h1>Hola desde " + spaceName + "</h1>\n<p>Edita este archivo.</p>" },
     { space_id: spaceId, path: "readme.md", content: STARTER_README },
   ];
-  for (const file of starterFiles) {
-    const { error } = await supabase.from("files").insert(file);
-    if (error) throw Object.assign(new Error(error.message), { code: error.code });
-  }
-  const { error: folderError } = await supabase.from("files").insert({
-    space_id: spaceId, path: "save", is_folder: true, version_initialized: false,
+  for (const file of starterFiles) await insertStarterFile(file);
+  await insertStarterFile({
+    space_id: spaceId, path: "save", is_folder: true, content: "", version_initialized: false,
   });
-  if (folderError) throw Object.assign(new Error(folderError.message), { code: folderError.code });
 }
 
 // Crea un espacio con sus archivos iniciales. Lo usan el inicio y Def.
@@ -30,12 +38,12 @@ export async function createStarterSpace(spaceName: string, ownerName: string, h
   if (error || !data) throw Object.assign(new Error(error?.message || "No se pudo crear el espacio"), { code: error?.code || "sin-datos" });
   await seedStarterFiles(data.id, data.name);
   if (hidden) {
-    const { error: folderError } = await supabase.from("files").insert({ space_id: data.id, path: ".depof", is_folder: true, content: "", version_initialized: false });
+    const { error: folderError } = await insertStarterFile({ space_id: data.id, path: ".depof", is_folder: true, content: "", version_initialized: false });
     if (folderError) throw Object.assign(new Error(folderError.message), { code: folderError.code });
-    const { error: hiddenError } = await supabase.from("files").insert({ space_id: data.id, path: HIDDEN_SPACE_FILE, is_folder: false, content: JSON.stringify({ oculto: true, owner: ownerName, at: new Date().toISOString() }), version_initialized: true });
+    const { error: hiddenError } = await insertStarterFile({ space_id: data.id, path: HIDDEN_SPACE_FILE, is_folder: false, content: JSON.stringify({ oculto: true, owner: ownerName, at: new Date().toISOString() }), version_initialized: true });
     if (hiddenError) throw Object.assign(new Error(hiddenError.message), { code: hiddenError.code });
   }
-  const { error: iconError } = await supabase.from("files").insert({
+  const { error: iconError } = await insertStarterFile({
     space_id: data.id, path: ".depof/icon.json", content: JSON.stringify({ icon, decoration }),
     is_folder: false, version_initialized: true,
   });
