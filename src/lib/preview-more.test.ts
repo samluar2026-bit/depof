@@ -32,6 +32,26 @@ describe("más tecnologías en la vista previa", () => {
     expect(buildPreview(files, undefined)).toContain("ejs.min.js");
   });
 
+  it("carga sola las librerías para apps y webs", () => {
+    const code = "<script>_.debounce(f, 200); new Fuse(list, {}); new Tabulator('#t', {}); new FullCalendar.Calendar(el, {}); flatpickr('#d'); new Quill('#e'); IMask(el, {}); html2canvas(document.body); new window.jspdf.jsPDF(); XLSX.utils.book_new(); GLightbox(); kaplay(); new maplibregl.Map({}); cytoscape({}); luxon.DateTime.now(); new Zdog.Illustration({}); rough.canvas(c); ScrollReveal().reveal('.x'); new countUp.CountUp('n', 9); new gridjs.Grid({}); new Choices('#s');</script><div data-tilt></div>";
+    const tags = moreLibraryTags(code);
+    for (const file of ["lodash.min.js", "fuse.min.js", "tabulator.min.js", "fullcalendar@", "flatpickr.min.js", "quill.js", "imask.min.js", "html2canvas.min.js", "jspdf.umd.min.js", "xlsx.full.min.js", "glightbox.min.js", "kaplay.js", "maplibre-gl.js", "cytoscape.min.js", "luxon.min.js", "zdog.dist.min.js", "rough.js", "scrollreveal.min.js", "countUp.umd.js", "gridjs.umd.js", "choices.min.js", "vanilla-tilt.min.js"]) expect(tags).toContain(file);
+    expect(moreLibraryTags('<script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script><script>new Quill("#e")</script>')).toBe("");
+  });
+
+  it("Twig y ClojureScript se ejecutan por extensión", () => {
+    expect(MORE_FILE.test("index.twig")).toBe(true);
+    expect(MORE_FILE.test("app.cljs")).toBe(true);
+    const files = [{ path: "index.twig", content: "Hola {{ name }}" }, { path: "data.json", content: '{"name":"Depof"}' }];
+    const twig = morePage("index.twig", "Hola {{ name }}", files, "")!;
+    expect(twig).toContain("twig.min.js");
+    expect(twig).toContain('"name":"Depof"');
+    expect(templateIndex(files)?.path).toBe("index.twig");
+    const cljs = morePage("app.cljs", '(println "hola")', [], "")!;
+    expect(cljs).toContain("scittle.js");
+    expect(cljs).toContain('application/x-scittle');
+  });
+
   it("modo estándar si la web declara <!doctype html>", () => {
     const html = buildPreview([{ path: "index.html", content: "<!doctype html><html><body><p>hola</p></body></html>" }], undefined);
     expect(html.startsWith("<!doctype html>")).toBe(true);

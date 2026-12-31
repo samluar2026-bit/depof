@@ -5,7 +5,10 @@
 //    Tabler Icons y Remix Icon…).
 //  · Plantillas y documentos que se ejecutan como página: Handlebars/Mustache, EJS, Nunjucks, Liquid, MDX,
 //    AsciiDoc, Graphviz (.dot), Mermaid (.mmd).
-//  · Lenguajes reales con WebAssembly: R (webR), WebAssembly de texto (.wat) y Scheme.
+//  · Lenguajes reales con WebAssembly: R (webR), WebAssembly de texto (.wat), Scheme y ClojureScript (Scittle).
+//  · Apps y webs: Lodash, Luxon, Fuse.js, Grid.js, Tabulator, FullCalendar, Flatpickr, Choices.js, Quill, IMask,
+//    html2canvas, jsPDF, SheetJS, GLightbox, VanillaTilt, CountUp, ScrollReveal, Rough.js, Zdog, KAPLAY, MapLibre,
+//    Cytoscape y plantillas Twig.
 type MoreFile = { path: string; content: string };
 
 const jsd = "https://cdn.jsdelivr.net/npm/";
@@ -31,6 +34,11 @@ export const MORE_VERSIONS = {
   bulma: "1.0.4", pico: "2.1.1", uikit: "3.25.34", materialize: "2.4.0", knockout: "3.5.3", mithril: "2.3.8",
   van: "1.6.2", tippy: "6.3.7", popper: "2.11.8", splide: "4.1.4", lenis: "1.3.32", toastify: "1.12.0",
   notyf: "3.10.0", glide: "3.7.1", tabler: "3.65.0", remixicon: "4.9.1",
+  // Apps y webs (31-dic): datos, tablas, calendarios, formularios, editor, PDF/Excel, galerías, efectos, juegos, mapas y grafos.
+  lodash: "4.18.1", luxon: "3.7.2", fuse: "7.1.0", gridjs: "6.2.0", tabulator: "6.7.1", fullcalendar: "6.1.22",
+  flatpickr: "4.6.13", choices: "11.2.4", quill: "2.0.3", imask: "7.6.1", html2canvas: "1.4.1", jspdf: "4.2.1",
+  xlsx: "0.18.5", glightbox: "3.3.1", vanillaTilt: "1.8.1", countup: "2.10.1", scrollreveal: "4.0.9", rough: "4.6.6",
+  zdog: "1.1.3", kaplay: "3001.0.19", maplibre: "5.24.2", cytoscape: "3.35.1", twig: "3.0.0", scittle: "0.8.34",
 } as const;
 const V = MORE_VERSIONS;
 
@@ -101,6 +109,29 @@ const LIBS: Lib[] = [
   { test: /\bnew\s+Glide\s*\(/, loaded: /glide/i, tags: () => css(`${jsd}@glidejs/glide@${V.glide}/dist/css/glide.core.min.css`) + script(`${jsd}@glidejs/glide@${V.glide}/dist/glide.min.js`) },
   { test: /\bti\s+ti-[a-z0-9-]+/, loaded: /tabler-icons|icons-webfont/i, tags: () => css(`${jsd}@tabler/icons-webfont@${V.tabler}/dist/tabler-icons.min.css`) },
   { test: /\bri-[a-z0-9-]+-(?:line|fill)\b/, loaded: /remixicon/i, tags: () => css(`${jsd}remixicon@${V.remixicon}/fonts/remixicon.css`) },
+  // ── Apps y webs ──
+  { test: /\b_\.(?:debounce|throttle|cloneDeep|groupBy|sortBy|orderBy|uniq|uniqBy|chunk|shuffle|sample|range|merge|pick|omit|keyBy|flatten|flattenDeep|isEqual|capitalize|camelCase|kebabCase|snakeCase|random|times|sum|sumBy|maxBy|minBy|countBy|partition|difference|intersection|zip|debounce)\s*\(/, loaded: /lodash|underscore/i, tags: () => script(`${jsd}lodash@${V.lodash}/lodash.min.js`) },
+  { test: /\bluxon\.(?:DateTime|Duration|Interval|Settings|Info)\b/, loaded: /luxon/i, tags: () => script(`${jsd}luxon@${V.luxon}/build/global/luxon.min.js`) },
+  { test: /\bnew\s+Fuse\s*\(/, loaded: /fuse(?:\.js|js|\.min|\.basic|@)/i, tags: () => script(`${jsd}fuse.js@${V.fuse}/dist/fuse.min.js`) },
+  { test: /\bnew\s+gridjs\.Grid\s*\(/, loaded: /gridjs/i, tags: () => css(`${jsd}gridjs@${V.gridjs}/dist/theme/mermaid.min.css`) + script(`${jsd}gridjs@${V.gridjs}/dist/gridjs.umd.js`) },
+  { test: /\bnew\s+Tabulator\s*\(/, loaded: /tabulator/i, tags: () => css(`${jsd}tabulator-tables@${V.tabulator}/dist/css/tabulator.min.css`) + script(`${jsd}tabulator-tables@${V.tabulator}/dist/js/tabulator.min.js`) },
+  { test: /\bnew\s+FullCalendar\.Calendar\s*\(/, loaded: /fullcalendar/i, tags: () => script(`${jsd}fullcalendar@${V.fullcalendar}/index.global.min.js`) },
+  { test: /\bflatpickr\s*\(/, loaded: /flatpickr/i, tags: () => css(`${jsd}flatpickr@${V.flatpickr}/dist/flatpickr.min.css`) + script(`${jsd}flatpickr@${V.flatpickr}/dist/flatpickr.min.js`) },
+  { test: /\bnew\s+Choices\s*\(/, loaded: /choices(?:\.js|\.min)/i, tags: () => css(`${jsd}choices.js@${V.choices}/public/assets/styles/choices.min.css`) + script(`${jsd}choices.js@${V.choices}/public/assets/scripts/choices.min.js`) },
+  { test: /\bnew\s+Quill\s*\(/, loaded: /quill/i, tags: () => css(`${jsd}quill@${V.quill}/dist/quill.snow.css`) + script(`${jsd}quill@${V.quill}/dist/quill.js`) },
+  { test: /\bIMask\s*\(/, loaded: /imask/i, tags: () => script(`${jsd}imask@${V.imask}/dist/imask.min.js`) },
+  { test: /\bhtml2canvas\s*\(/, loaded: /html2canvas/i, tags: () => script(`${jsd}html2canvas@${V.html2canvas}/dist/html2canvas.min.js`) },
+  { test: /\bjspdf\.jsPDF\b|\bwindow\.jspdf\b/, loaded: /jspdf/i, tags: () => script(`${jsd}jspdf@${V.jspdf}/dist/jspdf.umd.min.js`) },
+  { test: /\bXLSX\.(?:utils|read|readFile|write|writeFile|writeFileXLSX)\b/, loaded: /xlsx|sheetjs/i, tags: () => script(`${jsd}xlsx@${V.xlsx}/dist/xlsx.full.min.js`) },
+  { test: /\bGLightbox\s*\(/, loaded: /glightbox/i, tags: () => css(`${jsd}glightbox@${V.glightbox}/dist/css/glightbox.min.css`) + script(`${jsd}glightbox@${V.glightbox}/dist/js/glightbox.min.js`) },
+  { test: /\bdata-tilt\b|\bVanillaTilt\.init\s*\(/, loaded: /vanilla-tilt/i, tags: () => script(`${jsd}vanilla-tilt@${V.vanillaTilt}/dist/vanilla-tilt.min.js`) },
+  { test: /\bnew\s+countUp\.CountUp\s*\(/, loaded: /countup/i, tags: () => script(`${jsd}countup.js@${V.countup}/dist/countUp.umd.js`) },
+  { test: /\bScrollReveal\s*\(/, loaded: /scrollreveal/i, tags: () => script(`${jsd}scrollreveal@${V.scrollreveal}/dist/scrollreveal.min.js`) },
+  { test: /\brough\.(?:canvas|svg|generator)\s*\(/, loaded: /roughjs|rough(?:\.min)?\.js/i, tags: () => script(`${jsd}roughjs@${V.rough}/bundled/rough.js`) },
+  { test: /\bnew\s+Zdog\.[A-Z]/, loaded: /zdog/i, tags: () => script(`${jsd}zdog@${V.zdog}/dist/zdog.dist.min.js`) },
+  { test: /\bkaplay\s*\(/, loaded: /kaplay/i, tags: () => script(`${jsd}kaplay@${V.kaplay}/dist/kaplay.js`) },
+  { test: /\bnew\s+maplibregl\.Map\s*\(/, loaded: /maplibre/i, tags: () => css(`${jsd}maplibre-gl@${V.maplibre}/dist/maplibre-gl.css`) + script(`${jsd}maplibre-gl@${V.maplibre}/dist/maplibre-gl.js`) },
+  { test: /\bcytoscape\s*\(\s*\{/, loaded: /cytoscape/i, tags: () => script(`${jsd}cytoscape@${V.cytoscape}/dist/cytoscape.min.js`) },
   { test: /<script[^>]+type=["'](?:py|mpy|py-editor|mpy-editor)["']|<(?:py|mpy)-(?:script|config|repl)\b/, loaded: /pyscript/i, tags: () => css(`${jsd}@pyscript/core@${V.pyscript}/dist/core.css`) + moduleScript(`${jsd}@pyscript/core@${V.pyscript}/dist/core.js`) },
 ];
 
@@ -114,8 +145,8 @@ export function moreLibraryTags(source: string) {
 
 // ───────────────────────── Plantillas, documentos y lenguajes por extensión ─────────────────────────
 
-export const MORE_FILE = /\.(hbs|handlebars|mustache|ejs|njk|nunjucks|liquid|mdx|adoc|asciidoc|dot|gv|mmd|mermaid|r|wat|scm|ss)$/i;
-const TEMPLATE_INDEX = /^index\.(hbs|handlebars|mustache|ejs|njk|nunjucks|liquid|mdx|adoc|asciidoc)$/i;
+export const MORE_FILE = /\.(hbs|handlebars|mustache|ejs|njk|nunjucks|liquid|twig|mdx|adoc|asciidoc|dot|gv|mmd|mermaid|r|wat|scm|ss|cljs)$/i;
+const TEMPLATE_INDEX = /^index\.(hbs|handlebars|mustache|ejs|njk|nunjucks|liquid|twig|mdx|adoc|asciidoc)$/i;
 
 const ERR_STYLE = "<style>.depof-err{margin:16px;padding:14px;border-radius:10px;background:#fef2f2;color:#991b1b;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap}</style>";
 const errorJs = (label: string) => `(e)=>{document.body.insertAdjacentHTML("beforeend",'<pre class="depof-err"></pre>');document.body.lastElementChild.textContent=${json(label + ": ")}+(e&&e.message||e)}`;
@@ -153,6 +184,10 @@ function templatePage(kind: string, path: string, code: string, files: MoreFile[
   if (kind === "liquid") {
     const all = json(templateFiles(files, /\.(liquid|html)$/i));
     return head + script(`${jsd}liquidjs@${V.liquid}/dist/liquid.browser.min.js`) + `<script>${WRITE_HTML}(async()=>{try{const all=${all};const t={};for(const [p,s] of Object.entries(all)){t[p]=s;t[p.replace(/^(_includes|snippets|includes|_layouts|layouts)\\//,"")]=s;}const engine=new liquidjs.Liquid({templates:t,extname:".liquid"});__write(await engine.parseAndRender(${json(code)},${data}));}catch(e){(${errorJs("Liquid")})(e)}})()</script>`;
+  }
+  if (kind === "twig") {
+    const all = json(templateFiles(files, /\.(twig|html)$/i));
+    return head + script(`${jsd}twig@${V.twig}/twig.min.js`) + `<script>${WRITE_HTML}try{const all=${all};const seen=new Set();for(const [p,src] of Object.entries(all)){for(const id of [p,p.split("/").pop(),p.replace(/^(templates|views|partials|_includes)\\//,"")]){if(seen.has(id))continue;seen.add(id);try{Twig.twig({id,data:src,allowInlineIncludes:true,rethrow:true});}catch(_e){}}}__write(Twig.twig({data:${json(code)},allowInlineIncludes:true,rethrow:true}).render(${data}));}catch(e){(${errorJs("Twig")})(e)}</script>`;
   }
   return "";
 }
@@ -247,6 +282,11 @@ try {
 </script>`;
 }
 
+/** ClojureScript con Scittle (intérprete SCI en el navegador): println sale en pantalla y puede usar el DOM (#app). */
+function cljsPage(code: string, shim: string) {
+  return shim + CONSOLE + `<div id="app"></div><script>${CONSOLE_JS}const __log=console.log.bind(console),__err=console.error.bind(console);console.log=(...a)=>{write(a.join(" ")+"\\n");__log(...a)};console.error=(...a)=>{write(a.join(" ")+"\\n","err");__err(...a)};addEventListener("error",(e)=>write("ClojureScript: "+(e.message||e.error)+"\\n","err"));</script>` + script(`${jsd}scittle@${V.scittle}/dist/scittle.js`) + `<script type="application/x-scittle">${escScript(code)}</script>`;
+}
+
 /** Página para un archivo de estas tecnologías, o null si la extensión no es de aquí. */
 export function morePage(path: string, code: string, files: MoreFile[], shim: string): string | null {
   const ext = (path.toLowerCase().match(/\.([a-z]+)$/)?.[1] ?? "");
@@ -254,6 +294,7 @@ export function morePage(path: string, code: string, files: MoreFile[], shim: st
   if (ext === "ejs") return templatePage("ejs", path, code, files, shim);
   if (ext === "njk" || ext === "nunjucks") return templatePage("njk", path, code, files, shim);
   if (ext === "liquid") return templatePage("liquid", path, code, files, shim);
+  if (ext === "twig") return templatePage("twig", path, code, files, shim);
   if (ext === "mdx") return mdxPage(code, shim);
   if (ext === "adoc" || ext === "asciidoc") return asciidocPage(code, shim);
   if (ext === "dot" || ext === "gv") return graphvizPage(code, shim);
@@ -261,6 +302,7 @@ export function morePage(path: string, code: string, files: MoreFile[], shim: st
   if (ext === "r") return rPage(code, shim);
   if (ext === "wat") return watPage(code, shim);
   if (ext === "scm" || ext === "ss") return schemePage(code, shim);
+  if (ext === "cljs") return cljsPage(code, shim);
   return null;
 }
 

@@ -45,6 +45,10 @@ El repositorio incluye herramientas relacionadas con vista previa y visualizaci�
 
 La publicación mediante proveedores externos puede requerir una cuenta, permisos y credenciales de ese proveedor.
 
+### Tecnologías que se cargan solas en la vista previa
+
+Cuando el código de una web las usa, la vista previa carga sin configuración librerías para apps y webs: Lodash, Luxon, Fuse.js (búsqueda), Grid.js y Tabulator (tablas), FullCalendar (calendarios), Flatpickr, Choices.js e IMask (formularios), Quill (editor de texto), html2canvas, jsPDF y SheetJS (capturas, PDF y Excel), GLightbox (galerías), VanillaTilt, CountUp y ScrollReveal (efectos), Rough.js y Zdog (dibujo), KAPLAY (juegos 2D), MapLibre (mapas) y Cytoscape (grafos). También ejecuta plantillas Twig (`.twig`, con `data.json`) y ClojureScript (`.cljs`, con Scittle). Para una web publicada conviene incluir igualmente sus `<script>` o `<link>` de CDN.
+
 ## 6. Herramientas de desarrollo
 
 El editor incluye componentes para herramientas como terminal e inspector, auditoría de seguridad, optimización de imágenes, temas e internacionalización, herramientas avanzadas de diseño y herramientas Pro como tareas, rendimiento, extensiones y entornos de prueba.
