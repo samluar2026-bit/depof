@@ -20,6 +20,25 @@ function isPrivateV4(ip: string) {
   return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
 
+// LOVABLE_API_KEY sin valor: la función recibe un marcador y, solo al llamar a Lovable AI, se cambia por la clave real.
+const LOVABLE_HOSTS = new Set(["ai.gateway.lovable.dev", "connector-gateway.lovable.dev"]);
+const lovableMarker = (spaceId: string) => "depof_lovable_" + spaceId.replace(/-/g, "").slice(0, 16);
+const realLovableKey = () => Deno.env.get("DEPOF_LOVABLE_API_KEY") || Deno.env.get("LOVABLE_API_KEY") || "";
+const withLovableKey = (fetcher: HostFetch, marker: string): HostFetch => async (raw, init) => {
+  let host = ""; try { host = new URL(raw).hostname.toLowerCase(); } catch { /* fetcher dará el error */ }
+  const headers: Record<string, string> = { ...(init.headers ?? {}) };
+  const usesMarker = Object.values(headers).some((v) => String(v).includes(marker));
+  if (usesMarker) {
+    if (!LOVABLE_HOSTS.has(host)) throw new Error("fetch: LOVABLE_API_KEY solo se puede usar con ai.gateway.lovable.dev");
+    const key = realLovableKey();
+    if (!key) throw new Error("fetch: LOVABLE_API_KEY todavía no está activada en el servidor de Depof");
+    for (const k of Object.keys(headers)) headers[k] = String(headers[k]).split(marker).join(key);
+  }
+  const r = await fetcher(raw, { ...init, headers });
+  const key = realLovableKey();
+  return key && r.body.includes(key) ? { ...r, body: r.body.split(key).join("••••") } : r;
+};
+
 const hostFetch: HostFetch = async (raw, init) => {
   let url: URL;
   try { url = new URL(raw); } catch { throw new Error("fetch: URL no válida"); }
@@ -69,11 +88,14 @@ Deno.serve(async (req) => {
     if (error || typeof data !== "string") throw new Error("No se pudieron descifrar los secretos de Edge.");
     return [s.name, data] as const;
   }));
-  const env = Object.fromEntries(decrypted);
+  const env: Record<string, string> = Object.fromEntries(decrypted);
+  const marker = lovableMarker(spaceId);
+  const autoLovable = "LOVABLE_API_KEY" in env && !env.LOVABLE_API_KEY;
+  if (autoLovable) env.LOVABLE_API_KEY = marker;
 
   const out = await runSandbox(fn.deployed_code, {
     method: req.method, path: "/" + rest.join("/"), query: Object.fromEntries(u.searchParams), headers, body: new TextDecoder().decode(bodyBuf),
-  }, env, hostFetch);
+  }, env, autoLovable ? withLovableKey(hostFetch, marker) : hostFetch);
 
   const h = new Headers(cors);
   for (const [k, v] of Object.entries(out.headers)) { if (!/^(access-control-|set-cookie$|content-length$)/i.test(k)) { try { h.set(k, String(v)); } catch { /* ignorado */ } } }

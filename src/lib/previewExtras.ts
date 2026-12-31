@@ -140,6 +140,25 @@ try { doc.innerHTML = "<code>" + view(JSON.parse(${json(file.content)}), 0) + "<
 catch (error) { doc.innerHTML = '<p class="err"></p>'; doc.querySelector(".err").textContent = "JSON inválido: " + error.message; }`;
     return base + '<div id="doc" class="doc"></div><script>' + escScript(script) + "</script>";
   }
+  if (/(^|\/)\.env(?:\.[\w.-]+)?$/i.test(file.path)) {
+    // .env: tabla de variables con valores ocultos y cómo usarlas en el código.
+    const script = `
+const rows = [];
+for (const raw of ${json(file.content)}.split(/\\r?\\n/)) {
+  const line = raw.trim(); if (!line || line.startsWith("#")) continue;
+  const m = line.match(/^(?:export\\s+)?([A-Za-z_][\\w.-]*)\\s*[=:]\\s*(.*)$/); if (!m) continue;
+  rows.push([m[1], m[2].replace(/^(['"\`])([\\s\\S]*)\\1$/, "$2").replace(/\\s+#.*$/, "")]);
+}
+const doc = document.getElementById("doc");
+const h = document.createElement("h2"); h.textContent = "Variables de entorno (" + rows.length + ")"; doc.appendChild(h);
+const p = document.createElement("p"); p.textContent = "Depof las carga en la vista previa: process.env.NOMBRE en scripts y servidores, import.meta.env.VITE_… en webs Vite."; doc.appendChild(p);
+const table = document.createElement("table"); const head = table.insertRow(); ["Nombre", "Valor", "Uso"].forEach((t) => { const th = document.createElement("th"); th.textContent = t; head.appendChild(th); });
+for (const [k, v] of rows) { const tr = table.insertRow(); tr.insertCell().innerHTML = "<code></code>"; tr.cells[0].firstChild.textContent = k;
+  const cell = tr.insertCell(); const val = document.createElement("code"); const mask = v ? "•".repeat(Math.min(12, v.length)) : "(vacío)"; val.textContent = mask; const b = document.createElement("button"); b.textContent = "Ver"; b.style.marginLeft = "8px"; b.onclick = () => { const show = val.textContent === mask; val.textContent = show ? v : mask; b.textContent = show ? "Ocultar" : "Ver"; }; cell.append(val); if (v) cell.append(b);
+  tr.insertCell().textContent = /^VITE_/.test(k) ? "import.meta.env." + k : "process.env." + k; }
+if (rows.length) doc.appendChild(table); else doc.insertAdjacentHTML("beforeend", "<p>Este archivo no tiene variables todavía. Escribe NOMBRE=valor en cada línea.</p>");`;
+    return base + '<div id="doc" class="doc"></div><script>' + escScript(script) + "</script>";
+  }
   if (ext === "csv" || ext === "tsv") {
     const script = `
 try {

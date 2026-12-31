@@ -8,6 +8,9 @@ export type EdgeFnStatus = "desplegada" | "pendiente" | "no_actualizada";
 export type EdgeFn = { id: string; name: string; code: string; status: EdgeFnStatus; deployed_at: string | null; updated_at: string; updated_by: string | null };
 export type EdgeSecret = { id: string; name: string; preview: string; updated_at: string };
 const MAX_FNS = 20, MAX_SECRETS = 30;
+export const LOVABLE_KEY = "LOVABLE_API_KEY";
+/** El nombre es LOVABLE_API_KEY (también en minúsculas): no necesita valor. */
+export const isLovableKeyName = (n: string) => /^lovable_api_key$/i.test(n.trim());
 
 export const maskSecret = (v: string) => (v.length <= 4 ? "••••••••" : v.slice(0, Math.min(4, Math.floor(v.length / 4))) + "••••••••");
 
@@ -23,7 +26,8 @@ const input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("save_function"), id: z.string().uuid().optional(), name: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/, "Nombre: minúsculas, números y guiones (ej.: enviar-correo)"), code: z.string().max(100_000) }),
   z.object({ action: z.literal("deploy"), id: z.string().uuid() }),
   z.object({ action: z.literal("delete_function"), id: z.string().uuid() }),
-  z.object({ action: z.literal("set_secret"), name: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/, "Nombre: MAYÚSCULAS, números y _ (ej.: RESEND_API_KEY)"), value: z.string().min(1).max(8192) }),
+  // LOVABLE_API_KEY se acepta también en minúsculas y sin valor: Depof pone la clave al llamar a Lovable AI.
+  z.object({ action: z.literal("set_secret"), name: z.string().trim().transform((n) => (/^lovable_api_key$/i.test(n) ? LOVABLE_KEY : n)).pipe(z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/, "Nombre: MAYÚSCULAS, números y _ (ej.: RESEND_API_KEY)")), value: z.string().max(8192) }),
   z.object({ action: z.literal("delete_secret"), id: z.string().uuid() }),
 ]);
 export type EdgeOp = z.infer<typeof input>;
@@ -62,7 +66,8 @@ export const edgeAdmin = createServerFn({ method: "POST" })
             status: f.deployed_code == null ? "pendiente" : f.deployed_code === f.code ? "desplegada" : "no_actualizada" })),
           secrets: await Promise.all((secs ?? []).map(async (s) => {
             const { data: plain, error } = await (db as any).rpc("depof_decrypt_secret", { p_value: s.value });
-            return { id: s.id, name: s.name, preview: maskSecret(error ? "" : String(plain ?? "")), updated_at: s.updated_at };
+            const value = error ? "" : String(plain ?? "");
+            return { id: s.id, name: s.name, preview: s.name === LOVABLE_KEY && !error && !value ? "automática · la pone Depof" : maskSecret(value), updated_at: s.updated_at };
           })),
         };
       }
@@ -92,6 +97,7 @@ export const edgeAdmin = createServerFn({ method: "POST" })
         return error ? { error: error.message } : { ok: true };
       }
       if (op.action === "set_secret") {
+        if (!op.value && op.name !== LOVABLE_KEY) return { error: "Escribe el valor del secreto." };
         const { data: existing } = await db.from("depof_edge_secrets").select("id").eq("space_id", sp).eq("name", op.name).maybeSingle();
         if (!existing) {
           const { count } = await db.from("depof_edge_secrets").select("id", { count: "exact", head: true }).eq("space_id", sp);

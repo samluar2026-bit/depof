@@ -4,6 +4,8 @@ import { NextPreview } from "@/components/NextPreview";
 import { DepofBrowserIcon } from "@/components/browser/DepofBrowserIcon";
 import { buildPreview, buildPreviewPage, resolvePreviewPath } from "@/lib/preview";
 import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
+import { DepofOfflinePage, useOnline } from "@/components/browser/DepofOfflineDino";
+import { isNetworkError } from "@/lib/depofOffline";
 import { getBrowserSiteByDomain, loadBrowserSiteFiles, searchBrowserSites, type BrowserSite } from "@/lib/depofBrowser";
 
 /** Letras de «Depof» con los colores del buscador. */
@@ -34,6 +36,9 @@ export function DepofBrowser({ onClose, initialDomain }: { onClose: () => void; 
   const [error, setError] = useState("");
   const [open, setOpen] = useState<BrowserSite | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const online = useOnline();
+  const [netDown, setNetDown] = useState(false);
+  useEffect(() => { if (online) setNetDown(false); }, [online]);
 
   useEffect(() => { void searchBrowserSites("", 8).then(setRecent).catch(() => {}); inputRef.current?.focus(); }, []);
   useEffect(() => {
@@ -51,7 +56,7 @@ export function DepofBrowser({ onClose, initialDomain }: { onClose: () => void; 
       const rows = await searchBrowserSites(q);
       setResults(rows);
       if (lucky && rows[0]) setOpen(rows[0]);
-    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo buscar."); setResults([]); }
+    } catch (e) { const msg = e instanceof Error ? e.message : "No se pudo buscar."; if (!navigator.onLine || isNetworkError(msg)) setNetDown(true); setError(msg); setResults([]); }
     finally { setLoading(false); }
   }, []);
   const onSubmit = (e: FormEvent) => { e.preventDefault(); void run(query); };
@@ -66,7 +71,14 @@ export function DepofBrowser({ onClose, initialDomain }: { onClose: () => void; 
 
   return (
     <div className="depof-browser fixed inset-0 z-[60] flex flex-col bg-white text-slate-900" role="dialog" aria-modal="true" aria-label="Depof Browser">
-      {open ? <BrowserSiteView key={open.id} site={open} onBack={() => setOpen(null)} onClose={onClose} /> : submitted === null ? (
+      {(!online || netDown) && !open ? (
+        <>
+          <header className="flex items-center justify-end gap-2 p-3">
+            <button onClick={onClose} className="rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Cerrar Depof Browser"><X className="size-5" /></button>
+          </header>
+          <DepofOfflinePage onRetry={() => { setNetDown(false); if (submitted !== null) void run(submitted); }} />
+        </>
+      ) : open ? <BrowserSiteView key={open.id} site={open} onBack={() => setOpen(null)} onClose={onClose} /> : submitted === null ? (
         <>
           <header className="flex items-center justify-end gap-2 p-3">
             <button onClick={onClose} className="rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Cerrar Depof Browser"><X className="size-5" /></button>
@@ -147,6 +159,8 @@ export function BrowserSiteView({ site, onBack, onClose }: { site: BrowserSite; 
   const [files, setFiles] = useState<{ path: string; content: string }[] | null>(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const online = useOnline();
+  useEffect(() => { if (online && error && isNetworkError(error)) setReload((n) => n + 1); }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let alive = true; setFiles(null); setError("");
@@ -187,7 +201,8 @@ export function BrowserSiteView({ site, onBack, onClose }: { site: BrowserSite; 
         <div className="min-w-0 leading-tight"><p className="truncate text-sm font-semibold">{site.title}</p>{site.description && <p className="truncate text-xs text-slate-500">{site.description}</p>}</div>
       </div>
       <div className="relative min-h-0 flex-1">
-        {error ? <p role="alert" className="p-6 text-sm text-red-600">{error}</p>
+        {!online || (error && isNetworkError(error)) ? <div className="absolute inset-0 flex flex-col"><DepofOfflinePage onRetry={() => setReload((n) => n + 1)} /></div>
+          : error ? <p role="alert" className="p-6 text-sm text-red-600">{error}</p>
           : !files ? <div className="absolute inset-0 grid place-items-center"><div className="flex flex-col items-center gap-3 text-sm text-slate-500"><DepofBrowserIcon className="depof-browser-loading size-10 text-slate-700" />Abriendo {site.domain}…</div></div>
           : <div key={reload} className="depof-browser-page absolute inset-0 flex flex-col"><NextPreview files={files} fallback={fallback} nodeUrl={`/node/${site.space_id}`} previewBase={`/api/public/preview/${site.space_id}/`} buildPage={buildPage} title={site.title} className="min-h-0 w-full flex-1 border-0 bg-white" hideChrome /></div>}
       </div>

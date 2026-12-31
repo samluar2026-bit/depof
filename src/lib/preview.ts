@@ -12,6 +12,8 @@ import { serverOnlyPaths } from "./depofServerApi";
 import { solidPreview, usesSolid } from "./previewSolid";
 import { LANGUAGE_FILE, languagePage } from "./previewLanguages";
 import { MORE_FILE, morePage, templateIndex } from "./previewMore";
+import nodeRuntime from "./previewNode.runtime.js?raw";
+import { envFileOrder, isEnvFile, isNodeScript, isPlainTextFile, requirePrelude } from "./previewNode";
 export type PreviewOptions = { spaceId?: string };
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"]);
@@ -276,7 +278,7 @@ function htmlModuleEntry(html: string | undefined, files: PreviewFile[]) {
 
 function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, plain = false) {
   const projectFiles: Record<string, string> = Object.fromEntries(
-    files.filter((file) => (plain ? /\.(tsx?|jsx?|mjs|mts|css|json|html)$/ : /\.(tsx?|jsx?|mjs|mts|css|json)$/).test(file.path)).map((file) => [file.path.replace(/^\/+/, ""), file.content])
+    files.filter((file) => (plain ? /\.(tsx?|jsx?|mjs|mts|cjs|cts|css|json|html)$/ : /\.(tsx?|jsx?|mjs|mts|cjs|cts|css|json)$/).test(file.path)).map((file) => [file.path.replace(/^\/+/, ""), file.content])
   );
   let dependencies: Record<string, string> = {};
   try {
@@ -321,8 +323,11 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
   const script = [
     "const root = document.getElementById('root');",
     "const files = " + JSON.stringify(projectFiles) + ";",
-    "const envTexts = " + JSON.stringify(files.filter((file) => /^\/?\.env(?:\.local|\.development(?:\.local)?)?$/.test(file.path)).map((file) => file.content ?? "")) + ";",
+    // fs simulado: también ve los archivos que no son código (txt, md, datos…).
+    "const depofExtraFiles = " + JSON.stringify(Object.fromEntries(files.filter((file) => !Object.prototype.hasOwnProperty.call(projectFiles, file.path.replace(/^\/+/, "")) && !/^data:/.test(file.content ?? "") && (file.content ?? "").length < 500_000).map((file) => [file.path.replace(/^\/+/, ""), file.content ?? ""]))) + ";",
+    "const envTexts = " + JSON.stringify(envFileOrder(files).map((file) => file.content ?? "")) + ";",
     VITE_CONFIG_LOADER,
+    nodeRuntime,
     "const versions = " + JSON.stringify({ ...UI_LIBRARY_DEFAULTS, ...GAME_VERSIONS, ...(reactVersion.startsWith("18") ? { "@react-three/fiber": "8", "@react-three/drei": "9" } : {}), ...(usesAntPro && !dependencies.antd ? ANT_PRO_DEFAULTS : {}), ...dependencies, react: reactVersion, "react-dom": reactDomVersion }) + ";",
     // Three.js compartido: una sola copia para el código del espacio, @react-three/fiber, drei y los addons.
     "const sharedThree = " + JSON.stringify(usesThree) + ";",
@@ -378,6 +383,8 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "          return Object.prototype.hasOwnProperty.call(files, entryPath) ? { path: entryPath, namespace: 'depof' } : { errors: [{ text: 'No se encontró el punto de entrada ' + args.path }] };",
     "        }",
     "        if (/^react(-dom)?(\\/|$)/.test(args.path)) return { path: args.path, external: true };",
+    "        if (/^https?:\\/\\//.test(args.path)) return { path: args.path, external: true };",
+    "        if (nodeStubFor(args.path) !== null) return { path: args.path, namespace: 'depof-node' };",
     "        if (sharedThree && /^three(\\/|$)/.test(args.path)) return { path: args.path, external: true };",
     "        if (/^@dimforge\\/rapier[23]d$/.test(args.path)) return { path: rapierShim(args.path), external: true };",
     "        if (applyViteAlias(args.path) === args.path && !args.path.startsWith('.') && !args.path.startsWith('/') && !args.path.startsWith('@/') && /\\.css$/.test(args.path)) return { path: 'https://esm.sh/' + args.path, namespace: 'depof-css-url' };",
@@ -386,7 +393,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "          const rawPath = spec.startsWith('@/') ? spec.slice(2) : spec.startsWith('/') ? spec.slice(1) : (args.importer ? args.importer.split('/').slice(0,-1).join('/') + '/' : '') + spec;",
     "          const normalized = rawPath.split('/').reduce((parts, part) => { if (part === '..') parts.pop(); else if (part && part !== '.') parts.push(part); return parts; }, []).join('/');",
     "          const roots = spec.startsWith('@/') ? ['src/' + normalized, normalized] : [normalized];",
-    "          const extensions = ['', '.tsx', '.ts', '.mts', '.jsx', '.js', '.mjs', '.css', '.json', '/index.tsx', '/index.ts', '/index.jsx', '/index.js'];",
+    "          const extensions = ['', '.tsx', '.ts', '.mts', '.cts', '.jsx', '.js', '.mjs', '.cjs', '.css', '.json', '/index.tsx', '/index.ts', '/index.jsx', '/index.js'];",
     "          const candidates = roots.flatMap(root => extensions.map(extension => root + extension));",
     "          const found = candidates.find(candidate => Object.prototype.hasOwnProperty.call(files, candidate));",
     "          return found ? { path: found, namespace: 'depof' } : { errors: [{ text: 'No se encontró el archivo local ' + args.path + '. Rutas comprobadas: ' + candidates.join(', ') + ' (desde ' + args.importer + ')' }] };",
@@ -395,6 +402,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "        if (useCdn(pkgName)) return { path: cdnUrl(pkgName, esSub(pkgName, pkgSub), versions[pkgName]), namespace: 'depof-cdn' };",
     "        return { path: packageUrl(args.path), external: true };",
     "      });",
+    "      build.onLoad({ filter: /.*/, namespace: 'depof-node' }, args => ({ contents: nodeStubFor(args.path), loader: 'js' }));",
     "      build.onLoad({ filter: /.*/, namespace: 'depof-cdn' }, async args => {",
     "        if (!cdnCache.has(args.path)) cdnCache.set(args.path, cdnFetch(args.path));",
     "        return { contents: await cdnCache.get(args.path), loader: 'js' };",
@@ -402,7 +410,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "      build.onLoad({ filter: /.*/, namespace: 'depof-css-url' }, args => ({ contents: 'const l = document.createElement(\"link\"); l.rel = \"stylesheet\"; l.href = ' + JSON.stringify(args.path) + '; document.head.appendChild(l);', loader: 'js' }));",
     "      build.onLoad({ filter: /.*/, namespace: 'depof' }, args => {",
     "        const ext = args.path.split('.').pop();",
-    "        return { contents: files[args.path], loader: ext === 'tsx' ? 'tsx' : ext === 'ts' || ext === 'mts' ? 'ts' : ext === 'jsx' ? 'jsx' : ext === 'json' ? 'json' : ext === 'css' ? 'css' : 'js' };",
+    "        return { contents: files[args.path], loader: ext === 'tsx' ? 'tsx' : ext === 'ts' || ext === 'mts' || ext === 'cts' ? 'ts' : ext === 'jsx' ? 'jsx' : ext === 'json' ? 'json' : ext === 'css' ? 'css' : 'js' };",
     "      });",
     "    }}]",
     "  });",
@@ -716,6 +724,8 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
       return buildPreview(list, entry, options);
     });
   }
+  // .env y archivos de texto (Dockerfile, .gitignore, .sh…): se ven siempre que los abras.
+  if (current && (isEnvFile(current.path) || isPlainTextFile(current.path))) return dataPage(current, PREVIEW_STORAGE_SHIM);
   if (current?.path.endsWith(".py")) return pythonPage(current.content);
   if (current && /\.(md|markdown)$/i.test(current.path)) return markdownPage(current.content, PREVIEW_STORAGE_SHIM);
   if (current?.path.endsWith(".rb")) return rubyPage(current.content, PREVIEW_STORAGE_SHIM);
@@ -726,6 +736,8 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (tplIndex && (!current || current.path === "index.html" || current.path === tplIndex.path)) return morePage(tplIndex.path, tplIndex.content, files, shim)!;
   // Webs PHP: sin index.html, index.php se ejecuta como página principal.
   if (!files.some((f) => f.path === "index.html") && files.some((f) => f.path === "index.php")) return languagePage("index.php", files.find((f) => f.path === "index.php")!.content, PREVIEW_STORAGE_SHIM)!;
+  // Scripts de Node, servidores MCP y Auth.js: se ejecutan aunque el espacio tenga index.html.
+  if (current && SCRIPT_FILE.test(current.path) && isNodeScript(current.content)) return scriptRunnerPage(files, current, css0(files), shim);
   const html = get("index.html") ?? (current?.path.endsWith(".html") ? current.content : undefined);
   const css = files.filter((f) => f.path.endsWith(".css")).map((f) => f.content).join("\n");
   const js = files.filter((f) => f.path.endsWith(".js") && !(kit && isModuleFile(f.path))).map((f) => f.content).join("\n");
@@ -775,6 +787,7 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
 }
 
 const SCRIPT_FILE = /\.(?:m|c)?[jt]s$/i;
+const css0 = (files: PreviewFile[]) => files.filter((f) => f.path.endsWith(".css")).map((f) => f.content).join("\n");
 
 const CONSOLE_PANEL = `<style>#depof-console{margin:0;padding:14px 16px;min-height:100vh;box-sizing:border-box;background:#0b0f0c;color:#e5e7eb;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}#depof-console .t{color:#22c55e;font-weight:700;margin-bottom:8px}#depof-console .w{color:#facc15}#depof-console .e{color:#f87171}#depof-console .i{color:#93c5fd}</style>
 <pre id="depof-console"><div class="t">Consola de Depof</div></pre>
@@ -792,9 +805,8 @@ function scriptRunnerPage(files: PreviewFile[], current: PreviewFile, css: strin
   const isCommonJs = /\.c[jt]s$/i.test(current.path) || (/\brequire\s*\(|module\.exports|\bexports\./.test(current.content) && !/^\s*(?:import|export)\b/m.test(current.content));
   // Siempre .ts: el cargador TypeScript de esbuild también entiende JavaScript normal.
   const entry = dir + "__depof_run__.ts";
-  const code = isCommonJs
-    ? "const module = { exports: {} as any }; const exports = module.exports; const require = (name: string) => { throw new Error('require(\"' + name + '\") no está disponible en el navegador. Usa import.'); };\n" + current.content
-    : current.content;
+  // CommonJS: cada require("x") se importa antes (npm, Node simulado o archivos del espacio).
+  const code = isCommonJs ? requirePrelude(current.content, dir) + current.content.replace(/^#!.*\n/, "") : current.content.replace(/^#!.*\n/, "");
   const html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + escHtml(current.path) + "</title></head><body>" + CONSOLE_PANEL +
     '<script>console.info("Ejecutando ' + current.path.replace(/["\\<]/g, "") + ' en el navegador…")</script><script type="module" src="' + entry + '"></script></body></html>';
   const list = files.filter((f) => f.path !== "index.html").concat([{ path: "index.html", content: html }, { path: entry, content: code }]);

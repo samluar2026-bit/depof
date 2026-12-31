@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Check, Copy, KeyRound, Loader2, Play, Plus, Rocket, Save, Trash2, Zap } from "lucide-react";
-import { EDGE_RUN_BASE, checkEdgeCode, edgeAdmin, type EdgeOp, type EdgeFn, type EdgeFnStatus, type EdgeSecret } from "@/lib/edge.functions";
+import { EDGE_RUN_BASE, checkEdgeCode, edgeAdmin, isLovableKeyName, type EdgeOp, type EdgeFn, type EdgeFnStatus, type EdgeSecret } from "@/lib/edge.functions";
 import { authClient } from "@/integrations/supabase/authClient";
 
 type Ctx = { spaceId: string; userName: string };
@@ -152,6 +152,7 @@ export function EdgeSecretsPanel(ctx: Ctx) {
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const lovableKey = isLovableKeyName(name);
   const save = async () => {
     setBusy("save"); setErr("");
     try { await call(ctx, { action: "set_secret", name: name.trim(), value }); setName(""); setValue(""); await load(); }
@@ -163,11 +164,16 @@ export function EdgeSecretsPanel(ctx: Ctx) {
   };
   return (
     <div className="space-y-3">
+      <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
+        <p className="font-semibold">✨ LOVABLE_API_KEY funciona aquí</p>
+        <p className="mt-1 text-muted-foreground">Si tu proyecto (por ejemplo uno hecho en Lovable) usa <code>LOVABLE_API_KEY</code>, créalo aquí <b>sin valor</b> (también vale en minúsculas). Tus Edge Functions lo reciben en <code>env.LOVABLE_API_KEY</code> y Depof pone la clave real al llamar a <code>ai.gateway.lovable.dev</code>, sin mostrarla nunca.</p>
+        {!data?.secrets.some((s) => s.name === "LOVABLE_API_KEY") && <Button type="button" size="sm" variant="outline" className="mt-2" disabled={!!busy} onClick={() => { setName("LOVABLE_API_KEY"); setValue(""); }}>Usar LOVABLE_API_KEY</Button>}
+      </div>
       <p className="text-sm text-muted-foreground">Guarda claves para tus Edge Functions. Solo se ve el principio del valor; el valor completo nunca vuelve a mostrarse ni llega a tu web.</p>
       <form className="space-y-2 rounded-lg border p-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Input value={name} onChange={(e) => setName(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_"))} placeholder="NOMBRE (ej.: RESEND_API_KEY)" aria-label="Nombre" className="font-mono" maxLength={64} />
-        <Input type="password" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Valor" aria-label="Valor" autoComplete="off" className="font-mono" maxLength={8192} />
-        <Button type="submit" size="sm" className="w-full" disabled={!!busy || !/^[A-Z]/.test(name) || !value}>{busy === "save" ? <Loader2 className="animate-spin" /> : <Save />}Guardar secreto</Button>
+        <Input type="password" value={value} onChange={(e) => setValue(e.target.value)} placeholder={lovableKey ? "Sin valor (opcional): Depof pone la clave" : "Valor"} aria-label="Valor" autoComplete="off" className="font-mono" maxLength={8192} />
+        <Button type="submit" size="sm" className="w-full" disabled={!!busy || !/^[A-Z]/.test(name) || (!value && !lovableKey)}>{busy === "save" ? <Loader2 className="animate-spin" /> : <Save />}Guardar secreto</Button>
         <p className="text-xs text-muted-foreground">Si el nombre ya existe, se reemplaza su valor.</p>
       </form>
       {!data && !err && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Cargando…</p>}
