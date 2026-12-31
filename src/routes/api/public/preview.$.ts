@@ -38,7 +38,51 @@ async function handle(request: Request, splat: string) {
   if (/(^|\/)\.depof(\/|$)/.test(decodeURIComponent(wanted))) return html("<h1>No encontrado</h1>", 404);
 
   const { getOfficialDb } = await import("@/lib/officialDb.server");
+  const { authClient } = await import("@/integrations/supabase/authClient");
   const db = getOfficialDb();
+
+  // El cliente usa service_role y omite RLS: autorizar el espacio privado antes de leer archivos.
+  const { data: space, error: spaceError } = await db.from("spaces")
+    .select("id, owner_name, is_private")
+    .eq("id", spaceId)
+    .maybeSingle();
+  if (spaceError) return html("<h1>No se pudo comprobar el espacio</h1>", 500);
+  if (!space) return html("<h1>Espacio no encontrado</h1>", 404);
+
+  if (space.is_private) {
+    const authorization = request.headers.get("authorization") ?? "";
+    const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+    if (!token) return html("<h1>Este espacio es privado. Inicia sesión para continuar.</h1>", 401);
+
+    const { data: authData, error: authError } = await authClient.auth.getUser(token);
+    if (authError || !authData.user) return html("<h1>Sesión no válida</h1>", 401);
+
+    const { data: identity, error: identityError } = await db
+      .from("depof_identities")
+      .select("depof_name")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+    if (identityError) return html("<h1>No se pudo comprobar tu identidad de Depof</h1>", 500);
+    const depofName = identity?.depof_name;
+    if (typeof depofName !== "string" || !depofName.trim()) {
+      return html("<h1>Cuenta sin identidad de Depof</h1>", 403);
+    }
+
+    const normalize = (value: string | null | undefined) =>
+      (value ?? "").normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    const isOwner = normalize(space.owner_name) === normalize(depofName);
+    if (!isOwner) {
+      const { data: memberships, error: memberError } = await db.from("members")
+        .select("user_name")
+        .eq("space_id", spaceId)
+        .eq("status", "approved");
+      if (memberError) return html("<h1>No se pudo comprobar la colaboración</h1>", 500);
+      const isApprovedCollaborator = (memberships ?? []).some(
+        (member) => normalize(member.user_name) === normalize(depofName),
+      );
+      if (!isApprovedCollaborator) return html("<h1>No tienes acceso a este espacio privado</h1>", 403);
+    }
+  }
   const { data, error } = await fetchAllRows((from, to) => db.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%").order("path").range(from, to));
   if (error) return html("<h1>No se pudo leer el espacio</h1>", 500);
   const files = (data ?? []).filter((f) => !f.is_folder).map((f) => ({ path: f.path as string, content: (f.content as string | null) ?? "" }));
