@@ -166,7 +166,7 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {"share" in navigator && <Button type="button" variant="outline" size="sm" onClick={() => void nativeShareEntry()}><Share2 className="size-4 depof-share-icon" />Otras aplicaciones…</Button>}
+              {typeof navigator !== "undefined" && "share" in navigator && <Button type="button" variant="outline" size="sm" onClick={() => void nativeShareEntry()}><Share2 className="size-4 depof-share-icon" />Otras aplicaciones…</Button>}
               <Button asChild variant="outline" size="sm"><a href={`https://wa.me/?text=${encodeURIComponent(`Mira mi web publicada en Depof: ${shareUrl}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></Button>
             </div>
           </>}
