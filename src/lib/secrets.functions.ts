@@ -15,7 +15,7 @@ async function authenticatedSpaceOwner(db: any, spaceId: string, accessToken: st
   return space.owner_name as string;
 }
 
-export const hasSecret = createServerFn({ method: "GET" })
+export const hasSecret = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ spaceId: z.string().uuid(), accessToken: z.string().min(20).max(8000) }).parse(d))
   .handler(async ({ data }) => {
     const supabaseAdmin = (await import("@/lib/officialDb.server")).getOfficialDb();
