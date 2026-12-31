@@ -35,7 +35,7 @@ async function role(spaceId: string, name: string): Promise<"owner" | "collabora
 
 async function authenticatedName(req: Request): Promise<string> {
   const header = req.headers.get("authorization") ?? "";
-  const token = header.replace(/^Bearer\\s+/i, "");
+  const token = header.replace(/^Bearer\s+/i, "");
   if (!token || token.length > 8000) throw new Error("Inicia sesión en Depof para continuar.");
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user?.id) throw new Error("La sesión de Depof no es válida.");
