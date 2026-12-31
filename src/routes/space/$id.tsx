@@ -34,6 +34,7 @@ import { CloudflareIcon, DepofEdgeDialog } from "@/components/DepofEdgeDialog";
 import { StripeDialog } from "@/components/StripeDialog";
 import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
 import { NextPreview } from "@/components/NextPreview";
+import { VuePreviewSelector } from "@/components/VuePreviewSelector";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DepofChristmasHat, DepofLogo } from "@/components/DepofLogo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -567,6 +568,15 @@ function SpacePage() {
   const live = useLiveCollab({ spaceId: id, name: name ?? "", path: current && !current.is_folder ? current.path : "", draft, dirty: !!current && draft !== current.content, canEdit });
   // Vista previa sin tirones: se reconstruye cuando dejas de escribir 250 ms (no en cada tecla),
   // así el editor responde al instante y la web de la vista previa no se recarga a cada letra.
+  const [vuePreviewVersion, setVuePreviewVersion] = useState<"3.5.48" | "3.6.0-rc.21">(() => {
+    try {
+      const saved = typeof window !== "undefined" ? localStorage.getItem(`depof:vue-preview-version:${id}`) : null;
+      return saved === "3.6.0-rc.21" ? "3.6.0-rc.21" : "3.5.48";
+    } catch { return "3.5.48"; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(`depof:vue-preview-version:${id}`, vuePreviewVersion); } catch { /* preferencia local opcional */ }
+  }, [id, vuePreviewVersion]);
   const [previewDraft, setPreviewDraft] = useState(draft);
   const spaceBytes = useMemo(() => files.reduce((sum, f) => sum + (f.is_folder ? 0 : (f.content?.length ?? 0)), 0), [files]);
   useEffect(() => {
@@ -578,15 +588,15 @@ function SpacePage() {
   useEffect(() => { setPreviewDraft(current?.content ?? ""); }, [currentId]);
   const previewFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: previewDraft } : f)), [files, currentId, previewDraft]);
   const preview = useMemo(() => {
-    return prependHtml(edgeRuntimeScript(edgeFromFiles(previewFiles), id), buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id }));
-  }, [previewFiles, currentId, id]);
+    return prependHtml(edgeRuntimeScript(edgeFromFiles(previewFiles), id), buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id, vueVersion: vuePreviewVersion }));
+  }, [previewFiles, currentId, id, vuePreviewVersion]);
   // Vista previa con URL real (/api/public/preview/<espacio>/…): páginas al navegar dentro de ella.
   const previewBase = `/api/public/preview/${id}/`;
   const previewPagePath = current && !current.is_folder && /\.(html?|depof)$/i.test(current.path) ? current.path : "index.html";
   const buildPreviewAt = useCallback((path: string) => {
     const list = previewFiles.filter((f) => !f.is_folder);
-    return edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreviewPage(list, resolvePreviewPath(list, path), { spaceId: id });
-  }, [previewFiles, id]);
+    return edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreviewPage(list, resolvePreviewPath(list, path), { spaceId: id, vueVersion: vuePreviewVersion });
+  }, [previewFiles, id, vuePreviewVersion]);
   const historyVersions = getFileVersions(current).slice().reverse();
   const spaceUsedBytes = useMemo(() => files.reduce((total, file) => total + getContentSize(file.content), 0), [files]) + dbBytes;
   useEffect(() => {
@@ -1720,6 +1730,7 @@ function SpacePage() {
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} relative min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
             <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa" className="min-h-0 w-full flex-1 border-0" hideChrome={shownHidden} />
+            {previewFiles.some((file) => !file.is_folder && /\.vue$/i.test(file.path)) && !full && <VuePreviewSelector spaceId={id} version={vuePreviewVersion} onVersionChange={setVuePreviewVersion} />}
             <DepofResumer spaceId={id} spaceName={space.name} files={previewFiles} enabled={resumerEnabled} />
             {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}
             {ocultaToggle}
@@ -1763,6 +1774,7 @@ function SpacePage() {
           </div>}
           <div className="relative flex min-h-0 flex-1 flex-col">
             <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} hideChrome={shownHidden} />
+            {previewFiles.some((file) => !file.is_folder && /\.vue$/i.test(file.path)) && <VuePreviewSelector spaceId={id} version={vuePreviewVersion} onVersionChange={setVuePreviewVersion} />}
             <DepofResumer spaceId={id} spaceName={space.name} files={previewFiles} enabled={resumerEnabled} />
             {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}
             {ocultaToggle}
