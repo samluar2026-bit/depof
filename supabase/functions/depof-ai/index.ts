@@ -59,9 +59,29 @@ async function callGemini(
         continue;
       }
       const data = await response.json();
-      let text = String(data?.choices?.[0]?.message?.content ?? "").trim();
-      text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-      if (text && validate(text)) return { ok: true, text, data, model };
+      const rawContent = data?.choices?.[0]?.message?.content;
+      let text = typeof rawContent === "string"
+        ? rawContent.trim()
+        : Array.isArray(rawContent)
+          ? rawContent.map((part: any) => typeof part === "string" ? part : String(part?.text ?? "")).join("").trim()
+          : "";
+      text = text.replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
+      let parsed: any = null;
+      try { parsed = JSON.parse(text); } catch {
+        const firstBrace = text.indexOf("{");
+        const lastBrace = text.lastIndexOf("}");
+        if (firstBrace >= 0 && lastBrace > firstBrace) {
+          try { parsed = JSON.parse(text.slice(firstBrace, lastBrace + 1)); } catch { /* respuesta no recuperable */ }
+        }
+      }
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        if (typeof parsed.continue !== "boolean") parsed.continue = false;
+        if (!Array.isArray(parsed.changes)) parsed.changes = [];
+        if (!Object.prototype.hasOwnProperty.call(parsed, "publish")) parsed.publish = null;
+        if (!Object.prototype.hasOwnProperty.call(parsed, "image")) parsed.image = null;
+        const normalized = JSON.stringify(parsed);
+        if (validate(normalized)) return { ok: true, text: normalized, data, model };
+      }
       message = `Gemini (${model}) devolvió un resultado con formato no válido.`;
     } catch (error) {
       message = `Gemini (${model}): ${error instanceof Error ? error.message.slice(0, 200) : "error de conexión"}`;
