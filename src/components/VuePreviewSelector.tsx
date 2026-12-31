@@ -15,7 +15,10 @@ type Position = { x: number; y: number };
 export function VuePreviewSelector({ spaceId, version, onVersionChange }: Props) {
   const positionKey = `depof:vue-preview-selector-position:${spaceId}`;
   const opacityKey = `depof:vue-preview-selector-opacity:${spaceId}`;
-  const [open, setOpen] = useState(true);
+  const openKey = `depof:vue-preview-selector-open:${spaceId}`;
+  const [open, setOpen] = useState(() => {
+    try { return typeof window === "undefined" ? true : localStorage.getItem(openKey) !== "0"; } catch { return true; }
+  });
   const [closing, setClosing] = useState(false);
   const [position, setPosition] = useState<Position>(() => {
     try {
@@ -39,6 +42,10 @@ export function VuePreviewSelector({ spaceId, version, onVersionChange }: Props)
   useEffect(() => {
     try { localStorage.setItem(positionKey, JSON.stringify(position)); } catch { /* posición local opcional */ }
   }, [position, positionKey]);
+
+  useEffect(() => {
+    try { localStorage.setItem(openKey, open ? "1" : "0"); } catch { /* preferencia local opcional */ }
+  }, [open, openKey]);
 
   useEffect(() => {
     try { localStorage.setItem(opacityKey, String(opacity)); } catch { /* preferencia local opcional */ }
@@ -140,7 +147,7 @@ export function VuePreviewSelector({ spaceId, version, onVersionChange }: Props)
                 step="5"
                 value={opacity}
                 onChange={(event) => setOpacity(Number(event.target.value))}
-                className="w-full accent-[hsl(var(--primary))]"
+                className="w-full accent-primary"
               />
             </label>
             <p className="text-[10px] text-muted-foreground">Arrastra la barra superior para mover este panel. Al minimizarlo, el icono de Depof permanece abajo.</p>
