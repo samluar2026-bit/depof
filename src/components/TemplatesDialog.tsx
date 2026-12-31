@@ -48,7 +48,7 @@ export function TemplatesDialog({ open, onClose, onApply, canEdit }: { open: boo
   };
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) { setSelected(null); onClose(); } }}>
-      <DialogContent className="flex max-h-[90vh] max-w-5xl flex-col overflow-hidden">
+      <DialogContent className="depof-templates-dialog flex max-h-[90vh] max-w-5xl flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><LayoutTemplate className="size-5 text-primary depof-template-icon" />Plantillas</DialogTitle>
           <DialogDescription>{DEPOF_TEMPLATES.length} plantillas profesionales y funcionales: tiendas, restaurantes, portafolios, reservas, eventos y juegos listos para jugar.</DialogDescription>
