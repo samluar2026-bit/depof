@@ -176,6 +176,9 @@ function Index() {
   const [editNameError, setEditNameError] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [userIcon, setUserIcon] = useState("none");
+  const [introVisible, setIntroVisible] = useState(false);
+  const [introDotVisible] = useState(() => Math.random() < 0.5);
+  useEffect(() => { if (ready) setIntroVisible(true); }, [ready]);
   useEffect(() => {
     if (!name) { setUserIcon("none"); return; }
     let pendingIcon: string | null = null;
@@ -485,6 +488,31 @@ function Index() {
       setSavingName(false);
     }
   };
+
+  if (introVisible) {
+    const avatarName = displayName ?? name ?? accountEmail ?? "";
+    const avatarInitial = avatarName.trim().charAt(0).toLocaleUpperCase() || "D";
+    const avatarHue = Array.from(avatarName || "depof").reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 0);
+    const knownAi = aiKind(avatarName);
+    return (
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#080b12] px-6 py-14 text-center text-white">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(59,130,246,0.16),transparent_58%)]" aria-hidden="true" />
+        <div className="relative z-10 flex w-full max-w-2xl flex-col items-center">
+          <div className="relative mb-9 flex size-28 items-center justify-center rounded-[2rem] border border-white/15 bg-white/[0.07] shadow-[0_18px_70px_rgba(0,0,0,0.35)]">
+            {knownAi ? <AiAvatar name={avatarName} size={76} /> : <div className="flex size-[76px] items-center justify-center rounded-[1.45rem] text-4xl font-bold text-white shadow-inner" style={{ background: `hsl(${avatarHue} 58% 42%)` }}>{avatarInitial}</div>}
+            {introDotVisible && <span className="absolute -right-1 -top-1 size-4 rounded-full border-[3px] border-[#080b12] bg-emerald-400 animate-pulse" aria-label="Estado activo" />}
+          </div>
+          <h1 className="max-w-xl text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
+            La Mejor Forma De Trabajar En Webs Empresariales y Aprender Software
+          </h1>
+          <button type="button" onClick={() => setIntroVisible(false)} className="mt-10 min-w-44 rounded-xl bg-white px-8 py-3.5 text-base font-bold text-[#080b12] shadow-lg transition-transform duration-200 hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40">
+            Entrar
+          </button>
+          <p className="mt-8 text-sm text-white/45">Depof · Lo seguiremos mejorando.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!name) return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
