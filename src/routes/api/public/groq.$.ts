@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
@@ -6,9 +7,9 @@ async function proxy(request: Request, splat: string) {
   const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!/^depof_[a-z0-9]{40}$/.test(token)) return new Response(JSON.stringify({ error: "Token de depof inválido" }), { status: 401, headers: cors });
   const supabaseAdmin = (await import("@/lib/officialDb.server")).getOfficialDb();
-  const { data } = await supabaseAdmin.from("space_secrets" as never).select("value").eq("token", token).maybeSingle();
-  const key = (data as { value?: string } | null)?.value;
-  if (!key) return new Response(JSON.stringify({ error: "Token de depof inválido" }), { status: 401, headers: cors });
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const { data: key, error } = await (supabaseAdmin as any).rpc("depof_decrypt_secret_by_token", { p_token_hash: tokenHash });
+  if (error || typeof key !== "string" || !key) return new Response(JSON.stringify({ error: "Token de depof inválido" }), { status: 401, headers: cors });
   const res = await fetch(`https://api.groq.com/openai/v1/${splat}`, {
     method: request.method,
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

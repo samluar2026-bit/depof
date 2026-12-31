@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { saveSecret } from "@/lib/secrets.functions";
+import { accountAccessToken } from "@/lib/user";
 import { Button } from "@/components/ui/button";
 import groq from "@/assets/groq.png.asset.json";
 import { Loader2, X, Copy } from "lucide-react";
@@ -15,9 +16,16 @@ export function SecretsDialog({ spaceId, owner, onClose, onSaved }: { spaceId: s
   const [err, setErr] = useState("");
   const submit = async () => {
     setErr(""); setLoading(true);
-    const [r] = await Promise.all([save({ data: { spaceId, owner, name, value } }), new Promise((ok) => setTimeout(ok, 7000))]);
-    setLoading(false);
-    if (r.error) setErr(r.error); else { setToken(r.token); onSaved(); }
+    try {
+      const accessToken = await accountAccessToken();
+      if (!accessToken) throw new Error("Inicia sesión en Depof antes de guardar secretos.");
+      const [r] = await Promise.all([save({ data: { spaceId, owner, name, value, accessToken } }), new Promise((ok) => setTimeout(ok, 7000))]);
+      if (r.error) setErr(r.error); else { setToken(r.token); onSaved(); }
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "No se pudo guardar el secreto.");
+    } finally {
+      setLoading(false);
+    }
   };
   const base = typeof window !== "undefined" ? window.location.origin : "";
   return (

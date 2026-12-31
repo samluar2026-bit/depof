@@ -1,14 +1,12 @@
 // Solicitudes de «Publish Changes» → sección «Cambios».
 // Las solicitudes se guardan en el Supabase independiente de Depof (gcvxwimitqytrracyjlt),
 // vía la Edge Function depof-changes. Los archivos del espacio siguen en la base oficial.
-import { createClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { DEPOF_DB_KEY } from "@/lib/depofDb";
+import { authClient } from "@/integrations/supabase/authClient";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 
 const INDEPENDENT_URL = "https://gcvxwimitqytrracyjlt.supabase.co";
 const CHANGES_FN = `${INDEPENDENT_URL}/functions/v1/depof-changes`;
-const changesDb = createClient(INDEPENDENT_URL, DEPOF_DB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-changes" } });
 
 export type ChangeOperation = { action: string; path: string; content?: string; is_folder?: boolean };
 export type ChangeRequest = {
@@ -17,9 +15,12 @@ export type ChangeRequest = {
 };
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
+  const { data: sessionData } = await authClient.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) throw new Error("Inicia sesión en Depof para gestionar los cambios.");
   let res: Response;
   try {
-    res = await fetch(CHANGES_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: DEPOF_DB_KEY }, body: JSON.stringify(body) });
+    res = await fetch(CHANGES_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: DEPOF_DB_KEY, Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(body) });
   } catch { throw new Error("No se pudo conectar con el servidor de Cambios."); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data?.error) throw new Error(data?.error || `Error ${res.status}`);
@@ -31,7 +32,7 @@ export async function submitSpaceChange(spaceId: string, author: string, summary
 }
 
 export async function listSpaceChanges(spaceId: string) {
-  const { data, error } = await changesDb.from("space_change_requests").select("*").eq("space_id", spaceId).order("created_at", { ascending: false }).limit(100);
+  const { data, error } = await authClient.from("space_change_requests").select("*").eq("space_id", spaceId).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error(error.message);
   return (data ?? []) as ChangeRequest[];
 }

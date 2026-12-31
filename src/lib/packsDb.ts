@@ -1,11 +1,15 @@
 // Packs Pro guardados en la base de datos independiente Depof (Supabase gcvxwimitqytrracyjlt).
 // Tablas: depof_pack_backups, depof_pack_quality, depof_pack_snippets, depof_pack_form_fields.
 import { DEPOF_DB_KEY, DEPOF_DB_REST } from "@/lib/depofDb";
+import { authClient } from "@/integrations/supabase/authClient";
 
 async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const { data: sessionData } = await authClient.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) throw new Error("Inicia sesión en Depof para acceder a tus datos.");
   const res = await fetch(`${DEPOF_DB_REST}/${path}`, {
     ...init,
-    headers: { apikey: DEPOF_DB_KEY, "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers ?? {}) },
+    headers: { apikey: DEPOF_DB_KEY, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers ?? {}) },
   });
   const text = await res.text();
   const body = text ? JSON.parse(text) : null;

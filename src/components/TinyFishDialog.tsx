@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X, Send, Square, Loader2, CheckCircle2, Circle } from "lucide-react";
 import { TinyFishIcon } from "@/components/TinyFishIcon";
-import { createClient } from "@supabase/supabase-js";
-import { DEPOF_DB_KEY } from "@/lib/depofDb";
+import { authClient } from "@/integrations/supabase/authClient";
 import { runTinyFishAgent, tinyfishStatus, type AgentEvent } from "@/lib/tinyfish";
 
 type Turn =
@@ -60,7 +59,7 @@ function FormattedReply({ text }: { text: string }) {
 }
 
 const EXAMPLES = ["Ve a la URL mi-web.com y pruébalo", "Prueba https://depof.lovable.app"];
-const historyDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-tinyfish-history" } });
+const historyDb = authClient;
 type SavedChat = { id: string; title: string; messages: Turn[]; status: "idle" | "running" | "interrupted" | "error"; created_at: string; updated_at: string };
 
 /** Panel de TinyFish: responde preguntas normales y ejecuta pruebas web cuando se solicitan. */
