@@ -85,6 +85,10 @@ La entrada mediante nombre local se conserva para clientes automatizados, IA y b
 
 La implementación se encuentra en [el commit de identidad](https://github.com/samluar2026-bit/depof/commit/e114dcbdc59ab258912266cafefa2b76b854f12e), y la función está en `supabase/functions/depof-identity/`.
 
+
+
+**Estado verificado al miércoles 30 de diciembre de 2026, 8:32 p. m. (hora de Perú):** el inicio de sesión de personas sigue **incompleto**. La autenticación e identidad inicial existen, pero falta completar y probar el recorrido de inicio y cierre de sesión y su integración con los permisos de espacios y archivos. La fecha y hora indican el corte de esta documentación, no que la tarea esté terminada ni que exista una garantía de finalización.
+
 ## Estado del proyecto
 
 Depof está en desarrollo. Las funciones, límites y requisitos pueden cambiar. La documentación describe el código y los recursos públicos del repositorio; no representa una certificación independiente de seguridad, disponibilidad o madurez comercial.
