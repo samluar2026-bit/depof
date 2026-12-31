@@ -11,6 +11,7 @@ import { chatdepofAiRuntimeScript } from "./depofModels";
 import { serverOnlyPaths } from "./depofServerApi";
 import { solidPreview, usesSolid } from "./previewSolid";
 import { LANGUAGE_FILE, languagePage } from "./previewLanguages";
+import { MORE_FILE, morePage, templateIndex } from "./previewMore";
 export type PreviewOptions = { spaceId?: string };
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"]);
@@ -672,6 +673,15 @@ window.addEventListener("error",function(e){if(e&&e.message)hide()});window.addE
 if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",start);else start();
 }catch(e){}})();</script>`;
 
+/**
+ * El <!doctype html> de la web queda en medio del documento (detrás de los scripts de Depof) y el navegador
+ * lo ignora (modo quirks). Si la web lo declara, o usa KaTeX (que no funciona sin él), se pone al principio.
+ */
+function standardsMode(source: string, out: string) {
+  if (!/<!doctype\s+html/i.test(source) && !/katex@/.test(out)) return out;
+  return "<!doctype html>" + out.replace(/<!doctype[^>]*>/gi, "");
+}
+
 function withPreviewLoader(html: string) {
   return /<body\b[^>]*>/i.test(html) ? html.replace(/<body\b[^>]*>/i, (tag) => tag + PREVIEW_LOADER) : PREVIEW_LOADER + html;
 }
@@ -710,6 +720,10 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (current && /\.(md|markdown)$/i.test(current.path)) return markdownPage(current.content, PREVIEW_STORAGE_SHIM);
   if (current?.path.endsWith(".rb")) return rubyPage(current.content, PREVIEW_STORAGE_SHIM);
   if (current && LANGUAGE_FILE.test(current.path)) return languagePage(current.path, current.content, PREVIEW_STORAGE_SHIM)!;
+  // Plantillas (Handlebars, EJS, Nunjucks, Liquid), MDX, AsciiDoc, Graphviz, Mermaid, R, WAT y Scheme.
+  if (current && MORE_FILE.test(current.path)) return morePage(current.path, current.content, files, shim)!;
+  const tplIndex = templateIndex(files);
+  if (tplIndex && (!current || current.path === "index.html" || current.path === tplIndex.path)) return morePage(tplIndex.path, tplIndex.content, files, shim)!;
   // Webs PHP: sin index.html, index.php se ejecuta como página principal.
   if (!files.some((f) => f.path === "index.html") && files.some((f) => f.path === "index.php")) return languagePage("index.php", files.find((f) => f.path === "index.php")!.content, PREVIEW_STORAGE_SHIM)!;
   const html = get("index.html") ?? (current?.path.endsWith(".html") ? current.content : undefined);
@@ -739,9 +753,9 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
     if (kit) {
       // Webs grandes: varias páginas, componentes y módulos aislados sobre el mismo index.html.
       const pageSources = files.filter((f) => /\.html?$/i.test(f.path)).map((f) => f.content).join("\n");
-      return withPreviewLoader(`${bareImportMap(body)}${baseShim}${styles}${kitHead(files, options.spaceId, "html")}${interfaceLibraryTags(body + pageSources, files)}${extraLibraryTags(body + pageSources)}${cssTag(css)}${body}<script>${escScript(js)}</script>${kitModules(files)}${kitStart("html")}${react}`);
+      return standardsMode(body, withPreviewLoader(`${bareImportMap(body)}${baseShim}${styles}${kitHead(files, options.spaceId, "html")}${interfaceLibraryTags(body + pageSources, files)}${extraLibraryTags(body + pageSources)}${cssTag(css)}${body}<script>${escScript(js)}</script>${kitModules(files)}${kitStart("html")}${react}`));
     }
-    return withPreviewLoader(`${bareImportMap(body)}${shim}${interfaceLibraryTags(body, files)}${extraLibraryTags(body + js)}${cssTag(css)}${body}<script>${escScript(js)}</script>${react}`);
+    return standardsMode(body + js, withPreviewLoader(`${bareImportMap(body)}${shim}${interfaceLibraryTags(body, files)}${extraLibraryTags(body + js)}${cssTag(css)}${body}<script>${escScript(js)}</script>${react}`));
   }
   if (hasReact) return withPreviewLoader(`${shim}<style>${css}</style><div id="root"></div>${react}`);
   // Archivos sueltos .ts/.mts/.cts/.js/.mjs/.cjs sin index.html: se ejecutan en el navegador y se muestra su consola.
@@ -752,6 +766,8 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (rb) return rubyPage(rb.content, PREVIEW_STORAGE_SHIM);
   const other = files.find((f) => LANGUAGE_FILE.test(f.path));
   if (other) return languagePage(other.path, other.content, PREVIEW_STORAGE_SHIM)!;
+  const more = files.find((f) => MORE_FILE.test(f.path));
+  if (more) return morePage(more.path, more.content, files, shim)!;
   if (current && isDataFile(current.path)) return dataPage(current, PREVIEW_STORAGE_SHIM);
   const md = files.find((f) => /(^|\/)readme\.md$/i.test(f.path)) ?? files.find((f) => /\.md$/i.test(f.path));
   if (md) return markdownPage(md.content, PREVIEW_STORAGE_SHIM);

@@ -1,3 +1,4 @@
+import { moreLibraryTags } from "./previewMore";
 // Tecnologías extra de la vista previa de Depof (todas en el navegador, sin servidor ni claves):
 // Markdown + Mermaid, Ruby (ruby.wasm), SCSS/Sass, Less, JSON, CSV, TXT/XML, htmx,
 // Bootstrap JS, importmap automático para paquetes npm en <script type="module"> y Tailwind 4.
@@ -247,6 +248,9 @@ export function extraLibraryTags(source: string) {
     tags.push(`<script type="module">const m=(await import("https://cdn.jsdelivr.net/npm/mermaid@${VERSIONS.mermaid}/dist/mermaid.esm.min.mjs")).default;m.initialize({startOnLoad:false});await m.run({querySelector:".mermaid"});</script>`);
   }
   tags.push(...gameGlobalTags(source));
+  // jQuery, Chart.js, D3, Leaflet, Shoelace, Ionic, DaisyUI, PyScript… (ver previewMore.ts).
+  const more = moreLibraryTags(source);
+  if (more) tags.push(more);
   return tags.join("\n");
 }
 
