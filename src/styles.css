@@ -873,3 +873,21 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
 @keyframes depof-browser-hero-in { from { opacity: 0; transform: translateY(8px) scale(.6) rotate(-25deg); } to { opacity: 1; transform: none; } }
 @keyframes depof-browser-send { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -2px); } }
 @media (prefers-reduced-motion: reduce) { .depof-browser-publish-icon .depof-browser-icon__orbit, .depof-browser-publish-icon .depof-browser-icon__rocket, .depof-browser-publish-icon--hero, .depof-browser-send { animation: none !important; } }
+
+/* Commits de Depof: icono propio (el commit «late» y se desliza) y entrada/salida del apartado como Plantillas */
+@keyframes depof-commit-pulse { 0%, 100% { transform: translateX(0) rotate(0) scale(1); } 25% { transform: translateX(-2px) rotate(-90deg) scale(1.12); } 50% { transform: translateX(0) rotate(-180deg) scale(1); } 75% { transform: translateX(2px) rotate(-270deg) scale(1.12); } }
+@keyframes depof-hourglass-flip { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+@keyframes depof-bell-ring { 0%, 100% { transform: rotate(0); } 10% { transform: rotate(14deg); } 20% { transform: rotate(-12deg); } 30% { transform: rotate(8deg); } 40% { transform: rotate(-4deg); } 50% { transform: rotate(0); } }
+@keyframes depof-inline-pop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+.depof-commit-icon { animation: depof-commit-pulse 3.4s ease-in-out infinite; transform-origin: center; }
+.group:hover .depof-commit-icon, .group:active .depof-commit-icon { animation-duration: .9s; }
+.depof-hourglass { animation: depof-hourglass-flip 2.4s ease-in-out infinite; }
+.depof-bell-ring { animation: depof-bell-ring 2.6s ease-in-out infinite; transform-origin: 50% 10%; }
+.depof-pop-in-inline { animation: depof-inline-pop .3s cubic-bezier(.2,.8,.2,1); }
+.depof-commits-dialog[data-state="open"] { animation: depof-pop .28s cubic-bezier(.2,.8,.2,1); }
+.depof-commits-dialog[data-state="closed"] { animation: depof-pop .2s ease-in reverse both; }
+
+/* Gorro de Navidad de Depof encima de la última letra: chiquito, juntito y un poco más arriba */
+.depof-hat-letter { position: relative; display: inline-block; }
+.depof-hat-letter__hat { position: absolute; left: 50%; top: -0.62em; width: 1.05em; height: .78em; transform: translateX(-38%) rotate(14deg); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .depof-commit-icon, .depof-hourglass, .depof-bell-ring, .depof-pop-in-inline, .depof-commits-dialog { animation: none !important; } }

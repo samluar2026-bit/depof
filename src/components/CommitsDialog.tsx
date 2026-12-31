@@ -1,207 +1,110 @@
-import { useEffect, useRef, useState } from "react";
-import { GitCommit, RefreshCw, Clock3, Sparkles } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { writeMeta } from "@/lib/depofMeta";
-import { getCommitRenamerStatus, renameCommitBatch, type CommitRenameEntry } from "@/lib/depofCommitRenamer";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { GitCommit, RefreshCw, Clock3, Sparkles, Hourglass, CheckCircle2, Zap, Ban } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-type PublicSpace = { id: string; name: string; is_private?: boolean };
-type Entry = CommitRenameEntry & { detail?: string; customTitle?: string; customDescription?: string; private?: boolean };
-type Item = Entry & { spaceName: string; noRename: boolean };
-
-function parseEntries(content: string | null | undefined): Entry[] {
-  try {
-    const value = JSON.parse(content ?? "[]");
-    if (!Array.isArray(value)) return [];
-    return value.filter((entry) => entry && typeof entry.at === "string" && Number.isFinite(Date.parse(entry.at)))
-      .map((entry, index) => ({
-        ...entry,
-        id: typeof entry.id === "string" && entry.id ? entry.id : `legacy-${entry.at}-${index}`,
-        action: typeof entry.action === "string" ? entry.action : "Realizó un cambio",
-      }));
-  } catch {
-    return [];
-  }
-}
+import { chooseMode, clearFresh, getCommitState, loadCommits, resetModeOnOpen, subscribeCommits, type PublicSpace } from "@/lib/commitRenameStore";
 
 export function CommitsDialog({ open, onClose, spaces }: { open: boolean; onClose: () => void; spaces: PublicSpace[] }) {
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [processing, setProcessing] = useState(false);
-  const [error, setError] = useState("");
-  const [renamerStatus, setRenamerStatus] = useState<"checking" | "available" | "unavailable">("checking");
-  const loadingRef = useRef(false);
-  const statusRef = useRef<{ at: number; value: boolean } | null>(null);
-  const seenRef = useRef<Set<string> | null>(null);
-  const [fresh, setFresh] = useState<Set<string>>(new Set());
-
-  // silent: refresco automático cada 5 s, sin mostrar «Cargando…» ni borrar errores.
-  const load = async (silent = false) => {
-    if (loadingRef.current) return;
-    loadingRef.current = true;
-    if (!silent) { setLoading(true); setError(""); }
-    try {
-      const publicSpaces = spaces.filter((space) => !space.is_private);
-      // La disponibilidad de la IA se comprueba como mucho una vez por minuto.
-      if (!statusRef.current || Date.now() - statusRef.current.at > 60000) {
-        statusRef.current = { at: Date.now(), value: await getCommitRenamerStatus() };
-      }
-      const statusAvailable = statusRef.current.value;
-      let available = statusAvailable;
-      setRenamerStatus(statusAvailable ? "available" : "unavailable");
-
-      if (!publicSpaces.length) {
-        setItems([]);
-        return;
-      }
-
-      const ids = publicSpaces.map((space) => space.id);
-      const { data, error: queryError } = await supabase.from("files")
-        .select("space_id, path, content")
-        .in("space_id", ids)
-        .in("path", [".depof/actividad.json", ".depof/renombrador.json"]);
-      if (queryError) throw queryError;
-
-      const activityRows = new Map<string, string>();
-      const noRenameBySpace = new Map<string, boolean>();
-      for (const row of data ?? []) {
-        if (row.path === ".depof/actividad.json") activityRows.set(row.space_id, row.content ?? "[]");
-        if (row.path === ".depof/renombrador.json") {
-          try { noRenameBySpace.set(row.space_id, JSON.parse(row.content ?? "{}")?.noRename === true); }
-          catch { noRenameBySpace.set(row.space_id, false); }
-        }
-      }
-
-      const entriesBySpace = new Map<string, Entry[]>();
-      for (const space of publicSpaces) {
-        let entries = parseEntries(activityRows.get(space.id));
-        const noRename = noRenameBySpace.get(space.id) === true;
-        if (!noRename && available) {
-          const pending = entries.filter((entry) => !entry.aiAction && !entry.private && !entry.customTitle).slice(0, 240);
-          if (pending.length) {
-            const { data: fileRows, error: filesError } = await supabase.from("files")
-              .select("path, content, is_folder")
-              .eq("space_id", space.id)
-              .eq("is_folder", false)
-              .order("path", { ascending: true })
-              .limit(80);
-            if (filesError) {
-              setError("No se pudieron leer los archivos públicos necesarios para renombrar algunos commits.");
-            } else {
-              setProcessing(true);
-              for (let offset = 0; offset < pending.length; offset += 80) {
-                const batch = pending.slice(offset, offset + 80);
-                try {
-                  const renamed = await renameCommitBatch(space.id, space.name, batch, fileRows ?? []);
-                  if (renamed.size) {
-                    entries = entries.map((entry) => {
-                      const title = renamed.get(entry.id);
-                      return title ? { ...entry, aiAction: title } : entry;
-                    });
-                    await writeMeta(space.id, "actividad", entries);
-                  }
-                } catch {
-                  available = false;
-                  statusRef.current = { at: Date.now(), value: false };
-                  setRenamerStatus("unavailable");
-                  break;
-                }
-              }
-              setProcessing(false);
-            }
-          }
-        }
-        entriesBySpace.set(space.id, entries);
-        // Aunque la cuota no esté disponible, sigue mostrando el historial de los demás espacios.
-      }
-
-      const names = new Map(publicSpaces.map((space) => [space.id, space.name]));
-      const all: Item[] = [];
-      for (const space of publicSpaces) {
-        const noRename = noRenameBySpace.get(space.id) === true;
-        for (const entry of entriesBySpace.get(space.id) ?? parseEntries(activityRows.get(space.id))) {
-          if (entry.private) continue; // Marcado privado en «Cambios»: no sale aquí.
-          all.push({ ...entry, spaceName: names.get(space.id) ?? "Espacio público", noRename });
-        }
-      }
-      const sorted = all.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 200);
-      const sortedIds = sorted.map((entry) => entry.id);
-      if (seenRef.current) {
-        const added = sortedIds.filter((id) => !seenRef.current!.has(id));
-        if (added.length) setFresh(new Set(added));
-      }
-      seenRef.current = new Set(sortedIds);
-      setItems(sorted);
-      setRenamerStatus(available ? "available" : "unavailable");
-    } catch (cause) {
-      if (!silent) setError(cause instanceof Error ? cause.message : "No se pudo cargar el historial.");
-    } finally {
-      setProcessing(false);
-      setLoading(false);
-      loadingRef.current = false;
-    }
-  };
+  const s = useSyncExternalStore(subscribeCommits, getCommitState, getCommitState);
+  const [asking, setAsking] = useState(false);
 
   // Mientras «Commits de Depof» está abierto, revisa cada 5 segundos si hay commits nuevos.
+  // El renombrado de la IA sigue en segundo plano aunque cierres el apartado.
   useEffect(() => {
     if (!open) return;
-    void load();
-    const timer = window.setInterval(() => void load(true), 5000);
+    resetModeOnOpen();
+    void loadCommits(spaces);
+    const timer = window.setInterval(() => void loadCommits(spaces, true), 5000);
     return () => window.clearInterval(timer);
   }, [open, spaces]);
 
   useEffect(() => {
-    if (!fresh.size) return;
-    const timer = window.setTimeout(() => setFresh(new Set()), 6000);
+    if (!s.fresh.size) return;
+    const timer = window.setTimeout(clearFresh, 6000);
     return () => window.clearTimeout(timer);
-  }, [fresh]);
+  }, [s.fresh]);
 
-  const statusText = renamerStatus === "checking"
-    ? "IA renombradora: comprobando disponibilidad…"
-    : renamerStatus === "available"
-      ? "IA renombradora disponible"
-      : "IA renombradora no disponible";
+  const waiting = s.mode === "wait" && (s.renaming || (!s.loaded && s.loading));
+  const statusText = s.status === "checking" ? "IA renombradora: comprobando disponibilidad…" : s.status === "available" ? "IA renombradora disponible" : "IA renombradora no disponible";
+  const progress = s.pendingTotal ? Math.min(100, Math.round((s.renamedNow / s.pendingTotal) * 100)) : 0;
 
   return (
-    <Dialog open={open} onOpenChange={(value) => { if (!value) onClose(); }}>
-      <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto">
+    <Dialog open={open} onOpenChange={(value) => { if (!value) { setAsking(false); onClose(); } }}>
+      <DialogContent className="depof-commits-dialog max-h-[85dvh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><GitCommit className="size-5" />Commits de Depof</DialogTitle>
-          <DialogDescription>Actividad registrada en espacios públicos. Se actualiza sola cada 5 segundos. Los espacios privados y los cambios marcados como privados nunca se muestran.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><GitCommit className="size-5 text-primary depof-commit-icon" />Commits de Depof</DialogTitle>
+          <DialogDescription>Actividad registrada en espacios públicos. Se actualiza sola cada 5 segundos y la IA renombra en segundo plano aunque salgas de aquí. Los espacios privados y los cambios marcados como privados nunca se muestran.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className={`inline-flex items-center gap-2 text-xs ${renamerStatus === "available" ? "text-emerald-600" : renamerStatus === "unavailable" ? "text-destructive" : "text-muted-foreground"}`}>
+          <p className={`inline-flex items-center gap-2 text-xs ${s.status === "available" ? "text-emerald-600" : s.status === "unavailable" ? "text-destructive" : "text-muted-foreground"}`}>
             <Sparkles className="size-4" />{statusText}
           </p>
           <div className="flex items-center gap-2">
-            {processing && <span className="text-xs text-muted-foreground">Renombrando commits…</span>}
-            <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50">
-              <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />Actualizar
+            {s.renaming && !waiting && s.mode === "live" && <span className="inline-flex items-center gap-1.5 text-xs text-primary"><Sparkles className="size-3.5 animate-pulse" />Renombrando en tiempo real… {progress}%</span>}
+            {s.justFinished && !s.renaming && <span className="depof-pop-in-inline inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300"><CheckCircle2 className="size-3.5" />¡Listo!</span>}
+            <button type="button" onClick={() => void loadCommits(spaces)} disabled={s.loading} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50">
+              <RefreshCw className={`size-4 ${s.loading ? "animate-spin" : ""}`} />Actualizar
             </button>
           </div>
         </div>
-        {error && <p role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
-        {loading && <p className="py-4 text-center text-sm text-muted-foreground">Cargando actividad…</p>}
-        {!loading && !error && items.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground"><Clock3 className="mx-auto mb-2 size-6" />Todavía no hay actividad registrada en espacios públicos.</p>}
-        <ol className="space-y-2">
-          {items.map((entry, index) => {
-            const title = entry.customTitle || (!entry.noRename && entry.aiAction ? entry.aiAction : entry.action);
-            const isNew = fresh.has(entry.id);
-            return (
-              <li key={entry.id ?? `${entry.at}-${index}`} className={`rounded-lg border bg-card p-3 text-sm transition-colors ${isNew ? "animate-in fade-in slide-in-from-top-2 border-primary/50 bg-primary/5 duration-500" : ""}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 font-semibold">{entry.user || "Usuario"}{isNew && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">Nuevo</span>}</span>
-                  <time className="text-xs text-muted-foreground">{new Date(entry.at).toLocaleString("es-PE")}</time>
+        {s.error && <p role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive">{s.error}</p>}
+
+        {waiting ? (
+          <div className="flex flex-col items-center gap-3 py-8 text-center" role="status" aria-live="polite">
+            <Sparkles className="size-8 animate-pulse text-primary" />
+            <p className="text-sm font-medium">{s.renaming ? "La IA está renombrando los commits…" : "Cargando actividad…"}</p>
+            {s.renaming && <div className="h-1.5 w-48 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${Math.max(progress, 6)}%` }} /></div>}
+            <p className="text-xs text-muted-foreground">Puedes cerrar este apartado: la IA sigue trabajando en segundo plano.</p>
+          </div>
+        ) : (
+          <>
+            {!s.loading && !s.error && s.items.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground"><Clock3 className="mx-auto mb-2 size-6" />Todavía no hay actividad registrada en espacios públicos.</p>}
+            <ol className="space-y-2">
+              {s.items.map((entry, index) => {
+                const title = entry.customTitle || (!entry.noRename && entry.aiAction ? entry.aiAction : entry.action);
+                const isNew = s.fresh.has(entry.id);
+                return (
+                  <li key={entry.id ?? `${entry.at}-${index}`} className={`rounded-lg border bg-card p-3 text-sm transition-colors ${isNew ? "animate-in fade-in slide-in-from-top-2 border-primary/50 bg-primary/5 duration-500" : ""}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 font-semibold">{entry.user || "Usuario"}{isNew && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">Nuevo</span>}</span>
+                      <time className="text-xs text-muted-foreground">{new Date(entry.at).toLocaleString("es-PE")}</time>
+                    </div>
+                    <p key={title} className="mt-1 animate-in fade-in duration-300">{title || "Realizó un cambio"}{entry.path ? <> · <code className="break-all text-primary">{entry.path}</code></> : null}</p>
+                    {entry.customDescription
+                      ? <p className="mt-1 whitespace-pre-wrap break-words text-xs text-muted-foreground">{entry.customDescription}</p>
+                      : entry.detail && <p className="mt-1 text-xs text-muted-foreground">{entry.detail}</p>}
+                    <p className="mt-2 text-xs text-muted-foreground">Espacio: {entry.spaceName}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        )}
+
+        {/* Abajo: cargar de todas formas, sin esperar a la IA. */}
+        {waiting && (
+          <div className="sticky bottom-0 -mx-6 -mb-6 border-t bg-background/95 px-6 py-3 backdrop-blur">
+            {!asking ? (
+              <button type="button" onClick={() => setAsking(true)} className="group mx-auto flex items-center gap-2 rounded-md border border-primary/40 px-4 py-2 text-sm font-medium text-primary transition hover:bg-primary/10">
+                <Hourglass className="size-4 depof-hourglass" aria-hidden="true" />Cargar de todas formas
+              </button>
+            ) : (
+              <div className="depof-card-in space-y-2" role="dialog" aria-label="¿Cómo quieres cargar los commits?">
+                <p className="text-center text-sm font-semibold">¿Cómo quieres cargar los commits?</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <button type="button" onClick={() => { chooseMode("raw"); setAsking(false); }} className="flex items-start gap-2 rounded-lg border p-3 text-left text-sm transition hover:border-primary/50 hover:bg-muted">
+                    <Ban className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                    <span><span className="block font-semibold">1 · No renombrar</span><span className="text-xs text-muted-foreground">La IA se detiene y cada commit se queda como estaba.</span></span>
+                  </button>
+                  <button type="button" onClick={() => { chooseMode("live"); setAsking(false); }} className="flex items-start gap-2 rounded-lg border border-primary/40 p-3 text-left text-sm transition hover:bg-primary/10">
+                    <Zap className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <span><span className="block font-semibold">2 · En tiempo real</span><span className="text-xs text-muted-foreground">Carga todo ya y la IA renombra mientras miras. Al terminar verás «¡Listo!».</span></span>
+                  </button>
                 </div>
-                <p className="mt-1">{title || "Realizó un cambio"}{entry.path ? <> · <code className="break-all text-primary">{entry.path}</code></> : null}</p>
-                {entry.customDescription
-                  ? <p className="mt-1 whitespace-pre-wrap break-words text-xs text-muted-foreground">{entry.customDescription}</p>
-                  : entry.detail && <p className="mt-1 text-xs text-muted-foreground">{entry.detail}</p>}
-                <p className="mt-2 text-xs text-muted-foreground">Espacio: {entry.spaceName}</p>
-              </li>
-            );
-          })}
-        </ol>
+                <button type="button" onClick={() => setAsking(false)} className="mx-auto block text-xs text-muted-foreground underline-offset-2 hover:underline">Seguir esperando</button>
+              </div>
+            )}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

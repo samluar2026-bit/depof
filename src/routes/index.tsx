@@ -25,6 +25,7 @@ import { DpsBar, PlansScreen } from "@/components/plans/PlansScreen";
 import { TopWorldScreen } from "@/components/plans/TopWorldScreen";
 import { ChristmasGiftDialog } from "@/components/ChristmasGiftDialog";
 import { CommitsDialog } from "@/components/CommitsDialog";
+import { DepofNewsToggle } from "@/components/DepofNewsToggle";
 import { VideoWebsitesDialog } from "@/components/VideoWebsitesDialog";
 import { UsersDialog } from "@/components/UsersDialog";
 import { RenameSpaceDialog } from "@/components/RenameSpaceDialog";
@@ -709,6 +710,7 @@ function Index() {
       </header>
       <ChristmasGarland />
       <main className="mx-auto max-w-4xl p-6">
+        <DepofNewsToggle userName={name ?? null} />
         <section className="relative isolate mb-5 overflow-hidden rounded-2xl border border-sky-500/30 bg-card px-4 py-4 shadow-[0_0_24px_rgba(59,130,246,0.12)] sm:px-5" role="note" aria-label="Aviso sobre etiquetas de espacios">
           <div className="pointer-events-none absolute -left-8 top-1/2 size-24 -translate-y-1/2 rounded-full bg-red-500/20 blur-2xl animate-pulse" aria-hidden="true" />
           <div className="pointer-events-none absolute -right-8 top-1/2 size-24 -translate-y-1/2 rounded-full bg-blue-500/25 blur-2xl animate-pulse" aria-hidden="true" />
@@ -882,9 +884,9 @@ function Index() {
         })()}
         <section className="mt-4 rounded-xl border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 font-semibold"><GitCommit className="size-5 text-primary" />Commits de Depof</div>
-            <button type="button" onClick={() => setCommitsOpen(true)} className="inline-flex items-center gap-2 rounded-md border border-primary/30 px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/10">
-              <GitCommit className="size-4" />Ver cambios
+            <div className="flex items-center gap-2 font-semibold"><GitCommit className="size-5 text-primary depof-commit-icon" />Commits de Depof</div>
+            <button type="button" onClick={() => setCommitsOpen(true)} className="group inline-flex items-center gap-2 rounded-md border border-primary/30 px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/10 active:scale-95">
+              <GitCommit className="size-4 depof-commit-icon" />Ver cambios
             </button>
           </div>
           <p className="mt-2 text-sm text-muted-foreground">Consulta los cambios registrados por los usuarios en espacios públicos.</p>
