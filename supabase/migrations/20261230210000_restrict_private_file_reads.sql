@@ -1,10 +1,10 @@
--- Private-space files must not be readable through the public/anon API.
--- Public spaces remain readable; private files require the authenticated owner
--- or an approved collaborator via the existing identity helpers.
+-- Private-space files are readable only by the owner or an approved collaborator.
+-- Public spaces remain readable to anon and authenticated users.
 drop policy if exists files_read on public.files;
 drop policy if exists files_public_access on public.files;
+drop policy if exists files_read_public_or_editor on public.files;
 
-create policy files_read on public.files
+create policy files_read_public_or_editor on public.files
 for select to anon, authenticated
 using (
   exists (
