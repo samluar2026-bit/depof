@@ -23,6 +23,7 @@ import { PublishDialog } from "@/components/PublishDialog";
 import { AppInstallDialog } from "@/components/AppInstallDialog";
 import { getAuthEnabled, setAuthEnabled } from "@/lib/depofAuth";
 import { PublishGithubDialog } from "@/components/PublishGithubDialog";
+import { GithubPagesDialog } from "@/components/GithubPagesDialog";
 import { PublishNetlifyDialog } from "@/components/PublishNetlifyDialog";
 import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
@@ -269,6 +270,7 @@ function SpacePage() {
   const [passwordOn, setPasswordOn] = useState(false);
   const [visits, setVisits] = useState<VisitStats | null>(null);
   const [publishGithubOpen, setPublishGithubOpen] = useState(false);
+  const [githubPagesOpen, setGithubPagesOpen] = useState(false);
   const [publishNetlifyOpen, setPublishNetlifyOpen] = useState(false);
   const [aiPublishDomain, setAiPublishDomain] = useState<string | null>(null);
   const [secretsOpen, setSecretsOpen] = useState(false);
@@ -1330,6 +1332,7 @@ function SpacePage() {
           {canEdit && <>{canPublish && <><Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>
             <Button variant="outline" size="sm" className="group shrink-0" onClick={() => setPublishBrowserOpen(true)} title="Publica tu web en Depof Browser con dominio .depof, logo y SEO" aria-label="Publicar a Depof Browser"><DepofBrowserIcon className="depof-browser-publish-icon size-4 text-primary" /><span className="hidden sm:inline">Publicar a Depof Browser</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishGithubOpen(true)} aria-label="Publicar con servidor"><Github /><span className="hidden sm:inline">Publicar con servidor</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGithubPagesOpen(true)} aria-label="Publicar con GitHub Pages"><Github /><span className="hidden sm:inline">GitHub Pages</span><span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-600">DEPOF</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishNetlifyOpen(true)} aria-label="Publicar en Netlify"><CloudUpload /><span className="hidden sm:inline">Netlify</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button></>}
             <DesignerButton spaceId={id} preview={preview} />
@@ -1556,6 +1559,7 @@ function SpacePage() {
         description={<>Búsqueda instantánea en <b>todas las páginas</b> de tu web: botón 🔍 o <kbd>Ctrl</kbd>+<kbd>K</kbd>, resultados por sección y salto directo al lugar. Funciona sin APIs. Cuando cambies textos, toca <b>Actualizar índice</b>.</>}
         extra={<p className="text-xs text-muted-foreground">Índice actual: {buildSearchIndex(files).length} secciones en {files.filter((f) => !f.is_folder && /\.html?$/i.test(f.path) && !f.path.startsWith(".depof")).length} páginas.</p>} />}
       {publishGithubOpen && <PublishGithubDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishGithubOpen(false)} />}
+      {githubPagesOpen && <GithubPagesDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setGithubPagesOpen(false)} />}
       {publishNetlifyOpen && <PublishNetlifyDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishNetlifyOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
         <DialogContent>
