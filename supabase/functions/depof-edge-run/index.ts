@@ -64,7 +64,12 @@ Deno.serve(async (req) => {
   if (bodyBuf.byteLength > MAX_BODY) return json({ error: "El cuerpo supera 1 MB." }, 413);
   const headers: Record<string, string> = {};
   for (const [k, v] of req.headers) if (!["authorization", "apikey", "cookie"].includes(k)) headers[k] = v;
-  const env = Object.fromEntries((secrets ?? []).map((s) => [s.name, s.value]));
+  const decrypted = await Promise.all((secrets ?? []).map(async (s) => {
+    const { data, error } = await db.rpc("depof_decrypt_secret", { p_value: s.value });
+    if (error || typeof data !== "string") throw new Error("No se pudieron descifrar los secretos de Edge.");
+    return [s.name, data] as const;
+  }));
+  const env = Object.fromEntries(decrypted);
 
   const out = await runSandbox(fn.deployed_code, {
     method: req.method, path: "/" + rest.join("/"), query: Object.fromEntries(u.searchParams), headers, body: new TextDecoder().decode(bodyBuf),
