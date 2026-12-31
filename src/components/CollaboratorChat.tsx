@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
-import { DEPOF_DB_KEY } from "@/lib/depofDb";
+import { authClient } from "@/integrations/supabase/authClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Phone, PhoneOff, Send, Volume2, VolumeX, X } from "lucide-react";
 
 // El chat y las llamadas viven en tu Supabase "Depof", donde ya existen collab_messages y collab_calls.
-const chatDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "depof-chat" } });
+const chatDb = authClient;
 
 // Servidores para conectar el audio entre redes distintas.
 // STUN sirve en redes simples; para datos móviles o redes con NAT estricto hace falta TURN.
