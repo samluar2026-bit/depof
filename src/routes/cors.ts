@@ -34,7 +34,12 @@ function blockedHost(host: string) {
 }
 
 async function proxy(request: Request) {
-  const raw = new URL(request.url).searchParams.get("url") ?? "";
+  // Si la URL de destino no se codificó (/cors?url=https://api.com/x?a=1&b=2), "b=2" llega como otro
+  // parámetro de /cors: se devuelve a la URL de destino para no perderlo.
+  const own = new URL(request.url).searchParams;
+  let raw = own.get("url") ?? "";
+  const extra = [...own.entries()].filter(([k]) => k !== "url");
+  if (raw && extra.length) raw += (raw.includes("?") ? "&" : "?") + extra.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
   if (!raw) return fail("Falta ?url=. Ejemplo: /cors?url=https://api.ejemplo.com/datos", 400);
   let target: URL;
   try { target = new URL(raw); } catch { return fail("La URL no es válida.", 400); }

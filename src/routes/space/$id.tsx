@@ -87,6 +87,9 @@ import { ArrowDownAZ } from "lucide-react";
 import { PreviewHideToggle, ocultaRemovedForOthers, removeOcultaForOthers } from "@/components/PreviewHideToggle";
 import { DepofResumer } from "@/components/DepofResumer";
 import { injectDepofResumer } from "@/lib/depofResumerEmbed";
+import { TestRunnerButton, TestRunnerDialog } from "@/components/TestRunnerDialog";
+import { prependHtml } from "@/lib/depofTests";
+import { isPrivatePath, loadPrivateItems, setFilePrivate, type PrivateItem } from "@/lib/filePrivacy";
 const DepofDesign = lazy(() => import("@/components/design/DepofDesign"));
 
 export const Route = createFileRoute("/space/$id")({
@@ -204,6 +207,12 @@ function SpacePage() {
   const organizeFiles = () => { setFilesOrganized(true); try { localStorage.setItem(`depof:organize-files:${id}`, "1"); } catch { /* sin almacenamiento */ } };
   const [infoFile, setInfoFile] = useState<FileRow | null>(null);
   const [imagePreviewFile, setImagePreviewFile] = useState<FileRow | null>(null);
+  // Archivos privados (solo el propietario los abre) y aviso de arriba.
+  const [privateItems, setPrivateItems] = useState<PrivateItem[]>([]);
+  const [privacyBusy, setPrivacyBusy] = useState<string | null>(null);
+  const [topNotice, setTopNotice] = useState<{ id: number; text: string } | null>(null);
+  const showTopNotice = (text: string) => { const n = Date.now(); setTopNotice({ id: n, text }); window.setTimeout(() => setTopNotice((c) => (c?.id === n ? null : c)), 3200); };
+  const [testsOpen, setTestsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
@@ -378,6 +387,7 @@ function SpacePage() {
       fetchAllRows((from, to) => supabase.from("files").select("*").eq("space_id", id).not("path", "like", ".depof/publicaciones/%").order("path").range(from, to)),
       supabase.from("members").select("*").eq("space_id", id),
     ]);
+    void loadPrivateItems(id).then(setPrivateItems).catch(() => {});
     let localLogo: string | null = null;
     try { localLogo = localStorage.getItem(`depof:space-logo:${id}`); } catch { /* Local storage may be unavailable. */ }
     // Logo del espacio web compartido: se guarda en el espacio (.depof/space-logo.json) para que lo vean
@@ -437,16 +447,22 @@ function SpacePage() {
   }, [id]);
 
   const current = files.find((f) => f.id === currentId);
-  const visibleFiles = useMemo(() => files.filter((f) => {
+  // Quien no es el propietario no recibe los archivos privados (RLS): se muestran solo su nombre y el candado.
+  const listedFiles = useMemo(() => {
+    const have = new Set(files.map((f) => f.path));
+    const locked: FileRow[] = privateItems.filter((p) => !have.has(p.path)).map((p) => ({ id: `privado:${p.path}`, path: p.path, is_folder: p.is_folder, content: "" }));
+    return locked.length ? [...files, ...locked].sort((a, b) => a.path.localeCompare(b.path)) : files;
+  }, [files, privateItems]);
+  const visibleFiles = useMemo(() => listedFiles.filter((f) => {
     const slash = f.path.lastIndexOf("/");
     const parent = slash >= 0 ? f.path.slice(0, slash) : "";
     return parent === currentFolderPath;
-  }), [files, currentFolderPath]);
+  }), [listedFiles, currentFolderPath]);
   const searchedFiles = useMemo(() => {
     const query = fileSearch.trim().toLocaleLowerCase();
     if (!query) return [];
-    return files.filter((file) => displayName(file).toLocaleLowerCase().includes(query) || file.path.toLocaleLowerCase().includes(query));
-  }, [files, fileSearch, renamedNames]);
+    return listedFiles.filter((file) => displayName(file).toLocaleLowerCase().includes(query) || file.path.toLocaleLowerCase().includes(query));
+  }, [listedFiles, fileSearch, renamedNames]);
   const filesToDisplay = useMemo(() => {
     const list = fileSearch.trim() ? searchedFiles : visibleFiles;
     if (!filesOrganized) return list;
@@ -555,7 +571,7 @@ function SpacePage() {
   useEffect(() => { setPreviewDraft(current?.content ?? ""); }, [currentId]);
   const previewFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: previewDraft } : f)), [files, currentId, previewDraft]);
   const preview = useMemo(() => {
-    return edgeRuntimeScript(edgeFromFiles(previewFiles), id) + buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id });
+    return prependHtml(edgeRuntimeScript(edgeFromFiles(previewFiles), id), buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id }));
   }, [previewFiles, currentId, id]);
   // Vista previa con URL real (/api/public/preview/<espacio>/…): páginas al navegar dentro de ella.
   const previewBase = `/api/public/preview/${id}/`;
@@ -1104,6 +1120,18 @@ function SpacePage() {
     stageSpaceOperations(prepared.map((change) => change.action === "delete" ? { action: "delete" as const, path: change.path } : { action: change.action, path: change.path, content: change.content }));
     return;
   };
+  const togglePrivate = async (file: FileRow) => {
+    if (!isOwner || space?.is_private || privacyBusy) return;
+    const next = !privateItems.some((p) => p.path === file.path);
+    setPrivacyBusy(file.path);
+    try {
+      await setFilePrivate(id, file.path, file.is_folder, next);
+      setPrivateItems(await loadPrivateItems(id));
+      const what = file.is_folder ? "La carpeta" : "El archivo";
+      showTopNotice(next ? `🔒 ${what} «${displayName(file)}» ahora es privado. Solo tú puedes abrirlo y cambiarlo.` : `🔓 ${what} «${displayName(file)}» vuelve a ser visible para todos.`);
+    } catch (e) { showTopNotice(e instanceof Error ? e.message : "No se pudo cambiar la privacidad."); }
+    finally { setPrivacyBusy(null); }
+  };
   const rename = (file: FileRow) => {
     if (!canEdit) return;
     const originalName = file.path.split("/").pop() || file.path;
@@ -1217,6 +1245,8 @@ function SpacePage() {
 
   return (
     <div className={`depof-space-ui flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground${leavingSpace ? " depof-space-leaving" : ""}`}>
+      {topNotice && <div key={topNotice.id} role="status" aria-live="polite" className="depof-private-notice fixed left-1/2 top-3 z-[60] max-w-[92vw] rounded-lg border bg-background px-4 py-2 text-sm font-medium shadow-lg">{topNotice.text}</div>}
+      <TestRunnerDialog open={testsOpen} onClose={() => setTestsOpen(false)} files={previewFiles.filter((f) => !f.is_folder).map((f) => ({ path: f.path, content: f.content ?? "" }))} preview={preview} buildYml={files.find((f) => /(^|\/)build\.ya?ml$/i.test(f.path))?.path ?? null} />
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="text-xl text-primary"><DepofLogo /></Link>
         <Button asChild variant="outline" size="sm"><Link to="/" onClick={(event) => { event.preventDefault(); if (leavingSpace) return; setLeavingSpace(true); window.setTimeout(() => navigate({ to: "/" }), 200); }}>Salir</Link></Button>
@@ -1563,16 +1593,20 @@ function SpacePage() {
             )}
             {filesToDisplay.map((f) => {
               const label = displayName(f);
+              const locked = !space.is_private && isPrivatePath(privateItems, f.path);
+              const canTouch = canEdit && (!locked || isOwner);
               return (
                 <div key={f.id} onContextMenu={(event) => event.preventDefault()} className={`group flex items-center rounded px-2 py-1 ${f.id === currentId ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"}`}>
-                  <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={f.path} onClick={() => {
+                  <Button variant="ghost" className="h-7 min-w-0 flex-1 justify-start overflow-hidden px-0 font-mono" title={locked ? `${f.path} (privado)` : f.path} onClick={() => {
+                    if (locked && !isOwner) { showTopNotice(`🔒 ${f.is_folder ? "Esta carpeta" : "Este archivo"} es privado. Solo ${space.owner_name} puede abrirlo.`); return; }
                     if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); }
                     else setCurrentId(f.id);
-                  }}><span className="truncate">{f.is_folder ? "📁" : "📄"} {label}</span></Button>
-                  {isImagePreviewFile(f) && <Button variant="ghost" size="icon" onClick={() => setImagePreviewFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Vista previa de ${label}`} aria-label={`Vista previa de ${label}`}><Eye className="size-3" /></Button>}
-                  {canEdit && <Button variant="ghost" size="icon" onClick={() => rename(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Renombrar ${label}`} aria-label={`Renombrar ${label}`}><Pencil className="size-3" /></Button>}
-                  {canEdit && !f.is_folder && <Button variant="ghost" size="icon" onClick={() => void duplicateFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Duplicar ${label}`} aria-label={`Duplicar ${label}`}><Copy className="size-3" /></Button>}
-                  {canEdit && <Button variant="ghost" size="icon" onClick={() => del(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Borrar ${f.path}`} aria-label={`Borrar ${f.path}`}><Trash2 className="size-3" /></Button>}
+                  }}><span className="truncate"><span className="relative inline-block">{f.is_folder ? "📁" : "📄"}{locked && <span className="absolute left-1/2 top-[55%] grid size-[11px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-background/90 shadow-sm ring-1 ring-border" aria-label="Privado"><Lock className="size-[7px] text-foreground" strokeWidth={3} /></span>}</span> {label}</span></Button>
+                  {isImagePreviewFile(f) && !(locked && !isOwner) && <Button variant="ghost" size="icon" onClick={() => setImagePreviewFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Vista previa de ${label}`} aria-label={`Vista previa de ${label}`}><Eye className="size-3" /></Button>}
+                  {isOwner && !space.is_private && <Button variant="ghost" size="icon" disabled={privacyBusy === f.path} onClick={() => void togglePrivate(f)} className={`h-7 w-6 shrink-0 ${privateItems.some((p) => p.path === f.path) ? "text-foreground" : "text-muted-foreground"}`} title={privateItems.some((p) => p.path === f.path) ? `Quitar privado a ${label}` : `Hacer privado ${label}`} aria-label={privateItems.some((p) => p.path === f.path) ? `Quitar privado a ${label}` : `Hacer privado ${label}`} aria-pressed={privateItems.some((p) => p.path === f.path)}><Lock className="size-3" /></Button>}
+                  {canTouch && <Button variant="ghost" size="icon" onClick={() => rename(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Renombrar ${label}`} aria-label={`Renombrar ${label}`}><Pencil className="size-3" /></Button>}
+                  {canTouch && !f.is_folder && <Button variant="ghost" size="icon" onClick={() => void duplicateFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Duplicar ${label}`} aria-label={`Duplicar ${label}`}><Copy className="size-3" /></Button>}
+                  {canTouch && <Button variant="ghost" size="icon" onClick={() => del(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Borrar ${f.path}`} aria-label={`Borrar ${f.path}`}><Trash2 className="size-3" /></Button>}
                 </div>
               );
             })}
@@ -1597,6 +1631,7 @@ function SpacePage() {
               <div className="flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1 font-mono text-sm">
                 <span className="min-w-0 truncate" title={current.path}>{displayName(current)}</span>
                 <div className="flex shrink-0 items-center gap-1">
+                  <TestRunnerButton onClick={() => setTestsOpen(true)} />
                   <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground" onClick={() => setCurrentId(null)} title="Salir del archivo" aria-label="Salir del archivo"><X className="size-5" /></Button>
                   <Button variant="outline" size="icon" className="relative h-8 w-8" onClick={() => setHistoryOpen(true)} title="Historial de versiones" aria-label="Historial de versiones"><History />{historyVersions.length > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground">{historyVersions.length}</span>}</Button>
                   {canEdit && <Button size="icon" className="h-8 w-8 shrink-0" onClick={() => void saveFile()} title="Guardar" aria-label="Guardar"><Save /></Button>}

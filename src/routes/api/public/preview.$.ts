@@ -85,7 +85,11 @@ async function handle(request: Request, splat: string) {
   }
   const { data, error } = await fetchAllRows((from, to) => db.from("files").select("path, content, is_folder").eq("space_id", spaceId).not("path", "like", ".depof/%").order("path").range(from, to));
   if (error) return html("<h1>No se pudo leer el espacio</h1>", 500);
-  const files = (data ?? []).filter((f) => !f.is_folder).map((f) => ({ path: f.path as string, content: (f.content as string | null) ?? "" }));
+  // Archivos privados de espacios públicos: esta ruta lee con permisos de servidor (sin RLS), así que se quitan aquí.
+  const { data: privacy } = await (db as unknown as { from: (t: string) => any }).from("file_privacy").select("path").eq("space_id", spaceId);
+  const privatePaths = ((privacy ?? []) as { path: string }[]).map((p) => p.path);
+  const isPrivate = (path: string) => privatePaths.some((p) => path === p || path.startsWith(`${p}/`));
+  const files = (data ?? []).filter((f) => !f.is_folder && !isPrivate(f.path as string)).map((f) => ({ path: f.path as string, content: (f.content as string | null) ?? "" }));
   if (!files.length) return html("<p style='font-family:system-ui;padding:16px'>Este espacio todavía no tiene archivos.</p>", 404);
 
   const { resolvePreviewPath, buildPreviewPage } = await import("@/lib/preview");
