@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 
-const normalize = (v: string | null | undefined) => (v ?? "").normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+const normalize = (v: string | null | undefined) => (v ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
 
 async function isVerifiedSpaceOwner(db: any, spaceId: string, accessToken: string) {
   const { data: authData, error: authError } = await db.auth.getUser(accessToken);
