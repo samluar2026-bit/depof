@@ -34,7 +34,7 @@ function isValidAgentProposal(value: unknown): boolean {
   });
 }
 
-const GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
 // Respaldo con Gemini (endpoint compatible con OpenAI). Prueba los modelos en orden.
 async function callGemini(
