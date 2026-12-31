@@ -39,7 +39,7 @@ export const edgeAdmin = createServerFn({ method: "POST" })
       const { data: authData, error: authError } = await official.auth.getUser(data.accessToken);
       if (authError || !authData?.user) return { error: "Tu sesión no es válida. Vuelve a iniciar sesión." };
       const { data: identity } = await (official as any).from("depof_identities").select("depof_name").eq("user_id", authData.user.id).maybeSingle();
-      if (!identity?.depof_name || identity.depof_name.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase() !== data.user.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase()) {
+      if (!identity?.depof_name || identity.depof_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() !== data.user.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase()) {
         return { error: "La identidad de tu sesión no coincide con este usuario." };
       }
       const { roleOf, secondaryDb } = await import("@/lib/spaceRole.server");
