@@ -299,7 +299,7 @@ function SpacePage() {
   const checkSecret = useServerFn(hasSecret);
   const getProxyKeys = useServerFn(listProxyKeys);
   const revokeOneProxy = useServerFn(revokeProxyKey);
-  useEffect(() => { void checkSecret({ data: { spaceId: id } }).then((r) => setSecretSaved(r.saved)).catch(() => {}); }, [id]);
+  useEffect(() => { void accountAccessToken().then((accessToken) => accessToken ? checkSecret({ data: { spaceId: id, accessToken } }).then((r) => setSecretSaved(r.saved)) : setSecretSaved(false)).catch(() => {}); }, [id]);
   useEffect(() => {
     let active = true;
     const refreshCredits = async () => {
@@ -1220,7 +1220,7 @@ function SpacePage() {
         <Link to="/" className="text-xl text-primary"><DepofLogo /></Link>
         <Button asChild variant="outline" size="sm"><Link to="/" onClick={(event) => { event.preventDefault(); if (leavingSpace) return; setLeavingSpace(true); window.setTimeout(() => navigate({ to: "/" }), 200); }}>Salir</Link></Button>
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
-        {isOwner && <Button variant="outline" size="sm" onClick={async () => { setProxyDialogOpen(true); setLoadingProxyKeys(true); setProxyLoadError(""); setProxyKeys([]); try { const result = await getProxyKeys({ data: { spaceId: id, owner: name ?? "" } }); if (result.error) { setProxyLoadError(result.error); } else { setProxyKeys(result.names); } } catch { setProxyLoadError("Ocurrió un error al consultar las API Keys guardadas."); } finally { setLoadingProxyKeys(false); } }} title="Ver los proxys guardados y revocarlos individualmente" aria-label="Ver proxys y revocar proxys"><Unplug className="size-4" /><span>Ver Proxys y revocar proxys</span></Button>}
+        {isOwner && <Button variant="outline" size="sm" onClick={async () => { setProxyDialogOpen(true); setLoadingProxyKeys(true); setProxyLoadError(""); setProxyKeys([]); try { const accessToken = await accountAccessToken(); if (!accessToken) throw new Error("Inicia sesión en Depof."); const result = await getProxyKeys({ data: { spaceId: id, owner: name ?? "", accessToken } }); if (result.error) { setProxyLoadError(result.error); } else { setProxyKeys(result.names); } } catch { setProxyLoadError("Ocurrió un error al consultar las API Keys guardadas."); } finally { setLoadingProxyKeys(false); } }} title="Ver los proxys guardados y revocarlos individualmente" aria-label="Ver proxys y revocar proxys"><Unplug className="size-4" /><span>Ver Proxys y revocar proxys</span></Button>}
         <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${space.is_private ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"}`}>{space.is_private ? <><Lock className="size-3" />Privado</> : "Público"}</span>
         <Button type="button" variant="outline" size="sm" className={`shrink-0 ${noAiRename ? "border-emerald-600 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400" : "border-red-600 bg-red-600/10 text-red-700 dark:text-red-400"}`} disabled={!canEdit || renamerBusy || space.is_private} onClick={() => void toggleCommitRenaming()} title={space.is_private ? "Los espacios privados nunca se renombran con IA" : noAiRename ? "Renombrado por IA desactivado; toca para activarlo" : "Renombrado por IA activado; toca para desactivarlo"} aria-label="No renombrar por IA" aria-pressed={noAiRename}><Sparkles className="size-4 depof-auto-icon" /><span>No renombrar por IA: {noAiRename ? "Activado" : "Desactivado"}</span></Button>
@@ -1407,7 +1407,7 @@ function SpacePage() {
                     if (!window.confirm(`¿Revocar solo ${keyName}? Los demás proxys no se modificarán.`)) return;
                     setRevokingProxyKey(keyName);
                     try {
-                      const result = await revokeOneProxy({ data: { spaceId: id, owner: name ?? "", keyName } });
+                      const accessToken = await accountAccessToken(); if (!accessToken) throw new Error("Inicia sesión en Depof."); const result = await revokeOneProxy({ data: { spaceId: id, owner: name ?? "", accessToken, keyName } });
                       if (result.error) { alert(result.error); return; }
                       setProxyKeys((current) => current.filter((item) => item !== keyName));
                       alert(result.deleted > 0 ? `Proxy ${keyName} revocado.` : `No se encontró la clave ${keyName}.`);
