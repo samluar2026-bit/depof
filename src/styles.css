@@ -641,6 +641,11 @@
 @keyframes depof-space-enter { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: scale(1); } }
 @keyframes depof-space-exit { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.95); } }
 
+/* Bienvenida de Depof: misma animación de apertura y cierre que los diálogos de plantillas. */
+.depof-welcome-card { animation: depof-book-open .48s cubic-bezier(.2,.8,.2,1) both; transform-origin: left center; }
+.depof-welcome-card.is-closing { animation: depof-book-close .3s ease-in both; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .depof-welcome-card, .depof-welcome-card.is-closing { animation: none !important; } }
+
 /* Apartados del espacio: se abren y cierran como un libro; los apartados propios aparecen con magia. */
 body:has(.depof-space-ui) [role="dialog"][data-state="open"], body:has(.depof-space-ui) [role="alertdialog"][data-state="open"] { animation: depof-book-open .48s cubic-bezier(.2,.8,.2,1) both; transform-origin: left center; }
 body:has(.depof-space-ui) [role="dialog"][data-state="closed"], body:has(.depof-space-ui) [role="alertdialog"][data-state="closed"] { animation: depof-book-close .3s ease-in both; transform-origin: left center; }
