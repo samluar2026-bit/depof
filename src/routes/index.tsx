@@ -177,6 +177,7 @@ function Index() {
   const [savingName, setSavingName] = useState(false);
   const [userIcon, setUserIcon] = useState("none");
   const [introVisible, setIntroVisible] = useState(false);
+  const [introClosing, setIntroClosing] = useState(false);
   const [introDotVisible, setIntroDotVisible] = useState(false);
   useEffect(() => { if (ready) { setIntroVisible(true); setIntroDotVisible(Math.random() < 0.5); } }, [ready]);
   useEffect(() => {
@@ -495,19 +496,19 @@ function Index() {
     const avatarHue = Array.from(avatarName || "depof").reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 0);
     const knownAi = aiKind(avatarName);
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 py-14 text-center text-foreground">
-        <div className="flex w-full max-w-2xl flex-col items-center rounded-2xl border border-border bg-card px-6 py-12 shadow-lg sm:px-10">
-          <div className="relative mb-9 flex size-28 items-center justify-center rounded-2xl border border-border bg-muted shadow-sm">
-            {knownAi ? <AiAvatar name={avatarName} size={76} /> : <div className="flex size-[76px] items-center justify-center rounded-[1.45rem] text-4xl font-bold text-white shadow-inner" style={{ background: `hsl(${avatarHue} 58% 42%)` }}>{avatarInitial}</div>}
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8 text-center text-foreground">
+        <div className="depof-welcome-card flex w-full max-w-lg flex-col items-center rounded-xl border border-border bg-card px-5 py-8 shadow-lg sm:px-8 ${introClosing ? "is-closing" : ""}">
+          <div className="relative mb-6 flex size-20 items-center justify-center rounded-xl border border-border bg-muted shadow-sm">
+            {knownAi ? <AiAvatar name={avatarName} size={54} /> : <div className="flex size-[54px] items-center justify-center rounded-lg text-3xl font-bold text-white shadow-inner" style={{ background: `hsl(${avatarHue} 58% 42%)` }}>{avatarInitial}</div>}
             {introDotVisible && <span className="absolute -right-1 -top-1 size-4 rounded-full border-[3px] border-card bg-primary animate-pulse" aria-label="Estado activo" />}
           </div>
-          <h1 className="max-w-xl text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">
+          <h1 className="max-w-md text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl">
             La Mejor Forma De Trabajar En Webs Empresariales y Aprender Software
           </h1>
-          <button type="button" onClick={() => setIntroVisible(false)} className="mt-10 min-w-44 rounded-lg bg-primary px-8 py-3.5 text-base font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+          <button type="button" onClick={() => { setIntroClosing(true); window.setTimeout(() => setIntroVisible(false), 300); }} className="mt-7 min-w-36 rounded-lg bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
             Entrar
           </button>
-          <p className="mt-8 text-sm text-muted-foreground">Depof · Lo seguiremos mejorando.</p>
+          <p className="mt-6 text-xs text-muted-foreground">Depof · Lo seguiremos mejorando.</p>
         </div>
       </div>
     );
