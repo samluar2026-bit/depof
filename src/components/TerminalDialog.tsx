@@ -5,7 +5,7 @@ type Line = { kind: "cmd" | "out" | "err" | "info"; text: string; cwd?: string }
 
 export function TerminalDialog({ spaceId, spaceName, userName, canEdit, onClose, onFilesChanged }: { spaceId: string; spaceName: string; userName: string; canEdit: boolean; onClose: () => void; onFilesChanged?: () => void }) {
   const [lines, setLines] = useState<Line[]>([
-    { kind: "info", text: `depof · ${spaceName}\nTerminal bash con node y npm integrados. Prueba: node -v, npm -v, ls, npm init -y, npm i dayjs.\nComandos propios: depof help.\nEscribe «clear» para limpiar.` },
+    { kind: "info", text: `depof · ${spaceName}\nTerminal bash con node y npm integrados. Prueba: node -v, npm -v, ls, npm init -y, npm i dayjs.\nPara ejecutar paquetes de verdad (npx, npm run dev…) toca «Node.js real (npm/npx)».\nComandos propios: depof help.\nEscribe «clear» para limpiar.` },
     ...(!canEdit ? [{ kind: "info" as const, text: "Modo lectura: puedes ejecutar comandos, pero los cambios en archivos no se guardan. Pide unirte al espacio para guardarlos." }] : []),
   ]);
   const [input, setInput] = useState("");
@@ -83,7 +83,8 @@ export function TerminalDialog({ spaceId, spaceName, userName, canEdit, onClose,
           <SquareTerminal className="size-4 text-green-400" />
           <span className="truncate font-mono text-sm">Terminal · {spaceName}</span>
           {running && <span className="flex items-center gap-1 text-xs text-zinc-400"><Loader2 className="size-3 animate-spin" />ejecutando…</span>}
-          <button type="button" onClick={onClose} className="ml-auto rounded p-1 text-zinc-400 hover:text-white" aria-label="Cerrar terminal"><X className="size-5" /></button>
+          <a href={`/node/terminal/${spaceId}`} target="_blank" rel="noopener" className="ml-auto rounded border border-green-700 px-2 py-0.5 text-xs text-green-300 hover:bg-green-950" title="Abre una terminal con Node.js real: npm i, npx, npm run dev…">Node.js real (npm/npx)</a>
+          <button type="button" onClick={onClose} className=" rounded p-1 text-zinc-400 hover:text-white" aria-label="Cerrar terminal"><X className="size-5" /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3 font-mono text-[13px] leading-relaxed" onClick={() => inputRef.current?.focus()} role="log" aria-live="polite">
           {lines.map((line, i) => (

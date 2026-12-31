@@ -31,6 +31,7 @@ import { Route as ApiPublicStripeRouteImport } from './routes/api/public/stripe'
 import { Route as ApiPublicTerminalRouteImport } from './routes/api/public/terminal'
 import { Route as ApiPublicVercelEnvRouteImport } from './routes/api/public/vercel-env'
 import { Route as ApiPublicWatermarkRouteImport } from './routes/api/public/watermark'
+import { Route as NodeTerminalIdRouteImport } from './routes/node/terminal.$id'
 import { Route as V1ChatCompletionsRouteImport } from './routes/v1/chat/completions'
 import { Route as V1ImagesGenerationsRouteImport } from './routes/v1/images/generations'
 import { Route as ApiPublicGroqSplatRouteImport } from './routes/api/public/groq.$'
@@ -147,6 +148,11 @@ const ApiPublicWatermarkRoute = ApiPublicWatermarkRouteImport.update({
   path: '/api/public/watermark',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NodeTerminalIdRoute = NodeTerminalIdRouteImport.update({
+  id: '/node/terminal/$id',
+  path: '/node/terminal/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const V1ChatCompletionsRoute = V1ChatCompletionsRouteImport.update({
   id: '/v1/chat/completions',
   path: '/v1/chat/completions',
@@ -196,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/api/public/watermark': typeof ApiPublicWatermarkRoute
+  '/node/terminal/$id': typeof NodeTerminalIdRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/v1/images/generations': typeof V1ImagesGenerationsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
@@ -225,6 +232,7 @@ export interface FileRoutesByTo {
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/api/public/watermark': typeof ApiPublicWatermarkRoute
+  '/node/terminal/$id': typeof NodeTerminalIdRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/v1/images/generations': typeof V1ImagesGenerationsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
@@ -255,6 +263,7 @@ export interface FileRoutesById {
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/api/public/watermark': typeof ApiPublicWatermarkRoute
+  '/node/terminal/$id': typeof NodeTerminalIdRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/v1/images/generations': typeof V1ImagesGenerationsRoute
   '/api/public/groq/$': typeof ApiPublicGroqSplatRoute
@@ -286,6 +295,7 @@ export interface FileRouteTypes {
     | '/api/public/terminal'
     | '/api/public/vercel-env'
     | '/api/public/watermark'
+    | '/node/terminal/$id'
     | '/v1/chat/completions'
     | '/v1/images/generations'
     | '/api/public/groq/$'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/api/public/terminal'
     | '/api/public/vercel-env'
     | '/api/public/watermark'
+    | '/node/terminal/$id'
     | '/v1/chat/completions'
     | '/v1/images/generations'
     | '/api/public/groq/$'
@@ -344,6 +355,7 @@ export interface FileRouteTypes {
     | '/api/public/terminal'
     | '/api/public/vercel-env'
     | '/api/public/watermark'
+    | '/node/terminal/$id'
     | '/v1/chat/completions'
     | '/v1/images/generations'
     | '/api/public/groq/$'
@@ -374,6 +386,7 @@ export interface RootRouteChildren {
   ApiPublicTerminalRoute: typeof ApiPublicTerminalRoute
   ApiPublicVercelEnvRoute: typeof ApiPublicVercelEnvRoute
   ApiPublicWatermarkRoute: typeof ApiPublicWatermarkRoute
+  NodeTerminalIdRoute: typeof NodeTerminalIdRoute
   V1ChatCompletionsRoute: typeof V1ChatCompletionsRoute
   V1ImagesGenerationsRoute: typeof V1ImagesGenerationsRoute
   ApiPublicGroqSplatRoute: typeof ApiPublicGroqSplatRoute
@@ -537,6 +550,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWatermarkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/node/terminal/$id': {
+      id: '/node/terminal/$id'
+      path: '/node/terminal/$id'
+      fullPath: '/node/terminal/$id'
+      preLoaderRoute: typeof NodeTerminalIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v1/chat/completions': {
       id: '/v1/chat/completions'
       path: '/v1/chat/completions'
@@ -598,6 +618,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTerminalRoute: ApiPublicTerminalRoute,
   ApiPublicVercelEnvRoute: ApiPublicVercelEnvRoute,
   ApiPublicWatermarkRoute: ApiPublicWatermarkRoute,
+  NodeTerminalIdRoute: NodeTerminalIdRoute,
   V1ChatCompletionsRoute: V1ChatCompletionsRoute,
   V1ImagesGenerationsRoute: V1ImagesGenerationsRoute,
   ApiPublicGroqSplatRoute: ApiPublicGroqSplatRoute,
