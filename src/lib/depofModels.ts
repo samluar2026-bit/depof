@@ -86,7 +86,7 @@ function readProxies(files: { path: string; content?: string | null }[]): DepofP
 
 /** Script para la vista previa y la web publicada: define window.chatdepofAi. Solo si el código lo usa. */
 export function chatdepofAiRuntimeScript(files: { path: string; content?: string | null }[]) {
-  if (!files.some((f) => f.path !== PROXIES_PATH && typeof f.content === "string" && f.content.includes("chatdepofAi"))) return "";
+  if (!files.some((f) => f.path !== PROXIES_PATH && typeof f.content === "string" && (f.content.includes("chatdepofAi") || (!/\.(md|markdown)$/i.test(f.path) && /generatedepofai/i.test(f.content))))) return "";
   const cfg = JSON.stringify({ fn: MODELS_FN, lovableFn: LOVABLE_GATEWAY_FN, lovableKey: LOVABLE_GATEWAY_KEY, proxies: readProxies(files) }).replace(/</g, "\\u003c");
   return `<script data-depof="chatdepofAi">(() => {
   if (window.chatdepofAi) return;

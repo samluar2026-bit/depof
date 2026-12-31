@@ -8,6 +8,7 @@ import { buildDefPreview } from "@/lib/defFormat";
 import { buildDepofPreview } from "@/lib/depofPack";
 import { aiSdkRuntimeScript } from "./depofAiSdk";
 import { chatdepofAiRuntimeScript } from "./depofModels";
+import { generateDepofaiRuntimeScript } from "./generateDepofai";
 import { serverOnlyPaths } from "./depofServerApi";
 import { solidPreview, usesSolid } from "./previewSolid";
 import { LANGUAGE_FILE, languagePage } from "./previewLanguages";
@@ -702,13 +703,15 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const aiSdk = aiSdkRuntimeScript(files);
   // Depof models: window.chatdepofAi (todos los modelos sin API key + proxies de .depof/proxies.json).
   const depofModels = chatdepofAiRuntimeScript(files);
+  // GenerateDepofai: responder con IA usando la configuración del espacio (generatedepofai.json).
+  const generateAi = generateDepofaiRuntimeScript(files);
   // Rutas de servidor (api/*.ts, app/api/**/route.ts): su código no se envía al navegador
   // (puede tener claves); solo se ejecuta en «Publicar con servidor».
   const serverOnly = serverOnlyPaths(files);
   if (serverOnly.size) files = files.filter((file) => !serverOnly.has(file.path.replace(/^\/+/, "")));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
-  const baseShim = previewStorageShim(options.spaceId) + aiSdk + depofModels + (options.spaceId ? dbRuntimeScript(options.spaceId) + stripeRuntimeScript(options.spaceId) : "");
+  const baseShim = previewStorageShim(options.spaceId) + aiSdk + depofModels + generateAi + (options.spaceId ? dbRuntimeScript(options.spaceId) + stripeRuntimeScript(options.spaceId) : "");
   // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
   const kit = usesKit(files);
   // SCSS/Sass/Less se compilan solos en cualquier tipo de web.
@@ -727,7 +730,7 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   // .env y archivos de texto (Dockerfile, .gitignore, .sh…): se ven siempre que los abras.
   if (current && (isEnvFile(current.path) || isPlainTextFile(current.path))) return dataPage(current, PREVIEW_STORAGE_SHIM);
   if (current?.path.endsWith(".py")) return pythonPage(current.content);
-  if (current && /\.(md|markdown)$/i.test(current.path)) return markdownPage(current.content, PREVIEW_STORAGE_SHIM);
+  if (current && /\.(md|markdown)$/i.test(current.path)) return markdownPage(current.content, PREVIEW_STORAGE_SHIM + (/generatedepofai/i.test(current.content) ? generateDepofaiRuntimeScript(files, true) : ""));
   if (current?.path.endsWith(".rb")) return rubyPage(current.content, PREVIEW_STORAGE_SHIM);
   if (current && LANGUAGE_FILE.test(current.path)) return languagePage(current.path, current.content, PREVIEW_STORAGE_SHIM)!;
   // Plantillas (Handlebars, EJS, Nunjucks, Liquid), MDX, AsciiDoc, Graphviz, Mermaid, R, WAT y Scheme.
@@ -782,7 +785,7 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (more) return morePage(more.path, more.content, files, shim)!;
   if (current && isDataFile(current.path)) return dataPage(current, PREVIEW_STORAGE_SHIM);
   const md = files.find((f) => /(^|\/)readme\.md$/i.test(f.path)) ?? files.find((f) => /\.md$/i.test(f.path));
-  if (md) return markdownPage(md.content, PREVIEW_STORAGE_SHIM);
+  if (md) return markdownPage(md.content, PREVIEW_STORAGE_SHIM + (/generatedepofai/i.test(md.content) ? generateDepofaiRuntimeScript(files, true) : ""));
   return `<pre style="font-family:monospace;padding:16px">${escHtml(current?.content ?? "") || "Crea un index.html, App.tsx, main.py, main.rb, index.php, main.lua, datos.sql o README.md para ver tu web."}</pre>`;
 }
 

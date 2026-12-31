@@ -34,7 +34,8 @@ import { PencilLine, Lock, Unlock, Trash2, EyeOff, Share2 } from "lucide-react";
 import { SpaceIcon, SPACE_ICONS } from "@/components/SpaceIcon";
 import { ShareSpaceDialog } from "@/components/ShareSpaceDialog";
 import { DuoAskDialog, DuoCardButton, DuoOwnerInbox, DuoTopNotice, useDuoCollab } from "@/components/duo/DuoHeart";
-import { Heart } from "lucide-react";
+import { Heart, Link2, Check } from "lucide-react";
+import { createSpaceLink, takePendingAction } from "@/lib/depofActions";
 
 
 export const Route = createFileRoute("/")({
@@ -195,6 +196,9 @@ function Index() {
   const [introClosing, setIntroClosing] = useState(false);
   const [introDotVisible, setIntroDotVisible] = useState(false);
   useEffect(() => { if (ready) { setIntroVisible(true); setIntroDotVisible(Math.random() < 0.5); } }, [ready]);
+  // Enlace de acción abierto sin sesión (/accion/...): se retoma en cuanto la persona entra.
+  useEffect(() => { if (ready && name) { const pending = takePendingAction(); if (pending) window.location.assign(pending); } }, [ready, name]);
+  const [actionLinkCopied, setActionLinkCopied] = useState(false);
   useEffect(() => {
     if (!name) { setUserIcon("none"); return; }
     let pendingIcon: string | null = null;
@@ -821,6 +825,11 @@ function Index() {
             <input ref={newSpaceRef} aria-label="Nombre del espacio" placeholder={hiddenMode ? "Nombre de tu espacio oculto" : "Nombre de tu espacio"}
               className="min-w-0 flex-1 rounded-md border bg-input px-3 py-2" />
             <button onClick={create} className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">{hiddenMode ? "Crear espacio oculto" : "Crear espacio"}</button>
+            <button type="button" title="Copiar enlace de acción: quien lo abra creará un espacio con este nombre" aria-label="Copiar enlace de acción"
+              onClick={() => { const n = newSpaceRef.current?.value.trim() || "Mi espacio"; void navigator.clipboard.writeText(createSpaceLink(n, { icono: newSpaceIcon, decoracion: newSpaceDecoration, oculto: hiddenMode })).then(() => { setActionLinkCopied(true); setTimeout(() => setActionLinkCopied(false), 1600); }); }}
+              className="inline-flex items-center gap-1 rounded-md border px-3 py-2 text-sm text-muted-foreground hover:border-primary hover:text-foreground">
+              {actionLinkCopied ? <Check className="size-4 text-primary" /> : <Link2 className="size-4" />}<span className="hidden sm:inline">{actionLinkCopied ? "Copiado" : "Enlace"}</span>
+            </button>
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">Icono del espacio</p>

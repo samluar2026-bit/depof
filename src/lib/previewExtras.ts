@@ -75,6 +75,8 @@ const DOC_STYLE = "<style>:root{color-scheme:light dark}body{margin:0;font:16px/
   ".err{color:#dc2626;white-space:pre-wrap;padding:12px;font:13px ui-monospace,monospace}</style>";
 
 /** Markdown (.md) renderizado de verdad, con tablas, listas de tareas y diagramas Mermaid. */
+const GDA_STYLE = "<style>.gda-box{margin:1em 0}.gda-box pre{margin-bottom:.5em}.gda-btn{font:inherit;font-size:.85em;font-weight:600;padding:.45em .9em;border-radius:6px;border:1px solid #3fb950;background:#3fb95022;color:inherit;cursor:pointer}.gda-btn:disabled{opacity:.6;cursor:wait}.gda-out{white-space:pre-wrap;border-left:3px solid #3fb950}</style>";
+
 export function markdownPage(source: string, shim: string) {
   const script = `
 try {
@@ -89,8 +91,29 @@ try {
     mermaid.initialize({ startOnLoad: false, theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default" });
     await mermaid.run({ querySelector: ".mermaid" });
   }
+  // GenerateDepofai en el readme: los bloques \`\`\`generatedepofai se pueden probar aquí mismo.
+  if (window.GenerateDepofai) {
+    const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
+    doc.querySelectorAll("pre > code.language-generatedepofai").forEach((code) => {
+      const pre = code.parentElement;
+      const box = document.createElement("div"); box.className = "gda-box";
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "gda-btn"; btn.textContent = "▶ Probar con GenerateDepofai";
+      const out = document.createElement("pre"); out.className = "gda-out"; out.hidden = true;
+      btn.onclick = async () => {
+        btn.disabled = true; out.hidden = false; out.textContent = "Pensando…";
+        try {
+          const value = await new AsyncFn("GenerateDepofai", code.textContent || "")(window.GenerateDepofai);
+          if (typeof value === "string" && /^(https?:|data:image|blob:)/.test(value)) { out.textContent = ""; const img = document.createElement("img"); img.src = value; img.style.maxWidth = "100%"; out.appendChild(img); }
+          else out.textContent = value === undefined ? "(listo, sin valor devuelto: usa return)" : typeof value === "string" ? value : JSON.stringify(value, null, 2);
+        } catch (e) { out.textContent = "⚠️ " + (e && e.message || e); }
+        finally { btn.disabled = false; }
+      };
+      pre.replaceWith(box); box.append(pre, btn, out);
+    });
+    window.GenerateDepofai.scan();
+  }
 } catch (error) { document.getElementById("doc").innerHTML = '<p class="err"></p>'; document.querySelector(".err").textContent = "Markdown: " + (error?.message || error); }`;
-  return shim + DOC_STYLE + '<article id="doc" class="doc">Cargando Markdown…</article><script type="module">' + escScript(script) + "</script>";
+  return shim + DOC_STYLE + GDA_STYLE + '<article id="doc" class="doc">Cargando Markdown…</article><script type="module">' + escScript(script) + "</script>";
 }
 
 /** Ruby 3.4 real en el navegador (ruby.wasm oficial). puts/print salen en pantalla; gets usa un diálogo. */

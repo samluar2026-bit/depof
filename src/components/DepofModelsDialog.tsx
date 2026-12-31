@@ -7,8 +7,9 @@ import { providerLogo } from "@/lib/depofGateway";
 import { CATEGORY_LABELS, PROXIES_META, PROXY_EXAMPLE, loadDepofModels, parseProxies, proxyAsModel, runModel, snippetFor, type DepofModel, type DepofModelsCatalog, type DepofProxy, type ModelCategory } from "@/lib/depofModels";
 import { useMeta } from "@/components/pro/useMeta";
 import { logActivity } from "@/lib/depofMeta";
+import { DEFAULT_GENERATE_CONFIG, GENERATE_META, GENERATE_META_PATH, normalizeGenerateConfig, testGenerate, type GenerateDepofaiConfig } from "@/lib/generateDepofai";
 
-type Tab = "todos" | ModelCategory | "proxies";
+type Tab = "todos" | ModelCategory | "proxies" | "generate";
 const TABS: { id: Tab; label: string }[] = [
   { id: "todos", label: "Todos" },
   { id: "texto", label: CATEGORY_LABELS.texto },
@@ -17,6 +18,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "video", label: CATEGORY_LABELS.video },
   { id: "audio", label: CATEGORY_LABELS.audio },
   { id: "proxies", label: "Proxies JSON" },
+  { id: "generate", label: "GenerateDepofai" },
 ];
 
 function tagsOf(m: DepofModel) {
@@ -114,6 +116,84 @@ function ProxiesEditor({ spaceId, userName, canEdit }: { spaceId: string; userNa
   );
 }
 
+const GENERATE_SNIPPET = `<p id="respuesta">…</p>
+<script>
+  GenerateDepofai.text("Escribe un saludo para mi web").then((t) => respuesta.textContent = t);
+  // Conversación con memoria: GenerateDepofai.chat("Hola")
+  // JSON: GenerateDepofai.json("3 ideas de nombres") · Imagen: GenerateDepofai.image("un gato")
+</script>`;
+
+function GenerateEditor({ spaceId, userName, canEdit, textModels }: { spaceId: string; userName: string; canEdit: boolean; textModels: DepofModel[] }) {
+  const { value, loading, error, update } = useMeta<Partial<GenerateDepofaiConfig>>(spaceId, GENERATE_META, {});
+  const [cfg, setCfg] = useState<GenerateDepofaiConfig>(DEFAULT_GENERATE_CONFIG);
+  const [touched, setTouched] = useState(false);
+  const [status, setStatus] = useState("");
+  const [prompt, setPrompt] = useState("Hola, ¿qué puedes hacer?");
+  const [busy, setBusy] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { if (!touched) setCfg(normalizeGenerateConfig(value)); }, [value, touched]);
+  const set = <K extends keyof GenerateDepofaiConfig>(k: K, v: GenerateDepofaiConfig[K]) => { setCfg((c) => ({ ...c, [k]: v })); setTouched(true); setStatus(""); };
+  const save = async () => {
+    const next = normalizeGenerateConfig(cfg);
+    await update(() => next);
+    setTouched(false);
+    setStatus(`🟢 Guardado en ${GENERATE_META_PATH}. Lo usan todas las webs de este espacio.`);
+    void logActivity(spaceId, userName, "actualizó la configuración de GenerateDepofai", GENERATE_META_PATH);
+  };
+  const test = async () => {
+    setBusy(true); setAnswer("");
+    try { setAnswer(await testGenerate(normalizeGenerateConfig(cfg), prompt)); }
+    catch (e) { setAnswer("⚠️ " + (e instanceof Error ? e.message : "No respondió.")); }
+    finally { setBusy(false); }
+  };
+  const field = "w-full rounded-md border bg-background px-2 py-1.5 text-sm";
+  if (loading) return <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Cargando…</p>;
+  return (
+    <div className="space-y-3 text-sm">
+      <p className="text-muted-foreground">Configura cómo responde la IA en las webs de este espacio con <code>GenerateDepofai</code>. Funciona sin API key en tu espacio, en el de colaboradores aprobados, en espacios públicos y en la web publicada. Un archivo <code>generatedepofai.json</code> en la raíz manda sobre esta configuración.</p>
+      <fieldset disabled={!canEdit} className="grid gap-3 sm:grid-cols-2">
+        <label className="space-y-1 sm:col-span-2"><span className="text-xs font-medium">Modelo</span>
+          <select value={cfg.modelo} onChange={(e) => set("modelo", e.target.value)} className={field}>
+            <option value="">Depof (gratis, automático)</option>
+            {cfg.modelo && !textModels.some((m) => m.id === cfg.modelo) && <option value={cfg.modelo}>{cfg.modelo}</option>}
+            {textModels.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.id}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1 sm:col-span-2"><span className="text-xs font-medium">Instrucciones (sistema)</span>
+          <textarea value={cfg.sistema} onChange={(e) => set("sistema", e.target.value)} rows={3} className={field} /></label>
+        <label className="space-y-1"><span className="text-xs font-medium">Tono</span><input value={cfg.tono} onChange={(e) => set("tono", e.target.value)} placeholder="natural, divertido, formal…" className={field} /></label>
+        <label className="space-y-1"><span className="text-xs font-medium">Idioma</span><input value={cfg.idioma} onChange={(e) => set("idioma", e.target.value)} className={field} /></label>
+        <label className="space-y-1"><span className="text-xs font-medium">Temperatura: {cfg.temperatura}</span><input type="range" min={0} max={2} step={0.1} value={cfg.temperatura} onChange={(e) => set("temperatura", Number(e.target.value))} className="w-full" /></label>
+        <label className="space-y-1"><span className="text-xs font-medium">Máximo de tokens</span><input type="number" min={1} max={8000} value={cfg.maxTokens} onChange={(e) => set("maxTokens", Number(e.target.value))} className={field} /></label>
+        <label className="space-y-1"><span className="text-xs font-medium">Formato</span>
+          <select value={cfg.formato} onChange={(e) => set("formato", e.target.value as GenerateDepofaiConfig["formato"])} className={field}><option value="texto">Texto</option><option value="markdown">Markdown</option><option value="json">JSON</option></select></label>
+        <label className="space-y-1"><span className="text-xs font-medium">Mensajes que recuerda chat()</span><input type="number" min={1} max={100} value={cfg.maxHistorial} onChange={(e) => set("maxHistorial", Number(e.target.value))} className={field} /></label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={cfg.memoria} onChange={(e) => set("memoria", e.target.checked)} /> Memoria en chat()</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={cfg.respaldo} onChange={(e) => set("respaldo", e.target.checked)} /> Probar otro modelo si está ocupado</label>
+        <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" checked={cfg.auto} onChange={(e) => set("auto", e.target.checked)} /> Rellenar solos los elementos con <code>data-generatedepofai</code></label>
+      </fieldset>
+      {error && <p className="text-xs text-red-500">{error}</p>}
+      {canEdit && <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={() => void save()}><Check className="size-4" /><span>Guardar configuración</span></Button>
+        <Button size="sm" variant="outline" onClick={() => { setCfg(DEFAULT_GENERATE_CONFIG); setTouched(true); }}><span>Configuración inicial</span></Button>
+      </div>}
+      {status && <p>{status}</p>}
+      <div className="space-y-2 rounded-md border p-2">
+        <b className="text-xs">Probar</b>
+        <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={2} className={field} />
+        <Button size="sm" className="w-full" disabled={busy || !prompt.trim()} onClick={() => void test()}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}<span>{busy ? "Pensando…" : "Enviar"}</span></Button>
+        {answer && <p className="max-h-60 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2">{answer}</p>}
+      </div>
+      <div className="space-y-1">
+        <div className="flex items-center justify-between"><b className="text-xs">Úsalo en tu web</b>
+          <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(GENERATE_SNIPPET).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}<span>{copied ? "Copiado" : "Copiar"}</span></Button></div>
+        <pre className="overflow-auto rounded-md bg-muted p-2 text-xs">{GENERATE_SNIPPET}</pre>
+      </div>
+    </div>
+  );
+}
+
 export function DepofModelsDialog({ spaceId, userName, canEdit, onClose }: { spaceId: string; userName: string; canEdit: boolean; onClose: () => void }) {
   const [closing, setClosing] = useState(false);
   const close = () => { if (closing) return; setClosing(true); window.setTimeout(onClose, 360); };
@@ -127,9 +207,11 @@ export function DepofModelsDialog({ spaceId, userName, canEdit, onClose }: { spa
   const all = useMemo(() => [...(catalog?.models ?? []), ...proxyList.map(proxyAsModel)], [catalog, proxyList]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
+    if (tab === "generate") return [];
     return all.filter((m) => (tab === "todos" || tab === "proxies" || m.categories.includes(tab)) && (!q || `${m.name} ${m.id} ${m.provider} ${m.description}`.toLowerCase().includes(q)));
   }, [all, tab, query]);
-  const count = (t: Tab) => t === "todos" ? all.length : t === "proxies" ? proxyList.length : all.filter((m) => m.categories.includes(t)).length;
+  const count = (t: Tab) => t === "generate" ? "IA" : t === "todos" ? all.length : t === "proxies" ? proxyList.length : all.filter((m) => m.categories.includes(t)).length;
+  const textModels = useMemo(() => all.filter((m) => m.output.includes("text")), [all]);
   return (
     <>
       <style>{`@keyframes depofModelsBackdropIn{from{opacity:0}to{opacity:1}}@keyframes depofModelsBackdropOut{from{opacity:1}to{opacity:0}}@keyframes depofModelsPanelIn{0%{opacity:0;transform:translateY(28px) scale(.965);filter:blur(8px)}65%{opacity:1;transform:translateY(-3px) scale(1.008);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}@keyframes depofModelsPanelOut{from{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}to{opacity:0;transform:translateY(18px) scale(.975);filter:blur(6px)}}.depof-models-backdrop{animation:depofModelsBackdropIn .32s ease-out both}.depof-models-backdrop.is-closing{animation:depofModelsBackdropOut .34s ease-in both}.depof-models-panel{animation:depofModelsPanelIn .55s cubic-bezier(.2,.8,.2,1) both}.depof-models-panel.is-closing{animation:depofModelsPanelOut .34s cubic-bezier(.4,0,1,1) both}@media(prefers-reduced-motion:reduce){.depof-models-backdrop,.depof-models-backdrop.is-closing,.depof-models-panel,.depof-models-panel.is-closing{animation-duration:.01ms!important}}`}</style>
@@ -146,10 +228,10 @@ export function DepofModelsDialog({ spaceId, userName, canEdit, onClose }: { spa
           <div className="flex gap-1 overflow-x-auto pb-1">
             {TABS.map((t) => <Button key={t.id} size="sm" variant={tab === t.id ? "default" : "outline"} className="shrink-0" onClick={() => setTab(t.id)}>{t.label} <span className="ml-1 text-[10px] opacity-70">{count(t.id)}</span></Button>)}
           </div>
-          {tab !== "proxies" && <label className="flex items-center gap-2 rounded-md border bg-background px-2"><Search className="size-4 text-muted-foreground" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar modelo, proveedor…" className="h-8 flex-1 bg-transparent text-sm outline-none" /></label>}
+          {tab !== "proxies" && tab !== "generate" && <label className="flex items-center gap-2 rounded-md border bg-background px-2"><Search className="size-4 text-muted-foreground" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar modelo, proveedor…" className="h-8 flex-1 bg-transparent text-sm outline-none" /></label>}
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-3 sm:p-4">
-          {tab === "proxies" ? <ProxiesEditor spaceId={spaceId} userName={userName} canEdit={canEdit} /> : loadError ? <p className="text-sm text-red-500">{loadError}</p> : !catalog ? (
+          {tab === "generate" ? <GenerateEditor spaceId={spaceId} userName={userName} canEdit={canEdit} textModels={textModels} /> : tab === "proxies" ? <ProxiesEditor spaceId={spaceId} userName={userName} canEdit={canEdit} /> : loadError ? <p className="text-sm text-red-500">{loadError}</p> : !catalog ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Cargando modelos…</p>
           ) : (
             <>

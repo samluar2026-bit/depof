@@ -38,6 +38,33 @@ Desde el diálogo de base de datos, los usuarios con permiso de edición pueden 
 
 Consulta [la descripción de funciones](docs/features.md) para conocer el alcance y las condiciones de cada herramienta.
 
+## Enlaces de acciones
+
+Enlaces que hacen algo en Depof al abrirlos. Si la persona no ha entrado, inicia sesión y el enlace continúa solo.
+
+- `https://depof.lovable.app/accion/crear-espacio?nombre=Mi%20tienda` — crea un espacio con ese nombre (pide confirmar). Opcionales: `icono=globe`, `decoracion=banner`, `oculto=1`.
+- `https://depof.lovable.app/accion/abrir-espacio?id=<id>` — abre un espacio.
+
+En el inicio, el botón **Enlace** junto a **Crear espacio** copia el enlace con el nombre escrito.
+
+## GenerateDepofai: responder con IA
+
+Las webs de cualquier espacio (propio, de colaboradores aprobados o público) y las webs publicadas pueden responder con IA sin API key. Los modelos los gestiona la Edge Function `depof-models` (CORS abierto).
+
+```js
+await GenerateDepofai.text("Escribe un saludo");      // texto
+await GenerateDepofai.chat("Hola");                   // conversación con memoria
+await GenerateDepofai.json("3 ideas de nombres");     // objeto JSON
+await GenerateDepofai.image("un gato astronauta");    // URL de imagen
+GenerateDepofai.configure({ tono: "divertido" });     // cambiar la configuración
+```
+
+Sin código: `<p data-generatedepofai="Escribe un eslogan"></p>` o `<img data-generatedepofai="un paisaje">`.
+
+Configuración: panel **Depof models › GenerateDepofai** (`.depof/generatedepofai.json`) o `generatedepofai.json` en la raíz del espacio, que manda sobre el panel. La configuración inicial está en el `readme.md` de cada espacio nuevo, y los bloques ` ```generatedepofai ` del readme se pueden probar en su vista previa.
+
+Fuera de Depof: `<script src="https://depof.lovable.app/api/public/generatedepofai"></script>` (acepta `?config={...}`; `?formato=json` devuelve la configuración inicial).
+
 ## Documentación
 
 | Documento | Contenido |
