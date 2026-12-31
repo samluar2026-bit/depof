@@ -17,6 +17,9 @@
 
 ## Estado actual
 
+**Corte de estado:** miércoles 30 de diciembre de 2026, 8:32 p. m. (hora de Perú). El inicio de sesión real continúa incompleto. La meta de trabajo es terminarlo y verificarlo hoy, pero permanece pendiente hasta que las pruebas de extremo a extremo y la integración de permisos pasen. No se debe presentar como completado antes de esa verificación.
+
+
 ### Error crítico en Depof: mantenimiento temporal
 
 - [x] Se ha dejado Depof en modo experimental tras un error crítico.
