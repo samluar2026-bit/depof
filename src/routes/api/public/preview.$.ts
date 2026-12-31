@@ -52,7 +52,7 @@ async function handle(request: Request, splat: string) {
 
   if (space.is_private) {
     const authorization = request.headers.get("authorization") ?? "";
-    const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
     if (!token) return html("<h1>Este espacio es privado. Inicia sesión para continuar.</h1>", 401);
 
     const { data: authData, error: authError } = await authClient.auth.getUser(token);
@@ -67,18 +67,18 @@ async function handle(request: Request, splat: string) {
     if (!identity?.name_key) return html("<h1>Cuenta sin identidad de Depof</h1>", 403);
 
     const normalize = (value: string | null | undefined) =>
-      (value ?? "").normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+      (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     const isOwner = normalize(space.owner_name) === normalize(identity.name_key);
     if (!isOwner) {
-      const { data: membership, error: memberError } = await db.from("members")
-        .select("id")
+      const { data: memberships, error: memberError } = await db.from("members")
+        .select("user_name")
         .eq("space_id", spaceId)
-        .eq("status", "approved")
-        .ilike("user_name", identity.name_key)
-        .limit(1)
-        .maybeSingle();
+        .eq("status", "approved");
       if (memberError) return html("<h1>No se pudo comprobar la colaboración</h1>", 500);
-      if (!membership) return html("<h1>No tienes acceso a este espacio privado</h1>", 403);
+      const isApprovedCollaborator = (memberships ?? []).some(
+        (member) => normalize(member.user_name) === normalize(identity.name_key),
+      );
+      if (!isApprovedCollaborator) return html("<h1>No tienes acceso a este espacio privado</h1>", 403);
     }
   }
 
