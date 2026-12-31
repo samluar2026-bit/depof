@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { saveSecret } from "@/lib/secrets.functions";
 import { Button } from "@/components/ui/button";
 import groq from "@/assets/groq.png.asset.json";
+import { authClient } from "@/integrations/supabase/authClient";
 import { Loader2, X, Copy } from "lucide-react";
 
 export function SecretsDialog({ spaceId, owner, onClose, onSaved }: { spaceId: string; owner: string; onClose: () => void; onSaved: () => void }) {
@@ -15,7 +16,10 @@ export function SecretsDialog({ spaceId, owner, onClose, onSaved }: { spaceId: s
   const [err, setErr] = useState("");
   const submit = async () => {
     setErr(""); setLoading(true);
-    const [r] = await Promise.all([save({ data: { spaceId, owner, name, value } }), new Promise((ok) => setTimeout(ok, 7000))]);
+    const { data: sessionData } = await authClient.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) { setLoading(false); setErr("Inicia sesión para guardar secretos."); return; }
+    const [r] = await Promise.all([save({ data: { spaceId, owner, accessToken, name, value } }), new Promise((ok) => setTimeout(ok, 7000))]);
     setLoading(false);
     if (r.error) setErr(r.error); else { setToken(r.token); onSaved(); }
   };
