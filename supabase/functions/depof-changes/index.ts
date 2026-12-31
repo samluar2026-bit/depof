@@ -32,6 +32,21 @@ async function role(spaceId: string, name: string): Promise<"owner" | "collabora
   const members = await official(`members?select=user_name&space_id=eq.${spaceId}&status=eq.approved`);
   return members.some((m: { user_name: string }) => norm(m.user_name) === norm(name)) ? "collaborator" : null;
 }
+
+async function authenticatedName(req: Request): Promise<string> {
+  const header = req.headers.get("authorization") ?? "";
+  const token = header.replace(/^Bearer\s+/i, "");
+  if (!token || token.length > 8000) throw new Error("Inicia sesión en Depof para continuar.");
+  const { data, error } = await db.auth.getUser(token);
+  if (error || !data.user?.id) throw new Error("La sesión de Depof no es válida.");
+  const { data: identity, error: identityError } = await db
+    .from("depof_identities")
+    .select("depof_name")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+  if (identityError || !identity?.depof_name) throw new Error("La cuenta todavía no tiene una identidad de Depof.");
+  return identity.depof_name;
+}
 function validOps(ops: unknown) {
   if (!Array.isArray(ops) || ops.length < 1 || ops.length > 4000) return false;
   return ops.every((o) => o && typeof o === "object" && ["create", "update", "delete"].includes(o.action) && typeof o.path === "string" && o.path.trim() && !o.path.includes("..") && !o.path.startsWith("/"));
@@ -49,9 +64,12 @@ Deno.serve(async (req) => {
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "JSON no válido." }, 400); }
   const action = String(b.action ?? "");
+  let actor: string;
+  try { actor = await authenticatedName(req); }
+  catch (e) { return json({ error: e instanceof Error ? e.message : "Sesión no válida." }, 401); }
   try {
     if (action === "submit") {
-      const spaceId = String(b.spaceId ?? ""), author = String(b.author ?? "").trim(), summary = String(b.summary ?? "").trim();
+      const spaceId = String(b.spaceId ?? ""), author = actor, summary = String(b.summary ?? "").trim();
       if (!UUID.test(spaceId) || author.length < 1 || author.length > 40 || summary.length < 1) return json({ error: "Datos incompletos." }, 400);
       if (!validOps(b.operations)) return json({ error: "Lista de cambios no válida." }, 400);
       if (!(await role(spaceId, author))) return json({ error: "Solo el propietario y los colaboradores autorizados pueden publicar cambios." }, 403);
@@ -59,7 +77,7 @@ Deno.serve(async (req) => {
       if (error) throw new Error(error.message);
       return json({ id: data.id });
     }
-    const requestId = String(b.requestId ?? ""), reviewer = String(b.reviewer ?? "").trim();
+    const requestId = String(b.requestId ?? ""), reviewer = actor;
     if (!UUID.test(requestId) || !reviewer) return json({ error: "Datos incompletos." }, 400);
     const item = await getRequest(requestId);
     const r = await role(item.space_id, reviewer);

@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { DEPOF_DB_KEY } from "@/lib/depofDb";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { authClient } from "@/integrations/supabase/authClient";
 
 const INDEPENDENT_URL = "https://gcvxwimitqytrracyjlt.supabase.co";
 const CHANGES_FN = `${INDEPENDENT_URL}/functions/v1/depof-changes`;
@@ -17,9 +18,13 @@ export type ChangeRequest = {
 };
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
+  // depof-changes identifica a quien publica con su sesión real de Depof (no con el nombre local).
+  const { data: sessionData } = await authClient.auth.getSession().catch(() => ({ data: { session: null } }));
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) throw new Error("Inicia sesión en Depof para continuar.");
   let res: Response;
   try {
-    res = await fetch(CHANGES_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: DEPOF_DB_KEY }, body: JSON.stringify(body) });
+    res = await fetch(CHANGES_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: DEPOF_DB_KEY, Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(body) });
   } catch { throw new Error("No se pudo conectar con el servidor de Cambios."); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data?.error) throw new Error(data?.error || `Error ${res.status}`);
