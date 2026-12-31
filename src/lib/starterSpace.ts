@@ -38,16 +38,13 @@ export async function createStarterSpace(spaceName: string, ownerName: string, h
   if (error || !data) throw Object.assign(new Error(error?.message || "No se pudo crear el espacio"), { code: error?.code || "sin-datos" });
   await seedStarterFiles(data.id, data.name);
   if (hidden) {
-    const { error: folderError } = await insertStarterFile({ space_id: data.id, path: ".depof", is_folder: true, content: "", version_initialized: false });
-    if (folderError) throw Object.assign(new Error(folderError.message), { code: folderError.code });
-    const { error: hiddenError } = await insertStarterFile({ space_id: data.id, path: HIDDEN_SPACE_FILE, is_folder: false, content: JSON.stringify({ oculto: true, owner: ownerName, at: new Date().toISOString() }), version_initialized: true });
-    if (hiddenError) throw Object.assign(new Error(hiddenError.message), { code: hiddenError.code });
+    await insertStarterFile({ space_id: data.id, path: ".depof", is_folder: true, content: "", version_initialized: false });
+    await insertStarterFile({ space_id: data.id, path: HIDDEN_SPACE_FILE, is_folder: false, content: JSON.stringify({ oculto: true, owner: ownerName, at: new Date().toISOString() }), version_initialized: true });
   }
-  const { error: iconError } = await insertStarterFile({
+  await insertStarterFile({
     space_id: data.id, path: ".depof/icon.json", content: JSON.stringify({ icon, decoration }),
     is_folder: false, version_initialized: true,
   });
-  if (iconError) throw Object.assign(new Error(iconError.message), { code: iconError.code });
   return data;
 }
 
