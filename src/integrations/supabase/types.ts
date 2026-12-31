@@ -176,6 +176,10 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
+      depof_list_accepted_account_access: {
+        Args: Record<PropertyKey, never>
+        Returns: { request_id: string; requester_name: string; space_ids: string[] }[]
+      }
     }
     Enums: {
       [_ in never]: never
