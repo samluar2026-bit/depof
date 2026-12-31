@@ -24,6 +24,7 @@ import { AppInstallDialog } from "@/components/AppInstallDialog";
 import { getAuthEnabled, setAuthEnabled } from "@/lib/depofAuth";
 import { PublishGithubDialog } from "@/components/PublishGithubDialog";
 import { GithubPagesDialog } from "@/components/GithubPagesDialog";
+import { CustomDomainDialog } from "@/components/CustomDomainDialog";
 import { PublishNetlifyDialog } from "@/components/PublishNetlifyDialog";
 import { SecretsDialog } from "@/components/SecretsDialog";
 import { useServerFn } from "@tanstack/react-start";
@@ -271,6 +272,7 @@ function SpacePage() {
   const [visits, setVisits] = useState<VisitStats | null>(null);
   const [publishGithubOpen, setPublishGithubOpen] = useState(false);
   const [githubPagesOpen, setGithubPagesOpen] = useState(false);
+  const [customDomainOpen, setCustomDomainOpen] = useState(false);
   const [publishNetlifyOpen, setPublishNetlifyOpen] = useState(false);
   const [aiPublishDomain, setAiPublishDomain] = useState<string | null>(null);
   const [secretsOpen, setSecretsOpen] = useState(false);
@@ -1545,7 +1547,7 @@ function SpacePage() {
       {indexOpen && canEdit && <IndexDialog spaceId={id} userName={name} onClose={() => setIndexOpen(false)} />}
       {watermarkOpen && <WatermarkDialog spaceId={id} userName={name} ownerName={space.owner_name} canEdit={canEdit} wm={wm} onSaved={setWm} onClose={() => setWatermarkOpen(false)} />}
       {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
-      {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onStageChanges={stageSpaceOperations} onGithubPages={() => { setPublishOpen(false); setGithubPagesOpen(true); }} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
+      {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onStageChanges={stageSpaceOperations} onGithubPages={() => { setPublishOpen(false); setGithubPagesOpen(true); }} onCustomDomain={() => { setPublishOpen(false); setCustomDomainOpen(true); }} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
       {godTool === "github-import" && canEdit && <ImportGithubDialog onClose={() => setGodTool(null)} onImport={importGithubFiles} />}
       {godTool === "github" && <ExportGithubDialog spaceId={id} userName={name ?? ""} canCompile={canPublish} spaceName={space.name} files={files} onClose={() => setGodTool(null)} />}
       {godTool === "tests" && canEdit && <TestsDialog spaceId={id} files={files} onClose={() => setGodTool(null)} />}
@@ -1560,6 +1562,7 @@ function SpacePage() {
         extra={<p className="text-xs text-muted-foreground">Índice actual: {buildSearchIndex(files).length} secciones en {files.filter((f) => !f.is_folder && /\.html?$/i.test(f.path) && !f.path.startsWith(".depof")).length} páginas.</p>} />}
       {publishGithubOpen && <PublishGithubDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishGithubOpen(false)} />}
       {githubPagesOpen && <GithubPagesDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setGithubPagesOpen(false)} />}
+      {customDomainOpen && <CustomDomainDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setCustomDomainOpen(false)} />}
       {publishNetlifyOpen && <PublishNetlifyDialog spaceId={id} spaceName={space.name} userName={name} onClose={() => setPublishNetlifyOpen(false)} />}
       <Dialog open={!!infoFile} onOpenChange={(open) => { if (!open) setInfoFile(null); }}>
         <DialogContent>

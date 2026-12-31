@@ -13,17 +13,18 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdvancedDesignerRouteImport } from './routes/advanced-designer'
 import { Route as CorsRouteImport } from './routes/cors'
 import { Route as DefRouteImport } from './routes/def'
+import { Route as AccionTipoRouteImport } from './routes/accion.$tipo'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as BDomainRouteImport } from './routes/b/$domain'
 import { Route as GithubCallbackRouteImport } from './routes/github.callback'
 import { Route as NodeIdRouteImport } from './routes/node/$id'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SIdRouteImport } from './routes/s.$id'
-import { Route as AccionTipoRouteImport } from './routes/accion.$tipo'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
 import { Route as V1ModelsRouteImport } from './routes/v1/models'
 import { Route as ApiPublicBackendRouteImport } from './routes/api/public/backend'
 import { Route as ApiPublicEnvRouteImport } from './routes/api/public/env'
+import { Route as ApiPublicGeneratedepofaiRouteImport } from './routes/api/public/generatedepofai'
 import { Route as ApiPublicIndexeaRouteImport } from './routes/api/public/indexea'
 import { Route as ApiPublicLicensesRouteImport } from './routes/api/public/licenses'
 import { Route as ApiPublicProxyRouteImport } from './routes/api/public/proxy'
@@ -32,7 +33,6 @@ import { Route as ApiPublicStripeRouteImport } from './routes/api/public/stripe'
 import { Route as ApiPublicTerminalRouteImport } from './routes/api/public/terminal'
 import { Route as ApiPublicVercelEnvRouteImport } from './routes/api/public/vercel-env'
 import { Route as ApiPublicWatermarkRouteImport } from './routes/api/public/watermark'
-import { Route as ApiPublicGeneratedepofaiRouteImport } from './routes/api/public/generatedepofai'
 import { Route as NodeTerminalIdRouteImport } from './routes/node/terminal.$id'
 import { Route as V1ChatCompletionsRouteImport } from './routes/v1/chat/completions'
 import { Route as V1ImagesGenerationsRouteImport } from './routes/v1/images/generations'
@@ -58,6 +58,11 @@ const CorsRoute = CorsRouteImport.update({
 const DefRoute = DefRouteImport.update({
   id: '/def',
   path: '/def',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccionTipoRoute = AccionTipoRouteImport.update({
+  id: '/accion/$tipo',
+  path: '/accion/$tipo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthGoogleRoute = AuthGoogleRouteImport.update({
@@ -90,11 +95,6 @@ const SIdRoute = SIdRouteImport.update({
   path: '/s/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AccionTipoRoute = AccionTipoRouteImport.update({
-  id: '/accion/$tipo',
-  path: '/accion/$tipo',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SpaceIdRoute = SpaceIdRouteImport.update({
   id: '/space/$id',
   path: '/space/$id',
@@ -115,6 +115,12 @@ const ApiPublicEnvRoute = ApiPublicEnvRouteImport.update({
   path: '/api/public/env',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGeneratedepofaiRoute =
+  ApiPublicGeneratedepofaiRouteImport.update({
+    id: '/api/public/generatedepofai',
+    path: '/api/public/generatedepofai',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicIndexeaRoute = ApiPublicIndexeaRouteImport.update({
   id: '/api/public/indexea',
   path: '/api/public/indexea',
@@ -155,11 +161,6 @@ const ApiPublicWatermarkRoute = ApiPublicWatermarkRouteImport.update({
   path: '/api/public/watermark',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicGeneratedepofaiRoute = ApiPublicGeneratedepofaiRouteImport.update({
-  id: '/api/public/generatedepofai',
-  path: '/api/public/generatedepofai',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const NodeTerminalIdRoute = NodeTerminalIdRouteImport.update({
   id: '/node/terminal/$id',
   path: '/node/terminal/$id',
@@ -196,17 +197,18 @@ export interface FileRoutesByFullPath {
   '/advanced-designer': typeof AdvancedDesignerRoute
   '/cors': typeof CorsRoute
   '/def': typeof DefRoute
+  '/accion/$tipo': typeof AccionTipoRoute
   '/auth/google': typeof AuthGoogleRoute
   '/b/$domain': typeof BDomainRoute
   '/github/callback': typeof GithubCallbackRoute
   '/node/$id': typeof NodeIdRoute
   '/p/$domain': typeof PDomainRoute
   '/s/$id': typeof SIdRoute
-  '/accion/$tipo': typeof AccionTipoRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
   '/api/public/backend': typeof ApiPublicBackendRoute
   '/api/public/env': typeof ApiPublicEnvRoute
+  '/api/public/generatedepofai': typeof ApiPublicGeneratedepofaiRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
@@ -215,7 +217,6 @@ export interface FileRoutesByFullPath {
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/api/public/watermark': typeof ApiPublicWatermarkRoute
-  '/api/public/generatedepofai': typeof ApiPublicGeneratedepofaiRoute
   '/node/terminal/$id': typeof NodeTerminalIdRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/v1/images/generations': typeof V1ImagesGenerationsRoute
@@ -228,17 +229,18 @@ export interface FileRoutesByTo {
   '/advanced-designer': typeof AdvancedDesignerRoute
   '/cors': typeof CorsRoute
   '/def': typeof DefRoute
+  '/accion/$tipo': typeof AccionTipoRoute
   '/auth/google': typeof AuthGoogleRoute
   '/b/$domain': typeof BDomainRoute
   '/github/callback': typeof GithubCallbackRoute
   '/node/$id': typeof NodeIdRoute
   '/p/$domain': typeof PDomainRoute
   '/s/$id': typeof SIdRoute
-  '/accion/$tipo': typeof AccionTipoRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
   '/api/public/backend': typeof ApiPublicBackendRoute
   '/api/public/env': typeof ApiPublicEnvRoute
+  '/api/public/generatedepofai': typeof ApiPublicGeneratedepofaiRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
@@ -247,7 +249,6 @@ export interface FileRoutesByTo {
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/api/public/watermark': typeof ApiPublicWatermarkRoute
-  '/api/public/generatedepofai': typeof ApiPublicGeneratedepofaiRoute
   '/node/terminal/$id': typeof NodeTerminalIdRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/v1/images/generations': typeof V1ImagesGenerationsRoute
@@ -261,17 +262,18 @@ export interface FileRoutesById {
   '/advanced-designer': typeof AdvancedDesignerRoute
   '/cors': typeof CorsRoute
   '/def': typeof DefRoute
+  '/accion/$tipo': typeof AccionTipoRoute
   '/auth/google': typeof AuthGoogleRoute
   '/b/$domain': typeof BDomainRoute
   '/github/callback': typeof GithubCallbackRoute
   '/node/$id': typeof NodeIdRoute
   '/p/$domain': typeof PDomainRoute
   '/s/$id': typeof SIdRoute
-  '/accion/$tipo': typeof AccionTipoRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
   '/api/public/backend': typeof ApiPublicBackendRoute
   '/api/public/env': typeof ApiPublicEnvRoute
+  '/api/public/generatedepofai': typeof ApiPublicGeneratedepofaiRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
   '/api/public/proxy': typeof ApiPublicProxyRoute
@@ -280,7 +282,6 @@ export interface FileRoutesById {
   '/api/public/terminal': typeof ApiPublicTerminalRoute
   '/api/public/vercel-env': typeof ApiPublicVercelEnvRoute
   '/api/public/watermark': typeof ApiPublicWatermarkRoute
-  '/api/public/generatedepofai': typeof ApiPublicGeneratedepofaiRoute
   '/node/terminal/$id': typeof NodeTerminalIdRoute
   '/v1/chat/completions': typeof V1ChatCompletionsRoute
   '/v1/images/generations': typeof V1ImagesGenerationsRoute
@@ -295,17 +296,18 @@ export interface FileRouteTypes {
     | '/advanced-designer'
     | '/cors'
     | '/def'
+    | '/accion/$tipo'
     | '/auth/google'
     | '/b/$domain'
     | '/github/callback'
     | '/node/$id'
     | '/p/$domain'
     | '/s/$id'
-    | '/accion/$tipo'
     | '/space/$id'
     | '/v1/models'
     | '/api/public/backend'
     | '/api/public/env'
+    | '/api/public/generatedepofai'
     | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
@@ -314,7 +316,6 @@ export interface FileRouteTypes {
     | '/api/public/terminal'
     | '/api/public/vercel-env'
     | '/api/public/watermark'
-    | '/api/public/generatedepofai'
     | '/node/terminal/$id'
     | '/v1/chat/completions'
     | '/v1/images/generations'
@@ -327,17 +328,18 @@ export interface FileRouteTypes {
     | '/advanced-designer'
     | '/cors'
     | '/def'
+    | '/accion/$tipo'
     | '/auth/google'
     | '/b/$domain'
     | '/github/callback'
     | '/node/$id'
     | '/p/$domain'
     | '/s/$id'
-    | '/accion/$tipo'
     | '/space/$id'
     | '/v1/models'
     | '/api/public/backend'
     | '/api/public/env'
+    | '/api/public/generatedepofai'
     | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
@@ -346,7 +348,6 @@ export interface FileRouteTypes {
     | '/api/public/terminal'
     | '/api/public/vercel-env'
     | '/api/public/watermark'
-    | '/api/public/generatedepofai'
     | '/node/terminal/$id'
     | '/v1/chat/completions'
     | '/v1/images/generations'
@@ -359,17 +360,18 @@ export interface FileRouteTypes {
     | '/advanced-designer'
     | '/cors'
     | '/def'
+    | '/accion/$tipo'
     | '/auth/google'
     | '/b/$domain'
     | '/github/callback'
     | '/node/$id'
     | '/p/$domain'
     | '/s/$id'
-    | '/accion/$tipo'
     | '/space/$id'
     | '/v1/models'
     | '/api/public/backend'
     | '/api/public/env'
+    | '/api/public/generatedepofai'
     | '/api/public/indexea'
     | '/api/public/licenses'
     | '/api/public/proxy'
@@ -378,7 +380,6 @@ export interface FileRouteTypes {
     | '/api/public/terminal'
     | '/api/public/vercel-env'
     | '/api/public/watermark'
-    | '/api/public/generatedepofai'
     | '/node/terminal/$id'
     | '/v1/chat/completions'
     | '/v1/images/generations'
@@ -392,17 +393,18 @@ export interface RootRouteChildren {
   AdvancedDesignerRoute: typeof AdvancedDesignerRoute
   CorsRoute: typeof CorsRoute
   DefRoute: typeof DefRoute
+  AccionTipoRoute: typeof AccionTipoRoute
   AuthGoogleRoute: typeof AuthGoogleRoute
   BDomainRoute: typeof BDomainRoute
   GithubCallbackRoute: typeof GithubCallbackRoute
   NodeIdRoute: typeof NodeIdRoute
   PDomainRoute: typeof PDomainRoute
   SIdRoute: typeof SIdRoute
-  AccionTipoRoute: typeof AccionTipoRoute
   SpaceIdRoute: typeof SpaceIdRoute
   V1ModelsRoute: typeof V1ModelsRoute
   ApiPublicBackendRoute: typeof ApiPublicBackendRoute
   ApiPublicEnvRoute: typeof ApiPublicEnvRoute
+  ApiPublicGeneratedepofaiRoute: typeof ApiPublicGeneratedepofaiRoute
   ApiPublicIndexeaRoute: typeof ApiPublicIndexeaRoute
   ApiPublicLicensesRoute: typeof ApiPublicLicensesRoute
   ApiPublicProxyRoute: typeof ApiPublicProxyRoute
@@ -411,7 +413,6 @@ export interface RootRouteChildren {
   ApiPublicTerminalRoute: typeof ApiPublicTerminalRoute
   ApiPublicVercelEnvRoute: typeof ApiPublicVercelEnvRoute
   ApiPublicWatermarkRoute: typeof ApiPublicWatermarkRoute
-  ApiPublicGeneratedepofaiRoute: typeof ApiPublicGeneratedepofaiRoute
   NodeTerminalIdRoute: typeof NodeTerminalIdRoute
   V1ChatCompletionsRoute: typeof V1ChatCompletionsRoute
   V1ImagesGenerationsRoute: typeof V1ImagesGenerationsRoute
@@ -448,6 +449,13 @@ declare module '@tanstack/react-router' {
       path: '/def'
       fullPath: '/def'
       preLoaderRoute: typeof DefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accion/$tipo': {
+      id: '/accion/$tipo'
+      path: '/accion/$tipo'
+      fullPath: '/accion/$tipo'
+      preLoaderRoute: typeof AccionTipoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/google': {
@@ -492,13 +500,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/accion/$tipo': {
-      id: '/accion/$tipo'
-      path: '/accion/$tipo'
-      fullPath: '/accion/$tipo'
-      preLoaderRoute: typeof AccionTipoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/space/$id': {
       id: '/space/$id'
       path: '/space/$id'
@@ -525,6 +526,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/env'
       fullPath: '/api/public/env'
       preLoaderRoute: typeof ApiPublicEnvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/generatedepofai': {
+      id: '/api/public/generatedepofai'
+      path: '/api/public/generatedepofai'
+      fullPath: '/api/public/generatedepofai'
+      preLoaderRoute: typeof ApiPublicGeneratedepofaiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/indexea': {
@@ -583,13 +591,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWatermarkRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/generatedepofai': {
-      id: '/api/public/generatedepofai'
-      path: '/api/public/generatedepofai'
-      fullPath: '/api/public/generatedepofai'
-      preLoaderRoute: typeof ApiPublicGeneratedepofaiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/node/terminal/$id': {
       id: '/node/terminal/$id'
       path: '/node/terminal/$id'
@@ -640,17 +641,18 @@ const rootRouteChildren: RootRouteChildren = {
   AdvancedDesignerRoute: AdvancedDesignerRoute,
   CorsRoute: CorsRoute,
   DefRoute: DefRoute,
+  AccionTipoRoute: AccionTipoRoute,
   AuthGoogleRoute: AuthGoogleRoute,
   BDomainRoute: BDomainRoute,
   GithubCallbackRoute: GithubCallbackRoute,
   NodeIdRoute: NodeIdRoute,
   PDomainRoute: PDomainRoute,
   SIdRoute: SIdRoute,
-  AccionTipoRoute: AccionTipoRoute,
   SpaceIdRoute: SpaceIdRoute,
   V1ModelsRoute: V1ModelsRoute,
   ApiPublicBackendRoute: ApiPublicBackendRoute,
   ApiPublicEnvRoute: ApiPublicEnvRoute,
+  ApiPublicGeneratedepofaiRoute: ApiPublicGeneratedepofaiRoute,
   ApiPublicIndexeaRoute: ApiPublicIndexeaRoute,
   ApiPublicLicensesRoute: ApiPublicLicensesRoute,
   ApiPublicProxyRoute: ApiPublicProxyRoute,
@@ -659,7 +661,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTerminalRoute: ApiPublicTerminalRoute,
   ApiPublicVercelEnvRoute: ApiPublicVercelEnvRoute,
   ApiPublicWatermarkRoute: ApiPublicWatermarkRoute,
-  ApiPublicGeneratedepofaiRoute: ApiPublicGeneratedepofaiRoute,
   NodeTerminalIdRoute: NodeTerminalIdRoute,
   V1ChatCompletionsRoute: V1ChatCompletionsRoute,
   V1ImagesGenerationsRoute: V1ImagesGenerationsRoute,

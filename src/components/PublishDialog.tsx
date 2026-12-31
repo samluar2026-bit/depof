@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Globe, Loader2, Copy, Check, X, Zap, History, RotateCcw, LogIn, Share2, Trash2, Github } from "lucide-react";
+import { Globe, Loader2, Copy, Check, X, Zap, History, RotateCcw, LogIn, Share2, Trash2, Github, Globe2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useUserName } from "@/lib/user";
 import { cachedPlan } from "@/lib/depofPlan";
@@ -10,7 +10,7 @@ import { buildPublishRestoreOperations, deletePublishHistoryEntry, listPublishHi
 const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const formatDate = (iso: string) => { try { return new Date(iso).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; } };
 
-export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, canRestore = false, storageLeftBytes = Infinity, onPublished, onRestored, onStageChanges, onGithubPages, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; canRestore?: boolean; storageLeftBytes?: number; onPublished: (d: string) => void; onRestored?: () => void; onGithubPages: () => void; onStageChanges: (ops: ({ action: "create" | "update"; path: string; content: string; is_folder?: boolean } | { action: "delete"; path: string })[]) => void; onClose: () => void }) {
+export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPublish = false, canRestore = false, storageLeftBytes = Infinity, onPublished, onRestored, onStageChanges, onGithubPages, onCustomDomain, onClose }: { spaceId: string; currentDomain: string; initialDomain?: string; autoPublish?: boolean; canRestore?: boolean; storageLeftBytes?: number; onPublished: (d: string) => void; onRestored?: () => void; onGithubPages: () => void; onCustomDomain?: () => void; onStageChanges: (ops: ({ action: "create" | "update"; path: string; content: string; is_folder?: boolean } | { action: "delete"; path: string })[]) => void; onClose: () => void }) {
   const [domain, setDomain] = useState(initialDomain ?? currentDomain);
   const autoPublishStarted = useRef(false);
   const [error, setError] = useState("");
@@ -92,6 +92,7 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={!clean}>Publicar</Button>
             <Button type="button" variant="outline" className="w-full justify-center gap-2 group" onClick={onGithubPages}><Github className="size-4 depof-github-pages-icon" />Publicar con GitHub Pages<span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">DEPOF</span></Button>
+            {onCustomDomain && <Button type="button" variant="outline" className="w-full justify-center gap-2" onClick={onCustomDomain}><Globe2 className="size-4 text-primary" />Dominio personalizado especial<span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">GRATIS</span></Button>}
             <div className="border-t pt-3">
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" /> Publicaciones anteriores</h3>
               {restoredAt && <p className="mb-2 rounded-md bg-green-600/10 p-2 text-xs text-green-700 dark:text-green-400">✅ Restaurada la publicación del {formatDate(restoredAt)}. La restauración está preparada y espera autorización en «Cambios».</p>}

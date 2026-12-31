@@ -606,3 +606,28 @@ export const getGithubPagesDeploymentStatus = createServerFn({ method: "POST" })
     if (!response.ok) return { error: result?.error || `No se pudo consultar GitHub Pages (HTTP ${response.status}).` };
     return { status: result.status as string, url: result.url as string };
   });
+
+// Dominio personalizado (gratis) para la web publicada con GitHub Pages.
+// El repositorio siempre es el del espacio: depof-<nombre>-<8 primeros del id>.
+const pagesRepoOfSpace = (repo: string, spaceId: string) => repo.startsWith("depof-") && repo.endsWith("-" + spaceId.slice(0, 8));
+
+export const githubPagesDomain = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({
+    spaceId: z.string().uuid(), userName: z.string().trim().min(1).max(100),
+    owner: z.string().trim().min(1).max(100), repo: z.string().trim().min(1).max(100),
+    action: z.enum(["domain", "domain_status", "domain_https"]),
+    domain: z.string().trim().max(253).nullable().optional(),
+    snapshot: accessSnapshotSchema,
+  }).parse(input))
+  .handler(async ({ data }) => {
+    if (!canPublish(data.snapshot, data.spaceId, data.userName)) return { error: "No tienes permiso para cambiar el dominio de este espacio." };
+    if (!pagesRepoOfSpace(data.repo, data.spaceId)) return { error: "Ese repositorio no es de este espacio." };
+    const { serviceKey, supabaseUrl } = (await import("@/integrations/supabase/client.server")).getSupabaseServerConfig();
+    const response = await fetch(`${supabaseUrl}/functions/v1/depof-github-pages`, {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: serviceKey },
+      body: JSON.stringify({ action: data.action, owner: data.owner, repo: data.repo, domain: data.domain ?? null }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return { error: (result?.error as string) || `GitHub Pages respondió HTTP ${response.status}.` };
+    return result as { domain?: string | null; status?: string | null; https?: boolean; certificate?: string | null; checked?: boolean; dnsOk?: boolean | null; dnsResolves?: boolean | null; httpsReady?: boolean | null; url?: string; success?: boolean };
+  });
