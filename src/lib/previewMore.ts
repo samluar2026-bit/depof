@@ -1,6 +1,8 @@
 // Más tecnologías en la vista previa de Depof (todo en el navegador, sin servidor ni API keys):
 //  · Librerías clásicas que se cargan solas al usarlas en una web HTML (jQuery, Chart.js, D3, Leaflet, p5.js,
-//    Swiper, AOS, Font Awesome, Shoelace, Web Awesome, Material Web, Ionic, DaisyUI, UnoCSS, Flowbite, PyScript…).
+//    Swiper, AOS, Font Awesome, Shoelace, Web Awesome, Material Web, Ionic, DaisyUI, UnoCSS, Flowbite, PyScript,
+//    Bulma, Pico, UIkit, Materialize, Knockout, Mithril, VanJS, Tippy, Splide, Lenis, Toastify, Notyf, Glide,
+//    Tabler Icons y Remix Icon…).
 //  · Plantillas y documentos que se ejecutan como página: Handlebars/Mustache, EJS, Nunjucks, Liquid, MDX,
 //    AsciiDoc, Graphviz (.dot), Mermaid (.mmd).
 //  · Lenguajes reales con WebAssembly: R (webR), WebAssembly de texto (.wat) y Scheme.
@@ -25,6 +27,10 @@ export const MORE_VERSIONS = {
   babylon: "9.40.0", aframe: "1.8.0", pyscript: "0.7.31", handlebars: "4.7.10", ejs: "7.0.2", nunjucks: "3.2.5",
   liquid: "10.31.2", mdx: "3.2.0", react: "19.2.0", asciidoctor: "4.4.0", viz: "3.32.0", mermaid: "13.0.0",
   webr: "0.6.1", wabt: "1.0.39", biwascheme: "0.8.3",
+  // Interfaces extra (31-dic): frameworks CSS, UI reactiva ligera, sliders, tooltips, avisos e iconos.
+  bulma: "1.0.4", pico: "2.1.1", uikit: "3.25.34", materialize: "2.4.0", knockout: "3.5.3", mithril: "2.3.8",
+  van: "1.6.2", tippy: "6.3.7", popper: "2.11.8", splide: "4.1.4", lenis: "1.3.32", toastify: "1.12.0",
+  notyf: "3.10.0", glide: "3.7.1", tabler: "3.65.0", remixicon: "4.9.1",
 } as const;
 const V = MORE_VERSIONS;
 
@@ -79,6 +85,22 @@ const LIBS: Lib[] = [
   { test: /\bnew\s+Konva\.[A-Z]/, loaded: /konva/i, tags: () => script(`${jsd}konva@${V.konva}/konva.min.js`) },
   { test: /\bBABYLON\.[A-Z]/, loaded: /babylon/i, tags: () => script(`${jsd}babylonjs@${V.babylon}/babylon.js`) },
   { test: /<a-scene\b/, loaded: /aframe/i, tags: () => script(`${jsd}aframe@${V.aframe}/dist/aframe-v${V.aframe}.min.js`) },
+  // ── Interfaces extra ──
+  { test: /\bclass=["'][^"']*\b(?:is-(?:primary|link|info|success|warning|danger)\b[^"']*\b(?:button|notification|tag|hero|title)|(?:button|notification|tag|hero|navbar)\b[^"']*\bis-(?:primary|link|info|success|warning|danger|light|dark))|\bbulma\b/i, loaded: /bulma/i, tags: () => css(`${jsd}bulma@${V.bulma}/css/bulma.min.css`) },
+  { test: /\bpico(?:css)?\b|<html[^>]+data-theme=["'](?:light|dark)["'][^>]*>[\s\S]*<main\s+class=["']container["']/i, loaded: /pico(?:\.min)?\.css|@picocss/i, tags: () => css(`${jsd}@picocss/pico@${V.pico}/css/pico.min.css`) },
+  { test: /\buk-(?:grid|navbar|card|button|modal|slider|slideshow|icon|nav|dropdown|sticky|scrollspy|lightbox|accordion|switcher|tab|offcanvas|container|section|flex|width|margin|padding|text|heading|alert|toggle|parallax)\b/, loaded: /uikit/i, tags: () => css(`${jsd}uikit@${V.uikit}/dist/css/uikit.min.css`) + script(`${jsd}uikit@${V.uikit}/dist/js/uikit.min.js`) + script(`${jsd}uikit@${V.uikit}/dist/js/uikit-icons.min.js`) },
+  { test: /\bM\.AutoInit\s*\(|\bM\.(?:Modal|Sidenav|Dropdown|Carousel|Tabs|Toast|toast|Tooltip|Collapsible|FormSelect|Datepicker)\b|\bwaves-effect\b/, loaded: /materialize/i, tags: () => css(`${jsd}@materializecss/materialize@${V.materialize}/dist/css/materialize.min.css`) + script(`${jsd}@materializecss/materialize@${V.materialize}/dist/js/materialize.min.js`) },
+  { test: /\bko\.(?:applyBindings|observable|observableArray|computed|pureComputed)\s*\(/, loaded: /knockout/i, tags: () => script(`${jsd}knockout@${V.knockout}/build/output/knockout-latest.js`) },
+  { test: /\bm\.(?:mount|render|route|redraw|request)\s*\(/, loaded: /mithril/i, tags: () => script(`${jsd}mithril@${V.mithril}/mithril.min.js`) },
+  { test: /\bvan\.(?:add|tags|state|derive|hydrate)\b/, loaded: /vanjs|\/van-[\d.]+/i, tags: () => script(`https://cdn.jsdelivr.net/gh/vanjs-org/van/public/van-${V.van}.nomodule.min.js`) },
+  { test: /\btippy\s*\(/, loaded: /tippy/i, tags: () => script(`${jsd}@popperjs/core@${V.popper}/dist/umd/popper.min.js`) + script(`${jsd}tippy.js@${V.tippy}/dist/tippy-bundle.umd.min.js`) },
+  { test: /\bnew\s+Splide\s*\(/, loaded: /splide/i, tags: () => css(`${jsd}@splidejs/splide@${V.splide}/dist/css/splide.min.css`) + script(`${jsd}@splidejs/splide@${V.splide}/dist/js/splide.min.js`) },
+  { test: /\bnew\s+Lenis\s*\(/, loaded: /lenis/i, tags: () => css(`${jsd}lenis@${V.lenis}/dist/lenis.css`) + script(`${jsd}lenis@${V.lenis}/dist/lenis.min.js`) },
+  { test: /\bToastify\s*\(\s*\{/, loaded: /toastify/i, tags: () => css(`${jsd}toastify-js@${V.toastify}/src/toastify.min.css`) + script(`${jsd}toastify-js@${V.toastify}/src/toastify.min.js`) },
+  { test: /\bnew\s+Notyf\s*\(/, loaded: /notyf/i, tags: () => css(`${jsd}notyf@${V.notyf}/notyf.min.css`) + script(`${jsd}notyf@${V.notyf}/notyf.min.js`) },
+  { test: /\bnew\s+Glide\s*\(/, loaded: /glide/i, tags: () => css(`${jsd}@glidejs/glide@${V.glide}/dist/css/glide.core.min.css`) + script(`${jsd}@glidejs/glide@${V.glide}/dist/glide.min.js`) },
+  { test: /\bti\s+ti-[a-z0-9-]+/, loaded: /tabler-icons|icons-webfont/i, tags: () => css(`${jsd}@tabler/icons-webfont@${V.tabler}/dist/tabler-icons.min.css`) },
+  { test: /\bri-[a-z0-9-]+-(?:line|fill)\b/, loaded: /remixicon/i, tags: () => css(`${jsd}remixicon@${V.remixicon}/fonts/remixicon.css`) },
   { test: /<script[^>]+type=["'](?:py|mpy|py-editor|mpy-editor)["']|<(?:py|mpy)-(?:script|config|repl)\b/, loaded: /pyscript/i, tags: () => css(`${jsd}@pyscript/core@${V.pyscript}/dist/core.css`) + moduleScript(`${jsd}@pyscript/core@${V.pyscript}/dist/core.js`) },
 ];
 

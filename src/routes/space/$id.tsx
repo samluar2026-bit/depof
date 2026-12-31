@@ -84,6 +84,8 @@ import { recordDuoEdits } from "@/lib/depofDuo";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { ArrowDownAZ } from "lucide-react";
+import { SpaceRepoHome } from "@/components/SpaceRepoHome";
+import { FolderClosed, FileCode2 } from "lucide-react";
 import { PreviewHideToggle, ocultaRemovedForOthers, removeOcultaForOthers } from "@/components/PreviewHideToggle";
 import { DepofResumer } from "@/components/DepofResumer";
 import { injectDepofResumer } from "@/lib/depofResumerEmbed";
@@ -1252,7 +1254,7 @@ function SpacePage() {
         <Button asChild variant="outline" size="sm"><Link to="/" onClick={(event) => { event.preventDefault(); if (leavingSpace) return; setLeavingSpace(true); window.setTimeout(() => navigate({ to: "/" }), 200); }}>Salir</Link></Button>
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
         {isOwner && <Button variant="outline" size="sm" onClick={async () => { setProxyDialogOpen(true); setLoadingProxyKeys(true); setProxyLoadError(""); setProxyKeys([]); try { const { data: sessionData } = await authClient.auth.getSession(); const accessToken = sessionData.session?.access_token; if (!accessToken) throw new Error("Inicia sesión para consultar las API Keys."); const result = await getProxyKeys({ data: { spaceId: id, owner: name ?? "", accessToken } }); if (result.error) { setProxyLoadError(result.error); } else { setProxyKeys(result.names); } } catch { setProxyLoadError("Ocurrió un error al consultar las API Keys guardadas."); } finally { setLoadingProxyKeys(false); } }} title="Ver los proxys guardados y revocarlos individualmente" aria-label="Ver proxys y revocar proxys"><Unplug className="size-4" /><span>Ver Proxys y revocar proxys</span></Button>}
-        <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground" title={`${space.name} · de ${space.owner_name}`}>/ {space.name} · de {space.owner_name}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-1 truncate text-sm" title={`${space.owner_name} / ${space.name}`}><span className="truncate text-muted-foreground">{space.owner_name}</span><span className="text-muted-foreground">/</span><span className="truncate font-semibold">{space.name}</span></span>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${space.is_private ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"}`}>{space.is_private ? <><Lock className="size-3" />Privado</> : "Público"}</span>
         <Button type="button" variant="outline" size="sm" className={`shrink-0 ${noAiRename ? "border-emerald-600 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400" : "border-red-600 bg-red-600/10 text-red-700 dark:text-red-400"}`} disabled={!canEdit || renamerBusy || space.is_private} onClick={() => void toggleCommitRenaming()} title={space.is_private ? "Los espacios privados nunca se renombran con IA" : noAiRename ? "Renombrado por IA desactivado; toca para activarlo" : "Renombrado por IA activado; toca para desactivarlo"} aria-label="No renombrar por IA" aria-pressed={noAiRename}><Sparkles className="size-4 depof-auto-icon" /><span>No renombrar por IA: {noAiRename ? "Activado" : "Desactivado"}</span></Button>
         {renamerNotice && <span role="status" className="shrink-0 text-xs text-muted-foreground">{renamerNotice}</span>}
@@ -1601,7 +1603,7 @@ function SpacePage() {
                     if (locked && !isOwner) { showTopNotice(`🔒 ${f.is_folder ? "Esta carpeta" : "Este archivo"} es privado. Solo ${space.owner_name} puede abrirlo.`); return; }
                     if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); }
                     else setCurrentId(f.id);
-                  }}><span className="truncate"><span className="relative inline-block">{f.is_folder ? "📁" : "📄"}{locked && <span className="absolute left-1/2 top-[55%] grid size-[11px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-background/90 shadow-sm ring-1 ring-border" aria-label="Privado"><Lock className="size-[7px] text-foreground" strokeWidth={3} /></span>}</span> {label}</span></Button>
+                  }}><span className="truncate"><span className="relative inline-block">{f.is_folder ? <FolderClosed className="inline size-4 fill-sky-400/80 align-[-3px] text-sky-500" aria-hidden="true" /> : <FileCode2 className="inline size-4 align-[-3px] text-muted-foreground" aria-hidden="true" />}{locked && <span className="absolute left-1/2 top-[55%] grid size-[11px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-background/90 shadow-sm ring-1 ring-border" aria-label="Privado"><Lock className="size-[7px] text-foreground" strokeWidth={3} /></span>}</span> {label}</span></Button>
                   {isImagePreviewFile(f) && !(locked && !isOwner) && <Button variant="ghost" size="icon" onClick={() => setImagePreviewFile(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Vista previa de ${label}`} aria-label={`Vista previa de ${label}`}><Eye className="size-3" /></Button>}
                   {isOwner && !space.is_private && <Button variant="ghost" size="icon" disabled={privacyBusy === f.path} onClick={() => void togglePrivate(f)} className={`h-7 w-6 shrink-0 ${privateItems.some((p) => p.path === f.path) ? "text-foreground" : "text-muted-foreground"}`} title={privateItems.some((p) => p.path === f.path) ? `Quitar privado a ${label}` : `Hacer privado ${label}`} aria-label={privateItems.some((p) => p.path === f.path) ? `Quitar privado a ${label}` : `Hacer privado ${label}`} aria-pressed={privateItems.some((p) => p.path === f.path)}><Lock className="size-3" /></Button>}
                   {canTouch && <Button variant="ghost" size="icon" onClick={() => rename(f)} className="h-7 w-6 shrink-0 text-muted-foreground" title={`Renombrar ${label}`} aria-label={`Renombrar ${label}`}><Pencil className="size-3" /></Button>}
@@ -1687,23 +1689,23 @@ function SpacePage() {
                 </div>
               </>}
             </>
-          ) : <div className="depof-empty-editor flex min-h-0 flex-1 items-center justify-center p-3 text-center text-sm text-muted-foreground">
-            <div className="depof-empty-editor__message relative">
-              <svg className="depof-empty-editor__rocket depof-empty-editor__rocket--left" viewBox="0 0 42 58" aria-hidden="true">
-                <path d="M21 3C12 12 10 25 13 37l8 7 8-7C32 25 30 12 21 3Z" fill="#55D98B" stroke="#168A55" strokeWidth="1.8"/>
-                <circle cx="21" cy="23" r="5" fill="#10251D" stroke="#D8FFE8" strokeWidth="1.8"/>
-                <path d="m13 32-8 9 10-2m14-7 8 9-10-2" fill="#F4C95D" stroke="#B77A20" strokeWidth="1.5"/>
-                <path d="M17 43 21 55 25 43" fill="#F18A43"/><path d="M19 46 21 54 23 46" fill="#FFE49A"/>
-              </svg>
-              <svg className="depof-empty-editor__rocket depof-empty-editor__rocket--right" viewBox="0 0 42 58" aria-hidden="true">
-                <path d="M21 3C12 12 10 25 13 37l8 7 8-7C32 25 30 12 21 3Z" fill="#F06A5D" stroke="#B83A35" strokeWidth="1.8"/>
-                <circle cx="21" cy="23" r="5" fill="#14202D" stroke="#FFE5DF" strokeWidth="1.8"/>
-                <path d="m13 32-8 9 10-2m14-7 8 9-10-2" fill="#F4C95D" stroke="#B77A20" strokeWidth="1.5"/>
-                <path d="M17 43 21 55 25 43" fill="#55D98B"/><path d="M19 46 21 54 23 46" fill="#FFE49A"/>
-              </svg>
-              <span>Elige <span className="depof-empty-editor__hat-anchor">o<DepofChristmasHat hatClass="depof-empty-editor__hat" /></span> crea un archivo</span>
-            </div>
-          </div>}
+          ) : <SpaceRepoHome
+            spaceName={space.name}
+            ownerName={space.owner_name}
+            isPrivate={!!space.is_private}
+            folder={fileSearch.trim() ? "" : currentFolderPath}
+            totalFiles={files.filter((f) => !f.is_folder && !f.path.startsWith(".depof/")).length}
+            lastChange={files.reduce<string | null>((max, f) => { const d = f.updated_at ?? f.created_at ?? null; return d && (!max || d > max) ? d : max; }, null)}
+            entries={filesToDisplay.map((f) => ({ id: f.id, name: displayName(f), path: f.path, is_folder: f.is_folder, date: f.updated_at ?? f.created_at ?? null, locked: !space.is_private && isPrivatePath(privateItems, f.path) }))}
+            readme={(() => { const r = files.find((f) => !f.is_folder && /^readme\.md$/i.test(f.path)); return r && !(isPrivatePath(privateItems, r.path) && !isOwner) ? { name: r.path, content: r.content ?? "" } : null; })()}
+            onUp={() => { const parent = currentFolderPath.includes("/") ? currentFolderPath.slice(0, currentFolderPath.lastIndexOf("/")) : ""; setCurrentFolderPath(parent); setCurrentId(null); }}
+            onOpen={(entry) => {
+              const f = files.find((x) => x.id === entry.id);
+              if (!f) return;
+              if (entry.locked && !isOwner) { showTopNotice(`🔒 ${f.is_folder ? "Esta carpeta" : "Este archivo"} es privado. Solo ${space.owner_name} puede abrirlo.`); return; }
+              if (f.is_folder) { setCurrentFolderPath(f.path); setCurrentId(null); } else setCurrentId(f.id);
+            }}
+          />}
         </section>
 
         {(showPreview || mobilePreview) && (

@@ -20,6 +20,7 @@ import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SIdRouteImport } from './routes/s.$id'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
 import { Route as V1ModelsRouteImport } from './routes/v1/models'
+import { Route as ApiPublicBackendRouteImport } from './routes/api/public/backend'
 import { Route as ApiPublicEnvRouteImport } from './routes/api/public/env'
 import { Route as ApiPublicIndexeaRouteImport } from './routes/api/public/indexea'
 import { Route as ApiPublicLicensesRouteImport } from './routes/api/public/licenses'
@@ -88,6 +89,11 @@ const SpaceIdRoute = SpaceIdRouteImport.update({
 const V1ModelsRoute = V1ModelsRouteImport.update({
   id: '/v1/models',
   path: '/v1/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBackendRoute = ApiPublicBackendRouteImport.update({
+  id: '/api/public/backend',
+  path: '/api/public/backend',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicEnvRoute = ApiPublicEnvRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/s/$id': typeof SIdRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
+  '/api/public/backend': typeof ApiPublicBackendRoute
   '/api/public/env': typeof ApiPublicEnvRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/s/$id': typeof SIdRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
+  '/api/public/backend': typeof ApiPublicBackendRoute
   '/api/public/env': typeof ApiPublicEnvRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/s/$id': typeof SIdRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
+  '/api/public/backend': typeof ApiPublicBackendRoute
   '/api/public/env': typeof ApiPublicEnvRoute
   '/api/public/indexea': typeof ApiPublicIndexeaRoute
   '/api/public/licenses': typeof ApiPublicLicensesRoute
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/s/$id'
     | '/space/$id'
     | '/v1/models'
+    | '/api/public/backend'
     | '/api/public/env'
     | '/api/public/indexea'
     | '/api/public/licenses'
@@ -284,6 +294,7 @@ export interface FileRouteTypes {
     | '/s/$id'
     | '/space/$id'
     | '/v1/models'
+    | '/api/public/backend'
     | '/api/public/env'
     | '/api/public/indexea'
     | '/api/public/licenses'
@@ -311,6 +322,7 @@ export interface FileRouteTypes {
     | '/s/$id'
     | '/space/$id'
     | '/v1/models'
+    | '/api/public/backend'
     | '/api/public/env'
     | '/api/public/indexea'
     | '/api/public/licenses'
@@ -339,6 +351,7 @@ export interface RootRouteChildren {
   SIdRoute: typeof SIdRoute
   SpaceIdRoute: typeof SpaceIdRoute
   V1ModelsRoute: typeof V1ModelsRoute
+  ApiPublicBackendRoute: typeof ApiPublicBackendRoute
   ApiPublicEnvRoute: typeof ApiPublicEnvRoute
   ApiPublicIndexeaRoute: typeof ApiPublicIndexeaRoute
   ApiPublicLicensesRoute: typeof ApiPublicLicensesRoute
@@ -432,6 +445,13 @@ declare module '@tanstack/react-router' {
       path: '/v1/models'
       fullPath: '/v1/models'
       preLoaderRoute: typeof V1ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/backend': {
+      id: '/api/public/backend'
+      path: '/api/public/backend'
+      fullPath: '/api/public/backend'
+      preLoaderRoute: typeof ApiPublicBackendRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/env': {
@@ -547,6 +567,7 @@ const rootRouteChildren: RootRouteChildren = {
   SIdRoute: SIdRoute,
   SpaceIdRoute: SpaceIdRoute,
   V1ModelsRoute: V1ModelsRoute,
+  ApiPublicBackendRoute: ApiPublicBackendRoute,
   ApiPublicEnvRoute: ApiPublicEnvRoute,
   ApiPublicIndexeaRoute: ApiPublicIndexeaRoute,
   ApiPublicLicensesRoute: ApiPublicLicensesRoute,

@@ -40,7 +40,7 @@ export const keyMode = (key: string) => (/^(sk|rk)_live_/.test(key) ? "live" : "
 async function readRow(spaceId: string, name: string) {
   const db = await admin();
   const { data } = await db.from("space_secrets" as never).select("value").eq("space_id", spaceId).eq("name", name).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  return (data as { value?: string } | null)?.value ?? null;
+  return (await import("./secretValue.server")).plainSecret(db, (data as { value?: string } | null)?.value);
 }
 
 export async function writeRow(spaceId: string, name: string, value: string) {

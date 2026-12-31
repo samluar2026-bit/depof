@@ -48,6 +48,18 @@ export const Route = createFileRoute("/")({
 
 type Space = { id: string; name: string; owner_name: string; created_at: string; domain?: string | null; web_version?: number | string | null; is_private?: boolean; icon?: string; decoration?: string };
 
+// Punto de color de la etiqueta principal, como el lenguaje en GitHub.
+const TAG_DOT: Record<string, string> = { IA: "#a371f7", Juegos: "#f1e05a", Tienda: "#3fb950", Chat: "#58a6ff", Multimedia: "#f778ba", PWA: "#2f81f7" };
+const createdAgo = (iso: string) => {
+  const d = Math.max(0, (Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (!Number.isFinite(d)) return "";
+  if (d < 1) return "hoy";
+  if (d < 2) return "ayer";
+  if (d < 30) return `hace ${Math.floor(d)} días`;
+  if (d < 365) { const m = Math.floor(d / 30); return `hace ${m} ${m === 1 ? "mes" : "meses"}`; }
+  const y = Math.floor(d / 365); return `hace ${y} ${y === 1 ? "año" : "años"}`;
+};
+
 type SpaceCodeFile = { space_id: string; path: string; content: string; is_folder: boolean };
 type SpaceActivity = { id?: string; at: string; user?: string; action?: string; path?: string; detail?: string };
 type SpaceLiveStats = { people: number; active: boolean; startedAt: number | null; lastAt: number | null; user: string; action: string };
@@ -210,6 +222,7 @@ function Index() {
   const [duoNotice, setDuoNotice] = useState("");
   const isMine = (s: Space) => !!name && s.owner_name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase() === name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const [spaceSearch, setSpaceSearch] = useState("");
+  const [spaceSort, setSpaceSort] = useState<"recientes" | "nombre" | "personas">("recientes");
   const [spaceTags, setSpaceTags] = useState<Record<string, string[]>>({});
   const [spaceLiveStats, setSpaceLiveStats] = useState<Record<string, SpaceLiveStats>>({});
   const [liveClock, setLiveClock] = useState(Date.now());
@@ -588,7 +601,9 @@ function Index() {
 
   const matchesSearch = (s: Space) => { const q = spaceSearch.trim().toLocaleLowerCase(); return !q || s.name.toLocaleLowerCase().includes(q) || s.owner_name.toLocaleLowerCase().includes(q); };
   // Los espacios ocultos no salen nunca en la lista normal; solo su creador los ve en «Espacios ocultos».
-  const visibleSpaces = spaces.filter((s) => !hiddenIds.has(s.id) && (!s.is_private || isMine(s) || duo.collab[s.id] === "accepted") && matchesSearch(s));
+  // Orden al estilo GitHub: recientes, nombre o más personas trabajando ahora.
+  const sortSpaces = (list: Space[]) => spaceSort === "recientes" ? list : [...list].sort((a, b) => spaceSort === "nombre" ? a.name.localeCompare(b.name, "es", { numeric: true, sensitivity: "base" }) : (spaceLiveStats[b.id]?.people ?? 1) - (spaceLiveStats[a.id]?.people ?? 1));
+  const visibleSpaces = sortSpaces(spaces.filter((s) => !hiddenIds.has(s.id) && (!s.is_private || isMine(s) || duo.collab[s.id] === "accepted") && matchesSearch(s)));
   const myHiddenSpaces = spaces.filter((s) => hiddenIds.has(s.id) && isMine(s) && matchesSearch(s));
   const renderSpaceCard = (s: Space) => (
             <div key={s.id} className="depof-space-card depof-card-in relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
@@ -607,6 +622,10 @@ function Index() {
               <div className="flex items-center gap-1 text-sm text-muted-foreground">{isMine(s) && userIcon !== "none" && <SpaceIcon name={userIcon} className="size-5" />}<AiAvatar name={s.owner_name} size={14} />de <span className="whitespace-nowrap">{s.owner_name}{s.owner_name === name ? " (tú)" : ""}</span></div>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="size-3.5" /><span>{spaceLiveStats[s.id]?.people ?? 1} {spaceLiveStats[s.id]?.people === 1 ? "persona" : "personas"}</span></div>
               <span className="mt-2 inline-flex w-fit items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium tabular-nums text-primary">Versión {Number(s.web_version ?? 1).toFixed(2)}</span>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {(spaceTags[s.id] ?? [])[0] && <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-full" style={{ background: TAG_DOT[(spaceTags[s.id] ?? [])[0]!] ?? "#8b949e" }} aria-hidden="true" />{(spaceTags[s.id] ?? [])[0]}</span>}
+                <span>Creado {createdAgo(s.created_at)}</span>
+              </div>
               {(() => { const seo = seoBySpace[s.id]; return seo && (
                 <div className="mt-3 flex gap-3 border-t pt-3">
                   {seo.images[0] && <img src={seo.images[0]} alt="" loading="lazy" className="size-16 shrink-0 rounded-md object-cover" />}
@@ -880,8 +899,17 @@ function Index() {
           </>
         ) : (<>
         <h2 className="mt-10 text-xl font-semibold">Espacios públicos</h2>
-        <div className="mt-3">
-          <input aria-label="Buscar espacios" value={spaceSearch} onChange={(e) => setSpaceSearch(e.target.value)} placeholder="Buscar espacios por nombre..." className="w-full rounded-md border bg-input px-3 py-2" />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <input aria-label="Buscar espacios" value={spaceSearch} onChange={(e) => setSpaceSearch(e.target.value)} placeholder="Buscar espacios por nombre o dueño..." className="min-w-0 flex-1 rounded-md border bg-input px-3 py-2" />
+          <label className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2 py-1.5 text-sm">
+            <span className="text-muted-foreground">Ordenar:</span>
+            <select aria-label="Ordenar espacios" value={spaceSort} onChange={(e) => setSpaceSort(e.target.value as typeof spaceSort)} className="bg-transparent font-medium outline-none">
+              <option value="recientes">Recientes</option>
+              <option value="nombre">Nombre</option>
+              <option value="personas">Más personas</option>
+            </select>
+          </label>
+          {!spacesLoading && <span className="text-sm tabular-nums text-muted-foreground">{visibleSpaces.length} {visibleSpaces.length === 1 ? "espacio" : "espacios"}</span>}
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {visibleSpaces.map(renderSpaceCard)}

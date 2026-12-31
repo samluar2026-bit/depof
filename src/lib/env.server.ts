@@ -1,4 +1,5 @@
 import { ENV_PREFIX, ENV_PROJECTS_NAME, newEnvId, type EnvVarInfo } from "./depofEnv";
+import { plainSecret } from "./secretValue.server";
 
 // Base OFICIAL de Depof (Lovable Cloud): ahí están spaces, members y space_secrets.
 // No usar supabaseAdmin: con DEPOF_SUPABASE_URL apunta a la base secundaria, donde no hay espacios
@@ -46,7 +47,8 @@ export async function envValues(spaceId: string): Promise<Record<string, string>
   const db = await admin();
   const { data } = await db.from("space_secrets" as never).select("name, value").eq("space_id", spaceId).like("name", ENV_LIKE);
   const out: Record<string, string> = {};
-  for (const r of (data ?? []) as { name: string; value: string }[]) out[r.name.slice(ENV_PREFIX.length)] = r.value;
+  // Los valores están cifrados en la base: se descifran aquí para que Vercel reciba el valor real.
+  for (const r of (data ?? []) as { name: string; value: string }[]) out[r.name.slice(ENV_PREFIX.length)] = (await plainSecret(db, r.value)) ?? "";
   return out;
 }
 
@@ -54,7 +56,7 @@ export async function envValues(spaceId: string): Promise<Record<string, string>
 export async function allowedProjects(spaceId: string): Promise<string[]> {
   const db = await admin();
   const { data } = await db.from("space_secrets" as never).select("value").eq("space_id", spaceId).eq("name", ENV_PROJECTS_NAME).maybeSingle();
-  try { const list = JSON.parse((data as { value?: string } | null)?.value ?? "[]"); return Array.isArray(list) ? list.filter((x) => typeof x === "string") : []; }
+  try { const list = JSON.parse((await plainSecret(db, (data as { value?: string } | null)?.value)) ?? "[]"); return Array.isArray(list) ? list.filter((x) => typeof x === "string") : []; }
   catch { return []; }
 }
 

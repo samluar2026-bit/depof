@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Github, Loader2, Copy, Check, Server, ExternalLink } from "lucide-react";
 import { detectCommand, fetchWebContainerKey, readManifest } from "@/lib/webcontainer";
 import { ServerEnvPanel } from "@/components/ServerEnvPanel";
+import { BackendConnectPanel } from "@/components/BackendConnectPanel";
 import { friendlyError } from "@/lib/friendlyError";
 import { connectGithubRepoToVercel, getVercelDeploymentStatus, publishSpaceToGithub } from "@/lib/publish-github.functions";
 import { fetchAllRows } from "@/lib/fetchAllRows";
@@ -83,6 +84,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
   const [copied, setCopied] = useState(false);
   const [mode, setMode] = useState<"node" | "vercel">("node");
   const [doneVia, setDoneVia] = useState<"node" | "vercel">("node");
+  const [envVersion, setEnvVersion] = useState(0);
   const cleanDomain = domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\.vercel\.app$/, "").replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
   const publish = useServerFn(publishSpaceToGithub);
   const connectVercel = useServerFn(connectGithubRepoToVercel);
@@ -191,7 +193,10 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
           </form>
         )}
         {state === "form" && mode === "vercel" && (
-          <ServerEnvPanel spaceId={spaceId} userName={userName} />
+          <>
+            <BackendConnectPanel spaceId={spaceId} userName={userName} onChange={() => setEnvVersion((v) => v + 1)} />
+            <ServerEnvPanel key={envVersion} spaceId={spaceId} userName={userName} />
+          </>
         )}
         {state === "publishing" && (
           <div className="flex flex-col items-center gap-4 py-8 text-center" aria-live="polite">

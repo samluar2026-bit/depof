@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { withWatermark, type Watermark } from "./depofWatermark";
+import { withWatermark, watermarkScript, type Watermark } from "./depofWatermark";
 import { z } from "zod";
 import { buildPreview, inlinePublicAssets, normalizeHtmlFiles } from "./preview";
 import { withGameDependencies } from "./previewExtras";
@@ -308,7 +308,11 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
       const envCount = await (await import("./env.server")).countEnv(space.id);
       stage = "leer la marca de agua";
       const watermark = await (await import("./depofWatermark.server")).getWatermarkSafe(space.id, space.owner_name);
-      const files = prepareNextJsProject(sourceFiles, authOn ? space.id : null, space.id, envCount > 0, watermark);
+      stage = "comprobar el Backend de Depof";
+      // Opcional: con «Conectar Backend de Depof» se añaden depof-backend.mjs y el proxy /api/depof.
+      const backendOn = await (await import("./depofBackend.server")).backendConnected(space.id).catch(() => false);
+      const prepared = prepareNextJsProject(sourceFiles, authOn ? space.id : null, space.id, envCount > 0, watermark);
+      const files = backendOn ? (await import("./depofBackend")).withBackendFiles(prepared, space.id) : prepared;
       // TanStack Start/Router y Next.js propios suelen tener muchos archivos (componentes, rutas, ui…).
       if (files.length > 400) return { error: "El proyecto resultante supera el límite de 400 archivos de publicación." };
       const totalBytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0);
