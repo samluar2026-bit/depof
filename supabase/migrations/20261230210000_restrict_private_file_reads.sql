@@ -15,6 +15,6 @@ using (
   )
   or (
     (select auth.uid()) is not null
-    and public.depof_edits_space(files.space_id)
+    and public.depof_can_edit_legacy_space(files.space_id)
   )
 );
