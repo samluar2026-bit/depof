@@ -587,6 +587,9 @@ function SpacePage() {
   }, [draft, previewDraft, spaceBytes]);
   useEffect(() => { setPreviewDraft(current?.content ?? ""); }, [currentId]);
   const previewFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: previewDraft } : f)), [files, currentId, previewDraft]);
+  const hasVuePreview = previewFiles.some((file) => !file.is_folder && /\\.vue$/i.test(file.path))
+    && !previewFiles.some((file) => !file.is_folder && /\\.(jsx|tsx)$/.test(file.path))
+    && !previewFiles.some((file) => !file.is_folder && /\\.(js|ts|mjs)$/.test(file.path) && /from\\s*['"]lit(?:\\/[^'"]*)?['"]/.test(file.content));
   const preview = useMemo(() => {
     return prependHtml(edgeRuntimeScript(edgeFromFiles(previewFiles), id), buildPreview(previewFiles, previewFiles.find((f) => f.id === currentId), { spaceId: id, vueVersion: vuePreviewVersion }));
   }, [previewFiles, currentId, id, vuePreviewVersion]);
