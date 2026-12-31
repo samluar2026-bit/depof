@@ -58,17 +58,14 @@ async function handle(request: Request, splat: string) {
     const { data: authData, error: authError } = await authClient.auth.getUser(token);
     if (authError || !authData.user) return html("<h1>Sesión no válida</h1>", 401);
 
-    const { data: identity, error: identityError } = await (db as any)
-      .from("depof_identities")
-      .select("name_key")
-      .eq("user_id", authData.user.id)
-      .maybeSingle();
-    if (identityError) return html("<h1>No se pudo verificar la identidad</h1>", 500);
-    if (!identity?.name_key) return html("<h1>Cuenta sin identidad de Depof</h1>", 403);
+    const depofName = authData.user.app_metadata?.["depof_name"];
+    if (typeof depofName !== "string" || !depofName.trim()) {
+      return html("<h1>Cuenta sin identidad de Depof</h1>", 403);
+    }
 
     const normalize = (value: string | null | undefined) =>
       (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
-    const isOwner = normalize(space.owner_name) === normalize(identity.name_key);
+    const isOwner = normalize(space.owner_name) === normalize(depofName);
     if (!isOwner) {
       const { data: memberships, error: memberError } = await db.from("members")
         .select("user_name")
@@ -76,7 +73,7 @@ async function handle(request: Request, splat: string) {
         .eq("status", "approved");
       if (memberError) return html("<h1>No se pudo comprobar la colaboración</h1>", 500);
       const isApprovedCollaborator = (memberships ?? []).some(
-        (member) => normalize(member.user_name) === normalize(identity.name_key),
+        (member) => normalize(member.user_name) === normalize(depofName),
       );
       if (!isApprovedCollaborator) return html("<h1>No tienes acceso a este espacio privado</h1>", 403);
     }
