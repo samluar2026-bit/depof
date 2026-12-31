@@ -913,3 +913,20 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
 @media (prefers-reduced-motion: reduce) {
   .depof-vue-selector-in, .depof-vue-selector-out, .depof-vue-selector-logo, .depof-vue-selector-trigger { animation: none; }
 }
+
+
+/* GitHub Pages: movimiento discreto del icono y entrada/salida del diálogo Plantillas. */
+@keyframes depof-github-pages-pulse {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  35% { transform: translateY(-1px) rotate(-9deg) scale(1.08); }
+  70% { transform: translateY(0) rotate(7deg) scale(1); }
+}
+.depof-github-pages-icon { transform-origin: center; animation: depof-github-pages-pulse 3.2s ease-in-out infinite; }
+.group:hover .depof-github-pages-icon, .group:focus-visible .depof-github-pages-icon { animation-duration: .7s; }
+@keyframes depof-templates-enter { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes depof-templates-exit { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(8px) scale(.97); } }
+.depof-templates-dialog[data-state="open"] { animation: depof-templates-enter .26s cubic-bezier(.2,.8,.2,1) both; }
+.depof-templates-dialog[data-state="closed"] { animation: depof-templates-exit .2s ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .depof-github-pages-icon, .depof-templates-dialog { animation: none !important; }
+}
