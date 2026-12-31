@@ -99,7 +99,7 @@ export function VuePreviewSelector({ spaceId, version, onVersionChange }: Props)
           ref={panelRef}
           role="dialog"
           aria-label="Motor de Vue para la vista previa"
-          className={`depof-vue-selector pointer-events-auto absolute bottom-3 left-3 w-[min(21rem,calc(100%-1.5rem))] overflow-hidden rounded-xl border border-border/80 bg-background/85 text-foreground shadow-xl backdrop-blur-xl ${closing ? "depof-vue-selector-out" : "depof-vue-selector-in"}`}
+          className={`depof-vue-selector pointer-events-auto absolute bottom-3 left-3 w-[min(21rem,calc(100%_-_1.5rem))] overflow-hidden rounded-xl border border-border/80 bg-background/85 text-foreground shadow-xl backdrop-blur-xl ${closing ? "depof-vue-selector-out" : "depof-vue-selector-in"}`}
           style={{ opacity: opacity / 100, transform: `translate(${position.x}px, ${position.y}px)` }}
         >
           <header
