@@ -30,28 +30,39 @@ export function PreviewHideToggle({ spaceId, hidden, onToggle, canUse, showRemov
   const [position, setPosition] = useState({ x: 6, y: 6 });
   const [dismissed, setDismissed] = useState(false);
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const positionRef = useRef(position);
+  const moved = useRef(false);
   useEffect(() => {
     try {
       const saved = localStorage.getItem(key);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) setPosition({ x: parsed.x, y: parsed.y });
+        if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+          const next = { x: parsed.x, y: parsed.y };
+          positionRef.current = next;
+          setPosition(next);
+        }
       }
     } catch { /* posición predeterminada */ }
   }, [key]);
   useEffect(() => {
-    if (!drag.current) return;
     const move = (event: PointerEvent) => {
       const start = drag.current;
       if (!start) return;
-      const x = Math.max(0, Math.min(window.innerWidth - 52, start.left + event.clientX - start.x));
-      const y = Math.max(0, Math.min(window.innerHeight - 42, start.top + event.clientY - start.y));
-      setPosition({ x, y });
+      const deltaX = event.clientX - start.x;
+      const deltaY = event.clientY - start.y;
+      if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) moved.current = true;
+      const next = {
+        x: Math.max(0, Math.min(window.innerWidth - 52, start.left + deltaX)),
+        y: Math.max(0, Math.min(window.innerHeight - 42, start.top + deltaY)),
+      };
+      positionRef.current = next;
+      setPosition(next);
     };
     const end = () => {
       if (!drag.current) return;
       drag.current = null;
-      try { localStorage.setItem(key, JSON.stringify(position)); } catch { /* */ }
+      try { localStorage.setItem(key, JSON.stringify(positionRef.current)); } catch { /* */ }
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
@@ -61,7 +72,7 @@ export function PreviewHideToggle({ spaceId, hidden, onToggle, canUse, showRemov
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
     };
-  }, [key, position]);
+  }, [key]);
   if ((!canUse && !showRemove) || dismissed) return null;
   return (
     <div className="pointer-events-none absolute z-30 flex items-center gap-1" style={{ left: position.x, top: position.y }}>
@@ -71,9 +82,10 @@ export function PreviewHideToggle({ spaceId, hidden, onToggle, canUse, showRemov
             type="button"
             onPointerDown={(event) => {
               if (event.button !== 0) return;
+              moved.current = false;
               drag.current = { x: event.clientX, y: event.clientY, left: position.x, top: position.y };
             }}
-            onClick={onToggle}
+            onClick={() => { if (!moved.current) onToggle(); }}
             aria-pressed={hidden}
             title="Arrastra para mover. Toca para ocultar o mostrar los controles de la vista previa."
             aria-label="Oculta: arrastrar para mover"
