@@ -14,6 +14,7 @@ import { Route as AdvancedDesignerRouteImport } from './routes/advanced-designer
 import { Route as CorsRouteImport } from './routes/cors'
 import { Route as DefRouteImport } from './routes/def'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
+import { Route as BDomainRouteImport } from './routes/b/$domain'
 import { Route as GithubCallbackRouteImport } from './routes/github.callback'
 import { Route as NodeIdRouteImport } from './routes/node/$id'
 import { Route as PDomainRouteImport } from './routes/p/$domain'
@@ -59,6 +60,11 @@ const DefRoute = DefRouteImport.update({
 const AuthGoogleRoute = AuthGoogleRouteImport.update({
   id: '/auth/google',
   path: '/auth/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BDomainRoute = BDomainRouteImport.update({
+  id: '/b/$domain',
+  path: '/b/$domain',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GithubCallbackRoute = GithubCallbackRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/cors': typeof CorsRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
+  '/b/$domain': typeof BDomainRoute
   '/github/callback': typeof GithubCallbackRoute
   '/node/$id': typeof NodeIdRoute
   '/p/$domain': typeof PDomainRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/cors': typeof CorsRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
+  '/b/$domain': typeof BDomainRoute
   '/github/callback': typeof GithubCallbackRoute
   '/node/$id': typeof NodeIdRoute
   '/p/$domain': typeof PDomainRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/cors': typeof CorsRoute
   '/def': typeof DefRoute
   '/auth/google': typeof AuthGoogleRoute
+  '/b/$domain': typeof BDomainRoute
   '/github/callback': typeof GithubCallbackRoute
   '/node/$id': typeof NodeIdRoute
   '/p/$domain': typeof PDomainRoute
@@ -260,6 +269,7 @@ export interface FileRouteTypes {
     | '/cors'
     | '/def'
     | '/auth/google'
+    | '/b/$domain'
     | '/github/callback'
     | '/node/$id'
     | '/p/$domain'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/cors'
     | '/def'
     | '/auth/google'
+    | '/b/$domain'
     | '/github/callback'
     | '/node/$id'
     | '/p/$domain'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/cors'
     | '/def'
     | '/auth/google'
+    | '/b/$domain'
     | '/github/callback'
     | '/node/$id'
     | '/p/$domain'
@@ -345,6 +357,7 @@ export interface RootRouteChildren {
   CorsRoute: typeof CorsRoute
   DefRoute: typeof DefRoute
   AuthGoogleRoute: typeof AuthGoogleRoute
+  BDomainRoute: typeof BDomainRoute
   GithubCallbackRoute: typeof GithubCallbackRoute
   NodeIdRoute: typeof NodeIdRoute
   PDomainRoute: typeof PDomainRoute
@@ -403,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/google'
       fullPath: '/auth/google'
       preLoaderRoute: typeof AuthGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/b/$domain': {
+      id: '/b/$domain'
+      path: '/b/$domain'
+      fullPath: '/b/$domain'
+      preLoaderRoute: typeof BDomainRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/github/callback': {
@@ -561,6 +581,7 @@ const rootRouteChildren: RootRouteChildren = {
   CorsRoute: CorsRoute,
   DefRoute: DefRoute,
   AuthGoogleRoute: AuthGoogleRoute,
+  BDomainRoute: BDomainRoute,
   GithubCallbackRoute: GithubCallbackRoute,
   NodeIdRoute: NodeIdRoute,
   PDomainRoute: PDomainRoute,

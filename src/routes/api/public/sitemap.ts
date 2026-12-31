@@ -20,6 +20,14 @@ async function build() {
     }
     if (rows.length < 500) break;
   }
+  // Depof Browser: cada web pública tiene su página /b/<dominio> con su título y descripción SEO.
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await (db as any).from("depof_browser_sites").select("domain, updated_at").eq("is_private", false).order("updated_at", { ascending: false }).range(offset, offset + 499);
+    if (error) break;
+    const rows = (data ?? []) as { domain: string; updated_at: string }[];
+    for (const site of rows) urls.push({ loc: `https://depof.lovable.app/b/${encodeURIComponent(site.domain)}`, lastmod: String(site.updated_at).slice(0, 10) });
+    if (rows.length < 500) break;
+  }
   const body = urls.map((u) => `  <url><loc>${esc(u.loc)}</loc><lastmod>${esc(u.lastmod)}</lastmod></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }

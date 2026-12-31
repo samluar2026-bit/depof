@@ -828,3 +828,32 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
 @media (prefers-reduced-motion: reduce) {
   .depof-test-wheel, .depof-test-pop, .depof-test-result, .depof-test-icon, .depof-test-emoji, .depof-test-row, .depof-test-bar, .depof-private-notice { animation-duration: .01s; animation-iteration-count: 1; }
 }
+
+/* ---------- Depof Browser ---------- */
+.depof-browser { animation: depof-browser-in .32s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes depof-browser-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+.depof-browser-hero .depof-browser-letter { display: inline-block; animation: depof-browser-letter .6s cubic-bezier(.2,.9,.3,1.3) both; }
+.depof-browser-hero .depof-browser-letter:nth-child(2) { animation-delay: .05s; }
+.depof-browser-hero .depof-browser-letter:nth-child(3) { animation-delay: .1s; }
+.depof-browser-hero .depof-browser-letter:nth-child(4) { animation-delay: .15s; }
+.depof-browser-hero .depof-browser-letter:nth-child(5) { animation-delay: .2s; }
+@keyframes depof-browser-letter { from { opacity: 0; transform: translateY(14px) scale(.8); } to { opacity: 1; transform: none; } }
+.depof-browser-result { animation: depof-browser-result .35s ease-out both; }
+@keyframes depof-browser-result { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.depof-browser-tile { transition: transform .2s ease; }
+.depof-browser-tile:hover { transform: translateY(-3px); }
+/* Entrar a una web: se acerca como al abrir una página nueva. */
+.depof-browser-open { animation: depof-browser-open .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes depof-browser-open { from { opacity: 0; transform: translateY(18px) scale(.97); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.depof-browser-page { animation: depof-browser-page .5s ease-out both; }
+@keyframes depof-browser-page { from { opacity: 0; } to { opacity: 1; } }
+.depof-browser-pop { animation: depof-browser-pop .28s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes depof-browser-pop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.depof-browser-icon__flame { transform-origin: 12px 15.2px; animation: depof-browser-flame .35s ease-in-out infinite alternate; }
+@keyframes depof-browser-flame { from { transform: scaleY(.7); opacity: .8; } to { transform: scaleY(1.15); opacity: 1; } }
+.depof-browser-loading .depof-browser-icon__rocket { animation: depof-browser-lift 1s ease-in-out infinite alternate; }
+@keyframes depof-browser-lift { from { transform: translateY(1px); } to { transform: translateY(-2px); } }
+.depof-browser-loading { animation: spin 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .depof-browser, .depof-browser-hero .depof-browser-letter, .depof-browser-result, .depof-browser-open, .depof-browser-page, .depof-browser-pop, .depof-browser-icon__flame, .depof-browser-loading, .depof-browser-loading .depof-browser-icon__rocket { animation: none !important; }
+}

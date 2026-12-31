@@ -40,6 +40,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tag, Github, CloudUpload, Eye, Maximize, X, FilePlus, FolderPlus, Database, Save, Trash2, Eraser, Globe, KeyRound, Info, Image as ImageIcon, Music, Video, Coins, History, GitPullRequest, RotateCcw, PackageCheck, Pencil, HardDrive, TriangleAlert, Upload, Download, Users, UserMinus, AppWindow, ShieldCheck, ShieldOff, Unplug, Flag, Search, Lock, LockKeyhole, BarChart3, Flame, Copy, SquareTerminal, SearchCheck, PanelsTopLeft, LayoutGrid, WifiOff, Link2, CreditCard, Radar, Palette, Loader2, Stamp, Sparkles, BookOpen } from "lucide-react";
 import { SitePasswordDialog } from "@/components/SitePasswordDialog";
 import { SeoDialog } from "@/components/SeoDialog";
+import { DepofBrowser } from "@/components/browser/DepofBrowser";
+import { DepofBrowserIcon } from "@/components/browser/DepofBrowserIcon";
+import { PublishBrowserDialog } from "@/components/browser/PublishBrowserDialog";
 import { IndexDialog } from "@/components/IndexDialog";
 import { useWatermark, WatermarkBadge, WatermarkDialog } from "@/components/DepofWatermark";
 import { withWatermark, type Watermark } from "@/lib/depofWatermark";
@@ -253,6 +256,8 @@ function SpacePage() {
   const [trainOpen, setTrainOpen] = useState(false);
   const [apiTesterOpen, setApiTesterOpen] = useState(false);
   const [seoOpen, setSeoOpen] = useState(false);
+  const [publishBrowserOpen, setPublishBrowserOpen] = useState(false);
+  const [depofBrowserOpen, setDepofBrowserOpen] = useState<string | false>(false);
   const [panelCompatibility, setPanelCompatibility] = useState(true);
   const [panelCompatibilityBusy, setPanelCompatibilityBusy] = useState(false);
   const [indexOpen, setIndexOpen] = useState(false);
@@ -1305,10 +1310,12 @@ function SpacePage() {
             <Button variant="outline" size="sm" className="group shrink-0" onClick={() => setGodTool("github-import")} title="Vincula tu cuenta de GitHub y trae todos los archivos de un repositorio" aria-label="Importar con GitHub"><Github className="depof-github-icon" /><span className="hidden sm:inline">Importar con GitHub</span></Button>
             <Button variant="outline" size="sm" className="group shrink-0" onClick={() => setImportUrlOpen(true)} title="Importar archivos de una web por su URL" aria-label="Importar archivos por URL"><Link2 className="depof-url-icon" /><span className="hidden sm:inline">Importar archivos por URL</span></Button>
           </>}
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setDepofBrowserOpen("")} title="Depof Browser: busca las webs publicadas en Depof" aria-label="Depof Browser"><DepofBrowserIcon className="size-4 text-primary" /><span className="hidden sm:inline">Depof Browser</span></Button>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setReportUsersOpen(true)}><Flag className="size-4" /><span className="hidden sm:inline">Reportar usuarios</span></Button>
           {canExport && <Button variant="outline" size="sm" className="shrink-0" onClick={exportZip} aria-label="Exportar ZIP"><Download /><span className="hidden sm:inline">Exportar ZIP</span></Button>}
           {canExport && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setGodTool("github")} title="Crea un repositorio en tu cuenta de GitHub con todos los archivos" aria-label="Exportar a GitHub"><Github /><span className="hidden sm:inline">Exportar GitHub</span></Button>}
           {canEdit && <>{canPublish && <><Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPublishOpen(true)} aria-label="Publicar"><Globe /><span className="hidden sm:inline">Publicar</span></Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishBrowserOpen(true)} title="Publica tu web en Depof Browser con dominio .depof, logo y SEO" aria-label="Publicar a Depof Browser"><Send /><span className="hidden sm:inline">Publicar a Depof Browser</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishGithubOpen(true)} aria-label="Publicar con servidor"><Github /><span className="hidden sm:inline">Publicar con servidor</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPublishNetlifyOpen(true)} aria-label="Publicar en Netlify"><CloudUpload /><span className="hidden sm:inline">Netlify</span></Button>
             <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAppOpen(true)} title="Descargar como app" aria-label="App"><AppWindow /><span className="hidden sm:inline">App</span></Button></>}
@@ -1516,6 +1523,8 @@ function SpacePage() {
       {tinyfishOpen && <TinyFishDialog spaceId={id} initialMessage={tinyfishOpen.message} onClose={() => setTinyfishOpen(null)} />}
       {browserOpen && <BrowserDialog spaceId={id} onClose={() => setBrowserOpen(false)} onAutomate={(url) => setTinyfishOpen({ message: `Prueba ${url}` })} />}
       {terminalOpen && <TerminalDialog spaceId={id} spaceName={space.name} userName={name} canEdit={canEdit} onClose={() => setTerminalOpen(false)} onFilesChanged={() => void load()} />}
+      {publishBrowserOpen && canPublish && space && <PublishBrowserDialog spaceId={id} spaceName={space.name} userName={name ?? ""} onClose={() => setPublishBrowserOpen(false)} onOpenBrowser={(d) => { setPublishBrowserOpen(false); setDepofBrowserOpen(d); }} />}
+      {depofBrowserOpen !== false && <DepofBrowser initialDomain={depofBrowserOpen || undefined} onClose={() => setDepofBrowserOpen(false)} />}
       {seoOpen && canEdit && <SeoDialog spaceId={id} userName={name} panelsEnabled={panelCompatibility} onClose={() => setSeoOpen(false)} />}
       {indexOpen && canEdit && <IndexDialog spaceId={id} userName={name} onClose={() => setIndexOpen(false)} />}
       {watermarkOpen && <WatermarkDialog spaceId={id} userName={name} ownerName={space.owner_name} canEdit={canEdit} wm={wm} onSaved={setWm} onClose={() => setWatermarkOpen(false)} />}
