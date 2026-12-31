@@ -27,7 +27,7 @@ const input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("delete_secret"), id: z.string().uuid() }),
 ]);
 export type EdgeOp = z.infer<typeof input>;
-const wrapper = z.object({ spaceId: z.string().uuid(), user: z.string().trim().min(1).max(100), op: input });
+const wrapper = z.object({ spaceId: z.string().uuid(), user: z.string().trim().min(1).max(100), accessToken: z.string().min(20).max(8000), op: input });
 
 type Out = { error: string } | { functions: EdgeFn[]; secrets: EdgeSecret[] } | { ok: true; id?: string };
 
@@ -35,9 +35,16 @@ export const edgeAdmin = createServerFn({ method: "POST" })
   .inputValidator((d) => wrapper.parse(d))
   .handler(async ({ data }): Promise<Out> => {
     try {
+      const official = (await import("@/lib/officialDb.server")).getOfficialDb();
+      const { data: authData, error: authError } = await official.auth.getUser(data.accessToken);
+      if (authError || !authData?.user) return { error: "Tu sesión no es válida. Vuelve a iniciar sesión." };
+      const { data: identity } = await official.from("depof_identities").select("depof_name").eq("user_id", authData.user.id).maybeSingle();
+      if (!identity?.depof_name || identity.depof_name.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase() !== data.user.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase()) {
+        return { error: "La identidad de tu sesión no coincide con este usuario." };
+      }
       const { roleOf, secondaryDb } = await import("@/lib/spaceRole.server");
-      const role = await roleOf(data.spaceId, data.user);
-      if (!role) return { error: "Solo el dueño y los colaboradores del espacio pueden usar Edge." };
+      const role = await roleOf(data.spaceId, identity.depof_name);
+      if (!role) return { error: "Solo el dueño y los colaboradores aprobados del espacio pueden usar Edge." };
       const db = secondaryDb();
       const sp = data.spaceId, op = data.op;
       const own = async (table: string, id: string) => {
