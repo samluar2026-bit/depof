@@ -15,9 +15,12 @@ export type ChangeRequest = {
 };
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
+  const { data: sessionData } = await authClient.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) throw new Error("Inicia sesión en Depof para gestionar los cambios.");
   let res: Response;
   try {
-    res = await fetch(CHANGES_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: DEPOF_DB_KEY }, body: JSON.stringify(body) });
+    res = await fetch(CHANGES_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: DEPOF_DB_KEY, Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(body) });
   } catch { throw new Error("No se pudo conectar con el servidor de Cambios."); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data?.error) throw new Error(data?.error || `Error ${res.status}`);
