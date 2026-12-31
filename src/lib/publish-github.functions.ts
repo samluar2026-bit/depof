@@ -559,3 +559,50 @@ export const getNetlifyDeploymentStatus = createServerFn({ method: "POST" })
     }
   });
 
+
+
+export const publishSpaceToGithubPages = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({
+    spaceId: z.string().uuid(),
+    userName: z.string().trim().min(1).max(100),
+    repoName: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
+    snapshot: publishSnapshotSchema,
+  }).parse(input))
+  .handler(async ({ data }) => {
+    if (!canPublish(data.snapshot, data.spaceId, data.userName)) return { error: "No tienes permiso para publicar este espacio." };
+    const source = data.snapshot.files.filter((f) => !f.is_folder && !f.path.startsWith(".depof/") && !/(^|\/)\.env(?:\.|$)/i.test(f.path))
+      .map((f) => ({ path: f.path.replace(/^\/+/, ""), content: inlinePublicAssets(f.content ?? "", data.snapshot.files) }));
+    const normalized = normalizeHtmlFiles(source);
+    const entry = normalized.find((f) => f.path === "index.html");
+    if (!entry) return { error: "GitHub Pages necesita un archivo index.html en el espacio." };
+    const html = buildPreview(normalized, entry, { spaceId: data.spaceId });
+    const files = normalized.map((f) => f.path === "index.html" ? { ...f, content: html } : f)
+      .filter((f) => f.path && !f.path.split("/").some((part) => part === ".." || part === ".git"));
+    if (files.length > 400) return { error: "El espacio supera el límite de 400 archivos." };
+    const { serviceKey, supabaseUrl } = (await import("@/integrations/supabase/client.server")).getSupabaseServerConfig();
+    const response = await fetch(`${supabaseUrl}/functions/v1/depof-github-pages`, {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: serviceKey },
+      body: JSON.stringify({ repoName: data.repoName, files }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return { error: result?.error || `GitHub Pages respondió HTTP ${response.status}.` };
+    return { owner: result.owner as string, repository: result.repository as string, branch: result.branch as string, url: result.url as string, filesUploaded: result.filesUploaded as number };
+  });
+
+export const getGithubPagesDeploymentStatus = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({
+    spaceId: z.string().uuid(), userName: z.string().trim().min(1).max(100),
+    owner: z.string().trim().min(1).max(100), repo: z.string().trim().min(1).max(100),
+    snapshot: accessSnapshotSchema,
+  }).parse(input))
+  .handler(async ({ data }) => {
+    if (!canPublish(data.snapshot, data.spaceId, data.userName)) return { error: "No tienes permiso para consultar esta publicación." };
+    const { serviceKey, supabaseUrl } = (await import("@/integrations/supabase/client.server")).getSupabaseServerConfig();
+    const response = await fetch(`${supabaseUrl}/functions/v1/depof-github-pages`, {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: serviceKey },
+      body: JSON.stringify({ action: "status", owner: data.owner, repo: data.repo }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return { error: result?.error || `No se pudo consultar GitHub Pages (HTTP ${response.status}).` };
+    return { status: result.status as string, url: result.url as string };
+  });
