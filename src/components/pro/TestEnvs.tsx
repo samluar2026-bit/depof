@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { insertSpaceRow } from "@/lib/starterSpace";
 import { submitSpaceChangeResult } from "@/lib/spaceChanges";
 import { FlaskConical, GitMerge, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,8 +31,7 @@ function MainEnvs({ ctx }: { ctx: ProContext }) {
     setBusy(true); setStatus("");
     try {
       const name = `${ctx.spaceName} · prueba ${envs.length + 1}`.slice(0, 100);
-      const { data, error } = await supabase.from("spaces").insert({ name, owner_name: ctx.userName }).select("id").single();
-      if (error || !data) throw new Error(error?.message ?? "No se pudo crear el entorno.");
+      const data = await insertSpaceRow({ name, owner_name: ctx.userName });
       await copyFiles(ctx.spaceId, data.id);
       await writeMeta(data.id, "entorno", { principal: ctx.spaceId, principalName: ctx.spaceName, createdAt: new Date().toISOString() } satisfies EnvInfo);
       await update((list) => [...(Array.isArray(list) ? list : []), { id: data.id, name, createdBy: ctx.userName, createdAt: new Date().toISOString() }]);

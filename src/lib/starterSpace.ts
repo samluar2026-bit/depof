@@ -20,6 +20,20 @@ async function insertStarterFile(file: Record<string, unknown>) {
   if (error) throw Object.assign(new Error(error.message), { code: error.code });
 }
 
+/**
+ * Crea la fila del espacio. La base de datos rechaza «insert(...).select()» (la lectura de vuelta
+ * choca con la regla de seguridad y se deshace todo el insert), así que el ID se genera aquí,
+ * se inserta sin pedir la fila y luego se lee aparte.
+ */
+export async function insertSpaceRow(row: { name: string; owner_name: string; is_private?: boolean }) {
+  const id = crypto.randomUUID();
+  const { error } = await supabase.from("spaces").insert({ id, ...row });
+  if (error) throw Object.assign(new Error(error.message || "No se pudo crear el espacio"), { code: error.code || "sin-datos" });
+  const { data, error: readError } = await supabase.from("spaces").select().eq("id", id).maybeSingle();
+  if (readError || !data) throw Object.assign(new Error(readError?.message || "El espacio se creó, pero no se pudo leer. Recarga la página."), { code: readError?.code || "sin-datos" });
+  return data;
+}
+
 async function seedStarterFiles(spaceId: string, spaceName: string) {
   const starterFiles = [
     { space_id: spaceId, path: "index.html", content: "<h1>Hola desde " + spaceName + "</h1>\n<p>Edita este archivo.</p>" },
@@ -34,8 +48,7 @@ async function seedStarterFiles(spaceId: string, spaceName: string) {
 // Crea un espacio con sus archivos iniciales. Lo usan el inicio y Def.
 // Con hidden=true el espacio se crea privado y marcado como oculto.
 export async function createStarterSpace(spaceName: string, ownerName: string, hidden = false, icon = "folder", decoration = "clean") {
-  const { data, error } = await supabase.from("spaces").insert({ name: spaceName, owner_name: ownerName, ...(hidden ? { is_private: true } : {}) }).select().single();
-  if (error || !data) throw Object.assign(new Error(error?.message || "No se pudo crear el espacio"), { code: error?.code || "sin-datos" });
+  const data = await insertSpaceRow({ name: spaceName, owner_name: ownerName, ...(hidden ? { is_private: true } : {}) });
   await seedStarterFiles(data.id, data.name);
   if (hidden) {
     await insertStarterFile({ space_id: data.id, path: ".depof", is_folder: true, content: "", version_initialized: false });

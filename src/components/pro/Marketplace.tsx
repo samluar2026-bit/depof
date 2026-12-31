@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { insertSpaceRow } from "@/lib/starterSpace";
 import { Link } from "@tanstack/react-router";
 import { Download, PackagePlus, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -55,8 +56,7 @@ export function Marketplace({ ctx }: { ctx: ProContext }) {
   const useAsSpace = async (item: Item) => {
     setBusy(item.spaceId); setStatus("");
     try {
-      const { data, error } = await supabase.from("spaces").insert({ name: `${item.title}`.slice(0, 80), owner_name: ctx.userName }).select("id").single();
-      if (error || !data) throw new Error(error?.message ?? "No se pudo crear el espacio.");
+      const data = await insertSpaceRow({ name: `${item.title}`.slice(0, 80), owner_name: ctx.userName });
       const copied = await copyFiles(item.spaceId, data.id);
       setStatus(`🟢 Creado un espacio nuevo con ${copied} archivos.`);
       window.open(`/space/${data.id}`, "_blank", "noopener");

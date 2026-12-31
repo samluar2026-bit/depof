@@ -12,7 +12,6 @@ export type GatewayCatalog = { name: string; updatedAt: string; configured: bool
 export type GatewayKey = { key: string; label: string; model: string; provider: string; features: Partial<GatewayFeatures>; max_tokens: number; daily_requests: number; task_reserve: number };
 
 const LOGOS: Record<string, string> = {
-  groq: "groq", "google-ai": "gemini-color",
   openai: "openai", anthropic: "claude-color", google: "gemma-color", "meta-llama": "meta-color", meta: "meta-color", "x-ai": "grok", deepseek: "deepseek-color",
   mistralai: "mistral-color", qwen: "qwen-color", nvidia: "nvidia-color", "z-ai": "zhipu-color", openrouter: "openrouter", liquid: "liquid", moonshotai: "kimi-color",
   pollinations: "pollinations", microsoft: "microsoft-color", cohere: "cohere-color", minimax: "minimax-color", tencent: "hunyuan-color", amazon: "aws-color", baidu: "wenxin-color", "bytedance-seed": "bytedance-color",
@@ -40,18 +39,6 @@ export async function revokeGatewayKey(key: string): Promise<{ revoked: boolean;
 }
 
 export function gatewayConfigText(k: GatewayKey) {
-  if (k.provider === "google-ai" && /image/i.test(k.model)) return `// Depof Gateway — imágenes con ${k.model}
-// Guarda la clave en un secreto del servidor, no la pongas en el navegador.
-const API_KEY = "${k.key}";
-
-const res = await fetch("${GATEWAY_PUBLIC_BASE}/images/generations", {
-  method: "POST",
-  headers: { "Authorization": \`Bearer \${API_KEY}\`, "Content-Type": "application/json" },
-  body: JSON.stringify({ prompt: "un gato astronauta en la luna", n: 1 }),
-});
-const data = await res.json();
-document.querySelector("img").src = \`data:\${data.data[0].mime_type};base64,\${data.data[0].b64_json}\`;
-// Cuota: ${k.daily_requests} peticiones/día`;
   return `// Depof Gateway — compatible con OpenAI
 // Base URL: ${GATEWAY_PUBLIC_BASE}
 // Guarda la clave en un secreto del servidor, no la pongas en el navegador.
