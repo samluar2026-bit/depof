@@ -177,8 +177,8 @@ function Index() {
   const [savingName, setSavingName] = useState(false);
   const [userIcon, setUserIcon] = useState("none");
   const [introVisible, setIntroVisible] = useState(false);
-  const [introDotVisible] = useState(() => Math.random() < 0.5);
-  useEffect(() => { if (ready) setIntroVisible(true); }, [ready]);
+  const [introDotVisible, setIntroDotVisible] = useState(false);
+  useEffect(() => { if (ready) { setIntroVisible(true); setIntroDotVisible(Math.random() < 0.5); } }, [ready]);
   useEffect(() => {
     if (!name) { setUserIcon("none"); return; }
     let pendingIcon: string | null = null;
