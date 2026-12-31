@@ -5,9 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 type OwnSpace = { id: string; name: string };
 type PendingRequest = { request_id: string; requester_name: string; created_at: string };
 
-export function AccountAccessPanel({ userName, ownSpaces }: {
-  userName: string; ownSpaces: OwnSpace[];
-}) {
+export function AccountAccessPanel({ ownSpaces }: { ownSpaces: OwnSpace[] }) {
   const [ownerName, setOwnerName] = useState("");
   const [sending, setSending] = useState(false);
   const [pending, setPending] = useState<PendingRequest[]>([]);
@@ -94,8 +92,8 @@ export function AccountAccessPanel({ userName, ownSpaces }: {
           <span className="absolute -left-1 -top-4 text-xl" aria-hidden="true">🎅</span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold"><span className="relative inline-block">D<span className="relative inline-block">e<span className="absolute -top-4 left-0 text-base">🎅</span></span>pof</span>: {rejectedId === first.request_id ? "Vale." : `Te ha enviado ${first.requester_name} una solicitud para unirse a tus espacios. ¿Quieres aceptarla?`}</p>
-          {!active && <div className="mt-3 flex gap-2">
+          <p className="flex items-center gap-2 font-semibold">{rejectedId === first.request_id ? <><X className="size-5 text-red-500" />Vale.</> : <><span className="relative inline-block">D<span className="relative inline-block">e<span className="absolute -top-4 left-0 text-base">🎅</span></span>pof</span>: Te ha enviado {first.requester_name} una solicitud para unirse a tus espacios. ¿Quieres aceptarla?</>}</p>
+          {!active && rejectedId !== first.request_id && <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => { setActive(first); setSelected([]); setAll(false); }}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Aceptar</button>
             <button type="button" disabled={busy} onClick={() => void rejectFirst()} className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold">Rechazar</button>
