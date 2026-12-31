@@ -15,6 +15,8 @@ import {
   type Breakpoint, type DesignerData, type StyleProps,
 } from "@/lib/designer";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { ApartadosBar } from "@/components/ApartadosBar";
+import { findSectionApartados, pageApartados, type Apartado } from "@/lib/apartados";
 
 export const Route = createFileRoute("/advanced-designer")({
   validateSearch: (search: Record<string, unknown>) => ({ space: typeof search.space === "string" ? search.space : "" }),
@@ -162,6 +164,10 @@ function AdvancedDesigner() {
   const [size, setSize] = useState({ w: 800, h: 600 });
   const containerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const [page, setPage] = useState("index.html");
+  const [sections, setSections] = useState<Apartado[]>([]);
+  const [activeAp, setActiveAp] = useState<string | null>(null);
+  const sectionsRef = useRef<Apartado[]>([]);
 
   useEffect(() => { modeRef.current = mode; }, [mode]);
   useEffect(() => { selectedRef.current = selected; }, [selected]);
@@ -207,9 +213,11 @@ function AdvancedDesigner() {
   const srcDoc = useMemo(() => {
     const list = files.filter((file) => file.path !== DESIGNER_CSS);
     if (!list.length) return "<p style='font-family:system-ui;padding:24px'>Este espacio todavía no tiene archivos.</p>";
-    const html = buildPreview(list, list.find((file) => file.path === "index.html") ?? list.find((file) => !file.is_folder), { spaceId });
+    const html = buildPreview(list, list.find((file) => file.path === page && !file.is_folder) ?? list.find((file) => file.path === "index.html") ?? list.find((file) => !file.is_folder), { spaceId });
     return authOn ? injectAuth(html, authUser ?? PREVIEW_USER) : html;
-  }, [files, spaceId, authOn, authUser]);
+  }, [files, spaceId, authOn, authUser, page]);
+  const pages = useMemo(() => pageApartados(files.filter((file) => !file.is_folder).map((file) => file.path)), [files]);
+  const apartados = useMemo(() => [...(pages.length > 1 ? pages : []), ...sections], [pages, sections]);
 
   // Archivos para Next.js compilado: incluye el CSS actual y su import en _app/layout.
   const buildNextFiles = useCallback(() => {
@@ -256,9 +264,28 @@ function AdvancedDesigner() {
       if (target && target.nodeType === 1) selectElement(target);
     }, true);
     doc.addEventListener("submit", block, true);
+    // Apartados: secciones grandes de esta página, con nombre e ID de Depof.
+    const scan = () => { const found = findSectionApartados(doc, selectorFor); sectionsRef.current = found; setSections(found); };
+    scan(); window.setTimeout(scan, 600); window.setTimeout(scan, 1800);
+    const win = frameRef.current?.contentWindow;
+    win?.addEventListener("scroll", () => {
+      const list = sectionsRef.current; let current: string | null = null;
+      for (const a of list) { const el = safeQuery(doc, a.target); if (el && el.getBoundingClientRect().top <= (win.innerHeight || 600) * 0.35) current = a.id; }
+      if (current) setActiveAp(current);
+    }, { passive: true });
+    // Modo «Usar»: un botón o enlace a otra página .html del espacio te lleva a ese apartado.
+    doc.addEventListener("click", (event) => {
+      if (modeRef.current !== "interact") return;
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      const href = link?.getAttribute("href") ?? "";
+      if (!href || /^(https?:|mailto:|tel:|#)/i.test(href)) return;
+      const path = href.replace(/^\.?\//, "").split(/[?#]/)[0] || "index.html";
+      const target = pages.find((pg) => pg.target === path || pg.target === `${path}.html` || pg.target === `${path}/index.html`);
+      if (target) { event.preventDefault(); setPage(target.target); setActiveAp(target.id); }
+    });
     doc.addEventListener("mouseover", (event) => { hoverElRef.current = modeRef.current === "select" ? (event.target as Element) : null; }, true);
     doc.addEventListener("mouseleave", () => { hoverElRef.current = null; });
-  }, [applyLiveCss, selectElement]);
+  }, [applyLiveCss, selectElement, pages]);
 
   // Recuadros de selección y de hover sobre el lienzo.
   useEffect(() => {
@@ -442,6 +469,17 @@ function AdvancedDesigner() {
     setSaving(false);
   };
 
+  const pickApartado = (a: Apartado) => {
+    setActiveAp(a.id);
+    if (a.kind === "page") { if (a.target !== page) { setPage(a.target); setSections([]); setSelected(null); } return; }
+    const doc = frameRef.current?.contentDocument;
+    const el = doc ? (safeQuery(doc, a.target) as HTMLElement | null) : null;
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    const before = el.style.outline; el.style.outline = "3px solid #6366f1";
+    window.setTimeout(() => { el.style.outline = before; }, 1200);
+  };
+
   // ---- Pantallas especiales ----
   if (!spaceId) return <CenterMessage title="Abre el Advanced Designer desde un espacio" text="Entra a tu espacio y toca el botón Advanced Designer." />;
   if (loading || !ready) return <CenterMessage title="Cargando Advanced Designer…" />;
@@ -564,6 +602,7 @@ function AdvancedDesigner() {
       {notice && <div className="flex shrink-0 items-center gap-2 bg-primary/20 px-3 py-1.5 text-xs text-primary-foreground"><span className="flex-1">{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso"><X className="size-3.5" /></button></div>}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col">
         {/* Lienzo */}
         <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden bg-background p-2">
           <div className="relative mx-auto h-full" style={{ width: W * scale }}>
@@ -597,6 +636,8 @@ function AdvancedDesigner() {
               <pre className="whitespace-pre-wrap">{css}</pre>
             </div>
           )}
+        </div>
+        {view === "design" && <ApartadosBar apartados={apartados} active={activeAp} onPick={pickApartado} empty="Esta página todavía no tiene secciones grandes. Añade secciones (header, section, footer) y aparecerán aquí." />}
         </div>
 
         {/* Panel de estilos: lateral en PC, hoja inferior en móvil */}

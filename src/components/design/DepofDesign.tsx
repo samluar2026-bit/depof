@@ -3,14 +3,16 @@
 // más de 900.000 secciones, temas, interfaces, bloques, iconos, textos, números y letras.
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ArrowDownToLine, ArrowUpToLine, Copy, Crown, Loader2, Maximize2, Minimize2, MousePointer2, Palette, PenLine, Search, Trash2, Type, Undo2, Upload, X, Check, Eraser, RotateCcw, RotateCw } from "lucide-react";
+import { ArrowDownToLine, ArrowUpToLine, Copy, Crown, Loader2, Maximize2, Minimize2, MousePointer2, Palette, PenLine, Search, Trash2, Type, Undo2, Upload, X, Check, Eraser, RotateCcw, RotateCw, Hand, Link2 } from "lucide-react";
+import { ApartadosBar } from "@/components/ApartadosBar";
+import { apartadoId, apartadoName, type Apartado } from "@/lib/apartados";
 import { supabase } from "@/integrations/supabase/client";
 import { useDepofPlan } from "@/lib/depofPlan";
 import { PlansScreen } from "@/components/plans/PlansScreen";
 import { logActivity } from "@/lib/depofMeta";
 import { CATEGORIES, DESIGN_CSS, PRO_COUNT, TOTAL_ITEMS, iterate, type CategoryId, type DesignItem } from "@/lib/depofDesign/catalog";
 
-type El = { id: string; name: string; html: string; x: number; y: number; w: number; h: number; bw: number; bh: number; rotation?: number; kind: "item" | "text" | "draw" };
+type El = { id: string; name: string; html: string; x: number; y: number; w: number; h: number; bw: number; bh: number; rotation?: number; kind: "item" | "text" | "draw"; link?: string };
 type FileLite = { id: string; path: string; is_folder: boolean; content: string | null };
 
 const PAGE_W = 768;
@@ -29,7 +31,8 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
   const history = useRef<El[][]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [tool, setTool] = useState<"select" | "draw">("select");
+  const [tool, setTool] = useState<"select" | "draw" | "play">("select");
+  const [activeAp, setActiveAp] = useState<string | null>(null);
   const [pen, setPen] = useState({ color: "#3b82f6", size: 6 });
   const [stroke, setStroke] = useState<{ x: number; y: number }[] | null>(null);
   const [category, setCategory] = useState<CategoryId>("sections");
@@ -60,6 +63,28 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
   }, []);
   const scale = frame.w / PAGE_W;
   const pageH = Math.max(PAGE_H, ...els.map((e) => e.y + e.h + 120));
+
+  // Apartados: cada sección ancha de la pista previa, con nombre propio de Depof e ID.
+  const apartados = useMemo(() => {
+    const used = new Set<string>();
+    return els.filter((e) => e.kind !== "draw" && e.w >= PAGE_W - 60).sort((a, b) => a.y - b.y).map((e, i): Apartado & { elId: string } => {
+      const heading = /<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/i.exec(e.html)?.[1]?.replace(/<[^>]+>/g, "").trim();
+      return { id: apartadoId(`dd:${e.id}`), name: apartadoName([e.name, heading], i, used), kind: "section", target: e.id, elId: e.id };
+    });
+  }, [els]);
+  const apOf = (elId: string) => apartados.find((a) => a.elId === elId);
+  const goTo = (apId: string) => {
+    const a = apartados.find((x) => x.id === apId); const el = a && els.find((e) => e.id === a.elId);
+    if (!a || !el) return;
+    setActiveAp(a.id);
+    scrollRef.current?.scrollTo({ top: Math.max(0, el.y * scale - 8), behavior: "smooth" });
+  };
+  const onPreviewScroll = () => {
+    const sc = scrollRef.current; if (!sc) return;
+    const line = (sc.scrollTop + sc.clientHeight * 0.35) / scale; let current: string | null = null;
+    for (const a of apartados) { const el = els.find((e) => e.id === a.elId); if (el && el.y <= line) current = a.id; }
+    if (current) setActiveAp(current);
+  };
 
   const commit = useCallback((next: El[] | ((prev: El[]) => El[])) => {
     setEls((prev) => { history.current = [...history.current.slice(-49), prev]; return typeof next === "function" ? next(prev) : next; });
@@ -172,8 +197,8 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
 
   // Carga la pista previa a la web del espacio.
   const buildHtml = () => {
-    const body = els.map((e) => `<div style="position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;overflow:visible"><div style="width:100%;height:100%;transform:rotate(${e.rotation ?? 0}deg);transform-origin:center center"><div style="width:${e.bw}px;height:${e.bh}px;transform:scale(${e.w / e.bw},${e.h / e.bh});transform-origin:0 0">${e.html}</div></div></div>`).join("\n");
-    return `<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Depof Design</title>\n<style>${DESIGN_CSS}\nhtml,body{margin:0;padding:0;background:#ffffff}\n.dpd-page{position:relative;width:${PAGE_W}px;height:${pageH}px;margin:0 auto;transform-origin:0 0;overflow:hidden}\n</style>\n</head>\n<body>\n<div class="dpd-page" id="dpd-page">\n${body}\n</div>\n<script>(function(){var p=document.getElementById("dpd-page");function fit(){var s=Math.min(1,window.innerWidth/${PAGE_W});p.style.transform=s<1?"scale("+s+")":"none";p.style.marginLeft=s<1?"0":"auto";document.body.style.height=(${pageH}*s)+"px"}window.addEventListener("resize",fit);fit()})();</script>\n</body>\n</html>\n`;
+    const body = els.map((e) => `<div${apOf(e.id) ? ` id="${apOf(e.id)!.id}" data-apartado="${apOf(e.id)!.name.replace(/"/g, "&quot;")}"` : ""}${e.link ? ` data-dpd-go="${e.link}"` : ""} style="${e.link ? "cursor:pointer;" : ""}position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;overflow:visible"><div style="width:100%;height:100%;transform:rotate(${e.rotation ?? 0}deg);transform-origin:center center"><div style="width:${e.bw}px;height:${e.bh}px;transform:scale(${e.w / e.bw},${e.h / e.bh});transform-origin:0 0">${e.html}</div></div></div>`).join("\n");
+    return `<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Depof Design</title>\n<style>${DESIGN_CSS}\nhtml,body{margin:0;padding:0;background:#ffffff}\n.dpd-page{position:relative;width:${PAGE_W}px;height:${pageH}px;margin:0 auto;transform-origin:0 0;overflow:hidden}\n</style>\n</head>\n<body>\n<div class="dpd-page" id="dpd-page">\n${body}\n</div>\n<script>(function(){var p=document.getElementById("dpd-page");function fit(){var s=Math.min(1,window.innerWidth/${PAGE_W});p.style.transform=s<1?"scale("+s+")":"none";p.style.marginLeft=s<1?"0":"auto";document.body.style.height=(${pageH}*s)+"px"}window.addEventListener("resize",fit);fit();document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-dpd-go]");if(!t)return;var d=document.getElementById(t.getAttribute("data-dpd-go"));if(d){e.preventDefault();d.scrollIntoView({behavior:"smooth",block:"start"})}})})();</script>\n</body>\n</html>\n`;
   };
   const saveToWeb = async () => {
     if (!els.length) { setSaveError("Pon algo en la pista previa primero."); return; }
@@ -208,6 +233,7 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
         <span className="mr-2 flex shrink-0 items-center gap-2 font-bold"><Palette className="size-5 text-primary" />Depof Design</span>
         <button className={`${toolBtn} ${tool === "select" ? "border-primary bg-primary/20 text-primary" : "border-white/15 hover:bg-white/10"}`} onClick={() => setTool("select")} title="Seleccionar y mover" aria-pressed={tool === "select"}><MousePointer2 className="size-4" /><span className="hidden md:inline">Mover</span></button>
         <button className={`${toolBtn} ${tool === "draw" ? "border-primary bg-primary/20 text-primary" : "border-white/15 hover:bg-white/10"}`} onClick={() => { setTool("draw"); setSelected(null); }} title="Dibujar en la pista previa" aria-pressed={tool === "draw"}><PenLine className="size-4" /><span className="hidden md:inline">Dibujar</span></button>
+        <button className={`${toolBtn} ${tool === "play" ? "border-emerald-400 bg-emerald-400/20 text-emerald-300" : "border-white/15 hover:bg-white/10"}`} onClick={() => { setTool("play"); setSelected(null); setEditing(null); }} title="Probar: toca botones, escribe y salta entre apartados" aria-pressed={tool === "play"}><Hand className="size-4" /><span className="hidden md:inline">Probar</span></button>
         {tool === "draw" && <div className="flex shrink-0 items-center gap-1 rounded-lg border border-white/15 px-2 py-1">
           {PEN_COLORS.map((c) => <button key={c} onClick={() => setPen((p) => ({ ...p, color: c }))} className={`size-5 rounded-full border ${pen.color === c ? "ring-2 ring-primary ring-offset-1 ring-offset-zinc-900" : "border-white/30"}`} style={{ background: c }} aria-label={`Color ${c}`} />)}
           <input type="range" min={2} max={30} value={pen.size} onChange={(e) => setPen((p) => ({ ...p, size: Number(e.target.value) }))} className="ml-1 w-20 accent-primary" aria-label="Grosor del lápiz" />
@@ -222,6 +248,15 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={() => rotateBy(15)} title="Rotar 15° a la derecha"><RotateCw className="size-4" /></button>
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={() => layer(true)} title="Traer al frente"><ArrowUpToLine className="size-4" /></button>
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!selected} onClick={() => layer(false)} title="Enviar atrás"><ArrowDownToLine className="size-4" /></button>
+        {sel && tool === "select" && (
+          <label className="flex h-9 shrink-0 items-center gap-1 rounded-lg border border-white/15 px-2 text-sm" title="Al tocar este objeto, la web te manda a un apartado">
+            <Link2 className="size-4 text-primary" />
+            <select value={sel.link ?? ""} onChange={(e) => { const v = e.target.value; commit((prev) => prev.map((x): El => { if (x.id !== sel.id) return x; const { link: _old, ...rest } = x; return v ? { ...rest, link: v } : rest; })); }} className="h-8 max-w-[160px] bg-transparent text-sm outline-none" aria-label="Te manda al apartado">
+              <option value="" className="bg-zinc-900">Sin enlace</option>
+              {apartados.filter((a) => a.elId !== sel.id).map((a) => <option key={a.id} value={a.id} className="bg-zinc-900">Ir a {a.name} ({a.id})</option>)}
+            </select>
+          </label>
+        )}
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!history.current.length} onClick={undo} title="Deshacer (Ctrl+Z)"><Undo2 className="size-4" /></button>
         <button className={`${toolBtn} border-white/15 hover:bg-white/10`} disabled={!els.length} onClick={() => { if (confirm("¿Vaciar toda la pista previa?")) { commit([]); setSelected(null); } }} title="Vaciar la pista previa"><Eraser className="size-4" /></button>
         <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
@@ -255,22 +290,23 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
       {/* Pista previa vertical (tablet) */}
       <div ref={topRef} className="relative flex min-h-0 flex-[1.35] items-center justify-center bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,.07),transparent_60%)]">
         <div className="relative rounded-[28px] border-[10px] border-zinc-800 bg-zinc-800 shadow-2xl" style={{ width: frame.w + 20, height: frame.h + 20 }}>
-          <div ref={scrollRef} className="h-full w-full overflow-y-auto overflow-x-hidden rounded-[18px] bg-white" style={{ scrollbarWidth: "thin" }}>
+          <div ref={scrollRef} onScroll={onPreviewScroll} className="h-full w-full overflow-y-auto overflow-x-hidden rounded-[18px] bg-white" style={{ scrollbarWidth: "thin" }}>
             <div style={{ width: frame.w, height: pageH * scale, position: "relative" }}>
               <div ref={pageRef} onPointerDown={startDraw} className="absolute left-0 top-0 origin-top-left bg-white" style={{ width: PAGE_W, height: pageH, transform: `scale(${scale})`, cursor: tool === "draw" ? "crosshair" : "default", touchAction: tool === "draw" ? "none" : "pan-y" }}>
                 {els.length === 0 && !stroke && <div className="pointer-events-none absolute inset-x-0 top-[35%] text-center text-zinc-400"><p className="text-3xl font-bold">Tu pista previa</p><p className="mt-2 text-xl">Toca cualquier objeto de abajo para ponerlo aquí</p></div>}
                 {els.map((el) => {
                   const isSel = el.id === selected;
                   return (
-                    <div key={el.id} onPointerDown={(e) => startMove(e, el, "move")} onDoubleClick={() => { if (tool === "select") { setSelected(el.id); setEditing(el.id); } }}
-                      className="absolute" style={{ left: el.x, top: el.y, width: el.w, height: el.h, cursor: tool === "select" ? (editing === el.id ? "text" : "move") : "crosshair", touchAction: "none", outline: isSel ? `${2 / scale}px solid #6366f1` : undefined, outlineOffset: 0 }}>
+                    <div key={el.id} onPointerDown={(e) => startMove(e, el, "move")} onClick={() => { if (tool === "play" && el.link) goTo(el.link); }} onDoubleClick={() => { if (tool === "select") { setSelected(el.id); setEditing(el.id); } }}
+                      className="absolute" style={{ left: el.x, top: el.y, width: el.w, height: el.h, cursor: tool === "select" ? (editing === el.id ? "text" : "move") : tool === "play" ? (el.link ? "pointer" : "auto") : "crosshair", touchAction: tool === "play" ? "auto" : "none", outline: isSel ? `${2 / scale}px solid #6366f1` : undefined, outlineOffset: 0 }}>
                       <div className="overflow-visible" style={{ width: "100%", height: "100%", transform: `rotate(${el.rotation ?? 0}deg)`, transformOrigin: "center center" }}>
                         <div ref={editing === el.id ? (n) => { if (n && document.activeElement !== n) { n.focus(); } } : undefined}
                           contentEditable={editing === el.id} suppressContentEditableWarning spellCheck={false}
                           onBlur={editing === el.id ? (e) => finishEdit(el.id, e.currentTarget) : undefined}
-                          style={{ width: el.bw, height: el.bh, transform: `scale(${el.w / el.bw}, ${el.h / el.bh})`, transformOrigin: "0 0", pointerEvents: editing === el.id ? "auto" : "none", outline: "none" }}
+                          style={{ width: el.bw, height: el.bh, transform: `scale(${el.w / el.bw}, ${el.h / el.bh})`, transformOrigin: "0 0", pointerEvents: editing === el.id || tool === "play" ? "auto" : "none", outline: "none" }}
                           dangerouslySetInnerHTML={{ __html: el.html }} />
                       </div>
+                      {apOf(el.id) && tool !== "draw" && <span className="pointer-events-none absolute right-0 whitespace-nowrap rounded-bl bg-black/60 font-sans text-white" style={{ top: 0, fontSize: 11 / scale, padding: `${1 / scale}px ${5 / scale}px` }}>{apOf(el.id)!.name} · {apOf(el.id)!.id}</span>}
                       {isSel && tool === "select" && <>
                         <span className="pointer-events-none absolute left-0 whitespace-nowrap rounded bg-indigo-500 px-1.5 font-sans font-semibold text-white" style={{ top: -22 / scale, fontSize: 12 / scale, padding: `${1 / scale}px ${5 / scale}px` }}>{el.name}{editing === el.id ? " · editando" : ""}</span>
                         <span onPointerDown={(e) => startMove(e, el, "resize")} className="absolute rounded-full border-white bg-indigo-500" style={{ right: -9 / scale, bottom: -9 / scale, width: 18 / scale, height: 18 / scale, borderWidth: 2 / scale, cursor: "nwse-resize", touchAction: "none" }} aria-label="Cambiar tamaño" />
@@ -284,6 +320,8 @@ export default function DepofDesign({ spaceId, userName, files, fitsInStorage, o
           </div>
         </div>
       </div>
+
+      <ApartadosBar apartados={apartados} active={activeAp} onPick={(a) => goTo(a.id)} empty="Pon una sección ancha de la biblioteca (Sections) y aparecerá aquí como apartado con su nombre e ID." />
 
       {/* Biblioteca */}
       <div className="flex min-h-0 flex-1 flex-col border-t border-white/10 bg-zinc-900">
