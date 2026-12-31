@@ -51,7 +51,7 @@ async function handle(request: Request, splat: string) {
 
   if (space.is_private) {
     const authorization = request.headers.get("authorization") ?? "";
-    const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
     if (!token) return html("<h1>Este espacio es privado. Inicia sesión para continuar.</h1>", 401);
 
     const { data: authData, error: authError } = await authClient.auth.getUser(token);
@@ -69,7 +69,7 @@ async function handle(request: Request, splat: string) {
     }
 
     const normalize = (value: string | null | undefined) =>
-      (value ?? "").normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+      (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     const isOwner = normalize(space.owner_name) === normalize(depofName);
     if (!isOwner) {
       const { data: memberships, error: memberError } = await db.from("members")
