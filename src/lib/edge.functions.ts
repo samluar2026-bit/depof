@@ -38,7 +38,7 @@ export const edgeAdmin = createServerFn({ method: "POST" })
       const official = (await import("@/lib/officialDb.server")).getOfficialDb();
       const { data: authData, error: authError } = await official.auth.getUser(data.accessToken);
       if (authError || !authData?.user) return { error: "Tu sesión no es válida. Vuelve a iniciar sesión." };
-      const { data: identity } = await official.from("depof_identities").select("depof_name").eq("user_id", authData.user.id).maybeSingle();
+      const { data: identity } = await (official as any).from("depof_identities").select("depof_name").eq("user_id", authData.user.id).maybeSingle();
       if (!identity?.depof_name || identity.depof_name.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase() !== data.user.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase()) {
         return { error: "La identidad de tu sesión no coincide con este usuario." };
       }
