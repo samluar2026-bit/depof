@@ -15,7 +15,7 @@ import { LANGUAGE_FILE, languagePage } from "./previewLanguages";
 import { MORE_FILE, morePage, templateIndex } from "./previewMore";
 import nodeRuntime from "./previewNode.runtime.js?raw";
 import { envFileOrder, isEnvFile, isNodeScript, isPlainTextFile, requirePrelude } from "./previewNode";
-export type PreviewOptions = { spaceId?: string };
+export type PreviewOptions = { spaceId?: string; vueVersion?: "3.5.48" | "3.6.0-rc.21" };
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"]);
 
@@ -477,12 +477,12 @@ if(!out.textContent)w("✅ Ejecutado sin salida.");
 }
 
 
-function componentPreview(kind: "vue" | "svelte", source: string, css: string, shim: string) {
+function componentPreview(kind: "vue" | "svelte", source: string, css: string, shim: string, vueVersion: "3.5.48" | "3.6.0-rc.21" = "3.5.48") {
   const importMap = kind === "vue"
-    ? { imports: { vue: "https://esm.sh/vue@3.5.48" } }
+    ? { imports: { vue: `https://esm.sh/vue@${vueVersion}` } }
     : { imports: { svelte: "https://esm.sh/svelte@5.63.0", "svelte/": "https://esm.sh/svelte@5.63.0/" } };
   const compilerUrl = kind === "vue"
-    ? "https://esm.sh/@vue/compiler-sfc@3.5.48?bundle"
+    ? `https://esm.sh/@vue/compiler-sfc@${vueVersion}?bundle`
     : "https://esm.sh/svelte@5.63.0/compiler?bundle";
   const vueCompile = "  const parsed = compiler.parse(source, { filename: 'App.vue' }); if (parsed.errors?.length) throw parsed.errors[0]; const descriptor = parsed.descriptor; const id = 'data-v-depof'; let moduleCode; const componentStyles = descriptor.styles.map(style => style.content).join('\\n'); if (descriptor.scriptSetup) { const compiled = compiler.compileScript(descriptor, { id, inlineTemplate: true }); moduleCode = compiled.content; } else { const scriptBlock = descriptor.script?.content || 'export default {}'; const compiledTemplate = compiler.compileTemplate({ source: descriptor.template?.content || '<div></div>', filename: 'App.vue', id, compilerOptions: { mode: 'module' } }); if (compiledTemplate.errors?.length) throw compiledTemplate.errors[0]; const componentCode = scriptBlock.replace(/export\\s+default/, 'const __component ='); const renderCode = compiledTemplate.code.replace(/export\\s+function\\s+render/, 'function render'); moduleCode = componentCode + '\\n' + renderCode + '\\n__component.render = render;\\nexport default __component;'; } const url = URL.createObjectURL(new Blob([moduleCode], { type: 'text/javascript' })); const component = await import(url); const vue = await import('vue'); vue.createApp(component.default).mount(root); if (componentStyles) { const style = document.createElement('style'); style.textContent = componentStyles; document.head.appendChild(style); }";
   const svelteCompile = "  const compiled = compiler.compile(source, { filename: 'App.svelte', generate: 'client' }); const url = URL.createObjectURL(new Blob([compiled.js.code], { type: 'text/javascript' })); const component = await import(url); const runtime = await import('svelte'); runtime.mount(component.default, { target: root }); if (compiled.css?.code) { const style = document.createElement('style'); style.textContent = compiled.css.code; document.head.appendChild(style); }";
@@ -759,9 +759,9 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const litFile = files.find((file) => /\.(js|ts|mjs)$/.test(file.path) && /from\s*['"]lit(?:\/[^'"]*)?['"]/.test(file.content));
   if (preactFiles.length) return withPreviewLoader(preactPreview(files, css, shim));
   if (litFile) return withPreviewLoader(litPreview(litFile.content, css, shim, files));
-  if (current?.path.endsWith(".vue")) return withPreviewLoader(componentPreview("vue", current.content, css, shim));
+  if (current?.path.endsWith(".vue")) return withPreviewLoader(componentPreview("vue", current.content, css, shim, options.vueVersion));
   if (current?.path.endsWith(".svelte")) return withPreviewLoader(componentPreview("svelte", current.content, css, shim));
-  if (vueFile) return withPreviewLoader(componentPreview("vue", vueFile.content, css, shim));
+  if (vueFile) return withPreviewLoader(componentPreview("vue", vueFile.content, css, shim, options.vueVersion));
   if (svelteFile) return withPreviewLoader(componentPreview("svelte", svelteFile.content, css, shim));
   if (html !== undefined) {
     const body = hasReact && !/id=["']root["']/.test(html) ? html + '<div id="root"></div>' : html;
