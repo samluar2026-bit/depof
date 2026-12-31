@@ -9,7 +9,7 @@ async function isVerifiedSpaceOwner(db: any, spaceId: string, accessToken: strin
   const { data: authData, error: authError } = await db.auth.getUser(accessToken);
   if (authError || !authData.user?.id) return false;
   const [{ data: identity }, { data: space }] = await Promise.all([
-    db.from("depof_identities").select("depof_name").eq("user_id", authData.user.id).maybeSingle(),
+    (db as any).from("depof_identities").select("depof_name").eq("user_id", authData.user.id).maybeSingle(),
     db.from("spaces").select("owner_name").eq("id", spaceId).maybeSingle(),
   ]);
   return !!identity?.depof_name && !!space && normalize(identity.depof_name) === normalize(space.owner_name);
