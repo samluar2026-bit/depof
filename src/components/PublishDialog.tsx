@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Globe, Loader2, Copy, Check, X, Zap, History, RotateCcw, ExternalLink, Trash2 } from "lucide-react";
+import { Globe, Loader2, Copy, Check, X, Zap, History, RotateCcw, LogIn, Share2, Trash2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useUserName } from "@/lib/user";
 import { cachedPlan } from "@/lib/depofPlan";
 import { buildPublishRestoreOperations, deletePublishHistoryEntry, listPublishHistory, savePublishSnapshot, type PublishEntry } from "@/lib/publishHistory";
@@ -26,6 +27,8 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
   const [restoredAt, setRestoredAt] = useState("");
   const [snapshotNote, setSnapshotNote] = useState("");
   const [copiedEntryId, setCopiedEntryId] = useState("");
+  const [shareEntry, setShareEntry] = useState<PublishEntry | null>(null);
+  const [shareCopied, setShareCopied] = useState(false);
   const [deletingEntryId, setDeletingEntryId] = useState("");
   const [closing, setClosing] = useState(false);
   const closeDialog = () => { if (closing) return; setClosing(true); setTimeout(onClose, 300); };
@@ -70,6 +73,9 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
 
   const copy = async () => { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   const copyEntry = async (entry: PublishEntry) => { const url = `${window.location.origin}/p/${entry.domain}`; await navigator.clipboard.writeText(url); setCopiedEntryId(entry.id); setTimeout(() => setCopiedEntryId((id) => id === entry.id ? "" : id), 1800); };
+  const shareUrl = shareEntry ? `${window.location.origin}/p/${shareEntry.domain}` : "";
+  const copyShareUrl = async () => { if (!shareUrl) return; try { await navigator.clipboard.writeText(shareUrl); } catch { const area = document.createElement("textarea"); area.value = shareUrl; document.body.appendChild(area); area.select(); document.execCommand("copy"); area.remove(); } setShareCopied(true); setTimeout(() => setShareCopied(false), 1800); };
+  const nativeShareEntry = async () => { if (!shareEntry || !("share" in navigator)) return; try { await navigator.share({ title: shareEntry.domain, text: `Mira mi web publicada en Depof: ${shareEntry.domain}`, url: shareUrl }); } catch { /* El usuario puede cerrar el selector sin compartir. */ } };
   const deleteEntry = async (entry: PublishEntry) => { if (!window.confirm(`¿Eliminar la publicación anterior del ${formatDate(entry.at)}? Esta acción también elimina su copia de respaldo.`)) return; setDeletingEntryId(entry.id); setHistoryError(""); try { await deletePublishHistoryEntry(spaceId, entry); loadHistory(); } catch (e) { setHistoryError(e instanceof Error ? e.message : "No se pudo eliminar la publicación."); } finally { setDeletingEntryId(""); } };
 
   return (
@@ -104,7 +110,8 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
                           <p className="truncate text-muted-foreground">por {entry.user}</p>
                         </div>
                         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-                          <Button type="button" size="icon" variant="ghost" className="size-7" title="Abrir publicación" aria-label="Abrir publicación" onClick={() => window.open(`/p/${entry.domain}`, "_blank", "noopener,noreferrer")}><ExternalLink className="size-3.5" /></Button>
+                          <Button type="button" size="icon" variant="ghost" className="size-7" title="Entrar a la publicación" aria-label="Entrar a la publicación" onClick={() => window.open(`/p/${entry.domain}`, "_blank", "noopener,noreferrer")}><LogIn className="size-3.5" /></Button>
+                          <Button type="button" size="icon" variant="ghost" className="size-7" title="Compartir publicación" aria-label="Compartir publicación" onClick={() => { setShareEntry(entry); setShareCopied(false); }}><Share2 className="size-3.5 text-primary depof-share-icon" /></Button>
                           <Button type="button" size="icon" variant="ghost" className="size-7" title="Copiar enlace" aria-label="Copiar enlace" onClick={() => void copyEntry(entry)}>{copiedEntryId === entry.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}</Button>
                           {canRestore && <Button type="button" size="sm" variant="outline" className="h-7 px-2" disabled={restoring} onClick={() => setConfirmEntry(entry)}><RotateCcw className="size-3" />Restaurar</Button>}
                           <Button type="button" size="icon" variant="ghost" className="size-7 text-destructive hover:text-destructive" title="Eliminar publicación anterior" aria-label="Eliminar publicación anterior" disabled={deletingEntryId === entry.id} onClick={() => void deleteEntry(entry)}>{deletingEntryId === entry.id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}</Button>
@@ -144,6 +151,27 @@ export function PublishDialog({ spaceId, currentDomain, initialDomain, autoPubli
           </div>
         )}
       </div>
+      <Dialog open={!!shareEntry} onOpenChange={(open) => { if (!open) setShareEntry(null); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Share2 className="size-5 text-primary depof-share-icon" />Compartir publicación</DialogTitle>
+            <DialogDescription>Comparte el enlace de esta versión publicada en Depof.</DialogDescription>
+          </DialogHeader>
+          {shareEntry && <>
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Depof · Publicación</p>
+              <div className="flex items-center gap-2">
+                <input readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-md border bg-background px-2 py-2 font-mono text-xs" aria-label="Enlace de publicación" />
+                <Button size="sm" onClick={() => void copyShareUrl()}>{shareCopied ? <><Check className="size-4" />¡Copiado!</> : <><Copy className="size-4" />Copiar</>}</Button>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {"share" in navigator && <Button type="button" variant="outline" size="sm" onClick={() => void nativeShareEntry()}><Share2 className="size-4 depof-share-icon" />Otras aplicaciones…</Button>}
+              <Button asChild variant="outline" size="sm"><a href={`https://wa.me/?text=${encodeURIComponent(`Mira mi web publicada en Depof: ${shareUrl}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></Button>
+            </div>
+          </>}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
