@@ -160,6 +160,22 @@ export type Database = {
         Args: { p_content: string; p_file_id: string; p_space_id: string }
         Returns: undefined
       }
+      depof_request_account_access: {
+        Args: { p_owner_name: string }
+        Returns: string
+      }
+      depof_list_account_access_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: { request_id: string; requester_name: string; created_at: string }[]
+      }
+      depof_decide_account_access: {
+        Args: { p_request_id: string; p_accept: boolean; p_space_ids?: string[] }
+        Returns: undefined
+      }
+      depof_revoke_account_access: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
