@@ -58,7 +58,13 @@ async function handle(request: Request, splat: string) {
     const { data: authData, error: authError } = await authClient.auth.getUser(token);
     if (authError || !authData.user) return html("<h1>Sesión no válida</h1>", 401);
 
-    const depofName = authData.user.app_metadata?.["depof_name"];
+    const { data: identity, error: identityError } = await db
+      .from("depof_identities")
+      .select("depof_name")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+    if (identityError) return html("<h1>No se pudo comprobar tu identidad de Depof</h1>", 500);
+    const depofName = identity?.depof_name;
     if (typeof depofName !== "string" || !depofName.trim()) {
       return html("<h1>Cuenta sin identidad de Depof</h1>", 403);
     }
