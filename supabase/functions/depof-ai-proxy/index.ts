@@ -163,7 +163,9 @@ async function getSavedKey(spaceId: string, keyName: string) {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await admin.from("depof_api_keys").select("value")
     .eq("space_id", spaceId).eq("name", keyName).maybeSingle();
-  return error ? null : (data?.value as string | undefined) ?? null;
+  if (error || typeof data?.value !== "string") return null;
+  const { data: plain, error: decryptError } = await admin.rpc("depof_decrypt_secret", { p_value: data.value });
+  return decryptError || typeof plain !== "string" ? null : plain;
 }
 
 Deno.serve(async (req) => {
