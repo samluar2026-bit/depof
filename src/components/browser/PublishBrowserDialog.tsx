@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DepofBrowserIcon } from "@/components/browser/DepofBrowserIcon";
 import {
-  alternateDomain, BROWSER_DESCRIPTION_MAX, BROWSER_TITLE_MAX, domainTaken, getBrowserSiteForSpace,
+  BROWSER_DESCRIPTION_MAX, BROWSER_TITLE_MAX, domainTaken, getBrowserSiteForSpace,
   normalizeBrowserDomain, prepareBrowserLogo, publishBrowserSite, removeBrowserSite, type BrowserSite,
 } from "@/lib/depofBrowser";
 
-/** Publicar el espacio en Depof Browser: dominio .depof / .depof.app, logo, título y descripción SEO, privado o público. */
+/** Publicar el espacio en Depof Browser: dominio libre (hola.com, mi-web.pe…), logo, título y descripción SEO, privado o público. */
 export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, onOpenBrowser }: { spaceId: string; spaceName: string; userName: string; onClose: () => void; onOpenBrowser?: (domain: string) => void }) {
   const [existing, setExisting] = useState<BrowserSite | null | undefined>(undefined);
   const [domainInput, setDomainInput] = useState("");
@@ -34,7 +34,7 @@ export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, on
   }, [spaceId, spaceName]);
   useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) onClose(); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose, busy]);
 
-  const typedSuffix = /\.depof(\.app)?$/i.test(domainInput.trim());
+  const typedSuffix = domainInput.trim().replace(/^https?:\/\//i, "").includes(".");
   const preview = normalizeBrowserDomain(domainInput || spaceName);
 
   const pickLogo = async (files: FileList | null) => {
@@ -46,17 +46,12 @@ export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, on
 
   const publish = async () => {
     setError("");
-    let domain = normalizeBrowserDomain(domainInput || spaceName);
-    if (!domain) { setError("El dominio solo puede tener letras, números y guiones (por ejemplo: hola, hola.depof o hola.depof.app)."); return; }
+    const domain = normalizeBrowserDomain(domainInput || spaceName);
+    if (!domain) { setError("El dominio solo puede tener letras, números, guiones y puntos (por ejemplo: hola.com, mi-tienda2.pe o Depof.com)."); return; }
     if (!title.trim()) { setError("Ponle un título SEO a tu web."); return; }
     setBusy(true);
     try {
-      if (await domainTaken(domain, spaceId)) {
-        // Solo el nombre: si «nombre.depof.app» está ocupado, a veces queda en «nombre.depof».
-        const alt = !typedSuffix ? alternateDomain(domain) : null;
-        if (alt && !(await domainTaken(alt, spaceId))) domain = alt;
-        else throw new Error(`«${domain}» ya lo tiene otra web. Prueba con otro nombre.`);
-      }
+      if (await domainTaken(domain, spaceId)) throw new Error(`«${domain}» ya lo tiene otra web. Prueba con otro nombre.`);
       const site = await publishBrowserSite({ spaceId, domain, title, description, logo, isPrivate, publisherName: userName });
       setExisting(site); setDomainInput(site.domain); setDone(site);
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo publicar."); }
@@ -84,10 +79,10 @@ export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, on
           <label className="block text-sm font-medium">Dominio
             <div className="mt-1 flex items-center gap-2 rounded-md border bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
               <Globe className="size-4 shrink-0 text-muted-foreground" />
-              <input value={domainInput} onChange={(e) => setDomainInput(e.target.value)} placeholder="hola.depof" autoComplete="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent font-mono text-sm outline-none" />
+              <input value={domainInput} onChange={(e) => setDomainInput(e.target.value)} placeholder="hola.com" autoComplete="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent font-mono text-sm outline-none" />
             </div>
             <span className="mt-1 block text-xs font-normal text-muted-foreground">
-              {preview ? <>Tu web será <b className="font-mono text-foreground">{preview}</b>{!typedSuffix && " (si solo pones el nombre, Depof le pone .depof.app, o .depof si ya está ocupado)"}</> : "Solo letras, números y guiones. Puedes terminar en .depof o .depof.app."}
+              {preview ? <>Tu web será <b className="font-mono text-foreground">{preview}</b>{!typedSuffix && " (si solo pones el nombre, Depof le pone .com)"}</> : "Letras, números y guiones, con la extensión que quieras: .com, .pe, .org, .app…"}
             </span>
           </label>
 
@@ -119,7 +114,7 @@ export function PublishBrowserDialog({ spaceId, spaceName, userName, onClose, on
             <p className="mb-2 text-[11px] uppercase tracking-wide text-muted-foreground">Así saldrá en Depof Browser</p>
             <div className="flex items-center gap-2">
               <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full border bg-background">{logo ? <img src={logo} alt="" className="size-full object-cover" /> : <Globe className="size-3.5 text-muted-foreground" />}</span>
-              <div className="min-w-0 leading-tight"><p className="truncate text-xs">{title || "Tu web"}</p><p className="truncate font-mono text-[11px] text-muted-foreground">https://{preview ?? "tu-web.depof.app"}</p></div>
+              <div className="min-w-0 leading-tight"><p className="truncate text-xs">{title || "Tu web"}</p><p className="truncate font-mono text-[11px] text-muted-foreground">https://{preview ?? "tu-web.com"}</p></div>
             </div>
             <p className="mt-1 truncate text-base text-[#1a0dab] dark:text-[#8ab4f8]">{title || "Título de tu web"}</p>
             <p className="line-clamp-2 text-xs text-muted-foreground">{description || "Aquí sale la descripción SEO de tu web."}</p>

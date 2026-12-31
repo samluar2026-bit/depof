@@ -3,6 +3,7 @@
 // - Cualquiera ve las webs públicas; las privadas solo quien las publicó (y el dueño del espacio).
 // - Solo el dueño o un colaborador aprobado del espacio puede publicar, cambiar o quitar.
 import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/integrations/supabase/authClient";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export type BrowserSite = {
@@ -25,24 +26,22 @@ const COLUMNS = "id, space_id, domain, title, description, logo, is_private, pub
 const table = () => (supabase as any).from("depof_browser_sites");
 
 /**
- * «hola» → hola.depof.app · «hola.depof» / «hola.depof.app» se respetan.
- * Devuelve null si el nombre no sirve (solo letras, números y guiones; 1 a 40).
+ * Dominio libre dentro de Depof Browser: «hola.com», «mi-tienda2.pe», «Depof.com», «web.app»…
+ * Si solo pone el nombre («hola»), Depof le pone «.com».
+ * Partes con letras, números y guiones; termina en una extensión de 2 a 24 letras. Máx. 100 caracteres.
+ * Devuelve null si no sirve.
  */
 export function normalizeBrowserDomain(input: string): string | null {
   let v = input.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-  v = v.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
-  let suffix = ".depof.app";
-  if (v.endsWith(".depof.app")) v = v.slice(0, -".depof.app".length);
-  else if (v.endsWith(".depof")) { v = v.slice(0, -".depof".length); suffix = ".depof"; }
-  else if (v.includes(".")) return null;
-  v = v.replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-  if (!/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/.test(v)) return null;
-  return v + suffix;
-}
-
-/** Si el usuario solo puso el nombre y «nombre.depof.app» ya está ocupado, prueba «nombre.depof». */
-export function alternateDomain(domain: string) {
-  return domain.endsWith(".depof.app") ? domain.slice(0, -4) : null;
+  v = v.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[\/?#].*$/, "").replace(/\.+$/, "");
+  v = v.replace(/[\s_]+/g, "-");
+  if (!v.includes(".")) v += ".com";
+  const parts = v.split(".").map((part) => part.replace(/-+/g, "-").replace(/^-|-$/g, ""));
+  const tld = parts[parts.length - 1] ?? "";
+  if (!/^[a-z]{2,24}$/.test(tld)) return null;
+  if (parts.slice(0, -1).some((part) => !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(part))) return null;
+  const domain = parts.join(".");
+  return domain.length <= 100 ? domain : null;
 }
 
 export async function getBrowserSiteForSpace(spaceId: string): Promise<BrowserSite | null> {
@@ -70,8 +69,8 @@ function friendly(message: string) {
 }
 
 export async function publishBrowserSite(input: { spaceId: string; domain: string; title: string; description: string; logo: string | null; isPrivate: boolean; publisherName: string }) {
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) throw new Error("Inicia sesión con tu cuenta de Depof para publicar en Depof Browser.");
+  const { data: auth } = await authClient.auth.getUser();
+  if (!auth.user) throw new Error("Inicia sesión con tu correo y contraseña de Depof para publicar en Depof Browser.");
   const row = {
     space_id: input.spaceId,
     domain: input.domain,

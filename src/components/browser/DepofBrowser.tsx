@@ -111,7 +111,7 @@ export function DepofBrowser({ onClose, initialDomain }: { onClose: () => void; 
               : results && results.length === 0 ? (
                 <div className="max-w-xl py-6 text-sm">
                   <p>No encontramos webs {submitted ? <>para <b>{submitted}</b></> : "publicadas todavía"}.</p>
-                  <p className="mt-3 text-slate-500">Prueba con otras palabras o con el dominio, por ejemplo <span className="font-mono">hola.depof</span>.</p>
+                  <p className="mt-3 text-slate-500">Prueba con otras palabras o con el dominio, por ejemplo <span className="font-mono">hola.com</span>.</p>
                 </div>
               ) : (
                 <>
