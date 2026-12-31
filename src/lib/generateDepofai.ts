@@ -1,8 +1,7 @@
 // GenerateDepofai: responde con IA desde cualquier web de un espacio de Depof (propio, de colaborador
-// aprobado o público), sin API key. Usa los modelos gratis de Depof (Edge Function depof-models, con
-// CORS abierto) y una configuración JSON:
-//   - .depof/generatedepofai.json  → la que guarda el panel «Depof models › GenerateDepofai».
-//   - generatedepofai.json         → archivo opcional en la raíz; sus valores mandan sobre los del panel.
+// aprobado o público), sin API key. La configuración es automática: no se rellena a mano. Al arrancar,
+// el runtime la consulta en Supabase Depof (Edge Function depof-models → GET /config), que usa la
+// GEMINI_API_KEY guardada en los secretos de Supabase Depof (Gemini) y un respaldo gratis si falla.
 // Comandos en la web: GenerateDepofai.text(), .chat(), .json(), .image(), .configure(), .reset().
 // Fuera de Depof: <script src="https://depof.lovable.app/api/public/generatedepofai"></script>
 import { LOVABLE_GATEWAY_FN, MODELS_FN } from "./depofModels";
@@ -11,6 +10,16 @@ export const GENERATE_META = "generatedepofai";
 export const GENERATE_META_PATH = ".depof/generatedepofai.json";
 export const GENERATE_ROOT_PATH = "generatedepofai.json";
 export const GENERATE_SCRIPT_URL = "https://depof.lovable.app/api/public/generatedepofai";
+export const GENERATE_CONFIG_URL = `${MODELS_FN}/config`;
+
+/** Configuración automática que decide Supabase Depof (Gemini con su GEMINI_API_KEY). */
+export type ServerGenerateConfig = GenerateDepofaiConfig & { origen?: string; gemini?: boolean; modeloActivo?: string; imagenActiva?: string };
+export async function loadServerGenerateConfig(): Promise<ServerGenerateConfig> {
+  const res = await fetch(GENERATE_CONFIG_URL);
+  if (!res.ok) throw new Error(`No se pudo leer la configuración de Supabase Depof (${res.status}).`);
+  const raw = await res.json();
+  return { ...normalizeGenerateConfig(raw), origen: raw?.origen, gemini: !!raw?.gemini, modeloActivo: raw?.modeloActivo, imagenActiva: raw?.imagenActiva };
+}
 
 export type GenerateFormat = "texto" | "markdown" | "json";
 export type GenerateDepofaiConfig = {
@@ -66,13 +75,7 @@ export function normalizeGenerateConfig(raw: unknown, base: GenerateDepofaiConfi
 }
 
 type F = { path: string; content?: string | null };
-const parse = (s?: string | null) => { if (!s) return {}; try { return JSON.parse(s); } catch { return {}; } };
 
-/** Configuración final del espacio: valores por defecto ← panel (.depof) ← archivo de la raíz. */
-export function generateConfigFromFiles(files: F[]): GenerateDepofaiConfig {
-  const meta = normalizeGenerateConfig(parse(files.find((f) => f.path === GENERATE_META_PATH)?.content));
-  return normalizeGenerateConfig(parse(files.find((f) => f.path === GENERATE_ROOT_PATH)?.content), meta);
-}
 
 export function usesGenerateDepofai(files: F[]) {
   // El readme.md solo lo explica: no activa GenerateDepofai en las páginas (el visor de Markdown lo trae por su cuenta).
@@ -105,7 +108,11 @@ export function generateDepofaiRuntimeJs(config: GenerateDepofaiConfig = DEFAULT
       imagen: { modelo: s(pick(i, "modelo", "model"), base.imagen.modelo), ancho: Math.round(clamp(pick(i, "ancho", "width"), 64, 2048, base.imagen.ancho)), alto: Math.round(clamp(pick(i, "alto", "height"), 64, 2048, base.imagen.alto)) },
     };
   };
-  let CFG = norm({}, BOOT.config);
+  // Base automática de Supabase Depof; configure() solo añade cambios desde el código de la web.
+  let BASE = norm({}, BOOT.config);
+  let OVR = {};
+  let CFG = BASE;
+  const ready = fetch(BOOT.fn + "/config").then((r) => r.ok ? r.json() : null).then((c) => { if (c) { BASE = norm(c, BASE); CFG = norm(OVR, BASE); } }).catch(() => {});
   const KEY = "generatedepofai-historial:" + location.pathname;
   let history = [];
   try { history = JSON.parse(sessionStorage.getItem(KEY) || "[]"); if (!Array.isArray(history)) history = []; } catch (e) { history = []; }
@@ -137,6 +144,7 @@ export function generateDepofaiRuntimeJs(config: GenerateDepofaiConfig = DEFAULT
     return p.join("\\n");
   };
   async function ask(messages, c) {
+    await ready;
     const sys = systemOf(c);
     const all = sys ? [{ role: "system", content: sys }, ...messages] : messages;
     if (String(c.modelo).startsWith("proxy/")) {
@@ -153,14 +161,16 @@ export function generateDepofaiRuntimeJs(config: GenerateDepofaiConfig = DEFAULT
     throw last || new Error("GenerateDepofai: ningún modelo respondió.");
   }
   const merge = (opts) => norm(opts || {}, CFG);
+  const settled = async (opts) => { await ready; return merge(opts); };
   const parseJson = (t) => { const s = String(t).trim().replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\`\`\`$/, "").trim(); return JSON.parse(s); };
   const api = {
     version: 1,
     config: () => JSON.parse(JSON.stringify(CFG)),
-    configure: (partial) => { CFG = norm(partial || {}, CFG); return api.config(); },
-    text: (prompt, opts) => ask([{ role: "user", content: String(prompt ?? "") }], merge(opts)),
+    ready: () => ready.then(() => api.config()),
+    configure: (partial) => { OVR = { ...OVR, ...(partial || {}) }; CFG = norm(OVR, BASE); return api.config(); },
+    text: async (prompt, opts) => ask([{ role: "user", content: String(prompt ?? "") }], await settled(opts)),
     async chat(message, opts) {
-      const c = merge(opts);
+      const c = await settled(opts);
       if (!c.memoria) return ask([{ role: "user", content: String(message ?? "") }], c);
       history.push({ role: "user", content: String(message ?? "") });
       try {
@@ -170,25 +180,26 @@ export function generateDepofaiRuntimeJs(config: GenerateDepofaiConfig = DEFAULT
       } catch (e) { history.pop(); throw e; }
     },
     async json(prompt, opts) {
-      const t = await ask([{ role: "user", content: String(prompt ?? "") }], merge({ ...(opts || {}), formato: "json" }));
+      const t = await ask([{ role: "user", content: String(prompt ?? "") }], await settled({ ...(opts || {}), formato: "json" }));
       try { return parseJson(t); } catch (e) { const err = new Error("GenerateDepofai: la IA no devolvió JSON válido."); err.text = t; throw err; }
     },
     async image(prompt, opts) {
-      const c = merge(opts);
+      const c = await settled(opts);
       const model = c.imagen.modelo || undefined;
       if (String(model || "").startsWith("proxy/") && window.chatdepofAi) return window.chatdepofAi.image(String(prompt ?? ""), { model });
       const r = route(model);
       return mediaOf(await post(r.url + "/image", { model, prompt: String(prompt ?? ""), width: c.imagen.ancho, height: c.imagen.alto }, r.headers));
     },
     history: () => history.slice(),
-    reset: () => { history = []; keep(); },
+    reset: () => { history = []; keep(); OVR = {}; CFG = BASE; },
     scan: () => run(true),
     models: async () => { const r = await fetch(BOOT.fn); const d = await r.json(); return d.models || []; },
   };
   window.GenerateDepofai = api;
   window.generateDepofai = api;
   // Modo sin código: <p data-generatedepofai="Escribe un saludo"></p> · <img data-generatedepofai="un gato" data-generatedepofai-tipo="imagen">
-  const run = (force) => {
+  const run = async (force) => {
+    await ready;
     if (!CFG.auto && force !== true) return;
     document.querySelectorAll("[data-generatedepofai]").forEach(async (el) => {
       if (el.hasAttribute("data-generatedepofai-listo")) return;
@@ -201,14 +212,15 @@ export function generateDepofaiRuntimeJs(config: GenerateDepofaiConfig = DEFAULT
       finally { el.removeAttribute("aria-busy"); }
     });
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => run()); else run();
 })();`;
 }
 
-/** Script para la vista previa y la web publicada. Solo se añade si el código usa GenerateDepofai. */
+/** Script para la vista previa y la web publicada. Solo se añade si el código usa GenerateDepofai.
+ *  La configuración la pone Supabase Depof al arrancar (no se lee de archivos del espacio). */
 export function generateDepofaiRuntimeScript(files: F[], force = false) {
   if (!force && !usesGenerateDepofai(files)) return "";
-  return `<script data-depof="GenerateDepofai">${generateDepofaiRuntimeJs(generateConfigFromFiles(files)).replace(/<\/script/gi, "<\\/script")}</script>`;
+  return `<script data-depof="GenerateDepofai">${generateDepofaiRuntimeJs().replace(/<\/script/gi, "<\\/script")}</script>`;
 }
 
 /** System prompt que arma GenerateDepofai a partir de la configuración (igual que en el runtime). */
@@ -222,7 +234,7 @@ export function generateSystemPrompt(c: GenerateDepofaiConfig) {
   return p.join("\n");
 }
 
-/** Prueba desde el editor (panel Depof models › GenerateDepofai). */
+/** Prueba desde el editor (panel Depof models › GenerateDepofai) con la configuración automática. */
 export async function testGenerate(c: GenerateDepofaiConfig, prompt: string): Promise<string> {
   const sys = generateSystemPrompt(c);
   const messages = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: prompt }];

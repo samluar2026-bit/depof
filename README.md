@@ -56,14 +56,14 @@ await GenerateDepofai.text("Escribe un saludo");      // texto
 await GenerateDepofai.chat("Hola");                   // conversación con memoria
 await GenerateDepofai.json("3 ideas de nombres");     // objeto JSON
 await GenerateDepofai.image("un gato astronauta");    // URL de imagen
-GenerateDepofai.configure({ tono: "divertido" });     // cambiar la configuración
+GenerateDepofai.configure({ tono: "divertido" });     // cambio puntual desde el código (opcional)
 ```
 
 Sin código: `<p data-generatedepofai="Escribe un eslogan"></p>` o `<img data-generatedepofai="un paisaje">`.
 
-Configuración: panel **Depof models › GenerateDepofai** (`.depof/generatedepofai.json`) o `generatedepofai.json` en la raíz del espacio, que manda sobre el panel. La configuración inicial está en el `readme.md` de cada espacio nuevo, y los bloques ` ```generatedepofai ` del readme se pueden probar en su vista previa.
+Configuración: automática, no se rellena a mano. `GenerateDepofai` la consulta al arrancar en Supabase Depof (`depof-models` → `GET /config`), que responde con Gemini usando la `GEMINI_API_KEY` de los secretos de Supabase Depof y pasa a un modelo gratis si Gemini falla. La pestaña **Depof models › GenerateDepofai** solo muestra esa configuración y permite probarla. Los bloques ` ```generatedepofai ` del readme de cada espacio se pueden probar en su vista previa.
 
-Fuera de Depof: `<script src="https://depof.lovable.app/api/public/generatedepofai"></script>` (acepta `?config={...}`; `?formato=json` devuelve la configuración inicial).
+Fuera de Depof: `<script src="https://depof.lovable.app/api/public/generatedepofai"></script>` (`?formato=json` muestra la configuración automática actual).
 
 ## Documentación
 

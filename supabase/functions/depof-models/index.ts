@@ -2,6 +2,8 @@
 // Las claves de proveedor (OPENROUTER_API_KEY, GROQ_API_KEY, GEMINI_API_KEY) viven solo en los
 // secretos de Edge Functions; Pollinations no necesita clave. Sin cuotas ni tokens a la vista.
 // - GET                      → catálogo por categorías (texto, multimodal, imagen, video, audio).
+// - GET /config              → configuración automática de GenerateDepofai (Gemini con GEMINI_API_KEY
+//                              de los secretos de Supabase Depof). Nunca devuelve la clave.
 // - POST /chat  {model, messages | prompt, system?, stream?, tools?...} → respuesta compatible con OpenAI.
 // - POST /image {model, prompt, width?, height?, seed?}                  → { url } o { b64_json, mime_type }.
 const cors = {
@@ -19,7 +21,7 @@ const POLL_IMAGE = "https://image.pollinations.ai";
 type Category = "texto" | "multimodal" | "imagen" | "video" | "audio";
 type Model = {
   id: string; name: string; provider: string; categories: Category[]; input: string[]; output: string[];
-  context: number | null; tools: boolean; vision: boolean; reasoning: boolean; description: string; source: "depof" | "pollinations" | "lovable";
+  context: number | null; tools: boolean; vision: boolean; reasoning: boolean; description: string; source: "depof" | "pollinations" | "lovable" | "gemini";
 };
 
 function categoriesOf(input: string[], output: string[]): Category[] {
@@ -96,10 +98,66 @@ async function pollinationsModels(): Promise<Model[]> {
   return out;
 }
 
+
+// Modelos de Gemini con la GEMINI_API_KEY guardada en los secretos de Supabase Depof.
+async function geminiModels(): Promise<Model[]> {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) return [];
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+    headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  if (!res?.ok) return [];
+  const data = await res.json().catch(() => ({}));
+  return ((data?.models ?? []) as Record<string, any>[]).flatMap((m) => {
+    const name = String(m?.name ?? "").replace(/^models\//, "");
+    if (!/^gem/i.test(name) || !(m.supportedGenerationMethods ?? []).includes("generateContent")) return [];
+    if (/tts|embedding|live|native-audio/i.test(name)) return [];
+    const img = /image/i.test(name);
+    const input = ["text", "image"]; const output = img ? ["image", "text"] : ["text"];
+    return [{
+      id: `google-ai/${name}`, name: String(m.displayName ?? name), provider: "google", input, output,
+      categories: categoriesOf(input, output), context: Number(m.inputTokenLimit) || null, tools: !img, vision: true,
+      reasoning: !!m.thinking, description: String(m.description ?? "Gemini de Google, gestionado por Depof.").slice(0, 280), source: "gemini" as const,
+    }];
+  });
+}
+
+// Los que esta GEMINI_API_KEY puede usar (los 2.5 ya no se abren a cuentas nuevas).
+const GEMINI_TEXT_PREF = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"];
+function preferred(models: Model[], prefs: string[], image: boolean): string {
+  const g = models.filter((m) => m.source === "gemini" && (image ? m.output.includes("image") : !m.output.includes("image")));
+  for (const p of prefs) { const f = g.find((m) => m.id === `google-ai/${p}`); if (f) return f.id; }
+  return g.find((m) => /flash-lite/i.test(m.id))?.id ?? g[0]?.id ?? "";
+}
+function defaultText(models: Model[]) {
+  return preferred(models, GEMINI_TEXT_PREF, false) || backupText(models);
+}
+function backupText(models: Model[]) {
+  return models.find((m) => m.source === "pollinations" && m.categories.includes("texto"))?.id || "";
+}
+function defaultImage(models: Model[]) {
+  // La clave de Gemini no tiene cupo gratis de imágenes: por defecto, Pollinations (gratis y sin clave).
+  return models.find((m) => m.id.startsWith("pollinations-image/"))?.id || models.find((m) => m.categories.includes("imagen"))?.id || "pollinations-image/sana";
+}
+
+// Configuración automática de GenerateDepofai: la decide el servidor, nadie la rellena a mano.
+async function serverConfig() {
+  const models = await catalog();
+  const texto = defaultText(models);
+  return {
+    // modelo vacío = el servidor elige (Gemini y, si falla, respaldo). modeloActivo es solo informativo.
+    origen: "supabase-depof", gemini: texto.startsWith("google-ai/"), modeloActivo: texto, imagenActiva: defaultImage(models),
+    modelo: "", sistema: "Eres el asistente de esta web. Responde claro, amable y breve.", tono: "natural",
+    idioma: "español", temperatura: 0.7, maxTokens: 800, formato: "texto", memoria: true, maxHistorial: 20,
+    respaldo: true, auto: true, imagen: { modelo: "", ancho: 1024, alto: 1024 },
+  };
+}
+
 async function catalog(): Promise<Model[]> {
   if (cache && Date.now() - cache.at < 10 * 60_000) return cache.models;
-  const [a, b, c] = await Promise.all([gatewayModels().catch(() => []), pollinationsModels().catch(() => []), lovableModels().catch(() => [])]);
-  const models = [...a, ...b, ...c];
+  const [g, a, b, c] = await Promise.all([geminiModels().catch(() => []), gatewayModels().catch(() => []), pollinationsModels().catch(() => []), lovableModels().catch(() => [])]);
+  const seen = new Set<string>();
+  const models = [...g, ...a, ...b, ...c].filter((m) => !seen.has(m.id) && !!seen.add(m.id));
   if (!models.length && cache) return cache.models;
   cache = { at: Date.now(), models };
   return models;
@@ -120,7 +178,16 @@ async function chat(req: Request) {
   let input: Record<string, any>;
   try { input = await req.json(); } catch { return err("El cuerpo debe ser JSON.", 400, "bad_json"); }
   const models = await catalog();
-  const id = String(input?.model ?? "") || models.find((m) => m.source === "pollinations" && m.categories.includes("texto"))?.id || "";
+  if (input?.model) return chatWith(String(input.model), input, models);
+  // Sin modelo: Gemini (GEMINI_API_KEY de Supabase Depof) y, si falla, el respaldo gratis.
+  const first = defaultText(models);
+  const res = await chatWith(first, input, models);
+  const backup = backupText(models);
+  if (res.ok || input.stream || !backup || backup === first) return res;
+  return chatWith(backup, input, models);
+}
+
+async function chatWith(id: string, input: Record<string, any>, models: Model[]) {
   const model = models.find((m) => m.id === id);
   if (!model || !model.output.includes("text")) return err("Ese modelo de texto no está en Depof models ahora mismo. Mira la lista con chatdepofAi.models().", 400, "model_unavailable");
   let messages = Array.isArray(input.messages) ? input.messages : [];
@@ -156,7 +223,7 @@ async function image(req: Request) {
   const prompt = String(input?.prompt ?? "").trim().slice(0, 2000);
   if (!prompt) return err("Falta prompt.", 400, "missing_prompt");
   const models = await catalog();
-  const id = String(input?.model ?? "") || models.find((m) => m.categories.includes("imagen"))?.id || "pollinations-image/sana";
+  const id = String(input?.model ?? "") || defaultImage(models);
   const model = models.find((m) => m.id === id);
   if (!model || !model.output.includes("image")) return err("Ese modelo no genera imágenes. Elige uno de la categoría Imágenes.", 400, "not_image_model");
   if (model.source === "lovable") {
@@ -209,6 +276,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const path = new URL(req.url).pathname;
   try {
+    if (req.method === "GET" && path.endsWith("/config")) return json(await serverConfig());
     if (req.method === "GET") {
       const models = await catalog();
       const count = (c: Category) => models.filter((m) => m.categories.includes(c)).length;

@@ -1,9 +1,10 @@
 // GenerateDepofai para cualquier web (también fuera de Depof): CORS abierto.
 //   <script src="https://depof.lovable.app/api/public/generatedepofai"></script>
-//   <script>GenerateDepofai.configure({ tono: "divertido" }); GenerateDepofai.text("Hola").then(console.log);</script>
-// GET ?config={...json...} → arranca con esa configuración. GET ?formato=json → devuelve la configuración inicial.
+//   <script>GenerateDepofai.text("Hola").then(console.log);</script>
+// La configuración es automática: el runtime la consulta en Supabase Depof (Gemini con su GEMINI_API_KEY).
+// GET ?formato=json → redirige a la configuración automática actual.
 import { createFileRoute } from "@tanstack/react-router";
-import { DEFAULT_GENERATE_CONFIG, generateDepofaiRuntimeJs, normalizeGenerateConfig } from "@/lib/generateDepofai";
+import { GENERATE_CONFIG_URL, generateDepofaiRuntimeJs } from "@/lib/generateDepofai";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "*" };
 
@@ -12,14 +13,10 @@ export const Route = createFileRoute("/api/public/generatedepofai")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       GET: async ({ request }) => {
-        const params = new URL(request.url).searchParams;
-        let config = DEFAULT_GENERATE_CONFIG;
-        const raw = params.get("config");
-        if (raw && raw.length < 8000) { try { config = normalizeGenerateConfig(JSON.parse(raw)); } catch { /* usa la inicial */ } }
-        if (params.get("formato") === "json") {
-          return new Response(JSON.stringify(config, null, 2), { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+        if (new URL(request.url).searchParams.get("formato") === "json") {
+          return new Response(null, { status: 302, headers: { ...CORS, Location: GENERATE_CONFIG_URL } });
         }
-        return new Response(generateDepofaiRuntimeJs(config), { headers: { ...CORS, "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+        return new Response(generateDepofaiRuntimeJs(), { headers: { ...CORS, "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=300" } });
       },
     },
   },
