@@ -68,6 +68,7 @@ import { DefFormatEditor } from "@/components/DefFormatEditor";
 import { IdeCompilationDialog } from "@/components/IdeCompilationDialog";
 import { createZip } from "@/lib/zip";
 import { DatabaseDialog } from "@/components/DatabaseDialog";
+import { MYSQL_DEFAULT_HOST, mysqlHost } from "@/lib/depofMysql";
 import { ImportUrlDialog } from "@/components/ImportUrlDialog";
 import { DEPOF_DB_HOST, spaceDbBytes } from "@/lib/depofDb";
 import { CollaboratorChat } from "@/components/CollaboratorChat";
@@ -242,6 +243,9 @@ function SpacePage() {
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
+  const [mysqlOpen, setMysqlOpen] = useState(false);
+  const [mysqlHostName, setMysqlHostName] = useState(MYSQL_DEFAULT_HOST);
+  useEffect(() => { void mysqlHost().then(setMysqlHostName); }, []);
   const [collaboratorChatOpen, setCollaboratorChatOpen] = useState(false);
   const [reportUsersOpen, setReportUsersOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
@@ -1433,6 +1437,7 @@ function SpacePage() {
         stageChanges: stageSpaceOperations,
       }} />}
       {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} userName={name} isOwner={isOwner} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
+      {mysqlOpen && <DatabaseDialog engine="mysql" spaceId={id} canEdit={canEdit} userName={name} isOwner={isOwner} onClose={() => setMysqlOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
       {secretsOpen && isOwner && <SecretsDialog spaceId={id} owner={name} onClose={() => setSecretsOpen(false)} onSaved={() => setSecretSaved(true)} />}
       <Dialog open={proxyDialogOpen} onOpenChange={setProxyDialogOpen}>
         <DialogContent>
@@ -1643,6 +1648,7 @@ function SpacePage() {
             </div>
           )}
           <Button variant="ghost" onClick={() => setDbOpen(true)} className="group h-auto shrink-0 flex-col items-start gap-0.5 whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs transition-colors duration-300 hover:bg-primary/5 hover:text-primary" title={DEPOF_DB_HOST}><span className="flex items-center gap-2"><Database className="size-4 shrink-0 text-primary animate-[bounce_2.4s_ease-in-out_infinite] transition-transform duration-300 ease-out group-hover:scale-110" />Base de datos</span><span className="w-full truncate font-mono text-[10px] text-muted-foreground">{DEPOF_DB_HOST}</span></Button>
+          <Button variant="ghost" onClick={() => setMysqlOpen(true)} className="group h-auto shrink-0 flex-col items-start gap-0.5 whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs transition-colors duration-300 hover:bg-primary/5 hover:text-primary" title={mysqlHostName}><span className="flex items-center gap-2"><Database className="size-4 shrink-0 text-primary animate-[bounce_2.4s_ease-in-out_infinite] transition-transform duration-300 ease-out group-hover:scale-110" />Base de datos con MySQL</span><span className="w-full truncate font-mono text-[10px] text-muted-foreground">{mysqlHostName}</span></Button>
         </aside>
 
         <section className={`${mobilePreview ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>

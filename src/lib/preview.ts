@@ -1,4 +1,5 @@
 import { dbRuntimeScript } from "./depofDb";
+import { mysqlRuntimeScript } from "./depofMysql";
 import { stripeRuntimeScript } from "./depofStripe";
 import { isModuleFile, kitHead, kitModules, kitStart, usesKit } from "./appKit";
 import { GAME_VERSIONS, RAPIER_SHIM_JS, bareImportMap, dataPage, extraLibraryTags, isDataFile, markdownPage, rubyPage, stylePreprocessorScript, usesTailwind4 } from "./previewExtras";
@@ -710,8 +711,8 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const serverOnly = serverOnlyPaths(files);
   if (serverOnly.size) files = files.filter((file) => !serverOnly.has(file.path.replace(/^\/+/, "")));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
-  // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real).
-  const baseShim = previewStorageShim(options.spaceId) + aiSdk + depofModels + generateAi + (options.spaceId ? dbRuntimeScript(options.spaceId) + stripeRuntimeScript(options.spaceId) : "");
+  // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real) y, si la usan, window.depof.mysql (MySQL en TiDB Cloud).
+  const baseShim = previewStorageShim(options.spaceId) + aiSdk + depofModels + generateAi + (options.spaceId ? dbRuntimeScript(options.spaceId) + (files.some((f) => /depof\.mysql\b/.test(f.content)) ? mysqlRuntimeScript(options.spaceId) : "") + stripeRuntimeScript(options.spaceId) : "");
   // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
   const kit = usesKit(files);
   // SCSS/Sass/Less se compilan solos en cualquier tipo de web.
