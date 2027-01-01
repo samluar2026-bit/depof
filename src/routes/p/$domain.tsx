@@ -136,7 +136,7 @@ function PublishedPage() {
   if (!challenged && spaceId) return <ChallengeScreen domain={domain} spaceId={spaceId} onDone={() => setChallenged(true)} />;
   if (locked && spaceId) return <PasswordScreen domain={domain} spaceId={spaceId} onUnlocked={() => { writeSession(spaceId, "unlocked", true, edge); setLocked(false); }} />;
   if (authOn && !user && spaceId) return <AuthScreen domain={domain} spaceId={spaceId} provider={authProvider} onDone={(u) => { writeSession(spaceId, "user", u, edge); setUser(u); }} initialError={googleError} />;
-  return <RealSite html={authOn && user ? injectAuth(html, user) : html} spaceId={spaceId} seo={seo} />;
+  return <RealSite html={authOn && user ? injectAuth(html, user) : html} spaceId={spaceId} seo={seo} resumerEnabled={resumerEnabled} spaceName={spaceName} files={resumerFiles} />;
 }
 
 // Página real: la web publicada reemplaza la página entera (sin iframe), en el origen de depof.

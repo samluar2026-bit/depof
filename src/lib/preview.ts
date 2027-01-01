@@ -1,6 +1,7 @@
 import { dbRuntimeScript } from "./depofDb";
 import { mysqlRuntimeScript } from "./depofMysql";
 import { stripeRuntimeScript } from "./depofStripe";
+import { insertAfterTag } from "./htmlTags";
 import { isModuleFile, kitHead, kitModules, kitStart, usesKit } from "./appKit";
 import { GAME_VERSIONS, RAPIER_SHIM_JS, bareImportMap, dataPage, extraLibraryTags, isDataFile, markdownPage, rubyPage, stylePreprocessorScript, usesTailwind4 } from "./previewExtras";
 
@@ -693,7 +694,7 @@ function standardsMode(source: string, out: string) {
 }
 
 function withPreviewLoader(html: string) {
-  return /<body\b[^>]*>/i.test(html) ? html.replace(/<body\b[^>]*>/i, (tag) => tag + PREVIEW_LOADER) : PREVIEW_LOADER + html;
+  return insertAfterTag(html, /<body\b[^>]*>/i, PREVIEW_LOADER) ?? PREVIEW_LOADER + html;
 }
 
 export function buildPreview(files: PreviewFile[], current: PreviewFile | undefined, options: PreviewOptions = {}) {

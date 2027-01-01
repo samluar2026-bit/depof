@@ -16,7 +16,7 @@ export const GAMES: GameInfo[] = [
   { id: "runner", name: "Carrera Infinita", emoji: "🏃", brand: "Dash Runner", tagline: "Corre y salta sin parar", hero: "Runner infinito con paisaje en movimiento y velocidad que no deja de subir.", howto: "Salta los obstáculos. Mantén pulsado para saltar más alto. ¡Llega lo más lejos posible!", keys: "Toca · espacio · flecha arriba", canvas: [640, 300] },
   { id: "tetris", name: "Bloques Caídos", emoji: "🟪", brand: "Block Drop", tagline: "Completa líneas y sube de nivel", hero: "Puzzle de bloques que caen con pieza siguiente, caída rápida y niveles.", howto: "Gira y coloca las piezas para completar líneas. Cada 10 líneas subes de nivel.", keys: "Flechas · ↑ girar · espacio caída rápida", canvas: [300, 600], pad: "tetris" },
   { id: "zombis", name: "Jardín vs Zombis", emoji: "🧟", brand: "Garden Defense", tagline: "Planta, defiende y aguanta las olas", hero: "Defensa de jardín: junta soles, siembra girasoles, lanzaguisantes, nueces y hielo, y frena oleadas de zombis con cono y cubo.", howto: "Toca los ☀️ para juntar soles. Elige una planta arriba y tócala en el césped. Si un zombi llega a tu casa, pierdes (cada fila tiene una podadora de rescate).", keys: "Toca / clic · teclas 1-5 para elegir planta", canvas: [720, 420] },
-  { id: "ajedrez", name: "Ajedrez", emoji: "♟️", brand: "Jaque Mate", tagline: "Gánale a la máquina", hero: "Ajedrez completo contra la computadora: jugadas legales, jaque, enroque, coronación y una máquina que juega más fuerte en cada nivel.", howto: "Juegas con blancas. Toca una pieza para ver sus jugadas y toca la casilla a donde va. Da jaque mate para subir de nivel.", keys: "Toca o haz clic en las piezas" },
+  { id: "ajedrez", name: "Ajedrez", emoji: "♟️", brand: "Jaque Mate", tagline: "Gánale a la máquina", hero: "Ajedrez completo contra la computadora: jugadas legales, jaque, enroque, captura al paso, coronación y una máquina que juega más fuerte en cada nivel.", howto: "Juegas con blancas. Toca una pieza para ver sus jugadas y toca la casilla a donde va. Da jaque mate para subir de nivel.", keys: "Toca o haz clic en las piezas" },
 ];
 
 export const GAME_KINDS: TemplateKind[] = GAMES.map((g) => ({
@@ -443,7 +443,7 @@ function pseudo(b, side, mv, castle = true) {
     const add = (j) => { if (j < 0) return false; const q = b[j]; if (q && q[0] === side) return false; out.push({ from: i, to: j }); return !q; };
     if (t === "P") {
       const f = at(r + dirP, c); if (f >= 0 && !b[f]) { out.push({ from: i, to: f }); const f2 = at(r + 2 * dirP, c); if ((side === "w" ? r === 1 : r === 6) && !b[f2]) out.push({ from: i, to: f2 }); }
-      for (const dc of [-1, 1]) { const j = at(r + dirP, c + dc); if (j >= 0 && b[j] && b[j][0] !== side) out.push({ from: i, to: j }); }
+      for (const dc of [-1, 1]) { const j = at(r + dirP, c + dc); if (j >= 0 && b[j] && b[j][0] !== side) out.push({ from: i, to: j }); else if (j >= 0 && j === b.ep && b[at(r, c + dc)] === (side === "w" ? "b" : "w") + "P") out.push({ from: i, to: j, ep: at(r, c + dc) }); }
     } else if (t === "N" || t === "K") {
       const d = t === "N" ? [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
       for (const [dr, dc] of d) add(at(r + dr, c + dc));
@@ -461,7 +461,7 @@ function pseudo(b, side, mv, castle = true) {
   return out;
 }
 function attacked(b, sq, side) { const foe = side === "w" ? "b" : "w"; return pseudo(b, foe, null, false).some((m) => m.to === sq); }
-function apply(b, m) { const n = b.slice(); n[m.to] = n[m.from]; n[m.from] = null; if (m.castle) { n[m.castle[1]] = n[m.castle[0]]; n[m.castle[0]] = null; } const p = n[m.to]; if (p[1] === "P" && (m.to >> 3 === 7 || m.to >> 3 === 0)) n[m.to] = p[0] + "Q"; return n; }
+function apply(b, m) { const n = b.slice(); n[m.to] = n[m.from]; n[m.from] = null; if (m.ep != null) n[m.ep] = null; n.ep = n[m.to][1] === "P" && Math.abs(m.to - m.from) === 16 ? (m.to + m.from) / 2 : -1; if (m.castle) { n[m.castle[1]] = n[m.castle[0]]; n[m.castle[0]] = null; } const p = n[m.to]; if (p[1] === "P" && (m.to >> 3 === 7 || m.to >> 3 === 0)) n[m.to] = p[0] + "Q"; return n; }
 const kingOf = (b, side) => b.indexOf(side + "K");
 function legal(b, side, mv) { return pseudo(b, side, mv).filter((m) => { const n = apply(b, m); return !attacked(n, kingOf(n, side), side); }); }
 function evaluate(b) { let s = 0; for (let i = 0; i < 64; i++) { const p = b[i]; if (!p) continue; const [r, c] = rc(i); const center = p[1] === "K" ? 0 : (3.5 - Math.abs(3.5 - c)) * 4 + (3.5 - Math.abs(3.5 - r)) * 3; const adv = p[1] === "P" ? (p[0] === "w" ? r : 7 - r) * 6 : 0; s += (p[0] === "b" ? 1 : -1) * (VAL[p[1]] + center + adv); } return s; }
@@ -479,12 +479,12 @@ function aiMove() {
   return best;
 }
 function doMove(m) {
-  const cap = B[m.to]; B = apply(B, m); moved.add(m.from); moved.add(m.to); lastMove = m;
+  const cap = m.ep != null ? B[m.ep] : B[m.to]; B = apply(B, m); moved.add(m.from); moved.add(m.to); lastMove = m;
   if (cap) { burstAt(m.to); if (cap[0] === "b") { score += VAL[cap[1]] / 10; setScore(score); } beep(cap[0] === "b" ? 880 : 220, 0.1, "triangle"); vibrate(30); } else beep(520, 0.05, "triangle");
   turn = turn === "w" ? "b" : "w"; sel = null; moves = []; render(m.to);
   const ms = legal(B, turn, moved), check = attacked(B, kingOf(B, turn), turn);
   if (!ms.length) { check ? (turn === "b" ? win() : gameOver(score, "Jaque mate 😵")) : gameOver(score, "Tablas por ahogado 🤝"); return true; }
-  if (check) say(turn === "w" ? "⚠️ ¡Estás en jaque!" : "¡Jaque! 👑"); else say(turn === "w" ? "Tu turno ♙" : "La máquina piensa… 🤔");
+  if (check) say(turn === "w" ? "⚠️ ¡Estás en jaque!" : "¡Jaque! 👑"); else if (m.ep != null) say(turn === "w" ? "La máquina capturó al paso 😮 Tu turno ♙" : "¡Captura al paso! 👏"); else say(turn === "w" ? "Tu turno ♙" : "La máquina piensa… 🤔");
   return false;
 }
 function win() {
@@ -500,7 +500,7 @@ function render(anim) {
   for (let rr = 7; rr >= 0; rr--) for (let c = 0; c < 8; c++) {
     const i = rr * 8 + c, p = B[i], d = document.createElement("button");
     d.className = "sq " + ((rr + c) % 2 ? "light" : "dark") + (sel === i ? " sel" : "") + (lastMove && (lastMove.from === i || lastMove.to === i) ? " last" : "") + (king === i ? " check" : "");
-    const mv = moves.find((m) => m.to === i); if (mv) d.classList.add(B[i] ? "cap" : "dot");
+    const mv = moves.find((m) => m.to === i); if (mv) d.classList.add(B[i] || mv.ep != null ? "cap" : "dot");
     if (p) { const s = document.createElement("span"); s.className = "pc " + (p[0] === "w" ? "white" : "black") + (anim === i ? " land" : ""); s.textContent = GLYPH[p[1]]; d.appendChild(s); }
     if (c === 0) d.dataset.rank = rr + 1; if (rr === 0) d.dataset.file = "abcdefgh"[c];
     d.setAttribute("aria-label", "abcdefgh"[c] + (rr + 1) + (p ? " " + p : ""));

@@ -1,3 +1,4 @@
+import { insertAfterTag } from "./htmlTags";
 // Autenticación de visitantes para webs publicadas. Cada espacio conserva su proveedor elegido.
 import { createClient } from "@supabase/supabase-js";
 import { createLovableAuth } from "@lovable.dev/cloud-auth-js";
@@ -134,7 +135,5 @@ export function authRuntimeScript(user: DepofAuthUser) {
 }
 export function injectAuth(html: string, user: DepofAuthUser) {
   const script = authRuntimeScript(user);
-  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + script);
-  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (m) => m + script);
-  return script + html;
+  return insertAfterTag(html, /<head\b[^>]*>/i, script) ?? insertAfterTag(html, /<html\b[^>]*>/i, script) ?? script + html;
 }
