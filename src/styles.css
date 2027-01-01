@@ -401,7 +401,7 @@
 /* Compartir y Plantillas: iconos animados y entrada de apartados */
 @keyframes depof-share-wiggle { 0%, 100% { transform: rotate(0) scale(1); } 30% { transform: rotate(-14deg) scale(1.15); } 60% { transform: rotate(10deg) scale(1.1); } }
 @keyframes depof-template-flip { 0%, 100% { transform: perspective(60px) rotateY(0); } 50% { transform: perspective(60px) rotateY(180deg); } }
-@keyframes depof-pop { from { opacity: 0; transform: translate(-50%, -48%) scale(.94); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes depof-pop { from { opacity: 0; transform: translate(-50%, -48%) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes depof-card-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .depof-share-icon { animation: depof-share-wiggle 2.8s ease-in-out infinite; }
 .group:hover .depof-share-icon, .group:active .depof-share-icon { animation-duration: .6s; }
@@ -923,10 +923,28 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
 }
 .depof-github-pages-icon { transform-origin: center; animation: depof-github-pages-pulse 3.2s ease-in-out infinite; }
 .group:hover .depof-github-pages-icon, .group:focus-visible .depof-github-pages-icon { animation-duration: .7s; }
-@keyframes depof-templates-enter { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes depof-templates-exit { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(8px) scale(.97); } }
-.depof-templates-dialog[data-state="open"] { animation: depof-templates-enter .26s cubic-bezier(.2,.8,.2,1) both; }
-.depof-templates-dialog[data-state="closed"] { animation: depof-templates-exit .2s ease-in both; }
+/* Plantillas: icono propio animado, botón con brillo y entrada/salida del diálogo. */
+@keyframes depof-tpl-tile { 0%, 100% { transform: scale(1); opacity: 1; } 12% { transform: scale(.55); opacity: .35; } 26% { transform: scale(1.12); opacity: 1; } 36% { transform: scale(1); } }
+@keyframes depof-tpl-spark { 0%, 60%, 100% { transform: scale(0) rotate(0); opacity: 0; } 70% { transform: scale(1.2) rotate(90deg); opacity: 1; } 85% { transform: scale(1) rotate(180deg); opacity: 1; } }
+@keyframes depof-tpl-shine { 0% { transform: translateX(-120%) skewX(-20deg); } 55%, 100% { transform: translateX(260%) skewX(-20deg); } }
+@keyframes depof-tpl-count { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+.depof-tpl-icon { overflow: visible; }
+.depof-tpl-tile { transform-box: fill-box; transform-origin: center; animation: depof-tpl-tile 4s ease-in-out infinite; }
+.depof-tpl-tile.t2 { animation-delay: .12s; } .depof-tpl-tile.t3 { animation-delay: .24s; } .depof-tpl-tile.t4 { animation-delay: .36s; }
+.depof-tpl-spark { transform-box: fill-box; transform-origin: center; animation: depof-tpl-spark 4s ease-in-out infinite; }
+.group:hover .depof-tpl-tile, .group:focus-visible .depof-tpl-tile, .group:hover .depof-tpl-spark, .group:focus-visible .depof-tpl-spark { animation-duration: 1.2s; }
+.depof-tpl-btn { position: relative; overflow: hidden; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, border-color .18s; }
+.depof-tpl-btn::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 22%, transparent), transparent); animation: depof-tpl-shine 5s ease-in-out infinite; pointer-events: none; }
+.depof-tpl-btn:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--primary) 55%, transparent); box-shadow: 0 8px 22px -12px var(--primary); }
+.depof-tpl-btn:active { transform: translateY(0) scale(.96); }
+.depof-tpl-btn:hover .depof-tpl-count { animation: depof-tpl-count .6s ease-in-out; }
+@keyframes depof-templates-enter { 0% { opacity: 0; transform: translateY(28px) scale(.92); filter: blur(6px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: none; } }
+@keyframes depof-templates-exit { from { opacity: 1; transform: none; filter: blur(0); } to { opacity: 0; transform: translateY(18px) scale(.95); filter: blur(4px); } }
+@keyframes depof-tpl-detail-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.depof-templates-dialog[data-state="open"] { animation: depof-templates-enter .42s cubic-bezier(.2,.9,.25,1.15) both; }
+.depof-templates-dialog[data-state="closed"] { animation: depof-templates-exit .22s ease-in both; }
+.depof-tpl-detail { animation: depof-tpl-detail-in .3s cubic-bezier(.2,.8,.2,1) both; }
+.depof-tpl-icon-lg .depof-tpl-tile { animation-duration: 2.4s; }
 @media (prefers-reduced-motion: reduce) {
-  .depof-github-pages-icon, .depof-templates-dialog { animation: none !important; }
+  .depof-github-pages-icon, .depof-templates-dialog, .depof-tpl-tile, .depof-tpl-spark, .depof-tpl-btn::after, .depof-tpl-detail { animation: none !important; }
 }

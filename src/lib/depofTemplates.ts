@@ -1,4 +1,4 @@
-// Depof · Plantillas: 25 tipos de web + 8 juegos, × 6 estilos = 198 plantillas profesionales y funcionales.
+// Depof · Plantillas: 25 tipos de web + 10 juegos, × 6 estilos = 210 plantillas profesionales y funcionales.
 // Cada plantilla genera index.html + style.css + script.js listos para editar en el espacio.
 
 import { GAME_KINDS, buildGame } from "@/lib/depofGames";

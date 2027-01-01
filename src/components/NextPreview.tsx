@@ -124,7 +124,8 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
   const [runtimeBackground, setRuntimeBackground] = useState<string | null>(null);
   const noticeVisible = dismissedVersion !== runtimeLabel;
   const projectBackground = useMemo(() => getProjectBackground(files), [files]);
-  const previewCanvasBackground = runtimeBackground ?? projectBackground ?? "transparent";
+  // Sin fondo propio, la web se ve como en un navegador: fondo blanco y texto negro (antes quedaba transparente sobre el tema oscuro).
+  const previewCanvasBackground = runtimeBackground ?? projectBackground ?? "#ffffff";
 
   const withReporter = (doc: string) => {
     const reporter =

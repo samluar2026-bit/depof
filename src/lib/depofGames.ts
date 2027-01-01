@@ -1,9 +1,9 @@
-// Depof · Plantillas de juegos: 8 juegos completos × 6 estilos = 48 plantillas.
+// Depof · Plantillas de juegos: 10 juegos completos × 6 estilos = 60 plantillas.
 // Cada juego genera index.html + style.css + script.js: menú de inicio, puntos, récord guardado,
 // pausa, sonido, controles de teclado y táctiles (celular/tablet), animaciones y fin de partida.
 import type { DepofTemplate, TemplateFiles, TemplateKind } from "@/lib/depofTemplates";
 
-export type GameId = "snake" | "breakout" | "shooter" | "flappy" | "g2048" | "memoria" | "runner" | "tetris";
+export type GameId = "snake" | "breakout" | "shooter" | "flappy" | "g2048" | "memoria" | "runner" | "tetris" | "zombis" | "ajedrez";
 type GameInfo = { id: GameId; name: string; emoji: string; brand: string; tagline: string; hero: string; howto: string; keys: string; canvas?: [number, number]; pad?: string };
 
 export const GAMES: GameInfo[] = [
@@ -15,6 +15,8 @@ export const GAMES: GameInfo[] = [
   { id: "memoria", name: "Memoria Emoji", emoji: "🧠", brand: "Memory Match", tagline: "Encuentra todas las parejas", hero: "Juego de memoria con cartas que giran en 3D, niveles y tiempo límite.", howto: "Voltea dos cartas por turno y encuentra las parejas antes de que se acabe el tiempo.", keys: "Toca o haz clic en las cartas" },
   { id: "runner", name: "Carrera Infinita", emoji: "🏃", brand: "Dash Runner", tagline: "Corre y salta sin parar", hero: "Runner infinito con paisaje en movimiento y velocidad que no deja de subir.", howto: "Salta los obstáculos. Mantén pulsado para saltar más alto. ¡Llega lo más lejos posible!", keys: "Toca · espacio · flecha arriba", canvas: [640, 300] },
   { id: "tetris", name: "Bloques Caídos", emoji: "🟪", brand: "Block Drop", tagline: "Completa líneas y sube de nivel", hero: "Puzzle de bloques que caen con pieza siguiente, caída rápida y niveles.", howto: "Gira y coloca las piezas para completar líneas. Cada 10 líneas subes de nivel.", keys: "Flechas · ↑ girar · espacio caída rápida", canvas: [300, 600], pad: "tetris" },
+  { id: "zombis", name: "Jardín vs Zombis", emoji: "🧟", brand: "Garden Defense", tagline: "Planta, defiende y aguanta las olas", hero: "Defensa de jardín: junta soles, siembra girasoles, lanzaguisantes, nueces y hielo, y frena oleadas de zombis con cono y cubo.", howto: "Toca los ☀️ para juntar soles. Elige una planta arriba y tócala en el césped. Si un zombi llega a tu casa, pierdes (cada fila tiene una podadora de rescate).", keys: "Toca / clic · teclas 1-5 para elegir planta", canvas: [720, 420] },
+  { id: "ajedrez", name: "Ajedrez", emoji: "♟️", brand: "Jaque Mate", tagline: "Gánale a la máquina", hero: "Ajedrez completo contra la computadora: jugadas legales, jaque, enroque, coronación y una máquina que juega más fuerte en cada nivel.", howto: "Juegas con blancas. Toca una pieza para ver sus jugadas y toca la casilla a donde va. Da jaque mate para subir de nivel.", keys: "Toca o haz clic en las piezas" },
 ];
 
 export const GAME_KINDS: TemplateKind[] = GAMES.map((g) => ({
@@ -328,6 +330,192 @@ function draw() {
 function loop(now) { const dt = now - (last || now); last = now; if (state === "play") { dropT += dt; const iv = Math.max(80, 800 - (level - 1) * 70); if (dropT > iv) { dropT = 0; if (!collide(cur.m, cur.x, cur.y + 1)) cur.y++; else lock(); } } draw(); requestAnimationFrame(loop); }
 start(); requestAnimationFrame(loop);
 `,
+  zombis: String.raw`
+const cv = $("[data-canvas]"), W = 720, H = 420, ctx = setupCanvas(cv, W, H);
+const TOP = 70, ROWS = 5, COLS = 9, CELL = 70, LX = 60;
+const CARDS = [
+  { id: "sol", name: "Girasol", emoji: "🌻", cost: 50, cd: 5, hp: 6 },
+  { id: "lanza", name: "Lanzaguisantes", emoji: "🌱", cost: 100, cd: 6, hp: 6 },
+  { id: "nuez", name: "Nuez", emoji: "🥜", cost: 50, cd: 18, hp: 40 },
+  { id: "hielo", name: "Hielo", emoji: "❄️", cost: 175, cd: 9, hp: 6 },
+  { id: "pala", name: "Pala", emoji: "🪏", cost: 0, cd: 0 },
+];
+let sun, plants, zombies, peas, suns, mowers, pick, cds, wave, toSpawn, spawnT, skyT, score, kills, waveT, msg, msgT, tm;
+function start() {
+  sun = 150; plants = []; zombies = []; peas = []; suns = []; pick = null; cds = {}; wave = 1; toSpawn = 4; spawnT = 6; skyT = 4; score = 0; kills = 0; waveT = 0; tm = 0;
+  mowers = Array.from({ length: ROWS }, () => ({ x: 28, on: false, used: false }));
+  msg = "¡Ola 1! Planta girasoles primero 🌻"; msgT = 3; setScore(0); setLevel(1);
+}
+const cellAt = (x, y) => { const c = Math.floor((x - LX) / CELL), r = Math.floor((y - TOP) / CELL); return c >= 0 && c < COLS && r >= 0 && r < ROWS ? { c, r } : null; };
+const plantAt = (c, r) => plants.find((p) => p.c === c && p.r === r);
+cv.addEventListener("pointerdown", (e) => {
+  e.preventDefault(); if (state !== "play") return;
+  const { x, y } = toWorld(cv, W, H, e);
+  for (let i = suns.length - 1; i >= 0; i--) { const s = suns[i]; if (Math.hypot(s.x - x, s.y - y) < 30) { suns.splice(i, 1); sun += 25; beep(990, 0.07, "triangle"); burst(s.x, s.y, "#facc15", 10, 2); return; } }
+  if (y < TOP) { const i = Math.floor((x - 110) / 86); const card = CARDS[i]; if (card && x >= 110) { if (card.id !== "pala" && (sun < card.cost || (cds[card.id] || 0) > 0)) { beep(160, 0.08); return; } pick = pick === card.id ? null : card.id; beep(520, 0.05); } return; }
+  const cell = cellAt(x, y); if (!cell || !pick) return;
+  const here = plantAt(cell.c, cell.r);
+  if (pick === "pala") { if (here) { plants = plants.filter((p) => p !== here); beep(300, 0.08); } pick = null; return; }
+  if (here) { beep(160, 0.08); return; }
+  const card = CARDS.find((k) => k.id === pick);
+  sun -= card.cost; cds[card.id] = card.cd; pick = null;
+  plants.push({ id: card.id, c: cell.c, r: cell.r, hp: card.hp, max: card.hp, t: card.id === "sol" ? 6 : 1, pop: 1 });
+  beep(700, 0.08, "triangle"); burst(LX + cell.c * CELL + 35, TOP + cell.r * CELL + 35, "#86efac", 12, 2);
+});
+addEventListener("keydown", (e) => { const n = +e.key; if (n >= 1 && n <= CARDS.length && state === "play") { const card = CARDS[n - 1]; pick = pick === card.id ? null : card.id; } });
+function spawnZombie() {
+  const cone = Math.random() < Math.min(0.55, 0.12 * wave), bucket = wave >= 4 && Math.random() < 0.15 * (wave - 3);
+  const hp = bucket ? 60 : cone ? 28 : 10;
+  zombies.push({ r: Math.floor(Math.random() * ROWS), x: W + 20, hp, max: hp, kind: bucket ? "cubo" : cone ? "cono" : "normal", speed: 11 + Math.random() * 5 + wave * 0.6, slow: 0, eat: 0, wob: Math.random() * 6 });
+}
+function update(dt) {
+  tm += dt;
+  for (const k in cds) cds[k] = Math.max(0, cds[k] - dt);
+  if ((skyT -= dt) <= 0) { skyT = 8 + Math.random() * 4; suns.push({ x: LX + 30 + Math.random() * (COLS * CELL - 60), y: TOP - 10, ty: TOP + 30 + Math.random() * (ROWS * CELL - 60), life: 10 }); }
+  for (const s of suns) { if (s.y < s.ty) s.y += 40 * dt; s.life -= dt; } suns = suns.filter((s) => s.life > 0);
+  if (toSpawn > 0 && (spawnT -= dt) <= 0) { spawnZombie(); toSpawn--; spawnT = Math.max(1.6, 7 - wave * 0.5) * (0.6 + Math.random() * 0.8); }
+  if (toSpawn === 0 && zombies.length === 0) { waveT += dt; if (waveT > 2) { wave++; setLevel(wave); toSpawn = 3 + wave * 2; spawnT = 3; waveT = 0; msg = "¡Ola " + wave + "! Vienen más zombis 🧟"; msgT = 3; score += 50 * (wave - 1); setScore(score); beep(440, 0.2, "sawtooth", 0.03); } }
+  for (const p of plants) {
+    p.pop = Math.max(0, p.pop - dt * 3); p.t -= dt;
+    const px = LX + p.c * CELL + 35, py = TOP + p.r * CELL + 35;
+    if (p.id === "sol" && p.t <= 0) { p.t = 11; suns.push({ x: px + 14, y: py - 10, ty: py + 12, life: 10 }); }
+    if ((p.id === "lanza" || p.id === "hielo") && p.t <= 0 && zombies.some((z) => z.r === p.r && z.x > px && z.x < W + 10)) { p.t = 1.5; peas.push({ x: px + 18, y: py - 8, r: p.r, ice: p.id === "hielo" }); beep(820, 0.03, "square", 0.015); }
+  }
+  for (const pe of peas) pe.x += 300 * dt;
+  for (const pe of peas) { const z = zombies.find((z) => z.r === pe.r && Math.abs(z.x - pe.x) < 18 && z.hp > 0); if (z) { z.hp -= 1; pe.hit = true; if (pe.ice) z.slow = 3; burst(pe.x, pe.y, pe.ice ? "#7dd3fc" : "#4ade80", 5, 1.5); } }
+  peas = peas.filter((pe) => !pe.hit && pe.x < W + 20);
+  for (const z of zombies) {
+    z.slow = Math.max(0, z.slow - dt); z.wob += dt * 6;
+    const col = Math.floor((z.x - 14 - LX) / CELL), target = plants.find((p) => p.r === z.r && p.c === col);
+    if (target && z.x - 14 > LX) { z.eat += dt; if (z.eat > 0.5) { z.eat = 0; target.hp -= 1; beep(120, 0.04, "square", 0.02); if (target.hp <= 0) plants = plants.filter((p) => p !== target); } }
+    else z.x -= z.speed * (z.slow ? 0.5 : 1) * dt;
+    const m = mowers[z.r];
+    if (z.x < LX + 6) { if (!m.used) { m.on = true; m.used = true; beep(200, 0.4, "sawtooth", 0.04); } else if (z.x < 20) { burst(z.x, TOP + z.r * CELL + 35, "#ef4444", 30, 4); gameOver(score, "Los zombis entraron a tu casa 🧟🏠"); return; } }
+  }
+  for (const [r, m] of mowers.entries()) if (m.on) { m.x += 420 * dt; for (const z of zombies) if (z.r === r && z.x < m.x + 20) z.hp = 0; if (m.x > W + 40) m.on = false; }
+  for (const z of zombies) if (z.hp <= 0 && !z.dead) { z.dead = true; kills++; score += z.kind === "cubo" ? 40 : z.kind === "cono" ? 20 : 10; setScore(score); burst(z.x, TOP + z.r * CELL + 35, "#a3e635", 18, 3); beep(260, 0.1, "triangle"); }
+  zombies = zombies.filter((z) => !z.dead);
+  if (msgT > 0) msgT -= dt;
+}
+const emoji = (e, x, y, size) => { ctx.font = size + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e, x, y); };
+function draw() {
+  ctx.fillStyle = "#3f6212"; ctx.fillRect(0, 0, W, H);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { ctx.fillStyle = (r + c) % 2 ? "#65a30d" : "#84cc16"; ctx.fillRect(LX + c * CELL, TOP + r * CELL, CELL, CELL); }
+  ctx.fillStyle = "#78350f"; ctx.fillRect(0, TOP, LX - 4, ROWS * CELL);
+  ctx.fillStyle = C.surface; rr(ctx, 6, 6, W - 12, TOP - 12, 12); ctx.fill();
+  ctx.fillStyle = "#fde68a"; rr(ctx, 14, 12, 88, 46, 10); ctx.fill(); emoji("☀️", 36, 35, 24); ctx.fillStyle = "#78350f"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "left"; ctx.fillText(sun ?? 0, 54, 36);
+  CARDS.forEach((k, i) => {
+    const x = 110 + i * 86, ok = k.id === "pala" || ((sun ?? 0) >= k.cost && !(cds?.[k.id] > 0));
+    ctx.globalAlpha = ok ? 1 : 0.45; ctx.fillStyle = pick === k.id ? C.primary : C.bg; rr(ctx, x, 10, 80, 50, 10); ctx.fill();
+    emoji(k.emoji, x + 22, 35, 24); ctx.fillStyle = pick === k.id ? "#fff" : C.text; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "left"; ctx.fillText(k.id === "pala" ? "Quitar" : "☀" + k.cost, x + 40, 36);
+    const cdv = cds?.[k.id] || 0; if (cdv > 0) { ctx.fillStyle = "#0008"; rr(ctx, x, 10, 80 * (cdv / k.cd), 50, 10); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  });
+  if (!plants) return;
+  for (const m of mowers) if (!m.used || m.on) emoji("🚜", m.x, TOP + mowers.indexOf(m) * CELL + 35, 30);
+  for (const p of plants) { const x = LX + p.c * CELL + 35, y = TOP + p.r * CELL + 35, s = 1 + p.pop * 0.4 + Math.sin(tm * 3 + p.c) * 0.03; emoji(CARDS.find((k) => k.id === p.id).emoji, x, y, 40 * s); if (p.hp < p.max) { ctx.fillStyle = "#0006"; ctx.fillRect(x - 22, y + 26, 44, 4); ctx.fillStyle = "#22c55e"; ctx.fillRect(x - 22, y + 26, 44 * p.hp / p.max, 4); } }
+  for (const pe of peas) { ctx.fillStyle = pe.ice ? "#7dd3fc" : "#22c55e"; ctx.beginPath(); ctx.arc(pe.x, pe.y, 7, 0, 7); ctx.fill(); ctx.strokeStyle = "#14532d"; ctx.stroke(); }
+  for (const z of zombies) { const y = TOP + z.r * CELL + 35 + Math.sin(z.wob) * 2; ctx.save(); if (z.slow) ctx.filter = "hue-rotate(180deg)"; ctx.translate(z.x, 0); ctx.scale(-1, 1); emoji("🧟", 0, y, 44); ctx.restore(); if (z.kind !== "normal") emoji(z.kind === "cono" ? "🔺" : "🪣", z.x, y - 26, 20); ctx.fillStyle = "#0006"; ctx.fillRect(z.x - 18, y - 36, 36, 4); ctx.fillStyle = "#ef4444"; ctx.fillRect(z.x - 18, y - 36, 36 * Math.max(0, z.hp) / z.max, 4); }
+  for (const s of suns) { ctx.globalAlpha = Math.min(1, s.life); emoji("☀️", s.x, s.y, 34 + Math.sin(tm * 5) * 2); ctx.globalAlpha = 1; }
+  drawParts(ctx);
+  if (msgT > 0) { ctx.globalAlpha = Math.min(1, msgT); ctx.fillStyle = "#000a"; rr(ctx, W / 2 - 200, H / 2 - 24, 400, 48, 14); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.fillText(msg, W / 2, H / 2); ctx.globalAlpha = 1; }
+}
+let last = 0;
+function loop(now) { const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; if (state === "play") update(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+`,
+  ajedrez: String.raw`
+const boardEl = $("[data-board]"), statusEl = $("[data-status]");
+const GLYPH = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" }, VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
+let B, turn, sel, moves, lastMove, moved, level = 1, score = 0, keep = false, thinking = false;
+const START = "RNBQKBNRPPPPPPPP" + ".".repeat(32) + "pppppppprnbqkbnr";
+function start() {
+  if (!keep) { level = 1; score = 0; } keep = false; setScore(score); setLevel(level);
+  B = [...START].map((ch) => ch === "." ? null : (ch === ch.toUpperCase() ? "w" : "b") + ch.toUpperCase());
+  turn = "w"; sel = null; moves = []; lastMove = null; moved = new Set(); thinking = false; render(); say("Tu turno: juegas con blancas ♙");
+}
+const say = (t) => { statusEl.textContent = t; statusEl.classList.remove("pop"); void statusEl.offsetWidth; statusEl.classList.add("pop"); };
+const rc = (i) => [i >> 3, i & 7], at = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8 ? r * 8 + c : -1;
+function pseudo(b, side, mv, castle = true) {
+  const out = [], dirP = side === "w" ? 1 : -1;
+  for (let i = 0; i < 64; i++) {
+    const p = b[i]; if (!p || p[0] !== side) continue; const [r, c] = rc(i), t = p[1];
+    const add = (j) => { if (j < 0) return false; const q = b[j]; if (q && q[0] === side) return false; out.push({ from: i, to: j }); return !q; };
+    if (t === "P") {
+      const f = at(r + dirP, c); if (f >= 0 && !b[f]) { out.push({ from: i, to: f }); const f2 = at(r + 2 * dirP, c); if ((side === "w" ? r === 1 : r === 6) && !b[f2]) out.push({ from: i, to: f2 }); }
+      for (const dc of [-1, 1]) { const j = at(r + dirP, c + dc); if (j >= 0 && b[j] && b[j][0] !== side) out.push({ from: i, to: j }); }
+    } else if (t === "N" || t === "K") {
+      const d = t === "N" ? [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+      for (const [dr, dc] of d) add(at(r + dr, c + dc));
+      if (t === "K" && castle && mv && !mv.has(i)) {
+        const row = side === "w" ? 0 : 7; if (r === row && c === 4 && !attacked(b, i, side)) {
+          if (b[at(row, 7)] === side + "R" && !mv.has(at(row, 7)) && !b[at(row, 5)] && !b[at(row, 6)] && !attacked(b, at(row, 5), side)) out.push({ from: i, to: at(row, 6), castle: [at(row, 7), at(row, 5)] });
+          if (b[at(row, 0)] === side + "R" && !mv.has(at(row, 0)) && !b[at(row, 1)] && !b[at(row, 2)] && !b[at(row, 3)] && !attacked(b, at(row, 3), side)) out.push({ from: i, to: at(row, 2), castle: [at(row, 0), at(row, 3)] });
+        }
+      }
+    } else {
+      const d = t === "R" ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : t === "B" ? [[1, 1], [1, -1], [-1, 1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+      for (const [dr, dc] of d) for (let k = 1; k < 8; k++) if (!add(at(r + dr * k, c + dc * k))) break;
+    }
+  }
+  return out;
+}
+function attacked(b, sq, side) { const foe = side === "w" ? "b" : "w"; return pseudo(b, foe, null, false).some((m) => m.to === sq); }
+function apply(b, m) { const n = b.slice(); n[m.to] = n[m.from]; n[m.from] = null; if (m.castle) { n[m.castle[1]] = n[m.castle[0]]; n[m.castle[0]] = null; } const p = n[m.to]; if (p[1] === "P" && (m.to >> 3 === 7 || m.to >> 3 === 0)) n[m.to] = p[0] + "Q"; return n; }
+const kingOf = (b, side) => b.indexOf(side + "K");
+function legal(b, side, mv) { return pseudo(b, side, mv).filter((m) => { const n = apply(b, m); return !attacked(n, kingOf(n, side), side); }); }
+function evaluate(b) { let s = 0; for (let i = 0; i < 64; i++) { const p = b[i]; if (!p) continue; const [r, c] = rc(i); const center = p[1] === "K" ? 0 : (3.5 - Math.abs(3.5 - c)) * 4 + (3.5 - Math.abs(3.5 - r)) * 3; const adv = p[1] === "P" ? (p[0] === "w" ? r : 7 - r) * 6 : 0; s += (p[0] === "b" ? 1 : -1) * (VAL[p[1]] + center + adv); } return s; }
+function search(b, depth, alpha, beta, side) {
+  const ms = legal(b, side, moved);
+  if (!ms.length) return attacked(b, kingOf(b, side), side) ? (side === "b" ? -99999 - depth : 99999 + depth) : 0;
+  if (!depth) return evaluate(b);
+  ms.sort((x, y) => (b[y.to] ? VAL[b[y.to][1]] : 0) - (b[x.to] ? VAL[b[x.to][1]] : 0));
+  if (side === "b") { let v = -Infinity; for (const m of ms) { v = Math.max(v, search(apply(b, m), depth - 1, alpha, beta, "w")); alpha = Math.max(alpha, v); if (alpha >= beta) break; } return v; }
+  let v = Infinity; for (const m of ms) { v = Math.min(v, search(apply(b, m), depth - 1, alpha, beta, "b")); beta = Math.min(beta, v); if (alpha >= beta) break; } return v;
+}
+function aiMove() {
+  const ms = legal(B, "b", moved); const depth = Math.min(3, level + 0); let best = null, bv = -Infinity;
+  for (const m of ms.sort(() => Math.random() - 0.5)) { const v = search(apply(B, m), depth - 1, -Infinity, Infinity, "w") + (level === 1 ? Math.random() * 60 : 0); if (v > bv) { bv = v; best = m; } }
+  return best;
+}
+function doMove(m) {
+  const cap = B[m.to]; B = apply(B, m); moved.add(m.from); moved.add(m.to); lastMove = m;
+  if (cap) { burstAt(m.to); if (cap[0] === "b") { score += VAL[cap[1]] / 10; setScore(score); } beep(cap[0] === "b" ? 880 : 220, 0.1, "triangle"); vibrate(30); } else beep(520, 0.05, "triangle");
+  turn = turn === "w" ? "b" : "w"; sel = null; moves = []; render(m.to);
+  const ms = legal(B, turn, moved), check = attacked(B, kingOf(B, turn), turn);
+  if (!ms.length) { check ? (turn === "b" ? win() : gameOver(score, "Jaque mate 😵")) : gameOver(score, "Tablas por ahogado 🤝"); return true; }
+  if (check) say(turn === "w" ? "⚠️ ¡Estás en jaque!" : "¡Jaque! 👑"); else say(turn === "w" ? "Tu turno ♙" : "La máquina piensa… 🤔");
+  return false;
+}
+function win() {
+  state = "over"; score += 100 * level; setScore(score); level++; keep = true;
+  if (score > best) { best = score; localStorage.setItem(KEY, best); ui.best.textContent = best; }
+  confetti(); beep(880, 0.3, "triangle");
+  setTimeout(() => showOverlay("¡Jaque mate! Ganaste 🏆", "La máquina ahora juega más fuerte (nivel " + level + ").", "▶ Siguiente nivel", '<div><span>Puntos</span><b>' + score + '</b></div><div><span>Récord</span><b>' + best + '</b></div>'), 500);
+}
+function burstAt(i) { const el = boardEl.children[idxToCell(i)]; if (el) { el.classList.remove("boom"); void el.offsetWidth; el.classList.add("boom"); } }
+const idxToCell = (i) => (7 - (i >> 3)) * 8 + (i & 7);
+function render(anim) {
+  boardEl.innerHTML = ""; const king = attacked(B, kingOf(B, turn), turn) ? kingOf(B, turn) : -1;
+  for (let rr = 7; rr >= 0; rr--) for (let c = 0; c < 8; c++) {
+    const i = rr * 8 + c, p = B[i], d = document.createElement("button");
+    d.className = "sq " + ((rr + c) % 2 ? "light" : "dark") + (sel === i ? " sel" : "") + (lastMove && (lastMove.from === i || lastMove.to === i) ? " last" : "") + (king === i ? " check" : "");
+    const mv = moves.find((m) => m.to === i); if (mv) d.classList.add(B[i] ? "cap" : "dot");
+    if (p) { const s = document.createElement("span"); s.className = "pc " + (p[0] === "w" ? "white" : "black") + (anim === i ? " land" : ""); s.textContent = GLYPH[p[1]]; d.appendChild(s); }
+    if (c === 0) d.dataset.rank = rr + 1; if (rr === 0) d.dataset.file = "abcdefgh"[c];
+    d.setAttribute("aria-label", "abcdefgh"[c] + (rr + 1) + (p ? " " + p : ""));
+    d.addEventListener("click", () => tap(i)); boardEl.appendChild(d);
+  }
+}
+function tap(i) {
+  if (state !== "play" || turn !== "w" || thinking) return;
+  const mv = moves.find((m) => m.to === i);
+  if (mv) { if (doMove(mv)) return; thinking = true; setTimeout(() => { if (state !== "play") { thinking = false; return; } const m = aiMove(); thinking = false; if (m) doMove(m); }, 350); return; }
+  if (B[i] && B[i][0] === "w") { sel = i; moves = legal(B, "w", moved).filter((m) => m.from === i); beep(660, 0.03); } else { sel = null; moves = []; }
+  render();
+}
+B = [...START].map((ch) => ch === "." ? null : (ch === ch.toUpperCase() ? "w" : "b") + ch.toUpperCase()); turn = "w"; moves = []; moved = new Set(); render();
+`,
 };
 
 function padHtml(g: GameInfo) {
@@ -341,8 +529,9 @@ export function buildGame(t: DepofTemplate): TemplateFiles {
   const g = GAMES.find((x) => x.id === k.game) ?? GAMES[0]!;
   const stage = g.canvas ? `<canvas data-canvas aria-label="${esc(g.name)}"></canvas>`
     : g.id === "g2048" ? `<div class="board2048" data-board></div>`
+    : g.id === "ajedrez" ? `<div class="chess-wrap"><div class="chess" data-board></div><p class="chess-status" data-status></p></div>`
     : `<div class="memo-wrap"><div class="timebar"><i data-time></i></div><div class="memo" data-board></div></div>`;
-  const levelLabel = g.id === "g2048" ? "Máx." : g.id === "shooter" ? "Oleada" : "Nivel";
+  const levelLabel = g.id === "g2048" ? "Máx." : g.id === "shooter" || g.id === "zombis" ? "Oleada" : "Nivel";
   const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -420,6 +609,15 @@ canvas{display:block;border-radius:var(--radius);box-shadow:0 30px 60px -30px co
 .mcard.up{transform:rotateY(180deg)}.mcard.ok .front{box-shadow:0 0 0 3px var(--accent),0 0 24px var(--accent);animation:merge .35s}
 .face{position:absolute;inset:0;display:grid;place-items:center;border-radius:calc(var(--radius) * .7);backface-visibility:hidden;font-size:clamp(1.5rem,6vw,2.6rem)}
 .back{background:linear-gradient(135deg,var(--primary),var(--accent));color:${onPrimary};font-weight:900;font-family:var(--heading)}.front{background:var(--surface);border:1px solid color-mix(in srgb,var(--text) 12%,transparent);transform:rotateY(180deg)}
+.chess-wrap{display:grid;gap:10px;justify-items:center;padding:10px}.chess{--s:min(88vw,calc(100dvh - 250px),520px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:var(--radius);overflow:hidden;box-shadow:0 30px 60px -30px color-mix(in srgb,var(--primary) 70%,transparent),0 0 0 6px color-mix(in srgb,var(--text) 12%,var(--surface))}
+.sq{position:relative;border:0;padding:0;display:grid;place-items:center;cursor:pointer;font-size:calc(var(--s) / 8 * .72);line-height:1}.sq.light{background:#f0d9b5}.sq.dark{background:#b58863}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--primary)}.sq.last{background-image:linear-gradient(#facc1555,#facc1555)}.sq.check{background-image:radial-gradient(circle,#ef4444cc,#ef444400 70%);animation:blink .6s 3}
+.sq.dot::after{content:"";width:28%;height:28%;border-radius:50%;background:#0003}.sq.cap::after{content:"";position:absolute;inset:6%;border-radius:50%;border:5px solid #0003}
+.sq[data-rank]::before{content:attr(data-rank);position:absolute;left:3px;top:2px;font:700 10px var(--font);color:#0007}
+.pc{display:block;transition:transform .15s}.pc.white{color:#fff;text-shadow:0 0 1px #000,0 0 2px #000,0 2px 3px #0008}.pc.black{color:#1f1f1f;text-shadow:0 1px 0 #fff6,0 2px 3px #0006}
+.sq:hover .pc{transform:translateY(-2px) scale(1.06)}.pc.land{animation:land .3s cubic-bezier(.2,.9,.3,1.4)}.sq.boom{animation:merge .35s}
+.chess-status{font-family:var(--heading);font-weight:700;color:var(--text);min-height:1.4em}.chess-status.pop{animation:appear .25s ease}
+@keyframes land{from{transform:translateY(-14px) scale(1.25);opacity:.6}}
 .confetti{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;z-index:99;pointer-events:none;animation:fall 2.4s cubic-bezier(.3,.6,.4,1) forwards}
 @keyframes fall{to{transform:translate(var(--dx),105vh) rotate(720deg);opacity:.6}}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}

@@ -1,17 +1,29 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, LayoutTemplate, Loader2, Search } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DEPOF_TEMPLATES, TEMPLATE_GROUPS, buildTemplate, inlineTemplate, templateThumb, type DepofTemplate, type TemplateFiles } from "@/lib/depofTemplates";
 
-export function TemplatesButton({ onClick }: { onClick: () => void }) {
+/** Icono propio de Plantillas: cuatro fichas que aparecen una a una y una chispa que gira. */
+export function TemplatesIcon({ className = "size-4" }: { className?: string }) {
   return (
-    <Button variant="outline" size="sm" className="group shrink-0" onClick={onClick} title={`Plantillas: ${DEPOF_TEMPLATES.length} plantillas de webs y juegos listas para usar`} aria-label="Plantillas">
-      <LayoutTemplate className="size-4 text-primary depof-template-icon" /><span className="hidden sm:inline">Plantillas</span><span className="inline-flex min-w-6 h-6 items-center justify-center rounded-full border border-emerald-500/35 bg-emerald-500/15 px-1.5 text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-300" aria-label={`${DEPOF_TEMPLATES.length} plantillas`}>{DEPOF_TEMPLATES.length}</span>
-    </Button>
+    <svg viewBox="0 0 24 24" fill="none" className={`depof-tpl-icon ${className}`} aria-hidden="true">
+      <rect className="depof-tpl-tile t1" x="3" y="3" width="8" height="10" rx="2" fill="currentColor" />
+      <rect className="depof-tpl-tile t2" x="13" y="3" width="8" height="6" rx="2" fill="currentColor" opacity=".75" />
+      <rect className="depof-tpl-tile t3" x="13" y="11" width="8" height="10" rx="2" fill="currentColor" opacity=".55" />
+      <rect className="depof-tpl-tile t4" x="3" y="15" width="8" height="6" rx="2" fill="currentColor" opacity=".9" />
+      <path className="depof-tpl-spark" d="M20 1.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#facc15" />
+    </svg>
   );
 }
 
+export function TemplatesButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="outline" size="sm" className="depof-tpl-btn group shrink-0" onClick={onClick} title={`Plantillas: ${DEPOF_TEMPLATES.length} plantillas de webs y juegos listas para usar`} aria-label="Plantillas">
+      <TemplatesIcon className="size-4 text-primary" /><span className="hidden sm:inline">Plantillas</span><span className="depof-tpl-count inline-flex min-w-6 h-6 items-center justify-center rounded-full border border-emerald-500/35 bg-emerald-500/15 px-1.5 text-[11px] font-bold tabular-nums text-emerald-600 dark:text-emerald-300" aria-label={`${DEPOF_TEMPLATES.length} plantillas`}>{DEPOF_TEMPLATES.length}</span>
+    </Button>
+  );
+}
 
 function Thumb({ t }: { t: DepofTemplate }) {
   const s = t.style;
@@ -50,11 +62,11 @@ export function TemplatesDialog({ open, onClose, onApply, canEdit }: { open: boo
     <Dialog open={open} onOpenChange={(o) => { if (!o) { setSelected(null); onClose(); } }}>
       <DialogContent className="depof-templates-dialog flex max-h-[90vh] max-w-5xl flex-col overflow-hidden">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><LayoutTemplate className="size-5 text-primary depof-template-icon" />Plantillas</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><TemplatesIcon className="size-6 text-primary depof-tpl-icon-lg" />Plantillas</DialogTitle>
           <DialogDescription>{DEPOF_TEMPLATES.length} plantillas profesionales y funcionales: tiendas, restaurantes, portafolios, reservas, eventos y juegos listos para jugar.</DialogDescription>
         </DialogHeader>
         {selected && files ? (
-          <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div className="depof-tpl-detail flex min-h-0 flex-1 flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setSelected(null)}><ArrowLeft className="size-4" />Volver</Button>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{selected.emoji} {selected.name}</span>

@@ -1,10 +1,10 @@
 // Más lenguajes en la vista previa de Depof, todos ejecutados de verdad en el navegador (WebAssembly/compiladores oficiales):
-// PHP 8 (php-wasm), Lua 5.4 (wasmoon), SQL/SQLite (sql.js) y CoffeeScript 2.
+// PHP 8 (php-wasm), Lua 5.4 (wasmoon), SQL/SQLite (sql.js), CoffeeScript 2, Graphviz (.dot), Scheme (.scm) y Brainfuck (.bf).
 
 const json = (value: unknown) => JSON.stringify(value).replace(/<\//g, "<\\/");
 const escScript = (code: string) => code.replace(/<\/script/gi, "<\\/script");
 
-export const LANGUAGE_VERSIONS = { php: "0.2.0", wasmoon: "1.16.0", sqljs: "1.13.0", coffee: "2.7.0" } as const;
+export const LANGUAGE_VERSIONS = { php: "0.2.0", wasmoon: "1.16.0", sqljs: "1.13.0", coffee: "2.7.0", viz: "3.32.0", biwa: "0.8.3" } as const;
 
 const CONSOLE_STYLE = '<style>body{margin:0;background:#0d1117;color:#e6edf3;font:14px ui-monospace,monospace}#out{white-space:pre-wrap;padding:16px}.err{color:#ff7b72}table{border-collapse:collapse;margin:8px 0 16px;font:13px ui-monospace,monospace}th,td{border:1px solid #30363d;padding:4px 10px;text-align:left}th{background:#161b22;color:#7ee787}.q{color:#8b949e;margin-top:10px}</style>';
 const CONSOLE_HELPERS = `const out = document.getElementById("out");
@@ -87,6 +87,60 @@ try {
   return consolePage(shim, "CoffeeScript", script);
 }
 
+/** Graphviz (.dot/.gv): dibuja el diagrama como SVG real con Viz.js (WebAssembly). */
+export function dotPage(code: string, shim: string) {
+  const script = `
+try {
+  const { instance } = await import("https://cdn.jsdelivr.net/npm/@viz-js/viz@${LANGUAGE_VERSIONS.viz}/+esm");
+  const viz = await instance();
+  out.textContent = "";
+  document.body.style.background = "#fff"; out.style.color = "#111";
+  try { const svg = viz.renderSVGElement(${json(code)}); svg.style.maxWidth = "100%"; svg.style.height = "auto"; out.appendChild(svg); }
+  catch (error) { write("Graphviz: " + (error?.message || error), "err"); }
+} catch (error) { write("Graphviz: " + (error?.message || error), "err"); }`;
+  return consolePage(shim, "Graphviz", script);
+}
+
+/** Scheme (.scm) con BiwaScheme: display y newline salen en pantalla. */
+export function schemePage(code: string, shim: string) {
+  const script = `
+try {
+  await new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/biwascheme@${LANGUAGE_VERSIONS.biwa}/release/biwascheme-min.js"; s.onload = resolve; s.onerror = () => reject(new Error("No se pudo cargar Scheme")); document.head.appendChild(s); });
+  out.textContent = "";
+  const B = window.BiwaScheme; let printed = false;
+  B.Port.current_output = new B.Port.CustomOutput((t) => { printed = true; write(String(t)); });
+  const it = new B.Interpreter((e) => { printed = true; write(String(e?.message || e) + "\\n", "err"); });
+  const result = await new Promise((resolve) => { const r = it.evaluate(${json(code)}, resolve); if (r !== undefined && !(r instanceof B.Pause)) resolve(r); });
+  if (result !== undefined && result !== B.undef) { printed = true; write("\\n⇒ " + B.to_write(result)); }
+  if (!printed) write("✅ Ejecutado sin salida.");
+} catch (error) { write("Scheme: " + (error?.message || error), "err"); }`;
+  return consolePage(shim, "Scheme", script);
+}
+
+/** Brainfuck (.bf): intérprete propio con 30 000 celdas; ',' pide la entrada una vez. */
+export function brainfuckPage(code: string, shim: string) {
+  const script = `
+out.textContent = "";
+try {
+  const src = ${json(code)}.replace(/[^<>+\\-.,\\[\\]]/g, ""), jump = new Map(), stack = [];
+  for (let i = 0; i < src.length; i++) { if (src[i] === "[") stack.push(i); else if (src[i] === "]") { if (!stack.length) throw new Error("']' sin su '['"); const j = stack.pop(); jump.set(i, j); jump.set(j, i); } }
+  if (stack.length) throw new Error("'[' sin cerrar");
+  const mem = new Uint8Array(30000); let p = 0, ip = 0, steps = 0, input = null, ii = 0, text = "";
+  while (ip < src.length) {
+    if (++steps > 50000000) throw new Error("Demasiados pasos (¿bucle infinito?)");
+    const c = src[ip];
+    if (c === ">") p = (p + 1) % 30000; else if (c === "<") p = (p + 29999) % 30000;
+    else if (c === "+") mem[p]++; else if (c === "-") mem[p]--;
+    else if (c === ".") text += String.fromCharCode(mem[p]);
+    else if (c === ",") { if (input === null) input = window.prompt("Entrada para Brainfuck") ?? ""; mem[p] = ii < input.length ? input.charCodeAt(ii++) : 0; }
+    else if (c === "[" && !mem[p]) ip = jump.get(ip); else if (c === "]" && mem[p]) ip = jump.get(ip);
+    ip++;
+  }
+  write(text || "✅ Ejecutado sin salida.");
+} catch (error) { write("Brainfuck: " + (error?.message || error), "err"); }`;
+  return consolePage(shim, "Brainfuck", script);
+}
+
 /** Elige el lenguaje por la extensión del archivo. */
 export function languagePage(path: string, code: string, shim: string): string | null {
   const p = path.toLowerCase();
@@ -94,7 +148,10 @@ export function languagePage(path: string, code: string, shim: string): string |
   if (p.endsWith(".lua")) return luaPage(code, shim);
   if (p.endsWith(".sql")) return sqlPage(code, shim);
   if (p.endsWith(".coffee")) return coffeePage(code, shim);
+  if (p.endsWith(".dot") || p.endsWith(".gv")) return dotPage(code, shim);
+  if (p.endsWith(".scm") || p.endsWith(".ss")) return schemePage(code, shim);
+  if (p.endsWith(".bf")) return brainfuckPage(code, shim);
   return null;
 }
 
-export const LANGUAGE_FILE = /\.(php|lua|sql|coffee)$/i;
+export const LANGUAGE_FILE = /\.(php|lua|sql|coffee|dot|gv|scm|ss|bf)$/i;
