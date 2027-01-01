@@ -36,6 +36,7 @@ import { CloudflareIcon, DepofEdgeDialog } from "@/components/DepofEdgeDialog";
 import { StripeDialog } from "@/components/StripeDialog";
 import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
 import { NextPreview } from "@/components/NextPreview";
+import { SpreadsheetPreview, isSpreadsheetFile } from "@/components/SpreadsheetPreview";
 import { VuePreviewSelector } from "@/components/VuePreviewSelector";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DepofChristmasHat, DepofLogo } from "@/components/DepofLogo";
@@ -1780,7 +1781,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} relative min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa" className="min-h-0 w-full flex-1 border-0" hideChrome={shownHidden} />
+            {current && isSpreadsheetFile(current.path) ? <SpreadsheetPreview path={current.path} content={current.content ?? ""} /> : <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa" className="min-h-0 w-full flex-1 border-0" hideChrome={shownHidden} />}
             {previewFiles.some((file) => !file.is_folder && /\.vue$/i.test(file.path)) && !full && <VuePreviewSelector spaceId={id} version={vuePreviewVersion} onVersionChange={setVuePreviewVersion} />}
             <DepofResumer spaceId={id} spaceName={space.name} files={previewFiles} enabled={resumerEnabled} />
             {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}
@@ -1824,7 +1825,7 @@ function SpacePage() {
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>}
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} hideChrome={shownHidden} />
+            {current && isSpreadsheetFile(current.path) ? <SpreadsheetPreview path={current.path} content={current.content ?? ""} /> : <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} hideChrome={shownHidden} />}
             {previewFiles.some((file) => !file.is_folder && /\.vue$/i.test(file.path)) && <VuePreviewSelector spaceId={id} version={vuePreviewVersion} onVersionChange={setVuePreviewVersion} />}
             <DepofResumer spaceId={id} spaceName={space.name} files={previewFiles} enabled={resumerEnabled} />
             {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}
