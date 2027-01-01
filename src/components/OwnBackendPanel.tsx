@@ -64,7 +64,7 @@ export function OwnBackendPanel({ spaceId, userName, canEdit, onSaved }: { space
     try {
       await checkBackendUrl(normalized.url);
       if (pub.key) await checkBackendKey(normalized.url, pub.key);
-      const saved = await saveSavedSpaceBackend(spaceId, { ...normalized, anonKey: pub.key });
+      const saved = await saveSavedSpaceBackend(spaceId, { ...normalized, anonKey: pub.key }, userName);
       setSavedBackends((items) => [saved, ...items.filter((item) => item.id !== saved.id)]);
       setError("");
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar el backend."); }
