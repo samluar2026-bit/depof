@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Loader2, Save, Trash2, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useDepofPlan } from "@/lib/depofPlan";
 import { checkBackendKey, checkBackendUrl, checkPublicKey, deleteSavedSpaceBackend, getSpaceBackend, listSavedSpaceBackends, normalizeBackendUrl, readBackendRows, removeSpaceBackend, saveSavedSpaceBackend, saveSpaceBackend, type SavedSpaceBackend, type SpaceBackend } from "@/lib/spaceBackend";
 
 /** Icono de Supabase (rayo), dibujado aquí para no depender de otra librería. */
@@ -13,7 +14,9 @@ export function SupabaseIcon({ className = "" }: { className?: string }) {
   );
 }
 
-export function OwnBackendPanel({ spaceId, canEdit, onSaved }: { spaceId: string; canEdit: boolean; onSaved: (host: string | null) => void }) {
+export function OwnBackendPanel({ spaceId, userName, canEdit, onSaved }: { spaceId: string; userName: string; canEdit: boolean; onSaved: (host: string | null) => void }) {
+  const plan = useDepofPlan(userName);
+  const maxSavedBackends = plan.isPro ? 20 : 10;
   const [current, setCurrent] = useState<SpaceBackend | null | undefined>(undefined);
   const [value, setValue] = useState("");
   const [anon, setAnon] = useState("");
@@ -133,9 +136,9 @@ export function OwnBackendPanel({ spaceId, canEdit, onSaved }: { spaceId: string
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <b className="block">Backends guardados</b>
-            <p className="text-xs text-muted-foreground">Guarda varias conexiones y elige cuál queda activa para la web.</p>
+            <p className="text-xs text-muted-foreground">Guarda varias conexiones y elige cuál queda activa para la web. {savedBackends.length}/{maxSavedBackends} guardados · Plan {plan.isPro ? "Pro" : "Free"}</p>
           </div>
-          <Button size="sm" variant="outline" onClick={() => void saveSnapshot()} disabled={!canEdit || !filled || savingSaved || state === "checking"}>
+          <Button size="sm" variant="outline" onClick={() => void saveSnapshot()} disabled={!canEdit || !filled || savingSaved || state === "checking" || savedBackends.length >= maxSavedBackends}>
             {savingSaved ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
             Guardar backend
           </Button>
