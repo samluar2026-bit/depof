@@ -6,6 +6,7 @@ import { isBlocked } from "@/lib/spaceRoles";
 import { Blocked404 } from "@/components/roles/SadRobot404";
 import { buildPreview } from "@/lib/preview";
 import { siteUnlocked, trackVisit, unlockSite } from "@/lib/depofSite";
+import { sendPageView } from "@/lib/depofAnalytics";
 import { applySeoToDocument, listSpaceSeo, type SpaceSeo } from "@/lib/depofSeo";
 import { showRealPage } from "@/lib/realPage";
 import { withWatermark, type Watermark } from "@/lib/depofWatermark";
@@ -80,6 +81,7 @@ function PublishedPage() {
       setEdge(cfg);
       setSpaceId(sid);
       void trackVisit(sid);
+      sendPageView(sid, (location.hash.replace(/^#/, "") || location.pathname.replace(/^\/p\/[^/]+/, "")) || "/");
       // Depof Redis → Sesiones: recuerda la contraseña y la cuenta sin repetir la comprobación.
       const savedUnlock = readSession<boolean>(sid, "unlocked", cfg);
       const [enabled, unlocked, seoList, watermark, provider] = await Promise.all([

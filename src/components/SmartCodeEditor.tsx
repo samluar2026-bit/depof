@@ -2,7 +2,12 @@ import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type U
 import { DepofChristmasHat } from "@/components/DepofLogo";
 import { COMMENT_TAGS, TAG_STYLE, isWholeComment, scanComments, toggleMarkers, withoutComments, type CommentRange } from "@/lib/codeComments";
 
+export type RemoteCursor = { key: string; name: string; color: string; line: number; col: number };
 type Props = {
+  /** Cursores de colaboradores en vivo (línea y columna, desde 0). */
+  remoteCursors?: RemoteCursor[];
+  /** Avisa dónde está mi cursor para que lo vean los demás. */
+  onCursor?: (line: number, col: number) => void;
   value: string;
   onChange: (value: string) => void;
   readOnly: boolean;
@@ -265,8 +270,17 @@ function ErrorIcon({ className = "" }: { className?: string }) {
   );
 }
 
-export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Props) {
+export function SmartCodeEditor({ value, onChange, readOnly, path, files, remoteCursors, onCursor }: Props) {
   const editorRef = useRef<HTMLTextAreaElement>(null);
+  const cursorsRef = useRef<HTMLDivElement>(null);
+  const reportCursor = () => {
+    const el = editorRef.current;
+    if (!el || !onCursor) return;
+    const before = el.value.slice(0, el.selectionStart);
+    const line = before.split("\n").length - 1;
+    const lastLine = before.slice(before.lastIndexOf("\n") + 1);
+    onCursor(line, lastLine.replace(/\t/g, "  ").length);
+  };
   const highlightRef = useRef<HTMLPreElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -311,6 +325,7 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
     const { scrollTop, scrollLeft } = event.currentTarget;
     if (highlightRef.current) { highlightRef.current.scrollTop = scrollTop; highlightRef.current.scrollLeft = scrollLeft; }
     if (gutterRef.current) gutterRef.current.scrollTop = scrollTop;
+    if (cursorsRef.current) { cursorsRef.current.scrollTop = scrollTop; cursorsRef.current.scrollLeft = scrollLeft; }
   };
 
   const insert = (suggestion: string) => {
@@ -495,7 +510,20 @@ export function SmartCodeEditor({ value, onChange, readOnly, path, files }: Prop
             ))}
             <div className="h-6" />
           </pre>
+          {!!remoteCursors?.length && (
+            <div ref={cursorsRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 z-10 m-0 overflow-hidden ${textMetrics}`}>
+              <div className="relative" style={{ height: `${(lines.length + 1) * 1.5}rem`, width: "max-content", minWidth: "100%" }}>
+                {remoteCursors.map((c) => (
+                  <span key={c.key} className="depof-live-cursor absolute" style={{ top: `${c.line * 1.5}rem`, left: `${c.col}ch`, ["--c" as string]: c.color }}>
+                    <span className="depof-live-caret" />
+                    <span className="depof-live-name">{c.name}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           <textarea ref={editorRef} aria-label="Editor" value={value} readOnly={readOnly} wrap="off"
+            onSelect={reportCursor} onKeyUp={reportCursor} onClick={reportCursor}
             onScroll={syncScroll}
             onChange={(event) => {
               onChange(event.target.value);

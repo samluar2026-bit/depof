@@ -86,12 +86,14 @@ import { ToggleRuntimeDialog } from "@/components/godmode/ToggleRuntimeDialog";
 import { A11Y_PATH, SEARCH_PATH, a11yRuntime, searchRuntime } from "@/components/godmode/runtimes";
 import { buildSearchIndex } from "@/components/godmode/texts";
 import { ShieldAlert, ImageDown, Paintbrush, Languages, Accessibility, TextSearch, ListChecks } from "lucide-react";
-import { logActivity, isMetaPath, readMeta, writeMeta, metaPath } from "@/lib/depofMeta";
+import { logActivity, isMetaPath, readMeta, writeMeta, metaPath, type ActivityEntry } from "@/lib/depofMeta";
 import { recordDuoEdits } from "@/lib/depofDuo";
 import { readQueue, readSnapshot, saveSnapshot, writeQueue } from "@/lib/depofOffline";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { ArrowDownAZ } from "lucide-react";
 import { SpaceRepoHome } from "@/components/SpaceRepoHome";
+import { BranchSelector } from "@/components/branches/BranchSelector";
+import { isBranchPath, mergeOps, overlayBranch, readBranches, saveBranch, type Branch, type BranchOp } from "@/lib/depofBranches";
 import { FolderClosed, FileCode2 } from "lucide-react";
 import { PreviewHideToggle } from "@/components/PreviewHideToggle";
 import { DepofResumer } from "@/components/DepofResumer";
@@ -203,7 +205,13 @@ function SpacePage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [space, setSpace] = useState<Space | null>(null);
-  const [files, setFiles] = useState<FileRow[]>([]);
+  const [mainFiles, setFiles] = useState<FileRow[]>([]);
+  // Ramas: cada quien puede trabajar en su rama; publicar ahí no toca main (lo del dueño).
+  const [activeBranchId, setActiveBranchIdState] = useState<string | null>(() => { try { return localStorage.getItem(`depof:rama:${id}`) || null; } catch { return null; } });
+  const setActiveBranchId = (value: string | null) => { setActiveBranchIdState(value); try { if (value) localStorage.setItem(`depof:rama:${id}`, value); else localStorage.removeItem(`depof:rama:${id}`); } catch { /* sin almacenamiento local */ } };
+  const branches = useMemo(() => readBranches(mainFiles), [mainFiles]);
+  const activeBranch = useMemo(() => branches.find((b) => b.id === activeBranchId) ?? null, [branches, activeBranchId]);
+  const files = useMemo(() => overlayBranch(mainFiles.filter((f) => !isBranchPath(f.path)), activeBranch), [mainFiles, activeBranch]);
   const [renamedNames, setRenamedNames] = useState<Record<string, string>>({});
   const [namesLoadedFor, setNamesLoadedFor] = useState<string | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -387,6 +395,18 @@ function SpacePage() {
 
   const publishChanges = async () => {
     if (!canEdit || !name || !stagedOperations.length) return;
+    if (activeBranch) {
+      // En una rama: los cambios se guardan SOLO en la rama. main (lo del dueño) no cambia.
+      const next = { ...activeBranch, updatedAt: new Date().toISOString(), ops: mergeOps(activeBranch.ops, stagedOperations as BranchOp[], (path) => mainFiles.some((f) => f.path === path)) };
+      try { await saveBranch(id, next); }
+      catch (e) { alert("No se pudieron guardar los cambios en la rama: " + (e instanceof Error ? e.message : String(e))); return; }
+      void logActivity(id, name, `publicó ${stagedOperations.length} cambio(s) en la rama «${next.name}»`, undefined, "main no cambió");
+      setStagedOperations([]);
+      setStagedByAi(false);
+      showTopNotice(`🌿 Guardado en la rama «${next.name}». main no cambió.`);
+      await load();
+      return;
+    }
     const actions = stagedOperations.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
     const summary = `${stagedByAi ? "Propuesta preparada por Depof AI. " : ""}Propuso ${actions.create ?? 0} creaciones, ${actions.update ?? 0} ediciones y ${actions.delete ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
     const { error } = await submitSpaceChangeResult(id, name, summary, stagedOperations as never);
@@ -396,6 +416,21 @@ function SpacePage() {
     setStagedByAi(false);
     setChangesRefresh((value) => value + 1);
     setChangesOpen(true);
+  };
+  const switchBranch = (branchId: string | null) => {
+    setStagedOperations([]);
+    setStagedByAi(false);
+    setCurrentId(null);
+    setActiveBranchId(branchId);
+    void load();
+  };
+  const bringBranchToMain = (branch: Branch) => {
+    if (!isOwner) return;
+    if (!confirm(`¿Traer los ${branch.ops.length} cambio(s) de «${branch.name}» (de ${branch.author}) a main? Quedarán preparados para que los revises y pulses «Publish Changes».`)) return;
+    setCurrentId(null);
+    setActiveBranchId(null);
+    setStagedOperations(branch.ops as PendingSpaceOperation[]);
+    showTopNotice(`🌿 Cambios de «${branch.name}» listos en main. Revisa y pulsa «Publish Changes».`);
   };
   const load = async () => {
     const [s, f, m] = await Promise.all([
@@ -562,7 +597,7 @@ function SpacePage() {
   const { wm, setWm } = useWatermark(id, space?.owner_name);
   const liveFiles = useMemo(() => files.map((f) => (f.id === currentId ? { ...f, content: draft } : f)), [files, currentId, draft]);
   // Multijugador en vivo: quién está aquí, qué archivo tiene abierto y lo que escribe.
-  const live = useLiveCollab({ spaceId: id, name: name ?? "", path: current && !current.is_folder ? current.path : "", draft, dirty: !!current && draft !== current.content, canEdit });
+  const live = useLiveCollab({ spaceId: id, name: name ?? "", path: current && !current.is_folder ? current.path : "", draft, dirty: !!current && draft !== current.content, canEdit, branch: activeBranch?.id ?? "main" });
   // Vista previa sin tirones: se reconstruye cuando dejas de escribir 250 ms (no en cada tecla),
   // así el editor responde al instante y la web de la vista previa no se recarga a cada letra.
   const [vuePreviewVersion, setVuePreviewVersion] = useState<"3.5.48" | "3.6.0-rc.21">(() => {
@@ -1270,6 +1305,7 @@ function SpacePage() {
         {isOwner && !secretSaved && <Button variant="outline" size="sm" onClick={() => setSecretsOpen(true)} aria-label="Secrets"><KeyRound /><span className="hidden sm:inline">Secrets</span></Button>}
         {isOwner && <Button variant="outline" size="sm" onClick={async () => { setProxyDialogOpen(true); setLoadingProxyKeys(true); setProxyLoadError(""); setProxyKeys([]); try { const { data: sessionData } = await authClient.auth.getSession(); const accessToken = sessionData.session?.access_token; if (!accessToken) throw new Error("Inicia sesión para consultar las API Keys."); const result = await getProxyKeys({ data: { spaceId: id, owner: name ?? "", accessToken } }); if (result.error) { setProxyLoadError(result.error); } else { setProxyKeys(result.names); } } catch { setProxyLoadError("Ocurrió un error al consultar las API Keys guardadas."); } finally { setLoadingProxyKeys(false); } }} title="Ver los proxys guardados y revocarlos individualmente" aria-label="Ver proxys y revocar proxys"><Unplug className="size-4" /><span>Ver Proxys y revocar proxys</span></Button>}
         <span className="flex min-w-0 flex-1 items-center gap-1 truncate text-sm" title={`${space.owner_name} / ${space.name}`}><span className="truncate text-muted-foreground">{space.owner_name}</span><span className="text-muted-foreground">/</span><span className="truncate font-semibold">{space.name}</span></span>
+        {activeBranch && <BranchSelector compact spaceId={id} userName={name ?? ""} ownerName={space.owner_name} isOwner={isOwner} canEdit={canEdit} branches={branches} activeId={activeBranch.id} pendingChanges={stagedOperations.length} onSwitch={switchBranch} onBringToMain={bringBranchToMain} />}
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${space.is_private ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"}`}>{space.is_private ? <><Lock className="size-3" />Privado</> : "Público"}</span>
         <Button type="button" variant="outline" size="sm" className={`shrink-0 ${noAiRename ? "border-emerald-600 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400" : "border-red-600 bg-red-600/10 text-red-700 dark:text-red-400"}`} disabled={!canEdit || renamerBusy || space.is_private} onClick={() => void toggleCommitRenaming()} title={space.is_private ? "Los espacios privados nunca se renombran con IA" : noAiRename ? "Renombrado por IA desactivado; toca para activarlo" : "Renombrado por IA activado; toca para desactivarlo"} aria-label="No renombrar por IA" aria-pressed={noAiRename}><Sparkles className="size-4 depof-auto-icon" /><span>No renombrar por IA: {noAiRename ? "Activado" : "Desactivado"}</span></Button>
         {renamerNotice && <span role="status" className="shrink-0 text-xs text-muted-foreground">{renamerNotice}</span>}
@@ -1435,6 +1471,10 @@ function SpacePage() {
         openInspector: () => setInspectorOpen(true),
         saveOfflineCopy: async () => { await saveSnapshot(id, { space, files, members }); },
         stageChanges: stageSpaceOperations,
+        branchName: activeBranch?.name ?? null,
+        previewAt: buildPreviewAt,
+        livePeers: live.peers,
+        liveConnected: live.connected,
       }} />}
       {dbOpen && <DatabaseDialog spaceId={id} canEdit={canEdit} userName={name} isOwner={isOwner} onClose={() => setDbOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
       {mysqlOpen && <DatabaseDialog engine="mysql" spaceId={id} canEdit={canEdit} userName={name} isOwner={isOwner} onClose={() => setMysqlOpen(false)} fitsInStorage={fitsInStorage} onChanged={refreshDbBytes} />}
@@ -1665,7 +1705,7 @@ function SpacePage() {
               </div>
               <LiveFileBanner samePath={live.samePath} remote={live.remote} currentDraft={draft} canEdit={canEdit} onApply={(content) => { live.markApplied(content); setDraft(content); }} onDismiss={live.clearRemote} />
               {current.path.toLowerCase().endsWith(".depof") && <DepofPackBar path={current.path} value={draft} readOnly={!canEdit} author={name ?? undefined} spaceFiles={files.filter((file) => !file.is_folder && !isMetaPath(file.path) && file.id !== current.id).map((file) => ({ path: file.path, content: file.content ?? "" }))} onChange={setDraft} onExtract={(inner) => stageImportedFiles(inner, "sacó archivos de un .depof", current.path, "Este .depof no guarda archivos.")} />}
-              {current.path.toLowerCase().endsWith(".def") ? <DefFormatEditor value={draft} readOnly={!canEdit} onChange={setDraft} /> : <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} />}
+              {current.path.toLowerCase().endsWith(".def") ? <DefFormatEditor value={draft} readOnly={!canEdit} onChange={setDraft} /> : <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} remoteCursors={live.cursorsHere} onCursor={live.sendCursor} />}
               {canEdit && <>
                 <input
                   ref={assetInputRef}
@@ -1721,6 +1761,12 @@ function SpacePage() {
             totalFiles={files.filter((f) => !f.is_folder && !f.path.startsWith(".depof/")).length}
             lastChange={files.reduce<string | null>((max, f) => { const d = f.updated_at ?? f.created_at ?? null; return d && (!max || d > max) ? d : max; }, null)}
             entries={filesToDisplay.map((f) => ({ id: f.id, name: displayName(f), path: f.path, is_folder: f.is_folder, date: f.updated_at ?? f.created_at ?? null, locked: !space.is_private && isPrivatePath(privateItems, f.path) }))}
+            branchSlot={<BranchSelector spaceId={id} userName={name ?? ""} ownerName={space.owner_name} isOwner={isOwner} canEdit={canEdit} branches={branches} activeId={activeBranch?.id ?? null} pendingChanges={stagedOperations.length} onSwitch={switchBranch} onBringToMain={bringBranchToMain} />}
+            branchCount={branches.length}
+            branchName={activeBranch?.name ?? null}
+            collaborators={collaborators.length}
+            lastActivity={(() => { try { const a = JSON.parse(mainFiles.find((f) => f.path === metaPath("actividad"))?.content ?? "[]") as ActivityEntry[]; const l = Array.isArray(a) ? [...a].reverse().find((x) => !x.private) : null; return l ? { user: l.user, text: l.customTitle ?? `${l.action}${l.path ? ` · ${l.path}` : ""}`, at: l.at } : null; } catch { return null; } })()}
+            about={(() => { const r = files.find((f) => !f.is_folder && /^readme\.md$/i.test(f.path)); return r?.content?.split("\n").map((l) => l.trim()).find((l) => l && !l.startsWith("#") && !l.startsWith("```")) ?? null; })()}
             readme={(() => { const r = files.find((f) => !f.is_folder && /^readme\.md$/i.test(f.path)); return r && !(isPrivatePath(privateItems, r.path) && !isOwner) ? { name: r.path, content: r.content ?? "" } : null; })()}
             onUp={() => { const parent = currentFolderPath.includes("/") ? currentFolderPath.slice(0, currentFolderPath.lastIndexOf("/")) : ""; setCurrentFolderPath(parent); setCurrentId(null); }}
             onOpen={(entry) => {

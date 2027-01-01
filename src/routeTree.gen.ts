@@ -22,6 +22,7 @@ import { Route as PDomainRouteImport } from './routes/p/$domain'
 import { Route as SIdRouteImport } from './routes/s.$id'
 import { Route as SpaceIdRouteImport } from './routes/space/$id'
 import { Route as V1ModelsRouteImport } from './routes/v1/models'
+import { Route as ApiPublicAnalyticsRouteImport } from './routes/api/public/analytics'
 import { Route as ApiPublicBackendRouteImport } from './routes/api/public/backend'
 import { Route as ApiPublicEnvRouteImport } from './routes/api/public/env'
 import { Route as ApiPublicGeneratedepofaiRouteImport } from './routes/api/public/generatedepofai'
@@ -103,6 +104,11 @@ const SpaceIdRoute = SpaceIdRouteImport.update({
 const V1ModelsRoute = V1ModelsRouteImport.update({
   id: '/v1/models',
   path: '/v1/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAnalyticsRoute = ApiPublicAnalyticsRouteImport.update({
+  id: '/api/public/analytics',
+  path: '/api/public/analytics',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicBackendRoute = ApiPublicBackendRouteImport.update({
@@ -206,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/s/$id': typeof SIdRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
+  '/api/public/analytics': typeof ApiPublicAnalyticsRoute
   '/api/public/backend': typeof ApiPublicBackendRoute
   '/api/public/env': typeof ApiPublicEnvRoute
   '/api/public/generatedepofai': typeof ApiPublicGeneratedepofaiRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByTo {
   '/s/$id': typeof SIdRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
+  '/api/public/analytics': typeof ApiPublicAnalyticsRoute
   '/api/public/backend': typeof ApiPublicBackendRoute
   '/api/public/env': typeof ApiPublicEnvRoute
   '/api/public/generatedepofai': typeof ApiPublicGeneratedepofaiRoute
@@ -271,6 +279,7 @@ export interface FileRoutesById {
   '/s/$id': typeof SIdRoute
   '/space/$id': typeof SpaceIdRoute
   '/v1/models': typeof V1ModelsRoute
+  '/api/public/analytics': typeof ApiPublicAnalyticsRoute
   '/api/public/backend': typeof ApiPublicBackendRoute
   '/api/public/env': typeof ApiPublicEnvRoute
   '/api/public/generatedepofai': typeof ApiPublicGeneratedepofaiRoute
@@ -305,6 +314,7 @@ export interface FileRouteTypes {
     | '/s/$id'
     | '/space/$id'
     | '/v1/models'
+    | '/api/public/analytics'
     | '/api/public/backend'
     | '/api/public/env'
     | '/api/public/generatedepofai'
@@ -337,6 +347,7 @@ export interface FileRouteTypes {
     | '/s/$id'
     | '/space/$id'
     | '/v1/models'
+    | '/api/public/analytics'
     | '/api/public/backend'
     | '/api/public/env'
     | '/api/public/generatedepofai'
@@ -369,6 +380,7 @@ export interface FileRouteTypes {
     | '/s/$id'
     | '/space/$id'
     | '/v1/models'
+    | '/api/public/analytics'
     | '/api/public/backend'
     | '/api/public/env'
     | '/api/public/generatedepofai'
@@ -402,6 +414,7 @@ export interface RootRouteChildren {
   SIdRoute: typeof SIdRoute
   SpaceIdRoute: typeof SpaceIdRoute
   V1ModelsRoute: typeof V1ModelsRoute
+  ApiPublicAnalyticsRoute: typeof ApiPublicAnalyticsRoute
   ApiPublicBackendRoute: typeof ApiPublicBackendRoute
   ApiPublicEnvRoute: typeof ApiPublicEnvRoute
   ApiPublicGeneratedepofaiRoute: typeof ApiPublicGeneratedepofaiRoute
@@ -512,6 +525,13 @@ declare module '@tanstack/react-router' {
       path: '/v1/models'
       fullPath: '/v1/models'
       preLoaderRoute: typeof V1ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/analytics': {
+      id: '/api/public/analytics'
+      path: '/api/public/analytics'
+      fullPath: '/api/public/analytics'
+      preLoaderRoute: typeof ApiPublicAnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/backend': {
@@ -650,6 +670,7 @@ const rootRouteChildren: RootRouteChildren = {
   SIdRoute: SIdRoute,
   SpaceIdRoute: SpaceIdRoute,
   V1ModelsRoute: V1ModelsRoute,
+  ApiPublicAnalyticsRoute: ApiPublicAnalyticsRoute,
   ApiPublicBackendRoute: ApiPublicBackendRoute,
   ApiPublicEnvRoute: ApiPublicEnvRoute,
   ApiPublicGeneratedepofaiRoute: ApiPublicGeneratedepofaiRoute,

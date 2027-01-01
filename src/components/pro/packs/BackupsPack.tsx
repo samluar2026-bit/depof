@@ -78,6 +78,26 @@ export function BackupsPack({ ctx }: { ctx: ProContext }) {
     finally { setBusy(false); }
   };
 
+  // Historial global: deja el proyecto ENTERO como en la instantánea (también quita lo que se añadió después).
+  const restoreAll = async (meta: BackupMeta) => {
+    let b: Backup; try { b = await load(meta.id); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); return; }
+    const d = diff(b, ctx.files);
+    const addedFolders = ctx.files.filter((f) => f.is_folder && !isMetaPath(f.path) && !b.files.some((x) => x.path === f.path)).map((f) => f.path);
+    if (!d.changed.length && !d.missing.length && !d.added.length && !addedFolders.length) { setMsg("El proyecto ya es igual a esta instantánea."); return; }
+    if (!confirm(`Restaurar TODO el proyecto a «${b.name}»: ${d.changed.length} archivo(s) vuelven atrás, ${d.missing.length} vuelven a aparecer y ${d.added.length + addedFolders.length} creado(s) después se quitan. Queda preparado para que pulses «Publish Changes». ¿Continuar?`)) return;
+    const byPath = new Map(b.files.map((f) => [f.path, f]));
+    const have = new Set(ctx.files.map((f) => f.path));
+    const ops: Parameters<ProContext["stageChanges"]>[0] = [];
+    for (const f of b.files.filter((x) => x.is_folder && !have.has(x.path)).sort((x, y) => x.path.length - y.path.length)) ops.push({ action: "create", path: f.path, content: "", is_folder: true });
+    for (const p of d.missing) ops.push({ action: "create", path: p, content: byPath.get(p)!.content });
+    for (const p of d.changed) ops.push({ action: "update", path: p, content: byPath.get(p)!.content });
+    for (const p of d.added) ops.push({ action: "delete", path: p });
+    for (const p of addedFolders.sort((x, y) => y.length - x.length)) ops.push({ action: "delete", path: p });
+    ctx.stageChanges(ops);
+    void logActivity(ctx.spaceId, ctx.userName, "preparó restaurar el proyecto entero", undefined, b.name);
+    setMsg(`✓ Proyecto preparado como «${b.name}» (${ops.length} cambios). Pulsa «Publish Changes» para aplicarlo${ctx.branchName ? ` en la rama ${ctx.branchName}` : ""}.`);
+  };
+
   return (
     <div className="space-y-4 text-sm">
       <p className="text-muted-foreground">Las copias se guardan en la base de datos Depof: las ve y puede restaurar todo el equipo del espacio, desde cualquier dispositivo.</p>
@@ -97,6 +117,7 @@ export function BackupsPack({ ctx }: { ctx: ProContext }) {
               <Button size="sm" variant="ghost" onClick={() => { if (open === b.id) { setOpen(null); return; } void load(b.id).then(() => setOpen(b.id)).catch((e) => setErr(e instanceof Error ? e.message : String(e))); }}>Comparar</Button>
               <Button size="sm" variant="outline" onClick={() => void download(b)}><Download />ZIP</Button>
               {ctx.canEdit && <Button size="sm" variant="outline" onClick={() => void restore(b)} disabled={busy}><RotateCcw />Restaurar</Button>}
+              {ctx.canEdit && <Button size="sm" onClick={() => void restoreAll(b)} disabled={busy} title="Deja el proyecto entero como en esta instantánea"><RotateCcw />Restaurar todo</Button>}
               <Button size="sm" variant="ghost" onClick={() => { if (confirm(`¿Borrar la copia «${b.name}» para todo el equipo?`)) void deleteBackup(b.id).then(refresh).catch((e) => setErr(e instanceof Error ? e.message : String(e))); }} aria-label="Borrar copia"><Trash2 /></Button>
             </div>
             {open === b.id && d && (

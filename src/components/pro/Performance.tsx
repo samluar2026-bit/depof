@@ -6,7 +6,7 @@ import { isMetaPath } from "@/lib/depofMeta";
 import type { ProContext } from "./types";
 
 type Resource = { name: string; duration: number; size: number; type: string };
-type Run = { load: number; dcl: number; nodes: number; longTasks: number; errors: string[]; resources: Resource[] };
+export type Run = { load: number; dcl: number; nodes: number; longTasks: number; errors: string[]; resources: Resource[] };
 type PageResult = { path: string; run: Run | null; issues: string[]; size: number; score: number };
 
 const PROBE = `<script>(function(){var lt=0,errs=[];try{new PerformanceObserver(function(l){lt+=l.getEntries().length}).observe({type:"longtask",buffered:true})}catch(e){}
@@ -15,13 +15,13 @@ function send(){var n=performance.getEntriesByType("navigation")[0]||{};var res=
 parent.postMessage({depofPerf:true,load:Math.round(performance.now()),dcl:Math.round(n.domContentLoadedEventEnd||0),nodes:document.getElementsByTagName("*").length,longTasks:lt,errors:errs.slice(0,10),resources:res},"*")}
 addEventListener("load",function(){setTimeout(send,300)});})();</script>`;
 
-function withProbe(html: string) {
+export function withProbe(html: string) {
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => `${m}${PROBE}`) : `${PROBE}${html}`;
 }
 
 const bytes = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
 
-function staticIssues(html: string, files: ProContext["files"]) {
+export function staticIssues(html: string, files: ProContext["files"]) {
   const issues: string[] = [];
   const headScripts = (html.match(/<head[\s\S]*?<\/head>/i)?.[0].match(/<script(?![^>]*\b(defer|async|type=["']module)\b)[^>]*src=/gi) ?? []).length;
   if (headScripts) issues.push(`${headScripts} script(s) en <head> sin defer/async bloquean la carga.`);
@@ -41,7 +41,7 @@ function staticIssues(html: string, files: ProContext["files"]) {
   return issues;
 }
 
-function scoreOf(run: Run | null, issues: string[]) {
+export function scoreOf(run: Run | null, issues: string[]) {
   if (!run) return 0;
   let score = 100;
   score -= Math.min(40, Math.max(0, run.load - 800) / 60);

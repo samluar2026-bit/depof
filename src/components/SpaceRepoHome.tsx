@@ -1,5 +1,5 @@
-import { useMemo, type ReactElement } from "react";
-import { BookOpen, FileCode2, FileText, Folder, Image as ImageIcon, Lock, GitBranch, Clock3, Files } from "lucide-react";
+import { useMemo, type ReactElement, type ReactNode } from "react";
+import { BookOpen, FileCode2, FileText, Folder, Image as ImageIcon, Lock, GitBranch, Clock3, Files, Users, Globe } from "lucide-react";
 
 // Inicio del espacio al estilo GitHub: cabecera owner / espacio, barra de rama, tabla de archivos
 // de la carpeta actual y el readme.md renderizado debajo. Se muestra cuando no hay ningún archivo abierto.
@@ -93,14 +93,17 @@ function Markdown({ source }: { source: string }) {
   return <div className="text-sm">{blocks}</div>;
 }
 
-export function SpaceRepoHome({ spaceName, ownerName, isPrivate, folder, entries, totalFiles, readme, lastChange, onOpen, onUp }: {
+export function SpaceRepoHome({ spaceName, ownerName, isPrivate, folder, entries, totalFiles, readme, lastChange, onOpen, onUp, branchSlot, branchCount = 0, branchName, collaborators = 0, lastActivity, about }: {
   spaceName: string; ownerName: string; isPrivate: boolean; folder: string; entries: RepoEntry[]; totalFiles: number;
   readme: { name: string; content: string } | null; lastChange?: string | null; onOpen: (entry: RepoEntry) => void; onUp?: () => void;
+  branchSlot?: ReactNode; branchCount?: number; branchName?: string | null; collaborators?: number;
+  lastActivity?: { user: string; text: string; at: string } | null; about?: string | null;
 }) {
+  const folders = entries.filter((e) => e.is_folder).length;
   return (
     <div className="depof-repo-home min-h-0 flex-1 overflow-auto p-3 sm:p-5">
-      <div className="mx-auto max-w-4xl space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mx-auto max-w-6xl space-y-4">
+        <div className="flex flex-wrap items-center gap-2 border-b pb-3">
           <span className="flex min-w-0 items-center gap-1.5 text-lg">
             <BookOpen className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="truncate text-primary">{ownerName}</span>
@@ -108,39 +111,64 @@ export function SpaceRepoHome({ spaceName, ownerName, isPrivate, folder, entries
             <span className="truncate font-semibold text-primary">{spaceName}</span>
           </span>
           <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">{isPrivate ? "Privado" : "Público"}</span>
+          {branchName && <span className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-600 dark:text-violet-300">Rama: {branchName} · main no cambia</span>}
         </div>
 
-        <div className="overflow-hidden rounded-md border">
-          <div className="flex flex-wrap items-center gap-3 border-b bg-muted/40 px-3 py-2 text-xs">
-            <span className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 font-medium"><GitBranch className="size-3.5" aria-hidden="true" />main</span>
-            {folder && <span className="min-w-0 truncate font-mono text-muted-foreground">{spaceName}/{folder}</span>}
-            <span className="ml-auto inline-flex items-center gap-1 text-muted-foreground"><Files className="size-3.5" aria-hidden="true" />{totalFiles} {totalFiles === 1 ? "archivo" : "archivos"}</span>
-            {lastChange && <span className="inline-flex items-center gap-1 text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true" />{ago(lastChange)}</span>}
-          </div>
-          <ul className="divide-y text-sm">
-            {folder && onUp && (
-              <li><button type="button" onClick={onUp} className="flex w-full items-center gap-3 px-3 py-2 text-left font-mono text-muted-foreground hover:bg-muted/50">..</button></li>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
+          <div className="min-w-0 space-y-4">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {branchSlot ?? <span className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-1 font-medium"><GitBranch className="size-3.5" aria-hidden="true" />main</span>}
+              <span className="inline-flex items-center gap-1 text-muted-foreground"><GitBranch className="size-3.5" aria-hidden="true" /><b className="text-foreground">{branchCount + 1}</b> {branchCount === 0 ? "rama" : "ramas"}</span>
+              {folder && <span className="min-w-0 truncate font-mono text-muted-foreground">{spaceName}/{folder}</span>}
+            </div>
+            <div className="overflow-hidden rounded-md border">
+              <div className="flex flex-wrap items-center gap-3 border-b bg-muted/40 px-3 py-2 text-xs">
+                {lastActivity ? (
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[10px] font-bold uppercase text-primary">{lastActivity.user.slice(0, 1)}</span><b className="shrink-0">{lastActivity.user}</b><span className="truncate text-muted-foreground">{lastActivity.text}</span></span>
+                ) : <span className="flex-1" />}
+                <span className="inline-flex items-center gap-1 text-muted-foreground"><Files className="size-3.5" aria-hidden="true" />{totalFiles} {totalFiles === 1 ? "archivo" : "archivos"}</span>
+                {(lastActivity?.at ?? lastChange) && <span className="inline-flex items-center gap-1 text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true" />{ago(lastActivity?.at ?? lastChange)}</span>}
+              </div>
+              <ul className="divide-y text-sm">
+                {folder && onUp && (
+                  <li><button type="button" onClick={onUp} className="flex w-full items-center gap-3 px-3 py-2 text-left font-mono text-muted-foreground hover:bg-muted/50">..</button></li>
+                )}
+                {entries.map((e) => (
+                  <li key={e.id}>
+                    <button type="button" onClick={() => onOpen(e)} title={e.path} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50">
+                      <EntryIcon entry={e} />
+                      <span className="min-w-0 flex-1 truncate hover:text-primary hover:underline">{e.name}</span>
+                      {e.locked && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Privado" />}
+                      <span className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:inline">{ago(e.date)}</span>
+                    </button>
+                  </li>
+                ))}
+                {entries.length === 0 && <li className="px-3 py-6 text-center text-muted-foreground">Esta carpeta está vacía. Crea un archivo con «Nuevo archivo».</li>}
+              </ul>
+            </div>
+
+            {readme && (
+              <div className="overflow-hidden rounded-md border">
+                <div className="flex items-center gap-2 border-b px-3 py-2 text-sm font-medium"><BookOpen className="size-4" aria-hidden="true" />{readme.name}</div>
+                <div className="p-4 sm:p-6"><Markdown source={readme.content} /></div>
+              </div>
             )}
-            {entries.map((e) => (
-              <li key={e.id}>
-                <button type="button" onClick={() => onOpen(e)} title={e.path} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50">
-                  <EntryIcon entry={e} />
-                  <span className="min-w-0 flex-1 truncate hover:text-primary hover:underline">{e.name}</span>
-                  {e.locked && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Privado" />}
-                  <span className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:inline">{ago(e.date)}</span>
-                </button>
-              </li>
-            ))}
-            {entries.length === 0 && <li className="px-3 py-6 text-center text-muted-foreground">Esta carpeta está vacía. Crea un archivo con «Nuevo archivo».</li>}
-          </ul>
-        </div>
-
-        {readme && (
-          <div className="overflow-hidden rounded-md border">
-            <div className="flex items-center gap-2 border-b px-3 py-2 text-sm font-medium"><BookOpen className="size-4" aria-hidden="true" />{readme.name}</div>
-            <div className="p-4 sm:p-6"><Markdown source={readme.content} /></div>
           </div>
-        )}
+
+          <aside className="space-y-4 text-sm lg:border-l lg:pl-5">
+            <div>
+              <p className="mb-2 font-semibold">Acerca de</p>
+              <p className="text-muted-foreground">{about?.trim() || "Sin descripción. Escríbela en readme.md y saldrá aquí."}</p>
+            </div>
+            <ul className="space-y-2 text-muted-foreground">
+              <li className="flex items-center gap-2"><BookOpen className="size-4" aria-hidden="true" />Readme{readme ? "" : " (falta)"}</li>
+              <li className="flex items-center gap-2"><GitBranch className="size-4" aria-hidden="true" />{branchCount + 1} {branchCount === 0 ? "rama" : "ramas"}</li>
+              <li className="flex items-center gap-2"><Files className="size-4" aria-hidden="true" />{totalFiles} archivos · {folders} carpetas aquí</li>
+              <li className="flex items-center gap-2"><Users className="size-4" aria-hidden="true" />{collaborators + 1} {collaborators === 0 ? "persona" : "personas"} en el equipo</li>
+              <li className="flex items-center gap-2">{isPrivate ? <Lock className="size-4" aria-hidden="true" /> : <Globe className="size-4" aria-hidden="true" />}{isPrivate ? "Privado" : "Público"}</li>
+            </ul>
+          </aside>
+        </div>
       </div>
     </div>
   );

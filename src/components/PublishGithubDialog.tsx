@@ -10,6 +10,7 @@ import { BackendConnectPanel } from "@/components/BackendConnectPanel";
 import { friendlyError } from "@/lib/friendlyError";
 import { connectGithubRepoToVercel, getVercelDeploymentStatus, publishSpaceToGithub } from "@/lib/publish-github.functions";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { listServers, recordServer, type ServerProject } from "@/lib/serverCenter";
 
 type LocalPublishAccess = { space: { id: string; name: string; owner_name: string }; members: { user_name: string; status: string }[] };
 type LocalPublishSnapshot = LocalPublishAccess & { files: { path: string; is_folder: boolean; content: string | null }[] };
@@ -24,7 +25,7 @@ function readLocalPublishAccess(spaceId: string): LocalPublishAccess | null {
   } catch { return null; }
 }
 
-async function loadLocalPublishSnapshot(spaceId: string): Promise<LocalPublishSnapshot> {
+export async function loadLocalPublishSnapshot(spaceId: string): Promise<LocalPublishSnapshot> {
   const [spaceResult, membersResult, filesResult] = await Promise.all([
     supabase.from("spaces").select("id, name, owner_name").eq("id", spaceId).maybeSingle(),
     supabase.from("members").select("user_name, status").eq("space_id", spaceId),
@@ -53,6 +54,10 @@ export function useVercelCompile(spaceId: string, userName: string) {
     const cleanName = projectName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100) || "depof-project";
     const startedAt = Date.now();
     onStatus("Subiendo los archivos…");
+    const log = (level: "info" | "error", text: string, patch: Partial<ServerProject> = {}) => recordServer(spaceId, cleanName, { ...patch, log: { at: new Date().toISOString(), level, text } });
+    try {
+    const prevDeploys = (await listServers(spaceId).catch(() => [])).find((p) => p.projectName === cleanName)?.deploys ?? 0;
+    void log("info", `${userName} inició una publicación`, { state: "PUBLISHING", startedAt, lastDeployAt: new Date().toISOString(), user: userName, deploys: prevDeploys + 1 });
     const snapshot = await loadLocalPublishSnapshot(spaceId);
     const githubResponse = await publish({ data: { spaceId, userName, repoName: cleanName, snapshot } });
     if ("error" in githubResponse) throw new Error(githubResponse.error);
@@ -64,11 +69,20 @@ export function useVercelCompile(spaceId: string, userName: string) {
       await new Promise((resolve) => setTimeout(resolve, 5000));
       const deployment = await checkDeployment({ data: { spaceId, userName, projectId: vercelResponse.projectId, startedAt, snapshot } });
       if ("error" in deployment) throw new Error(deployment.error);
-      if (deployment.state === "READY" && deployment.url) return deployment.url.startsWith("http") ? deployment.url : `https://${deployment.url}`;
+      if (deployment.state === "READY" && deployment.url) {
+        const url = deployment.url.startsWith("http") ? deployment.url : `https://${deployment.url}`;
+        await log("info", "Vercel terminó: la web está en línea", { state: "READY", url, projectId: vercelResponse.projectId, files: snapshot.files.length, bytes: snapshot.files.reduce((t, f) => t + (f.content?.length ?? 0), 0) });
+        return url;
+      }
       if (deployment.state === "ERROR" || deployment.state === "CANCELED") throw new Error(deployment.errorMessage || "Vercel no pudo completar la compilación.");
       onStatus(deployment.state === "BUILDING" ? "Compilando tu web…" : "Esperando a que Vercel inicie la compilación…");
+      if (attempt === 0) void log("info", "Vercel está compilando", { state: "BUILDING", projectId: vercelResponse.projectId });
     }
     throw new Error("La compilación sigue pendiente en Vercel. Todavía no está confirmada; vuelve a intentarlo más tarde.");
+    } catch (err) {
+      await log("error", err instanceof Error ? err.message : String(err), { state: "ERROR" });
+      throw err;
+    }
   };
 }
 
@@ -90,12 +104,15 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
   const connectVercel = useServerFn(connectGithubRepoToVercel);
   const checkDeployment = useServerFn(getVercelDeploymentStatus);
 
+  const serverLog = (level: "info" | "error", text: string, patch: Partial<ServerProject> = {}) => recordServer(spaceId, cleanDomain, { ...patch, log: { at: new Date().toISOString(), level, text } });
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!cleanDomain) return;
     setError(""); setState("publishing"); setStatusText("Subiendo los archivos a GitHub…");
     const startedAt = Date.now();
     try {
+      const prevDeploys = (await listServers(spaceId).catch(() => [])).find((p) => p.projectName === cleanDomain)?.deploys ?? 0;
+      void serverLog("info", `${userName} inició una publicación`, { state: "PUBLISHING", startedAt, lastDeployAt: new Date().toISOString(), user: userName, deploys: prevDeploys + 1 });
       const snapshot = await loadLocalPublishSnapshot(spaceId);
       const githubResponse = await publish({ data: { spaceId, userName, repoName: initialName, snapshot } });
       if ("error" in githubResponse) throw new Error(githubResponse.error);
@@ -109,6 +126,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
         const deployment = await checkDeployment({ data: { spaceId, userName, projectId: vercelResponse.projectId, startedAt, snapshot } });
         if ("error" in deployment) throw new Error(deployment.error);
         if (deployment.state === "READY" && deployment.url) {
+          await serverLog("info", "Vercel terminó: la web está en línea", { state: "READY", url: deployment.url.startsWith("http") ? deployment.url : `https://${deployment.url}`, projectId: vercelResponse.projectId, files: snapshot.files.length, bytes: snapshot.files.reduce((t, f) => t + (f.content?.length ?? 0), 0) });
           setPublishedUrl(deployment.url.startsWith("http") ? deployment.url : `https://${deployment.url}`);
           setDoneVia("vercel"); setState("done"); finished = true; break;
         }
@@ -117,6 +135,7 @@ export function PublishGithubDialog({ spaceId, spaceName, userName, onClose }: {
       }
       if (!finished) throw new Error("La publicación sigue pendiente en Vercel. No se ha confirmado que la web esté lista; vuelve a intentarlo más tarde.");
     } catch (err) {
+      void serverLog("error", err instanceof Error ? err.message : String(err), { state: "ERROR" });
       setError(friendlyError(err, "No se pudo completar la publicación."));
       setState("form");
     }
