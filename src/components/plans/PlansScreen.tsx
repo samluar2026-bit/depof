@@ -14,6 +14,7 @@ const FREE = [
   "Agentes Def y Agente con tokens normales",
   "Publicaciones un poco más lentas (10 segundos)",
   "Marca de agua «Creado por… · desarrollado por Depof» en la vista previa y al publicar",
+  "Guardar hasta 10 backends de Supabase por espacio",
 ];
 const PRO = [
   "Rendimiento extra en Depof",
@@ -24,6 +25,7 @@ const PRO = [
   "700 objetos Pro extremadamente profesionales en Depof Design",
   "Crear tu propia marca de agua: cambia el texto y el icono",
   "Quitar la marca de agua de la vista previa y de tus webs publicadas",
+  "Guardar hasta 20 backends de Supabase por espacio",
 ];
 
 export function PlansScreen({ plan, onClose, onOpenTop }: { plan: Plan; onClose: () => void; onOpenTop: () => void }) {
