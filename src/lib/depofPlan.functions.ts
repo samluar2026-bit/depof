@@ -179,3 +179,35 @@ export const buyProPlan = createServerFn({ method: "POST" })
     if (error) return { ok: false, error: "No se pudo guardar la compra. Inténtalo de nuevo.", account };
     return { ok: true, account: await accountFor(db, data.name) };
   });
+
+
+/** Guarda un backend aplicando el límite del plan del dueño desde el servidor. */
+export const saveSpaceBackendSnapshot = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({
+    spaceId: z.string().uuid(), userName: z.string().trim().min(1).max(100),
+    url: z.string().url().max(200), host: z.string().min(1).max(200),
+    anonKey: z.string().nullable(),
+  }).parse(d))
+  .handler(async ({ data }) => {
+    const { spaceRole } = await import("@/lib/env.server");
+    const role = await spaceRole(data.spaceId, data.userName);
+    if (role === "none") throw new Error("No tienes permiso para guardar backends en este espacio.");
+    const official = await getAdminClient();
+    const { data: space, error: spaceError } = await official.from("spaces").select("owner_name").eq("id", data.spaceId).maybeSingle();
+    if (spaceError || !space?.owner_name) throw new Error("No se pudo verificar el dueño del espacio.");
+    const account = await accountFor(official, space.owner_name);
+    const max = account.plan === "pro" ? 20 : 10;
+    const db = getPromoDb();
+    const id = crypto.randomUUID();
+    const name = `Depof Backend ${id.slice(0, 8).toUpperCase()}`;
+    const { data: saved, error } = await db.rpc("depof_save_backend_limited", {
+      p_id: id, p_space_id: data.spaceId, p_name: name, p_url: data.url,
+      p_host: data.host, p_anon_key: data.anonKey, p_created_by: (await import("@/lib/officialDb.server")).getOfficialDb ? null : null,
+      p_limit: max,
+    } as never);
+    if (error) {
+      if (/DEPof_BACKEND_LIMIT|BACKEND_LIMIT/i.test(error.message)) throw new Error(`Tu plan ${account.plan === "pro" ? "Pro" : "Free"} permite guardar hasta ${max} backends por espacio. Elimina uno para guardar otro.`);
+      throw new Error(error.message);
+    }
+    return saved;
+  });
