@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, Trash2 } from "lucide-react";
+import { Check, Loader2, Save, Trash2, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { checkBackendKey, checkBackendUrl, checkPublicKey, getSpaceBackend, normalizeBackendUrl, readBackendRows, removeSpaceBackend, saveSpaceBackend, type SpaceBackend } from "@/lib/spaceBackend";
+import { checkBackendKey, checkBackendUrl, checkPublicKey, deleteSavedSpaceBackend, getSpaceBackend, listSavedSpaceBackends, normalizeBackendUrl, readBackendRows, removeSpaceBackend, saveSavedSpaceBackend, saveSpaceBackend, type SavedSpaceBackend, type SpaceBackend } from "@/lib/spaceBackend";
 
 /** Icono de Supabase (rayo), dibujado aquí para no depender de otra librería. */
 export function SupabaseIcon({ className = "" }: { className?: string }) {
@@ -19,8 +19,22 @@ export function OwnBackendPanel({ spaceId, canEdit, onSaved }: { spaceId: string
   const [anon, setAnon] = useState("");
   const [state, setState] = useState<"idle" | "checking" | "done">("idle");
   const [error, setError] = useState("");
+  const [savedBackends, setSavedBackends] = useState<SavedSpaceBackend[]>([]);
+  const [savingSaved, setSavingSaved] = useState(false);
+  const [activating, setActivating] = useState<string | null>(null);
 
-  useEffect(() => { void getSpaceBackend(spaceId).then((b) => { setCurrent(b); if (b) { setValue(b.url); setAnon(b.anon_key ?? ""); } }); }, [spaceId]);
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([getSpaceBackend(spaceId), listSavedSpaceBackends(spaceId)])
+      .then(([active, saved]) => {
+        if (!alive) return;
+        setCurrent(active);
+        if (active) { setValue(active.url); setAnon(active.anon_key ?? ""); }
+        setSavedBackends(saved);
+      })
+      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "No se pudieron cargar los backends guardados."); });
+    return () => { alive = false; };
+  }, [spaceId]);
 
   const check = async () => {
     setError("");
@@ -35,6 +49,45 @@ export function OwnBackendPanel({ spaceId, canEdit, onSaved }: { spaceId: string
       const saved = await saveSpaceBackend(spaceId, { ...normalized, anonKey: pub.key });
       setCurrent(saved); setValue(saved.url); setAnon(saved.anon_key ?? ""); setState("done"); onSaved(saved.host);
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo comprobar."); setState("idle"); }
+  };
+
+  const saveSnapshot = async () => {
+    setError("");
+    const normalized = normalizeBackendUrl(value);
+    if (!normalized) { setError("Pon el enlace de tu proyecto Supabase."); return; }
+    const pub = checkPublicKey(anon);
+    if (pub.error) { setError(pub.error); return; }
+    setSavingSaved(true);
+    try {
+      await checkBackendUrl(normalized.url);
+      if (pub.key) await checkBackendKey(normalized.url, pub.key);
+      const saved = await saveSavedSpaceBackend(spaceId, { ...normalized, anonKey: pub.key });
+      setSavedBackends((items) => [saved, ...items.filter((item) => item.id !== saved.id)]);
+      setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar el backend."); }
+    finally { setSavingSaved(false); }
+  };
+
+  const activateSaved = async (saved: SavedSpaceBackend) => {
+    setError("");
+    setActivating(saved.id);
+    try {
+      await checkBackendUrl(saved.url);
+      if (saved.anon_key) await checkBackendKey(saved.url, saved.anon_key);
+      const active = await saveSpaceBackend(spaceId, { url: saved.url, host: saved.host, anonKey: saved.anon_key });
+      setCurrent(active); setValue(active.url); setAnon(active.anon_key ?? ""); setState("done");
+      onSaved(active.host);
+    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo activar el backend."); }
+    finally { setActivating(null); }
+  };
+
+  const removeSaved = async (saved: SavedSpaceBackend) => {
+    if (!confirm(`¿Eliminar ${saved.name} de los backends guardados? El backend que está activo no se desconectará.`)) return;
+    setError("");
+    try {
+      await deleteSavedSpaceBackend(saved.id);
+      setSavedBackends((items) => items.filter((item) => item.id !== saved.id));
+    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo eliminar el backend guardado."); }
   };
 
   const remove = async () => {
@@ -76,6 +129,37 @@ export function OwnBackendPanel({ spaceId, canEdit, onSaved }: { spaceId: string
         </div>
       )}
       {current?.anon_key && state !== "checking" && <BackendExplorer backend={current} />}
+      <div className="space-y-3 rounded-lg border p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <b className="block">Backends guardados</b>
+            <p className="text-xs text-muted-foreground">Guarda varias conexiones y elige cuál queda activa para la web.</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => void saveSnapshot()} disabled={!canEdit || !filled || savingSaved || state === "checking"}>
+            {savingSaved ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+            Guardar backend
+          </Button>
+        </div>
+        {savedBackends.length === 0
+          ? <p className="text-xs text-muted-foreground">Todavía no hay backends guardados.</p>
+          : <div className="space-y-2">
+              {savedBackends.map((saved) => {
+                const active = current?.url === saved.url;
+                return <div key={saved.id} className="flex flex-wrap items-center gap-2 rounded-md border p-2">
+                  <Database className="size-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-medium">{saved.name}{active ? " · En uso" : ""}</p>
+                    <p className="truncate font-mono text-[11px] text-muted-foreground">{saved.host}</p>
+                  </div>
+                  <Button size="sm" variant="ghost" onClick={() => { setValue(saved.url); setAnon(saved.anon_key ?? ""); setState("idle"); }}>Restaurar</Button>
+                  <Button size="sm" variant={active ? "secondary" : "outline"} disabled={!canEdit || activating === saved.id} onClick={() => void activateSaved(saved)}>
+                    {activating === saved.id ? <Loader2 className="size-3 animate-spin" /> : active ? "En uso" : "Usar"}
+                  </Button>
+                  {canEdit && <Button size="icon" variant="ghost" className="size-8 text-destructive" aria-label={`Eliminar ${saved.name}`} title="Eliminar guardado" onClick={() => void removeSaved(saved)}><Trash2 className="size-4" /></Button>}
+                </div>;
+              })}
+            </div>}
+      </div>
       {!canEdit && <p className="text-xs text-muted-foreground">Solo el dueño o un colaborador aprobado puede cambiarlo.</p>}
     </div>
   );
