@@ -67,3 +67,32 @@ export const listStripePayments = createServerFn({ method: "POST" })
       return { error: null, payments };
     } catch (e) { return { error: (e as Error).message, payments: [] as StripePayment[] }; }
   });
+
+
+/** Crea un Payment Link alojado por Stripe para un producto guardado en el espacio. */
+export const createStripePaymentLink = createServerFn({ method: "POST" })
+  .inputValidator((d) => base.extend({ productId: z.string().trim().min(1).max(40) }).parse(d))
+  .handler(async ({ data }) => {
+    const s = await import("@/lib/stripe.server");
+    if (!(await s.spaceOwnerMatches(data.spaceId, data.owner))) return { error: "Solo el dueño del espacio puede crear enlaces de pago.", url: null };
+    const [key, config] = await Promise.all([s.readStripeKey(data.spaceId), s.readStripeConfig(data.spaceId)]);
+    if (!key) return { error: "Conecta Stripe primero.", url: null };
+    if (!config.enabled) return { error: "Activa los cobros antes de crear enlaces.", url: null };
+    const product = config.products.find((p) => p.id === data.productId);
+    if (!product) return { error: "No se encontró el producto guardado. Guarda los productos e inténtalo de nuevo.", url: null };
+    try {
+      const stripeProduct = await s.stripeCall<{ id: string }>(key, "/products", {
+        method: "POST",
+        body: { name: product.name, description: product.description, images: product.image ? [product.image] : undefined, metadata: { depof_space: data.spaceId, depof_product: product.id } },
+      });
+      const price = await s.stripeCall<{ id: string }>(key, "/prices", {
+        method: "POST",
+        body: { product: stripeProduct.id, currency: config.currency, unit_amount: product.price },
+      });
+      const link = await s.stripeCall<{ id: string; url: string }>(key, "/payment_links", {
+        method: "POST",
+        body: { line_items: [{ price: price.id, quantity: 1 }], metadata: { depof_space: data.spaceId, depof_product: product.id } },
+      });
+      return { error: null, url: link.url };
+    } catch (e) { return { error: "Stripe: " + (e as Error).message, url: null }; }
+  });
