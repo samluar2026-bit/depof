@@ -106,3 +106,43 @@ export async function removeSpaceBackend(spaceId: string) {
   if (error) throw new Error(friendly(error.message));
   window.dispatchEvent(new CustomEvent(BACKEND_CHANGED_EVENT, { detail: { spaceId, host: null } }));
 }
+
+
+export type SavedSpaceBackend = {
+  id: string;
+  space_id: string;
+  name: string;
+  url: string;
+  host: string;
+  anon_key: string | null;
+  created_at: string;
+};
+
+const savedTable = () => (supabase as any).from("depof_saved_backends");
+
+export async function listSavedSpaceBackends(spaceId: string): Promise<SavedSpaceBackend[]> {
+  const { data, error } = await savedTable()
+    .select("id, space_id, name, url, host, anon_key, created_at")
+    .eq("space_id", spaceId)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(friendly(error.message));
+  return (data ?? []) as SavedSpaceBackend[];
+}
+
+export async function saveSavedSpaceBackend(spaceId: string, value: { url: string; host: string; anonKey: string | null }) {
+  const { data: auth } = await authClient.auth.getUser();
+  if (!auth.user) throw new Error("Inicia sesión con tu cuenta de Depof para guardar el backend.");
+  const id = crypto.randomUUID();
+  const name = `Depof Backend ${id.slice(0, 8).toUpperCase()}`;
+  const { data, error } = await savedTable()
+    .insert({ id, space_id: spaceId, name, url: value.url, host: value.host, anon_key: value.anonKey, created_by: auth.user.id })
+    .select("id, space_id, name, url, host, anon_key, created_at")
+    .single();
+  if (error) throw new Error(friendly(error.message));
+  return data as SavedSpaceBackend;
+}
+
+export async function deleteSavedSpaceBackend(id: string) {
+  const { error } = await savedTable().delete().eq("id", id);
+  if (error) throw new Error(friendly(error.message));
+}
