@@ -5,6 +5,8 @@ import { fetchAllRows } from "@/lib/fetchAllRows";
 import { APIKeysDialog } from "@/components/APIKeysDialog";
 import { DatabaseRlsPanel } from "@/components/DatabaseRlsPanel";
 import { EdgeFunctionsPanel, EdgeSecretsPanel } from "@/components/EdgePanels";
+import { OwnBackendPanel, SupabaseIcon } from "@/components/OwnBackendPanel";
+import { getSpaceBackend } from "@/lib/spaceBackend";
 import { ArrowLeft, Check, Zap, LockKeyhole, ChevronRight, Copy, Database, KeyRound, Loader2, Plus, Save, Server, ShieldCheck, Table2, Trash2, X } from "lucide-react";
 import {
   COLUMN_TYPES, DEPOF_DB_HOST, DbSetupError, NAME_RE, coerce, createTable, dbRuntimeScript, deleteTable,
@@ -37,11 +39,11 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
   const api: DbApi = mysql ? (mysqlApi as DbApi) : supabaseApi;
   api.setEditor(spaceId, userName);
   const [host, setHost] = useState(mysql ? MYSQL_DEFAULT_HOST : DEPOF_DB_HOST);
-  useEffect(() => { if (mysql) void mysqlHost().then(setHost); }, [mysql]);
+  useEffect(() => { if (mysql) void mysqlHost().then(setHost); else void getSpaceBackend(spaceId).then((b) => { if (b) setHost(b.host); }); }, [mysql, spaceId]);
   const [tables, setTables] = useState<DbTable[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "setup" | "error">("loading");
   const [error, setError] = useState("");
-  const [view, setView] = useState<{ kind: "list" } | { kind: "create" } | { kind: "api-key" } | { kind: "proxy" } | { kind: "rls" } | { kind: "edge-fns" } | { kind: "edge-secrets" } | { kind: "auth-config" } | { kind: "table"; table: DbTable }>({ kind: "list" });
+  const [view, setView] = useState<{ kind: "list" } | { kind: "create" } | { kind: "api-key" } | { kind: "proxy" } | { kind: "rls" } | { kind: "edge-fns" } | { kind: "edge-secrets" } | { kind: "auth-config" } | { kind: "own-backend" } | { kind: "table"; table: DbTable }>({ kind: "list" });
 
   const refresh = async () => {
     try {
@@ -63,7 +65,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {view.kind !== "list" && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setView({ kind: "list" })} aria-label="Volver"><ArrowLeft /></Button>}
           <Database className="size-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <h2 id="db-title" className="truncate font-semibold">{view.kind === "table" ? view.table.name : view.kind === "create" ? "Crear tabla" : view.kind === "api-key" ? "API Key" : view.kind === "proxy" ? "Proxy Server" : view.kind === "rls" ? "Políticas RLS" : view.kind === "edge-fns" ? "Edge Functions" : view.kind === "edge-secrets" ? "Edge Secrets" : view.kind === "auth-config" ? "Configuración Auth Invetado" : mysql ? "Base de datos con MySQL" : "Base de datos"}</h2>
+            <h2 id="db-title" className="truncate font-semibold">{view.kind === "table" ? view.table.name : view.kind === "create" ? "Crear tabla" : view.kind === "api-key" ? "API Key" : view.kind === "proxy" ? "Proxy Server" : view.kind === "rls" ? "Políticas RLS" : view.kind === "edge-fns" ? "Edge Functions" : view.kind === "edge-secrets" ? "Edge Secrets" : view.kind === "auth-config" ? "Configuración Auth Invetado" : view.kind === "own-backend" ? "Añadir tu propio backend" : mysql ? "Base de datos con MySQL" : "Base de datos"}</h2>
             <p className="flex items-center gap-1.5 truncate font-mono text-xs text-muted-foreground">
               <span className={`inline-block size-2 shrink-0 rounded-full ${status === "ok" ? "bg-green-500" : status === "loading" ? "bg-muted-foreground" : "bg-destructive"}`} />
               {host}
@@ -89,7 +91,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
             </div>
           )}
           {status === "ok" && tables && view.kind === "list" && (
-            <TableList mysql={mysql} tables={tables} canEdit={canEdit} onOpen={(table) => setView({ kind: "table", table })} onCreate={() => setView({ kind: "create" })} onApiKey={() => setView({ kind: "api-key" })} onProxy={() => setView({ kind: "proxy" })} onRls={() => setView({ kind: "rls" })} onEdgeFns={() => setView({ kind: "edge-fns" })} onEdgeSecrets={() => setView({ kind: "edge-secrets" })} onAuthConfig={() => setView({ kind: "auth-config" })} />
+            <TableList mysql={mysql} tables={tables} canEdit={canEdit} onOpen={(table) => setView({ kind: "table", table })} onCreate={() => setView({ kind: "create" })} onApiKey={() => setView({ kind: "api-key" })} onProxy={() => setView({ kind: "proxy" })} onRls={() => setView({ kind: "rls" })} onEdgeFns={() => setView({ kind: "edge-fns" })} onEdgeSecrets={() => setView({ kind: "edge-secrets" })} onAuthConfig={() => setView({ kind: "auth-config" })} onOwnBackend={() => setView({ kind: "own-backend" })} />
           )}
           {status === "ok" && view.kind === "api-key" && (
             <APIKeysDialog spaceId={spaceId} onClose={() => setView({ kind: "list" })} />
@@ -97,6 +99,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {status === "ok" && view.kind === "proxy" && !mysql && <ProxyPanel spaceId={spaceId} />}
           {status === "ok" && view.kind === "edge-fns" && canEdit && <EdgeFunctionsPanel spaceId={spaceId} userName={userName} />}
           {status === "ok" && view.kind === "edge-secrets" && canEdit && <EdgeSecretsPanel spaceId={spaceId} userName={userName} />}
+          {status === "ok" && view.kind === "own-backend" && !mysql && <OwnBackendPanel spaceId={spaceId} canEdit={canEdit} onSaved={(h) => setHost(h ?? DEPOF_DB_HOST)} />}
           {status === "ok" && view.kind === "auth-config" && <AuthConfigPanel spaceId={spaceId} isOwner={isOwner} />}
           {status === "ok" && view.kind === "rls" && canEdit && !mysql && <DatabaseRlsPanel tables={tables ?? []} isOwner={isOwner} onApplied={() => void refresh()} />}
           {status === "ok" && view.kind === "create" && canEdit && (
@@ -133,10 +136,11 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
   );
 }
 
-function TableList({ mysql, tables, canEdit, onOpen, onCreate, onApiKey, onProxy, onRls, onEdgeFns, onEdgeSecrets, onAuthConfig }: { mysql: boolean; tables: DbTable[]; canEdit: boolean; onOpen: (t: DbTable) => void; onCreate: () => void; onApiKey: () => void; onProxy: () => void; onRls: () => void; onEdgeFns: () => void; onEdgeSecrets: () => void; onAuthConfig: () => void }) {
+function TableList({ mysql, tables, canEdit, onOpen, onCreate, onApiKey, onProxy, onRls, onEdgeFns, onEdgeSecrets, onAuthConfig, onOwnBackend }: { mysql: boolean; tables: DbTable[]; canEdit: boolean; onOpen: (t: DbTable) => void; onCreate: () => void; onApiKey: () => void; onProxy: () => void; onRls: () => void; onEdgeFns: () => void; onEdgeSecrets: () => void; onAuthConfig: () => void; onOwnBackend: () => void }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">✅ Conectado{mysql ? " a MySQL de Depof (sin login)" : ""}. Los datos son reales y compartidos: el dueño, los colaboradores y tu web publicada ven lo mismo.</p>
+      {canEdit && !mysql && <button type="button" onClick={onOwnBackend} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-emerald-500/10"><SupabaseIcon className="size-6" /></span><span><b className="block">Añadir tu propio backend</b><span className="text-sm text-muted-foreground">Pon el enlace de tu proyecto Supabase</span></span><ChevronRight className="ml-auto size-4 text-muted-foreground" /></button>}
       {canEdit && <button type="button" onClick={onApiKey} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><KeyRound className="size-6" /></span><span><b className="block">API Key</b><span className="text-sm text-muted-foreground">Guarda una clave para este espacio</span></span></button>}
       {canEdit && !mysql && <button type="button" onClick={onProxy} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Server className="size-6" /></span><span><b className="block">Proxy Server</b><span className="text-sm text-muted-foreground">Copia el endpoint para conectar webs externas</span></span><Copy className="ml-auto size-4 text-muted-foreground" /></button>}
       {canEdit && !mysql && <button type="button" onClick={onRls} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><ShieldCheck className="size-6" /></span><span><b className="block">Políticas RLS</b><span className="text-sm text-muted-foreground">Selecciona tablas y configura permisos de acceso</span></span><ChevronRight className="ml-auto size-4 text-muted-foreground" /></button>}

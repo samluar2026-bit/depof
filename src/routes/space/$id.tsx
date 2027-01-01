@@ -37,6 +37,8 @@ import { StripeDialog } from "@/components/StripeDialog";
 import { edgeFromFiles, edgeRuntimeScript } from "@/lib/depofEdge";
 import { NextPreview } from "@/components/NextPreview";
 import { SpreadsheetPreview, isSpreadsheetFile } from "@/components/SpreadsheetPreview";
+import { PdfPreview, isPdfFile } from "@/components/PdfPreview";
+import { BACKEND_CHANGED_EVENT, getSpaceBackend } from "@/lib/spaceBackend";
 import { VuePreviewSelector } from "@/components/VuePreviewSelector";
 import { AiAvatar } from "@/components/AiAvatar";
 import { DepofChristmasHat, DepofLogo } from "@/components/DepofLogo";
@@ -252,6 +254,15 @@ function SpacePage() {
   const [mobilePreview, setMobilePreview] = useState(false);
   const [full, setFull] = useState(false);
   const [dbOpen, setDbOpen] = useState(false);
+  // «Añadir tu propio backend»: si el espacio tiene su Supabase, el botón Base de datos muestra ese enlace.
+  const [backendHost, setBackendHost] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void getSpaceBackend(id).then((b) => { if (alive) setBackendHost(b?.host ?? null); });
+    const onChange = (e: Event) => { const d = (e as CustomEvent<{ spaceId: string; host: string | null }>).detail; if (d?.spaceId === id) setBackendHost(d.host); };
+    window.addEventListener(BACKEND_CHANGED_EVENT, onChange);
+    return () => { alive = false; window.removeEventListener(BACKEND_CHANGED_EVENT, onChange); };
+  }, [id]);
   const [mysqlOpen, setMysqlOpen] = useState(false);
   const [mysqlHostName, setMysqlHostName] = useState(MYSQL_DEFAULT_HOST);
   useEffect(() => { void mysqlHost().then(setMysqlHostName); }, []);
@@ -816,12 +827,14 @@ function SpacePage() {
         let content: string;
         try {
           const bytes = new Uint8Array(await file.arrayBuffer());
-          if (/\.(xlsx|xls)$/i.test(file.name)) {
+          if (/\.(xlsx|xls|pdf)$/i.test(file.name)) {
             let binary = "";
             for (let offset = 0; offset < bytes.length; offset += 0x8000) {
               binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
             }
-            const mime = /\.xls$/i.test(file.name)
+            const mime = /\.pdf$/i.test(file.name)
+              ? "application/pdf"
+              : /\.xls$/i.test(file.name)
               ? "application/vnd.ms-excel"
               : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             content = `data:${mime};base64,${btoa(binary)}`;
@@ -1700,7 +1713,7 @@ function SpacePage() {
               <Button variant="outline" size="sm" className="group justify-start px-2" onClick={() => add(true)}><FolderPlus className="depof-create-folder-icon" />Nueva carpeta</Button>
             </div>
           )}
-          <Button variant="ghost" onClick={() => setDbOpen(true)} className="group h-auto shrink-0 flex-col items-start gap-0.5 whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs transition-colors duration-300 hover:bg-primary/5 hover:text-primary" title={DEPOF_DB_HOST}><span className="flex items-center gap-2"><Database className="size-4 shrink-0 text-primary animate-[bounce_2.4s_ease-in-out_infinite] transition-transform duration-300 ease-out group-hover:scale-110" />Base de datos</span><span className="w-full truncate font-mono text-[10px] text-muted-foreground">{DEPOF_DB_HOST}</span></Button>
+          <Button variant="ghost" onClick={() => setDbOpen(true)} className="group h-auto shrink-0 flex-col items-start gap-0.5 whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs transition-colors duration-300 hover:bg-primary/5 hover:text-primary" title={backendHost ?? DEPOF_DB_HOST}><span className="flex items-center gap-2"><Database className="size-4 shrink-0 text-primary animate-[bounce_2.4s_ease-in-out_infinite] transition-transform duration-300 ease-out group-hover:scale-110" />Base de datos</span><span className="w-full truncate font-mono text-[10px] text-muted-foreground">{backendHost ?? DEPOF_DB_HOST}</span></Button>
           <Button variant="ghost" onClick={() => setMysqlOpen(true)} className="group h-auto shrink-0 flex-col items-start gap-0.5 whitespace-normal rounded-none border-t px-2 py-2 text-left text-xs transition-colors duration-300 hover:bg-primary/5 hover:text-primary" title={mysqlHostName}><span className="flex items-center gap-2"><Database className="size-4 shrink-0 text-primary animate-[bounce_2.4s_ease-in-out_infinite] transition-transform duration-300 ease-out group-hover:scale-110" />Base de datos con MySQL</span><span className="w-full truncate font-mono text-[10px] text-muted-foreground">{mysqlHostName}</span></Button>
         </aside>
 
@@ -1793,7 +1806,7 @@ function SpacePage() {
 
         {(showPreview || mobilePreview) && (
           <section className={`${mobilePreview ? "block" : "hidden"} ${showPreview ? "md:block" : "md:hidden"} relative min-h-0 min-w-0 flex-1 border-l bg-preview md:w-[40%] md:flex-none`}>
-            {current && isSpreadsheetFile(current.path) ? <SpreadsheetPreview path={current.path} content={current.content ?? ""} /> : <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa" className="min-h-0 w-full flex-1 border-0" hideChrome={shownHidden} />}
+            {current && isSpreadsheetFile(current.path) ? <SpreadsheetPreview path={current.path} content={current.content ?? ""} /> : current && isPdfFile(current.path) ? <PdfPreview path={current.path} content={current.content ?? ""} /> : <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa" className="min-h-0 w-full flex-1 border-0" hideChrome={shownHidden} />}
             {previewFiles.some((file) => !file.is_folder && /\.vue$/i.test(file.path)) && !full && <VuePreviewSelector spaceId={id} version={vuePreviewVersion} onVersionChange={setVuePreviewVersion} />}
             <DepofResumer spaceId={id} spaceName={space.name} files={previewFiles} enabled={resumerEnabled} />
             {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}
@@ -1837,7 +1850,7 @@ function SpacePage() {
             <Button variant="outline" size="icon" onClick={() => setFull(false)} title="Cerrar" aria-label="Cerrar"><X /></Button>
           </div>}
           <div className="relative flex min-h-0 flex-1 flex-col">
-            {current && isSpreadsheetFile(current.path) ? <SpreadsheetPreview path={current.path} content={current.content ?? ""} /> : <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} hideChrome={shownHidden} />}
+            {current && isSpreadsheetFile(current.path) ? <SpreadsheetPreview path={current.path} content={current.content ?? ""} /> : current && isPdfFile(current.path) ? <PdfPreview path={current.path} content={current.content ?? ""} /> : <NextPreview files={previewFiles} fallback={preview} nodeUrl={`/node/${id}`} previewBase={previewBase} pagePath={previewPagePath} buildPage={buildPreviewAt} title="Vista previa completa" className="min-h-0 w-full flex-1 border-0 bg-preview" forceFallback={isImagePreviewFile(current)} hideChrome={shownHidden} />}
             {previewFiles.some((file) => !file.is_folder && /\.vue$/i.test(file.path)) && <VuePreviewSelector spaceId={id} version={vuePreviewVersion} onVersionChange={setVuePreviewVersion} />}
             <DepofResumer spaceId={id} spaceName={space.name} files={previewFiles} enabled={resumerEnabled} />
             {!shownHidden && <WatermarkBadge wm={wm} onOpen={() => setWatermarkOpen(true)} />}

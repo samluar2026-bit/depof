@@ -18,7 +18,8 @@ export function StripeDialog({ open, onClose, spaceId, owner, domain }: { open: 
   const connect = useServerFn(connectStripe);
   const disconnect = useServerFn(disconnectStripe);
   const save = useServerFn(saveStripeConfig);
-  const listPayments = useServerFn(listStripePayments);\n  const createPaymentLink = useServerFn(createStripePaymentLink);
+  const listPayments = useServerFn(listStripePayments);
+  const createPaymentLink = useServerFn(createStripePaymentLink);
   const [loading, setLoading] = useState(true);
   const [setup, setSetup] = useState<Awaited<ReturnType<typeof getStripeSetup>> | null>(null);
   const [key, setKey] = useState("");
@@ -28,7 +29,10 @@ export function StripeDialog({ open, onClose, spaceId, owner, domain }: { open: 
   const [enabled, setEnabled] = useState(false);
   const [currency, setCurrency] = useState("usd");
   const [rows, setRows] = useState<Row[]>([]);
-  const [payments, setPayments] = useState<StripePayment[] | null>(null);\n  const [linkBusy, setLinkBusy] = useState<string | null>(null);\n  const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({});\n  const [linkError, setLinkError] = useState<string | null>(null);
+  const [payments, setPayments] = useState<StripePayment[] | null>(null);
+  const [linkBusy, setLinkBusy] = useState<string | null>(null);
+  const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({});
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true); setError(null);
