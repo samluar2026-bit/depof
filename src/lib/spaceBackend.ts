@@ -3,6 +3,7 @@
 // todos leen el enlace; solo el dueño o un colaborador aprobado lo cambia o lo quita).
 import { supabase } from "@/integrations/supabase/client";
 import { authClient } from "@/integrations/supabase/authClient";
+import { saveSpaceBackendSnapshot as saveSnapshotServer } from "@/lib/depofPlan.functions";
 
 export type SpaceBackend = { space_id: string; url: string; host: string; anon_key: string | null; updated_at: string };
 export const BACKEND_CHANGED_EVENT = "depof-backend-changed";
@@ -129,16 +130,11 @@ export async function listSavedSpaceBackends(spaceId: string): Promise<SavedSpac
   return (data ?? []) as SavedSpaceBackend[];
 }
 
-export async function saveSavedSpaceBackend(spaceId: string, value: { url: string; host: string; anonKey: string | null }) {
+export async function saveSavedSpaceBackend(spaceId: string, value: { url: string; host: string; anonKey: string | null }, userName: string) {
   const { data: auth } = await authClient.auth.getUser();
   if (!auth.user) throw new Error("Inicia sesión con tu cuenta de Depof para guardar el backend.");
-  const id = crypto.randomUUID();
-  const name = `Depof Backend ${id.slice(0, 8).toUpperCase()}`;
-  const { data, error } = await savedTable()
-    .insert({ id, space_id: spaceId, name, url: value.url, host: value.host, anon_key: value.anonKey, created_by: auth.user.id })
-    .select("id, space_id, name, url, host, anon_key, created_at")
-    .single();
-  if (error) throw new Error(friendly(error.message));
+  const { data, error } = await saveSnapshotServer({ data: { spaceId, userName, url: value.url, host: value.host, anonKey: value.anonKey } }).then((data) => ({ data, error: null })).catch((error) => ({ data: null, error }));
+  if (error) throw new Error(error instanceof Error ? error.message : "No se pudo guardar el backend.");
   return data as SavedSpaceBackend;
 }
 
