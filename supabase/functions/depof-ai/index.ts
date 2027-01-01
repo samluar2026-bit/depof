@@ -42,14 +42,24 @@ async function callGemini(
   messages: Array<{ role: string; content: string }>,
   maxTokens: number,
   validate: (text: string) => boolean,
+  schemaFormat?: unknown,
 ): Promise<{ ok: true; text: string; data: any; model: string } | { ok: false; message: string }> {
   let message = "Gemini no respondió.";
+  // El endpoint compatible con OpenAI de Gemini solo conserva UN mensaje de sistema:
+  // si se envían varios, descarta las instrucciones principales y responde con JSON libre.
+  // Por eso se unen todas las instrucciones de sistema en un único mensaje inicial.
+  const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+  const geminiMessages = [
+    ...(systemText ? [{ role: "system", content: systemText }] : []),
+    ...messages.filter((m) => m.role !== "system"),
+  ];
   for (const model of GEMINI_MODELS) {
+   for (const format of (schemaFormat ? [schemaFormat, { type: "json_object" }] : [{ type: "json_object" }])) {
     try {
       const response = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages, max_tokens: maxTokens, response_format: { type: "json_object" } }),
+        body: JSON.stringify({ model, messages: geminiMessages, max_tokens: maxTokens, response_format: format }),
         signal: AbortSignal.timeout(90000),
       });
       if (!response.ok) {
@@ -65,7 +75,7 @@ async function callGemini(
         : Array.isArray(rawContent)
           ? rawContent.map((part: any) => typeof part === "string" ? part : String(part?.text ?? "")).join("").trim()
           : "";
-      text = text.replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
+      text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
       let parsed: any = null;
       try { parsed = JSON.parse(text); } catch {
         const firstBrace = text.indexOf("{");
@@ -75,6 +85,15 @@ async function callGemini(
         }
       }
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        if (typeof parsed.answer !== "string") {
+          const alt = [parsed.respuesta, parsed.message, parsed.mensaje, parsed.text, parsed.reply].find((v) => typeof v === "string" && v.trim());
+          if (typeof alt === "string") parsed.answer = alt;
+        }
+        if (parsed.image && typeof parsed.image === "object" && !String(parsed.image.prompt ?? "").trim()) parsed.image = null;
+        if (parsed.publish && typeof parsed.publish === "object" && !String(parsed.publish.domain ?? "").trim()) parsed.publish = null;
+        if (Array.isArray(parsed.changes)) {
+          parsed.changes = parsed.changes.map((c: any) => c && c.action === "delete" ? { action: "delete", path: c.path, content: null } : c);
+        }
         if (typeof parsed.continue !== "boolean") parsed.continue = false;
         if (!Array.isArray(parsed.changes)) parsed.changes = [];
         if (!Object.prototype.hasOwnProperty.call(parsed, "publish")) parsed.publish = null;
@@ -82,10 +101,14 @@ async function callGemini(
         const normalized = JSON.stringify(parsed);
         if (validate(normalized)) return { ok: true, text: normalized, data, model };
       }
-      message = `Gemini (${model}) devolvió un resultado con formato no válido.`;
+      const finish = String(data?.choices?.[0]?.finish_reason ?? "");
+      message = finish === "length"
+        ? `Gemini (${model}) cortó la respuesta por el límite de tokens antes de terminar el JSON.`
+        : `Gemini (${model}) devolvió un resultado con formato no válido.`;
     } catch (error) {
       message = `Gemini (${model}): ${error instanceof Error ? error.message.slice(0, 200) : "error de conexión"}`;
     }
+   }
   }
   return { ok: false, message };
 }
@@ -397,9 +420,9 @@ Deno.serve(async (req: Request) => {
       // RESPALDO: si Groq falla (cuota, límite, error o respuesta inválida) se usa Gemini.
       if (groqFailure) {
         if (!geminiKey) return groqFailure;
-        const gemini = await callGemini(geminiKey, requestPayload.messages as Array<{ role: string; content: string }>, Math.min(8192, Number(requestPayload.max_completion_tokens) || 5000), (text) => {
+        const gemini = await callGemini(geminiKey, requestPayload.messages as Array<{ role: string; content: string }>, Math.min(16384, Math.max(8192, Number(requestPayload.max_completion_tokens) || 8192)), (text) => {
           try { return isValidAgentProposal(JSON.parse(text)); } catch { return false; }
-        });
+        }, structuredResponseFormat);
         if (!gemini.ok) {
           return json({ error: `Groq no pudo responder y el respaldo de Gemini también falló. ${gemini.message}`.trim(), code: "ALL_PROVIDERS_FAILED" }, 502);
         }
