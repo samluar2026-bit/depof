@@ -815,7 +815,19 @@ function SpacePage() {
         if (!original || original.length > 180 || original.includes("\\") || parts.some((part) => !part || part === "." || part === "..")) { skipped++; continue; }
         let content: string;
         try {
-          content = decoder.decode(await file.arrayBuffer());
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          if (/\\.(xlsx|xls)$/i.test(file.name)) {
+            let binary = "";
+            for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+              binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+            }
+            const mime = /\\.xls$/i.test(file.name)
+              ? "application/vnd.ms-excel"
+              : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            content = `data:${mime};base64,${btoa(binary)}`;
+          } else {
+            content = decoder.decode(bytes);
+          }
         } catch {
           skipped++;
           continue;
