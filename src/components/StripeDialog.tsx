@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, CreditCard, ExternalLink, KeyRound, Loader2, Plus, RefreshCw, Trash2, Unplug } from "lucide-react";
+import { CheckCircle2, Copy, CreditCard, ExternalLink, KeyRound, Link2, Loader2, Plus, RefreshCw, Trash2, Unplug } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { connectStripe, disconnectStripe, getStripeSetup, listStripePayments, saveStripeConfig, type StripePayment } from "@/lib/stripe.functions";
+import { connectStripe, disconnectStripe, getStripeSetup, listStripePayments, saveStripeConfig, createStripePaymentLink, type StripePayment } from "@/lib/stripe.functions";
 import { formatMoney, STRIPE_CURRENCIES, ZERO_DECIMAL, type StripeConfig, type StripeProduct } from "@/lib/depofStripe";
 
 const STRIPE = "#635BFF";
@@ -18,7 +18,7 @@ export function StripeDialog({ open, onClose, spaceId, owner, domain }: { open: 
   const connect = useServerFn(connectStripe);
   const disconnect = useServerFn(disconnectStripe);
   const save = useServerFn(saveStripeConfig);
-  const listPayments = useServerFn(listStripePayments);
+  const listPayments = useServerFn(listStripePayments);\n  const createPaymentLink = useServerFn(createStripePaymentLink);
   const [loading, setLoading] = useState(true);
   const [setup, setSetup] = useState<Awaited<ReturnType<typeof getStripeSetup>> | null>(null);
   const [key, setKey] = useState("");
@@ -28,7 +28,7 @@ export function StripeDialog({ open, onClose, spaceId, owner, domain }: { open: 
   const [enabled, setEnabled] = useState(false);
   const [currency, setCurrency] = useState("usd");
   const [rows, setRows] = useState<Row[]>([]);
-  const [payments, setPayments] = useState<StripePayment[] | null>(null);
+  const [payments, setPayments] = useState<StripePayment[] | null>(null);\n  const [linkBusy, setLinkBusy] = useState<string | null>(null);\n  const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({});\n  const [linkError, setLinkError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true); setError(null);
@@ -68,6 +68,15 @@ export function StripeDialog({ open, onClose, spaceId, owner, domain }: { open: 
       else { setRows(r.config.products.map((p) => toRow(p, r.config!.currency))); setSaved(true); setTimeout(() => setSaved(false), 2500); }
     } catch { setError("No se pudo guardar."); }
     setBusy(false);
+  };
+  const doCreatePaymentLink = async (productId: string) => {
+    setLinkBusy(productId); setLinkError(null);
+    try {
+      const r = await createPaymentLink({ data: { spaceId, owner, productId } });
+      if (r.error || !r.url) setLinkError(r.error ?? "No se pudo crear el enlace.");
+      else setPaymentLinks((old) => ({ ...old, [productId]: r.url! }));
+    } catch { setLinkError("No se pudo crear el enlace de pago."); }
+    setLinkBusy(null);
   };
   const setRow = (i: number, patch: Partial<Row>) => setRows((list) => list.map((r, j) => (j === i ? { ...r, ...patch, ...(patch.name !== undefined && !r.id ? {} : {}) } : r)));
   const firstId = rows[0]?.id || (rows[0]?.name ? slug(rows[0].name) : "mi-producto");
@@ -129,6 +138,12 @@ export function StripeDialog({ open, onClose, spaceId, owner, domain }: { open: 
                         <Input placeholder="Descripción (opcional)" value={r.description} onChange={(e) => setRow(i, { description: e.target.value })} aria-label="Descripción" />
                         <Input placeholder="URL https de la imagen (opcional)" value={r.image} onChange={(e) => setRow(i, { image: e.target.value })} aria-label="Imagen" />
                         <p className="font-mono text-[11px] text-muted-foreground">id: {r.id || slug(r.name) || "—"}{r.price && Number.isFinite(Number(r.price.replace(",", "."))) ? " · " + formatMoney(ZERO_DECIMAL.has(currency) ? Number(r.price) : Math.round(Number(r.price.replace(",", ".")) * 100), currency) : ""}</p>
+                        {r.id && <div className="flex flex-wrap items-center gap-2">
+                          <Button type="button" size="sm" variant="outline" disabled={busy || linkBusy === r.id || !enabled} onClick={() => void doCreatePaymentLink(r.id)}>
+                            {linkBusy === r.id ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />} Payment Link
+                          </Button>
+                          {paymentLinks[r.id] && <><a className="max-w-full break-all text-xs underline" href={paymentLinks[r.id]} target="_blank" rel="noopener noreferrer">Abrir enlace de pago</a><Button type="button" size="icon" variant="ghost" aria-label="Copiar Payment Link" onClick={() => void navigator.clipboard.writeText(paymentLinks[r.id])}><Copy className="size-4" /></Button></>}
+                        </div>}
                       </div>
                     ))}
                     <div className="flex flex-wrap gap-2">
