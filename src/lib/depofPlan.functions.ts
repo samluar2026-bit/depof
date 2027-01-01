@@ -186,7 +186,7 @@ export const saveSpaceBackendSnapshot = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({
     spaceId: z.string().uuid(), userName: z.string().trim().min(1).max(100),
     url: z.string().url().max(200), host: z.string().min(1).max(200),
-    anonKey: z.string().nullable(),
+    anonKey: z.string().nullable(), createdBy: z.string().uuid(),
   }).parse(d))
   .handler(async ({ data }) => {
     const { spaceRole } = await import("@/lib/env.server");
@@ -202,7 +202,7 @@ export const saveSpaceBackendSnapshot = createServerFn({ method: "POST" })
     const name = `Depof Backend ${id.slice(0, 8).toUpperCase()}`;
     const { data: saved, error } = await db.rpc("depof_save_backend_limited", {
       p_id: id, p_space_id: data.spaceId, p_name: name, p_url: data.url,
-      p_host: data.host, p_anon_key: data.anonKey, p_created_by: (await import("@/lib/officialDb.server")).getOfficialDb ? null : null,
+      p_host: data.host, p_anon_key: data.anonKey, p_created_by: data.createdBy,
       p_limit: max,
     } as never);
     if (error) {
