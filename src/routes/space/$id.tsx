@@ -816,12 +816,12 @@ function SpacePage() {
         let content: string;
         try {
           const bytes = new Uint8Array(await file.arrayBuffer());
-          if (/\\.(xlsx|xls)$/i.test(file.name)) {
+          if (/\.(xlsx|xls)$/i.test(file.name)) {
             let binary = "";
             for (let offset = 0; offset < bytes.length; offset += 0x8000) {
               binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
             }
-            const mime = /\\.xls$/i.test(file.name)
+            const mime = /\.xls$/i.test(file.name)
               ? "application/vnd.ms-excel"
               : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             content = `data:${mime};base64,${btoa(binary)}`;
@@ -1718,7 +1718,7 @@ function SpacePage() {
               </div>
               <LiveFileBanner samePath={live.samePath} remote={live.remote} currentDraft={draft} canEdit={canEdit} onApply={(content) => { live.markApplied(content); setDraft(content); }} onDismiss={live.clearRemote} />
               {current.path.toLowerCase().endsWith(".depof") && <DepofPackBar path={current.path} value={draft} readOnly={!canEdit} author={name ?? undefined} spaceFiles={files.filter((file) => !file.is_folder && !isMetaPath(file.path) && file.id !== current.id).map((file) => ({ path: file.path, content: file.content ?? "" }))} onChange={setDraft} onExtract={(inner) => stageImportedFiles(inner, "sacó archivos de un .depof", current.path, "Este .depof no guarda archivos.")} />}
-              {/\\.(xlsx|xls)$/i.test(current.path) ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground"><span className="font-semibold text-foreground">Archivo de Excel</span><span>El contenido se muestra en la vista previa de la derecha. Importa el archivo Excel para conservar sus datos.</span></div> : current.path.toLowerCase().endsWith(".def") ? <DefFormatEditor value={draft} readOnly={!canEdit} onChange={setDraft} /> : <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} remoteCursors={live.cursorsHere} onCursor={live.sendCursor} />}
+              {/\.(xlsx|xls)$/i.test(current.path) ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground"><span className="font-semibold text-foreground">Archivo de Excel</span><span>El contenido se muestra en la vista previa de la derecha. Importa el archivo Excel para conservar sus datos.</span></div> : current.path.toLowerCase().endsWith(".def") ? <DefFormatEditor value={draft} readOnly={!canEdit} onChange={setDraft} /> : <SmartCodeEditor value={draft} readOnly={!canEdit} path={current.path} files={files.map((file) => file.path)} onChange={setDraft} remoteCursors={live.cursorsHere} onCursor={live.sendCursor} />}
               {canEdit && <>
                 <input
                   ref={assetInputRef}
