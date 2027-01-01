@@ -99,7 +99,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {status === "ok" && view.kind === "proxy" && !mysql && <ProxyPanel spaceId={spaceId} />}
           {status === "ok" && view.kind === "edge-fns" && canEdit && <EdgeFunctionsPanel spaceId={spaceId} userName={userName} />}
           {status === "ok" && view.kind === "edge-secrets" && canEdit && <EdgeSecretsPanel spaceId={spaceId} userName={userName} />}
-          {status === "ok" && view.kind === "own-backend" && !mysql && <OwnBackendPanel spaceId={spaceId} canEdit={canEdit} onSaved={(h) => setHost(h ?? DEPOF_DB_HOST)} />}
+          {status === "ok" && view.kind === "own-backend" && !mysql && <OwnBackendPanel spaceId={spaceId} userName={userName} canEdit={canEdit} onSaved={(h) => setHost(h ?? DEPOF_DB_HOST)} />}
           {status === "ok" && view.kind === "auth-config" && <AuthConfigPanel spaceId={spaceId} isOwner={isOwner} />}
           {status === "ok" && view.kind === "rls" && canEdit && !mysql && <DatabaseRlsPanel tables={tables ?? []} isOwner={isOwner} onApplied={() => void refresh()} />}
           {status === "ok" && view.kind === "create" && canEdit && (
