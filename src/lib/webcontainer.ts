@@ -111,7 +111,15 @@ export function bootWebContainer(): Promise<WebContainer> {
       if (!configured || !key) throw new Error(error ? `No se pudo leer la licencia de WebContainer: ${error}` : "Falta la licencia de WebContainer (WEBCONTAINER_API_KEY) en Supabase.");
       api.configureAPIKey(key);
       return api.WebContainer.boot({ coep: "credentialless", workdirName: "depof", forwardPreviewErrors: "exceptions-only" });
-    })().catch((cause) => { bootPromise = null; throw cause; });
+    })().catch((cause) => {
+      bootPromise = null;
+      const message = cause instanceof Error ? cause.message : String(cause);
+      // StackBlitz rechaza la licencia si el dominio de la página no está en sus «Allowed sites».
+      if (/not available for use from this referrer|referrer|api ?key/i.test(message)) {
+        throw new Error(`La licencia de WebContainer no permite este dominio (${window.location.origin}). En StackBlitz → WebContainer API → tu clave, añade ${window.location.origin} a los sitios permitidos y vuelve a intentarlo.`);
+      }
+      throw cause;
+    });
   }
   return bootPromise;
 }

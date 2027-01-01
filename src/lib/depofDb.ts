@@ -166,6 +166,46 @@ export function dbRuntimeScript(spaceId: string) {
   };
   const flat = (r) => ({ ...(r.data || {}), id: r.id, created_at: r.created_at });
   window.depof = window.depof || {};
+  // depof.backend: TU Supabase («Añadir tu propio backend»), con tu anon key y tus políticas RLS.
+  let be;
+  const backend = () => be || (be = call("depof_space_backends?select=url,anon_key&space_id=eq." + encodeURIComponent(C.space)).then((r) => {
+    if (!r || !r[0] || !r[0].anon_key) throw new Error("Este espacio no tiene backend propio con anon key. Añádelo en Base de datos → Añadir tu propio backend.");
+    return { url: r[0].url, anonKey: r[0].anon_key };
+  }).catch((e) => { be = null; throw e; }));
+  const query = (table) => {
+    const q = { method: "GET", select: "*", filters: [], order: null, limit: null, body: undefined, single: false };
+    const run = async () => {
+      try {
+        const b = await backend();
+        const params = [];
+        if (q.method === "GET" || q.body !== undefined) params.push("select=" + encodeURIComponent(q.select));
+        q.filters.forEach((f) => params.push(f));
+        if (q.order) params.push("order=" + q.order);
+        if (q.limit != null) params.push("limit=" + q.limit);
+        const h = { apikey: b.anonKey, "Content-Type": "application/json", Prefer: "return=representation" };
+        if (b.anonKey.startsWith("eyJ")) h.Authorization = "Bearer " + b.anonKey;
+        const r = await fetch(b.url + "/rest/v1/" + encodeURIComponent(table) + (params.length ? "?" + params.join("&") : ""), { method: q.method, headers: h, body: q.body === undefined ? undefined : JSON.stringify(q.body) });
+        const t = await r.text(); const d = t ? JSON.parse(t) : null;
+        if (!r.ok) return { data: null, error: { message: (d && d.message) || ("Error " + r.status), status: r.status } };
+        return { data: q.single ? (Array.isArray(d) ? d[0] ?? null : d) : d, error: null };
+      } catch (e) { return { data: null, error: { message: e && e.message ? e.message : String(e) } }; }
+    };
+    const api = {
+      select(cols) { q.select = cols || "*"; return api; },
+      insert(v) { q.method = "POST"; q.body = v; return api; },
+      update(v) { q.method = "PATCH"; q.body = v; return api; },
+      delete() { q.method = "DELETE"; return api; },
+      eq(c, v) { q.filters.push(encodeURIComponent(c) + "=eq." + encodeURIComponent(v)); return api; },
+      neq(c, v) { q.filters.push(encodeURIComponent(c) + "=neq." + encodeURIComponent(v)); return api; },
+      order(c, o) { q.order = encodeURIComponent(c) + (o && o.ascending === false ? ".desc" : ".asc"); return api; },
+      limit(n) { q.limit = Number(n) || 0; return api; },
+      single() { q.single = true; return api; },
+      then(ok, bad) { return run().then(ok, bad); },
+    };
+    return api;
+  };
+  window.depof = window.depof || {};
+  window.depof.backend = { from: query, config: backend };
   window.depof.db = {
     async list(name) { const id = await need(name, false); return (await call("depof_db_rows?select=*&table_id=eq." + id + "&order=created_at&limit=1000")).map(flat); },
     async add(name, data) { const id = await need(name, true); const { id: _i, created_at: _c, ...clean } = data || {}; return flat((await call("depof_db_rows", { method: "POST", body: JSON.stringify({ table_id: id, space_id: C.space, data: clean }) }))[0]); },
