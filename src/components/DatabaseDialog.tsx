@@ -13,7 +13,7 @@ import {
 } from "@/lib/depofDb";
 import { MYSQL_DEFAULT_HOST, mysqlApi, mysqlHost } from "@/lib/depofMysql";
 
-// Misma interfaz para las dos bases: la de Depof (Supabase) y «Base de datos con MySQL» (TiDB Cloud).
+// Misma interfaz para las dos bases: la de Depof (Supabase) y «Base de datos con MySQL» (sin login).
 const supabaseApi = { setEditor: setDbEditor, listTables, createTable, updateTableColumns, deleteTable, listRows, saveRows };
 type DbApi = typeof supabaseApi;
 
@@ -77,7 +77,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
           {status === "setup" && (
             <div className="space-y-2 rounded-md border border-orange-500/40 bg-orange-500/10 p-3 text-sm">
               <p className="font-medium">{mysql ? "Falta conectar MySQL" : "Falta preparar la base de datos"}</p>
-              {mysql ? <p className="text-muted-foreground">Depof todavía no tiene el servidor MySQL conectado. El dueño de Depof debe guardar la conexión de TiDB Cloud en el secreto <code>TIDB_DATABASE_URL</code> de las Edge Functions de Supabase.</p> : <p className="text-muted-foreground">El proyecto {DEPOF_DB_HOST} todavía no tiene las tablas de Depof. El dueño del proyecto Supabase debe ejecutar una vez el archivo <code>supabase-depof-db.sql</code> del repositorio en su SQL Editor.</p>}
+              {mysql ? <p className="text-muted-foreground">La Base de datos con MySQL no respondió. Vuelve a intentarlo en un momento.</p> : <p className="text-muted-foreground">El proyecto {DEPOF_DB_HOST} todavía no tiene las tablas de Depof. El dueño del proyecto Supabase debe ejecutar una vez el archivo <code>supabase-depof-db.sql</code> del repositorio en su SQL Editor.</p>}
               <Button size="sm" variant="outline" onClick={() => { setStatus("loading"); void refresh(); }}>Reintentar</Button>
             </div>
           )}
@@ -136,7 +136,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
 function TableList({ mysql, tables, canEdit, onOpen, onCreate, onApiKey, onProxy, onRls, onEdgeFns, onEdgeSecrets, onAuthConfig }: { mysql: boolean; tables: DbTable[]; canEdit: boolean; onOpen: (t: DbTable) => void; onCreate: () => void; onApiKey: () => void; onProxy: () => void; onRls: () => void; onEdgeFns: () => void; onEdgeSecrets: () => void; onAuthConfig: () => void }) {
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">✅ Conectado{mysql ? " a MySQL real (TiDB Cloud)" : ""}. Los datos son reales y compartidos: el dueño, los colaboradores y tu web publicada ven lo mismo.</p>
+      <p className="text-sm text-muted-foreground">✅ Conectado{mysql ? " a MySQL de Depof (sin login)" : ""}. Los datos son reales y compartidos: el dueño, los colaboradores y tu web publicada ven lo mismo.</p>
       {canEdit && <button type="button" onClick={onApiKey} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><KeyRound className="size-6" /></span><span><b className="block">API Key</b><span className="text-sm text-muted-foreground">Guarda una clave para este espacio</span></span></button>}
       {canEdit && !mysql && <button type="button" onClick={onProxy} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Server className="size-6" /></span><span><b className="block">Proxy Server</b><span className="text-sm text-muted-foreground">Copia el endpoint para conectar webs externas</span></span><Copy className="ml-auto size-4 text-muted-foreground" /></button>}
       {canEdit && !mysql && <button type="button" onClick={onRls} className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><ShieldCheck className="size-6" /></span><span><b className="block">Políticas RLS</b><span className="text-sm text-muted-foreground">Selecciona tablas y configura permisos de acceso</span></span><ChevronRight className="ml-auto size-4 text-muted-foreground" /></button>}

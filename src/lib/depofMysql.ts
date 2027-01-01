@@ -1,12 +1,12 @@
 // «Base de datos con MySQL» de Depof: mismas tablas, columnas y filas que la Base de datos,
-// pero guardadas en un MySQL real (TiDB Cloud) a través de la Edge Function depof-mysql.
-// La conexión (usuario y clave) nunca llega al navegador: vive en el secreto TIDB_DATABASE_URL.
+// guardadas en la base independiente de Depof a través de la Edge Function depof-mysql.
+// Sin cuentas ni login externos: funciona directo, sin configurar nada.
 import type { DbColumn, DbRow, DbTable } from "@/lib/depofDb";
 import { DbSetupError } from "@/lib/depofDb";
 
 export const MYSQL_FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-mysql";
 const KEY = "sb_publishable_QKh21pteda4AGgpd2Y3Kkw_1gfc_1rh";
-export const MYSQL_DEFAULT_HOST = "MySQL · TiDB Cloud";
+export const MYSQL_DEFAULT_HOST = "MySQL · Depof (sin login)";
 
 let editor: { spaceId: string; user: string } | null = null;
 export const setMysqlEditor = (spaceId: string, user: string) => { editor = { spaceId, user }; };
