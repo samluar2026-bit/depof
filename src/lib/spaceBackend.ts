@@ -133,7 +133,7 @@ export async function listSavedSpaceBackends(spaceId: string): Promise<SavedSpac
 export async function saveSavedSpaceBackend(spaceId: string, value: { url: string; host: string; anonKey: string | null }, userName: string) {
   const { data: auth } = await authClient.auth.getUser();
   if (!auth.user) throw new Error("Inicia sesión con tu cuenta de Depof para guardar el backend.");
-  const { data, error } = await saveSnapshotServer({ data: { spaceId, userName, url: value.url, host: value.host, anonKey: value.anonKey } }).then((data) => ({ data, error: null })).catch((error) => ({ data: null, error }));
+  const { data, error } = await saveSnapshotServer({ data: { spaceId, userName, url: value.url, host: value.host, anonKey: value.anonKey, createdBy: auth.user.id } }).then((data) => ({ data, error: null })).catch((error) => ({ data: null, error }));
   if (error) throw new Error(error instanceof Error ? error.message : "No se pudo guardar el backend.");
   return data as SavedSpaceBackend;
 }
