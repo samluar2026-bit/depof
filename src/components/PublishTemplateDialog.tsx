@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, LoaderCircle, Rocket, X } from "lucide-react";
+import { LoaderCircle, Rocket, X } from "lucide-react";
+import { TemplatesIcon } from "@/components/TemplatesDialog";
 import { supabase } from "@/lib/depof-client";
 
 type PublishSpace = { id: string; name: string; owner_name: string; domain?: string | null };
@@ -22,11 +23,14 @@ export function PublishTemplateDialog({ open, onClose, spaces, userName }: {
   const [loading, setLoading] = useState(false);
   const [published, setPublished] = useState<PublishedTemplate[]>([]);
   const [error, setError] = useState("");
+  const [closing, setClosing] = useState(false);
+  const close = () => { if (busy || closing) return; setClosing(true); window.setTimeout(() => { setClosing(false); onClose(); }, 180); };
   const selected = owned.find((s) => s.id === spaceId) ?? null;
   const previewUrl = publicUrl(selected?.domain);
 
   useEffect(() => {
     if (!open) return;
+    setClosing(false);
     setSpaceId(owned.find((s) => !!s.domain)?.id ?? owned[0]?.id ?? "");
     setTemplateName("");
     setDescription("");
@@ -58,11 +62,11 @@ export function PublishTemplateDialog({ open, onClose, spaces, userName }: {
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-3" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="depof-publish-template-title" className="w-full max-w-4xl overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xl animate-in fade-in zoom-in-95 slide-in-from-bottom-3 duration-200">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-3" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="depof-publish-template-title" className={`w-full max-w-4xl overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xl ${closing ? "animate-out fade-out zoom-out-95 slide-out-to-bottom-3 duration-150" : "animate-in fade-in zoom-in-95 slide-in-from-bottom-3 duration-200"}`}>
         <header className="flex items-center justify-between gap-3 border-b p-4">
-          <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><BookOpen className="size-5" /></span><div><h2 id="depof-publish-template-title" className="font-bold">Publicar una plantilla</h2><p className="text-xs text-muted-foreground">Comparte la web de tu espacio en Plantillas.</p></div></div>
-          <button type="button" onClick={onClose} disabled={busy} aria-label="Cerrar" className="rounded-md p-2 hover:bg-muted disabled:opacity-50"><X className="size-5" /></button>
+          <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><TemplatesIcon className="size-5 text-primary depof-tpl-icon-lg" /></span><div><h2 id="depof-publish-template-title" className="font-bold">Publicar una plantilla</h2><p className="text-xs text-muted-foreground">Comparte la web de tu espacio en Plantillas.</p></div></div>
+          <button type="button" onClick={close} disabled={busy || closing} aria-label="Cerrar" className="rounded-md p-2 hover:bg-muted disabled:opacity-50"><X className="size-5" /></button>
         </header>
         <div className="grid max-h-[78vh] gap-4 overflow-y-auto p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="space-y-3">
