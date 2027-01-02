@@ -16,36 +16,31 @@ create policy tinyfish_conversations_space_read
 on public.tinyfish_conversations
 for select to authenticated
 using (
-  space_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and public.depof_edits_space(space_id::uuid)
+  public.depof_can_edit_legacy_space(space_id)
 );
 
 create policy tinyfish_conversations_space_insert
 on public.tinyfish_conversations
 for insert to authenticated
 with check (
-  space_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and public.depof_edits_space(space_id::uuid)
+  public.depof_can_edit_legacy_space(space_id)
 );
 
 create policy tinyfish_conversations_space_update
 on public.tinyfish_conversations
 for update to authenticated
 using (
-  space_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and public.depof_edits_space(space_id::uuid)
+  public.depof_can_edit_legacy_space(space_id)
 )
 with check (
-  space_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and public.depof_edits_space(space_id::uuid)
+  public.depof_can_edit_legacy_space(space_id)
 );
 
 create policy tinyfish_conversations_space_delete
 on public.tinyfish_conversations
 for delete to authenticated
 using (
-  space_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and public.depof_edits_space(space_id::uuid)
+  public.depof_can_edit_legacy_space(space_id)
 );
 
 notify pgrst, 'reload schema';
