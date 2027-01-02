@@ -3,6 +3,7 @@ import { AlertCircle, Info, Server, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { inlinePublicAssets } from "@/lib/preview";
 import { withGameDependencies } from "@/lib/previewExtras";
+import { insertBeforeLastTag } from "@/lib/htmlTags";
 
 type PreviewFile = {
   path: string;
@@ -130,10 +131,9 @@ export function NextPreview({ files, fallback, title, className, forceFallback =
   const withReporter = (doc: string) => {
     const reporter =
       '<script>(() => { const report = () => { const styles = [getComputedStyle(document.body), getComputedStyle(document.documentElement)]; for (const style of styles) { if (style.backgroundImage && style.backgroundImage !== "none") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundImage }, "*"); return; } if (style.backgroundColor && style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") { parent.postMessage({ type: "depof-preview-background", background: style.backgroundColor }, "*"); return; } } }; addEventListener("load", report); setTimeout(report, 0); })();</scr' + 'ipt>';
-    const closingBody = new RegExp("<" + "/body>", "i");
-    return closingBody.test(doc)
-      ? doc.replace(closingBody, reporter + "</" + "body>")
-      : doc + reporter;
+    // Antes de la etiqueta </body> real: un "</body>" dentro del código de un script (p. ej. los archivos
+    // del espacio empaquetados en la vista previa React) no cuenta; meter ahí el script cortaba la página y salía como texto.
+    return insertBeforeLastTag(doc, new RegExp("<" + "/body\\s*>", "i"), reporter) ?? doc + reporter;
   };
   const fallbackWithBackground = useMemo(() => withReporter(fallback), [fallback]);
 
