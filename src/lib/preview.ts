@@ -138,6 +138,49 @@ function previewStorageShim(spaceId?: string) {
 }
 const PREVIEW_STORAGE_SHIM = previewStorageShim();
 
+// Archivos del espacio para fetch("styles.md") / fetch("./datos.json") en la vista previa.
+// La vista previa corre en un iframe srcdoc (sin servidor), así que un fetch relativo fallaría
+// aunque el archivo exista. Solo se incluyen archivos de texto que otro archivo menciona por su nombre.
+// Si el archivo NO existe, se responde 404 «Falta el archivo» (antes salía un fallo de red confuso).
+const LOCAL_FETCH_MAX = 2_000_000;
+export function localFilesRuntimeScript(files: PreviewFile[]) {
+  const code = files.filter((f) => /\.(html?|jsx?|tsx?|mjs|vue|svelte|py|md)$/i.test(f.path)).map((f) => f.content).join("\n");
+  if (!/\bfetch\s*\(|XMLHttpRequest|\.load\s*\(/.test(code)) return "";
+  const map: Record<string, string> = {};
+  let size = 0;
+  for (const f of files) {
+    const content = f.content ?? "";
+    if (content.startsWith("data:") || !/\.(md|markdown|txt|json|csv|tsv|xml|svg|html?|css|js|mjs|yaml|yml|glsl|frag|vert|pgn|fen)$/i.test(f.path)) continue;
+    const name = f.path.split("/").pop() ?? f.path;
+    if (!code.includes(name)) continue;
+    if (size + content.length > LOCAL_FETCH_MAX) break;
+    size += content.length; map[f.path] = content;
+  }
+  const paths = files.map((f) => f.path);
+  return `<script>(() => {
+  if (window.__depofLocalFiles || typeof window.fetch !== "function") return;
+  const FILES = ${JSON.stringify(map).replace(/<\/script/gi, "<\\/script")};
+  const ALL = new Set(${JSON.stringify(paths).replace(/<\/script/gi, "<\\/script")});
+  window.__depofLocalFiles = true;
+  const clean = (u) => { const out = []; for (const part of String(u).split(/[?#]/)[0].split("/")) { if (!part || part === ".") continue; if (part === "..") out.pop(); else out.push(part); } return out.join("/"); };
+  const isLocal = (u) => typeof u === "string" && !/^(?:[a-z][a-z0-9+.-]*:|\\/\\/)/i.test(u.trim()) && u.trim() !== "";
+  const type = (p) => /\\.json$/i.test(p) ? "application/json" : /\\.svg$/i.test(p) ? "image/svg+xml" : /\\.html?$/i.test(p) ? "text/html" : /\\.css$/i.test(p) ? "text/css" : /\\.m?js$/i.test(p) ? "text/javascript" : "text/plain";
+  const original = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input && input.url;
+    if (!isLocal(raw)) return original(input, init);
+    const p = clean(raw);
+    const found = [p, "public/" + p].find((k) => k in FILES);
+    if (found !== undefined) return Promise.resolve(new Response(FILES[found], { status: 200, headers: { "Content-Type": type(found) + "; charset=utf-8" } }));
+    if (ALL.has(p) || ALL.has("public/" + p)) return original(input, init);
+    try { window.dispatchEvent(new CustomEvent("depof:missing-file", { detail: { path: p, url: raw } })); } catch {}
+    console.warn("Depof: falta el archivo «" + p + "» en el espacio. Tu código lo pide con fetch(\\"" + raw + "\\").");
+    return Promise.resolve(new Response("Falta el archivo " + p, { status: 404, statusText: "Falta el archivo", headers: { "Content-Type": "text/plain; charset=utf-8", "X-Depof-Missing": p } }));
+  };
+})();</script>`;
+}
+
+
 const escScript = (s: string) => s.replace(/<\/script/gi, "<\\/script");
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const isReact = (p: string) => /\.(jsx|tsx)$/.test(p);
@@ -714,7 +757,7 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   if (serverOnly.size) files = files.filter((file) => !serverOnly.has(file.path.replace(/^\/+/, "")));
   current = currentPath ? files.find((file) => file.path === currentPath) : undefined;
   // Con spaceId, las webs del espacio tienen window.depof.db (base de datos real) y, si la usan, window.depof.mysql (MySQL de Depof, sin login).
-  const baseShim = previewStorageShim(options.spaceId) + aiSdk + depofModels + generateAi + (options.spaceId ? dbRuntimeScript(options.spaceId) + (files.some((f) => /depof\.mysql\b/.test(f.content)) ? mysqlRuntimeScript(options.spaceId) : "") + stripeRuntimeScript(options.spaceId) : "");
+  const baseShim = previewStorageShim(options.spaceId) + localFilesRuntimeScript(files) + aiSdk + depofModels + generateAi + (options.spaceId ? dbRuntimeScript(options.spaceId) + (files.some((f) => /depof\.mysql\b/.test(f.content)) ? mysqlRuntimeScript(options.spaceId) : "") + stripeRuntimeScript(options.spaceId) : "");
   // Depof App Kit: solo se activa si el espacio usa pages/, components/, modules/, depof.*.json o la API depof.*.
   const kit = usesKit(files);
   // SCSS/Sass/Less se compilan solos en cualquier tipo de web.

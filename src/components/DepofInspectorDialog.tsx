@@ -11,7 +11,7 @@ import { kitIssues } from "@/lib/appKit";
 
 type FileItem = { path: string; content: string; is_folder?: boolean };
 type Severity = "error" | "aviso";
-export type InspectorIssue = { severity: Severity; kind: string; file?: string | undefined; line?: number | undefined; message: string };
+export type InspectorIssue = { severity: Severity; kind: string; file?: string | undefined; line?: number | undefined; message: string; code?: string | undefined };
 
 const STEPS = [
   "Sintaxis de HTML, CSS, JavaScript, JSX y TypeScript",
@@ -68,6 +68,20 @@ function exists(paths: Set<string>, from: string, ref: string) {
 
 const isExternal = (ref: string) => /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\{|\$|<%)/i.test(ref) || ref.trim() === "";
 
+/** La línea de código exacta (recortada) para mostrarla debajo del error. */
+function codeAt(content: string, line: number) { return (content.split("\n")[line - 1] ?? "").trim().slice(0, 200); }
+
+/** Falta un archivo del espacio: mensaje claro con el archivo que falta y el código que lo pide. */
+function missingFile(ref: string, where?: { file: string; line: number }, files?: FileItem[]): InspectorIssue {
+  const name = ref.split(/[?#]/)[0] ?? ref;
+  const content = where && files?.find((f) => f.path === where.file)?.content;
+  return {
+    severity: "error", kind: "Falta el archivo", file: where?.file, line: where?.line,
+    message: `Falta el archivo «${name}» y su código: tu web lo pide${where ? ` en ${where.file}:${where.line}` : ""}, pero no existe en el espacio. Créalo con ese nombre exacto o corrige la ruta.`,
+    code: content && where ? codeAt(content, where.line) : undefined,
+  };
+}
+
 export function staticChecks(files: FileItem[]): InspectorIssue[] {
   const issues: InspectorIssue[] = [];
   const real = files.filter((f) => !f.is_folder);
@@ -87,7 +101,7 @@ export function staticChecks(files: FileItem[]): InspectorIssue[] {
       for (const m of c.matchAll(/<(?:img|script|source|audio|video|iframe|link)\b[^>]*?\s(?:src|href)\s*=\s*["']([^"']+)["']/gi)) {
         const ref = (m[1] ?? "");
         if (isExternal(ref) || /^(?:https?:)?\/\//.test(ref)) continue;
-        if (!exists(paths, f.path, ref)) issues.push({ severity: "error", kind: "Archivo que falta", file: f.path, line: lineOf(c, m.index ?? 0), message: `Se usa "${ref}", pero ese archivo no existe en el espacio.` });
+        if (!exists(paths, f.path, ref)) issues.push(missingFile(ref, { file: f.path, line: lineOf(c, m.index ?? 0) }, real));
       }
       if (/\.html?$/i.test(f.path)) {
         const seen = new Map<string, number>();
@@ -109,8 +123,18 @@ export function staticChecks(files: FileItem[]): InspectorIssue[] {
       for (const m of c.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
         const ref = (m[1] ?? "");
         if (isExternal(ref) || /^(?:https?:)?\/\//.test(ref)) continue;
-        if (!exists(paths, f.path, ref)) issues.push({ severity: "error", kind: "Archivo que falta", file: f.path, line: lineOf(c, m.index ?? 0), message: `El CSS usa "${ref}", pero ese archivo no existe.` });
+        if (!exists(paths, f.path, ref)) issues.push(missingFile(ref, { file: f.path, line: lineOf(c, m.index ?? 0) }, real));
       }
+    }
+  }
+  // fetch("styles.md"), fetch('./datos.json'), new XMLHttpRequest().open("GET", "x.txt")…: archivos del espacio que no existen.
+  for (const f of real) {
+    if (!/\.(html?|jsx?|tsx?|mjs|vue|svelte)$/i.test(f.path)) continue;
+    const c = f.content ?? "";
+    for (const m of c.matchAll(/(?:\bfetch\s*\(\s*|\.open\s*\(\s*["'][A-Z]+["']\s*,\s*)["'`]([^"'`$]+)["'`]/g)) {
+      const ref = (m[1] ?? "").trim();
+      if (isExternal(ref) || /^\/?(?:api|v1|cors)\//.test(ref)) continue;
+      if (!exists(paths, f.path, ref)) issues.push(missingFile(ref, { file: f.path, line: lineOf(c, m.index ?? 0) }, real));
     }
   }
   // Depof App Kit: rutas, componentes, flujos e integraciones.
@@ -161,6 +185,7 @@ export function monitorScript(nonce: string) {
   return `<script>(function(){var N=${JSON.stringify(nonce)};function send(d){try{d.__depofInspector=N;parent.postMessage(d,"*")}catch(e){}}
 function str(a){try{return Array.prototype.map.call(a,function(x){return x&&x.stack?String(x.stack).split("\\n")[0]:typeof x==="object"?JSON.stringify(x):String(x)}).join(" ").slice(0,500)}catch(e){return"(mensaje no legible)"}}
 window.addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.src||t.href)){send({kind:"resource",tag:t.tagName,url:t.src||t.href});return}send({kind:"js",message:String(e.message||e.error||"Error"),stack:e.error&&e.error.stack?String(e.error.stack).slice(0,600):""})},true);
+window.addEventListener("depof:missing-file",function(e){var d=e.detail||{};send({kind:"missing",url:String(d.url||d.path||"")})});
 window.addEventListener("unhandledrejection",function(e){var r=e.reason;send({kind:"promise",message:r&&r.message?r.message:String(r),stack:r&&r.stack?String(r.stack).slice(0,600):""})});
 var ce=console.error;console.error=function(){send({kind:"console",message:str(arguments)});return ce.apply(console,arguments)};
 var of=window.fetch;if(of){window.fetch=function(i,o){var u=typeof i==="string"?i:(i&&i.url)||String(i);var m=((o&&o.method)||(i&&i.method)||"GET").toUpperCase();return of.apply(this,arguments).then(function(r){if(!r.ok)send({kind:"net",method:m,url:u,status:r.status});return r},function(err){send({kind:"net",method:m,url:u,status:0,message:String(err&&err.message||err)});throw err})}}
@@ -189,12 +214,18 @@ function runtimeChecks(files: FileItem[], spaceId: string, frame: HTMLIFrameElem
         let path = d.url;
         try { const u = new URL(d.url, "https://x.invalid"); path = u.pathname.length > 1 ? u.pathname : u.host; } catch { /* */ }
         const where = locate(real, path) ?? locate(real, d.url);
+        const local = !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(String(d.url));
+        if (local && !exists(new Set(real.map((f) => f.path)), "index.html", String(d.url)) && (d.status === 404 || d.status === 0)) { add(missingFile(String(d.url), locate(real, String(d.url)) ?? where, real)); return; }
         const status = d.status ? `HTTP ${d.status}` : `sin respuesta${d.message ? ` (${d.message})` : ""}`;
         add({ severity: "error", kind: "Red", ...where, message: `${d.method} ${d.url} → ${status}` });
       } else if (d.kind === "resource") {
         let ref = d.url;
         try { const u = new URL(d.url); ref = u.pathname.split("/").pop() || d.url; } catch { /* */ }
+        const pathsSet = new Set(real.map((f) => f.path));
+        if (ref && !/^https?:/i.test(ref) && !exists(pathsSet, "index.html", ref) && !real.some((f) => f.path.endsWith("/" + ref))) { add(missingFile(ref, locate(real, ref), real)); return; }
         add({ severity: "error", kind: "Recurso que no carga", ...locate(real, ref), message: `<${String(d.tag).toLowerCase()}> no pudo cargar ${d.url}` });
+      } else if (d.kind === "missing") {
+        add(missingFile(String(d.url), locate(real, String(d.url)), real));
       } else if (d.kind === "cut") {
         add({ severity: "aviso", kind: "Pantalla", message: "Tu web es más alta que la pantalla, pero tiene overflow: hidden. En pantallas pequeñas no se podrá ver lo de abajo." });
       } else if (d.kind === "blank") {
@@ -215,7 +246,7 @@ function runtimeChecks(files: FileItem[], spaceId: string, frame: HTMLIFrameElem
 }
 
 export function issuesToText(issues: InspectorIssue[]) {
-  return issues.map((i, n) => `${n + 1}. [${i.severity === "error" ? "Error" : "Aviso"} · ${i.kind}]${i.file ? ` ${i.file}${i.line ? `:${i.line}` : ""}` : ""}\n   ${i.message}`).join("\n\n");
+  return issues.map((i, n) => `${n + 1}. [${i.severity === "error" ? "Error" : "Aviso"} · ${i.kind}]${i.file ? ` ${i.file}${i.line ? `:${i.line}` : ""}` : ""}\n   ${i.message}${i.code ? `\n   Código: ${i.code}` : ""}`).join("\n\n");
 }
 
 // ---------- Interfaz ----------
@@ -241,7 +272,9 @@ export function DepofInspectorDialog({ open, files, spaceId, onClose }: { open: 
       const runtime = frameRef.current ? await runtimeChecks(list, spaceId, frameRef.current) : [];
       const syntax = await syntaxPromise;
       if (!active) return;
-      const all = [...syntax, ...statics, ...runtime].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "error" ? -1 : 1));
+      const unique = new Map<string, InspectorIssue>();
+      for (const issue of [...syntax, ...statics, ...runtime]) { const key = `${issue.kind}|${issue.file ?? ""}|${issue.line ?? ""}|${issue.message}`; if (!unique.has(key)) unique.set(key, issue); }
+      const all = [...unique.values()].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "error" ? -1 : 1));
       setIssues(all);
     })();
     return () => { active = false; window.clearInterval(timer); };
@@ -306,6 +339,7 @@ export function DepofInspectorDialog({ open, files, spaceId, onClose }: { open: 
                           {i.file && <span className="rounded bg-muted px-1.5 py-0.5 font-mono">{i.file}{i.line ? `:${i.line}` : ""}</span>}
                         </div>
                         <p className="break-words font-mono text-xs">{i.message}</p>
+                        {i.code && <pre className="overflow-x-auto rounded bg-muted px-2 py-1 font-mono text-[11px]"><code>{i.code}</code></pre>}
                       </div>
                       <Button size="icon" variant="ghost" className="size-7 shrink-0" title="Copiar" onClick={() => void copy(issuesToText([i]), n)}>{copied === n ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}</Button>
                     </div>
