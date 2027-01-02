@@ -48,10 +48,11 @@ type Props = {
   canApprove: boolean;
   refreshKey?: number;
   onChanged?: () => void;
+  onApproved?: (title: string) => void;
   isPrivate?: boolean;
 };
 
-export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canApprove, refreshKey = 0, onChanged, isPrivate = false }: Props) {
+export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, canApprove, refreshKey = 0, onChanged, onApproved, isPrivate = false }: Props) {
   const [items, setItems] = useState<ChangeRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -135,6 +136,7 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
     try {
       await reviewSpaceChange(item.id, userName, action);
       if (action === "approve") {
+        if (isOwner) onApproved?.(info[item.id]?.title || aiTitles[item.id] || item.summary);
         const own = info[item.id] ?? {};
         for (const operation of item.operations) {
           const actionLabel = operation.action === "create" ? (operation.is_folder ? "creó una carpeta" : "creó un archivo") : operation.action === "update" ? "editó un archivo" : operation.is_folder ? "eliminó una carpeta" : "eliminó un archivo";
