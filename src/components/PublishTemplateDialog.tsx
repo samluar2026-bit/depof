@@ -36,7 +36,7 @@ export function PublishTemplateDialog({ open, onClose, spaces, userName }: {
     setDescription("");
     setError("");
     setLoading(true);
-    void supabase.from("depof_templates").select("id, name, description, owner_name, preview_url, created_at").order("created_at", { ascending: false }).limit(100)
+    void (supabase as any).from("depof_templates").select("id, name, description, owner_name, preview_url, created_at").order("created_at", { ascending: false }).limit(100)
       .then(({ data, error: loadError }) => {
         if (loadError) setError("No se pudieron cargar las plantillas: " + loadError.message);
         else setPublished((data ?? []) as PublishedTemplate[]);
@@ -48,7 +48,7 @@ export function PublishTemplateDialog({ open, onClose, spaces, userName }: {
     if (!window.confirm(`¿Publicar «${templateName.trim()}» en Plantillas usando la web publicada de «${selected.name}» como vista previa? Será visible para todos.`)) return;
     setBusy(true); setError("");
     try {
-      const { data, error: insertError } = await supabase.from("depof_templates").insert({
+      const { data, error: insertError } = await (supabase as any).from("depof_templates").insert({
         name: templateName.trim(), description: description.trim(), space_id: selected.id,
         owner_name: userName.trim(), preview_url: previewUrl,
       }).select("id, name, description, owner_name, preview_url, created_at").single();
