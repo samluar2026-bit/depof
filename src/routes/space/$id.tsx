@@ -236,8 +236,8 @@ function SpacePage() {
   // Archivos privados (solo el propietario los abre) y aviso de arriba.
   const [privateItems, setPrivateItems] = useState<PrivateItem[]>([]);
   const [privacyBusy, setPrivacyBusy] = useState<string | null>(null);
-  const [topNotice, setTopNotice] = useState<{ id: number; text: string } | null>(null);
-  const showTopNotice = (text: string) => { const n = Date.now(); setTopNotice({ id: n, text }); window.setTimeout(() => setTopNotice((c) => (c?.id === n ? null : c)), 3200); };
+  const [topNotice, setTopNotice] = useState<{ id: number; text: string; success?: boolean } | null>(null);
+  const showTopNotice = (text: string, success = false) => { const n = Date.now(); setTopNotice({ id: n, text, success }); window.setTimeout(() => setTopNotice((c) => (c?.id === n ? null : c)), 3200); };
   const [testsOpen, setTestsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
@@ -1347,7 +1347,7 @@ function SpacePage() {
 
   return (
     <div className={`depof-space-ui flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground${leavingSpace ? " depof-space-leaving" : ""}`}>
-      {topNotice && <div key={topNotice.id} role="status" aria-live="polite" className="depof-private-notice fixed left-1/2 top-3 z-[60] max-w-[92vw] rounded-lg border bg-background px-4 py-2 text-sm font-medium shadow-lg">{topNotice.text}</div>}
+      {topNotice && <div key={topNotice.id} role="status" aria-live="polite" className={`fixed left-1/2 top-3 z-[60] max-w-[92vw] -translate-x-1/2 rounded-lg border px-4 py-2 text-sm font-medium shadow-lg ${topNotice.success ? "border-emerald-400 bg-emerald-500 text-white" : "depof-private-notice bg-background"}`}>{topNotice.text}</div>}
       <TestRunnerDialog open={testsOpen} onClose={() => setTestsOpen(false)} onPassed={() => { if (window.confirm("Las pruebas pasaron correctamente. ¿Quieres abrir Publicar ahora?")) { setTestsOpen(false); setPublishOpen(true); } }} files={previewFiles.filter((f) => !f.is_folder).map((f) => ({ path: f.path, content: f.content ?? "" }))} preview={preview} buildYml={files.find((f) => /(^|\/)build\.ya?ml$/i.test(f.path))?.path ?? null} />
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="text-xl text-primary"><DepofLogo /></Link>
@@ -1602,7 +1602,7 @@ function SpacePage() {
           </div>
         </DialogContent>
       </Dialog>
-      <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canApprove={isOwner || me?.status === "approved"} refreshKey={changesRefresh} onChanged={() => void load()} isPrivate={!!space.is_private} />
+      <SpaceChangesDialog open={changesOpen} onClose={() => setChangesOpen(false)} spaceId={id} userName={name} isOwner={isOwner} canApprove={isOwner || me?.status === "approved"} refreshKey={changesRefresh} onChanged={() => void load()} onApproved={(title) => { if (isOwner) showTopNotice(`Recientemente se autorizó el cambio: ${title}`, true); }} isPrivate={!!space.is_private} />
       <Dialog open={resumerConfirm} onOpenChange={setResumerConfirm}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>{resumerEnabled ? "Desactivar Agente resumido" : "Activar Agente resumido"}</DialogTitle><DialogDescription>{resumerEnabled ? "Depof Resumer dejará de mostrarse en la vista previa y las publicaciones compatibles." : "Depof Resumer podrá analizar el código de esta web y responder preguntas. Usará la conexión Gemini configurada en los secretos de Supabase."}</DialogDescription></DialogHeader>
