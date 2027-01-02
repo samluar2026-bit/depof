@@ -46,15 +46,15 @@ export function CollabApprovedBanner() {
   if (!notice) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-[75] flex justify-center px-3">
-      <div key={notice.id} role="status" aria-live="polite" className="depof-license-alert relative w-full max-w-md overflow-hidden rounded-2xl border border-emerald-500/40 bg-card p-4 text-card-foreground shadow-2xl">
+      <div key={notice.id} role="status" aria-live="polite" className="depof-license-alert relative w-full max-w-md overflow-hidden rounded-2xl border border-primary/60 bg-card p-4 text-card-foreground shadow-2xl">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600"><PartyPopper className="size-5" /></span>
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><PartyPopper className="size-5" /></span>
           <div className="min-w-0">
-            <p className="font-semibold">Te ha aceptado <span className="text-emerald-600">{notice.space}</span></p>
+            <p className="font-semibold">Te ha aceptado <span className="text-primary">{notice.space}</span></p>
             <p className="text-sm text-muted-foreground">Ya eres colaborador: puedes editar este espacio.</p>
           </div>
         </div>
-        <span aria-hidden className="depof-approved-timer absolute inset-x-0 bottom-0 h-1 origin-left bg-emerald-500" />
+        <span aria-hidden className="depof-approved-timer absolute inset-x-0 bottom-0 h-1 origin-left bg-primary" />
       </div>
     </div>
   );

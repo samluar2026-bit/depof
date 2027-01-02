@@ -16,6 +16,10 @@ import { ShareButton, ShareSpaceDialog } from "@/components/ShareSpaceDialog";
 import { ImportDepofButton, ImportDepofDialog } from "@/components/DepofPackImport";
 import { DepofPackBar } from "@/components/DepofPackBar";
 import { TemplatesButton, TemplatesDialog } from "@/components/TemplatesDialog";
+import { GenerateVideoDialog } from "@/components/video/GenerateVideoDialog";
+import { ManageVideosDialog } from "@/components/video/ManageVideosDialog";
+import { DepofVideoIcon, ManageVideosIcon } from "@/components/video/VideoIcons";
+import { listVideos } from "@/lib/depofVideo";
 import { AssetsButton, SpaceAssetsDialog, UploadImageButton, UploadImageConfirmDialog, type SpaceAsset } from "@/components/SpaceAssetsDialog";
 import type { TemplateFiles } from "@/lib/depofTemplates";
 import { Button } from "@/components/ui/button";
@@ -207,6 +211,8 @@ function SpacePage() {
   const [rolesListOpen, setRolesListOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [videosOpen, setVideosOpen] = useState(false);
   const [space, setSpace] = useState<Space | null>(null);
   const [mainFiles, setFiles] = useState<FileRow[]>([]);
   // Ramas: cada quien puede trabajar en su rama; publicar ahí no toca main (lo del dueño).
@@ -405,6 +411,19 @@ function SpacePage() {
       return next;
     });
   };
+
+  // Archivos tal como quedarán al pulsar «Publish Changes» (para Generar Un vídeo / Gestionar los vídeos).
+  const filesWithStaged = useMemo(() => {
+    let out = files.map((f) => ({ path: f.path, is_folder: f.is_folder, content: f.content as string | null }));
+    for (const op of stagedOperations) {
+      if (op.action === "delete") { out = out.filter((f) => f.path !== op.path && !f.path.startsWith(op.path + "/")); continue; }
+      const i = out.findIndex((f) => f.path === op.path);
+      const row = { path: op.path, is_folder: !!("is_folder" in op && op.is_folder), content: op.content };
+      if (i >= 0) out[i] = { ...out[i]!, content: op.content }; else out.push(row);
+    }
+    return out;
+  }, [files, stagedOperations]);
+  const hasVideos = useMemo(() => listVideos(filesWithStaged).length > 0, [filesWithStaged]);
 
   const publishChanges = async () => {
     if (!canEdit || !name || !stagedOperations.length) return;
@@ -1340,6 +1359,8 @@ function SpacePage() {
         {renamerNotice && <span role="status" className="shrink-0 text-xs text-muted-foreground">{renamerNotice}</span>}
         {isOwner && <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" title={space.is_private ? "Hacer público" : "Hacer privado"} aria-label={space.is_private ? "Hacer público" : "Hacer privado"} onClick={async () => { const next = !space.is_private; const { error } = await supabase.from("spaces").update({ is_private: next }).eq("id", id).eq("owner_name", space.owner_name); if (error) { alert("No se pudo cambiar la privacidad: " + error.message); return; } setSpace((current) => current ? { ...current, is_private: next } : current); }}><LockKeyhole className={space.is_private ? "size-4" : "size-4 opacity-40"} /></Button>}
 
+        {isOwner && <Button type="button" variant="outline" size="sm" className="group shrink-0 border-primary/40" onClick={() => setVideoOpen(true)} title="Generar Un vídeo con Depof AI" aria-label="Generar Un vídeo"><DepofVideoIcon className="size-4" /><span className="hidden sm:inline">Generar Un vídeo</span></Button>}
+        {isOwner && hasVideos && <Button type="button" variant="outline" size="sm" className="group depof-video-item shrink-0" onClick={() => setVideosOpen(true)} title="Gestionar los vídeos de «Depof Vídeo»" aria-label="Gestionar los vídeos"><ManageVideosIcon className="size-4" /><span className="hidden sm:inline">Gestionar los vídeos</span></Button>}
         {isOwner && <Button type="button" variant="outline" size="sm" className="shrink-0" disabled={resettingSpace} onClick={() => void resetWholeSpace()} title="Reiniciar este espacio desde cero" aria-label="Nuevo Espacio">{resettingSpace ? <Loader2 className="size-4 animate-spin" /> : <Boxes className="size-4" />}<span className="hidden sm:inline">Nuevo Espacio</span></Button>}
         <button type="button" onClick={() => setVersionOpen(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-primary hover:bg-primary/10" title="Ver información de la versión de esta web">
           <span>Versión</span><span>{Number(space.web_version ?? 1).toFixed(2)}</span>
@@ -1840,6 +1861,8 @@ function SpacePage() {
       <SpaceAssetsDialog open={assetsOpen} onClose={() => setAssetsOpen(false)} assets={spaceAssets} spaceId={id} canEdit={canEdit} highlight={highlightAsset} onDelete={deleteAsset} onUpload={() => galleryInputRef.current?.click()} />
       {canEdit && <ImportDepofDialog open={importDepofOpen} onClose={() => setImportDepofOpen(false)} onImport={importDepofFile} />}
       <ShareSpaceDialog open={shareOpen} onClose={() => setShareOpen(false)} spaceId={id} spaceName={space.name} isPrivate={!!space.is_private} />
+      {isOwner && <GenerateVideoDialog open={videoOpen} onClose={() => setVideoOpen(false)} spaceId={id} spaceName={space.name} files={filesWithStaged} stage={stageSpaceOperations} onSaved={(path) => showTopNotice(`🎬 Vídeo listo en «${path}». Pulsa Publish Changes para guardarlo.`)} />}
+      {isOwner && <ManageVideosDialog open={videosOpen} onClose={() => setVideosOpen(false)} files={filesWithStaged} stage={stageSpaceOperations} />}
       <TemplatesDialog open={templatesOpen} onClose={() => setTemplatesOpen(false)} onApply={applyTemplate} canEdit={canEdit} />
       {isOwner && roleFor && <RoleDialog open onClose={() => setRoleFor(null)} spaceId={id} owner={name ?? ""} member={roleFor} role={roleOf(roleFor)} onChanged={() => void refreshRoles()} />}
       <CollaboratorChat spaceId={id} myName={name} ownerName={space.owner_name} spaceName={space.name} members={members} open={collaboratorChatOpen} onOpen={() => setCollaboratorChatOpen(true)} onClose={() => setCollaboratorChatOpen(false)} />
