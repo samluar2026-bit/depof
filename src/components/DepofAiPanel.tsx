@@ -209,15 +209,6 @@ export function DepofAiPanel({ spaceId, spaceName, files, activeFilePath, open, 
   const [pendingPublish, setPendingPublish] = useState<PublishProposal | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
-
   if (!open) return null;
 
   const saveImage = async (image: AiImage) => {
