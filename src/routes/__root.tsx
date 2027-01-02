@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LicenseRequestBanner } from "../components/LicenseRequestBanner";
 import { DepofViewBridge } from "../components/DepofViewBridge";
+import { CollabApprovedBanner } from "../components/CollabApprovedBanner";
 
 function NotFoundComponent() {
   return (
@@ -132,6 +133,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <LicenseRequestBanner />
+      <CollabApprovedBanner />
       <DepofViewBridge />
     </QueryClientProvider>
   );

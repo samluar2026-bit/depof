@@ -1,10 +1,15 @@
-// Depof · Plantillas de juegos: 10 juegos completos × 6 estilos = 60 plantillas.
+// Depof · Plantillas de juegos: 21 juegos completos × 6 estilos = 126 plantillas (3 en 3D con Three.js).
 // Cada juego genera index.html + style.css + script.js: menú de inicio, puntos, récord guardado,
 // pausa, sonido, controles de teclado y táctiles (celular/tablet), animaciones y fin de partida.
 import type { DepofTemplate, TemplateFiles, TemplateKind } from "@/lib/depofTemplates";
+import { ARENA_JS } from "@/lib/games/arena";
+import { HOCKEY_JS, TORRES_JS, GEMAS_JS } from "@/lib/games/arcade";
+import { LABERINTO_JS, ASTEROIDES_JS, BASKET_JS, BUSCAMINAS_JS } from "@/lib/games/arcade2";
+import { THREE_URL, T3_CORE, CARRERA3D_JS, STACK3D_JS, EXPLORADOR3D_JS } from "@/lib/games/three";
 
-export type GameId = "snake" | "breakout" | "shooter" | "flappy" | "g2048" | "memoria" | "runner" | "tetris" | "zombis" | "ajedrez";
-type GameInfo = { id: GameId; name: string; emoji: string; brand: string; tagline: string; hero: string; howto: string; keys: string; canvas?: [number, number]; pad?: string };
+export type GameId = "snake" | "breakout" | "shooter" | "flappy" | "g2048" | "memoria" | "runner" | "tetris" | "zombis" | "ajedrez"
+  | "arena" | "carrera3d" | "stack3d" | "explorador3d" | "hockey" | "torres" | "gemas" | "laberinto" | "asteroides" | "basket" | "buscaminas";
+type GameInfo = { id: GameId; name: string; emoji: string; brand: string; tagline: string; hero: string; howto: string; keys: string; canvas?: [number, number]; pad?: string; three?: boolean; levelLabel?: string };
 
 export const GAMES: GameInfo[] = [
   { id: "snake", name: "Serpiente Neón", emoji: "🐍", brand: "Neon Snake", tagline: "Come, crece y no te muerdas", hero: "El clásico de la serpiente con luces neón, comida dorada y velocidad que sube por nivel.", howto: "Come los puntos para crecer. La comida dorada vale 5. No choques con las paredes ni contigo.", keys: "Flechas / WASD · desliza el dedo", canvas: [420, 420], pad: "dirs" },
@@ -17,6 +22,17 @@ export const GAMES: GameInfo[] = [
   { id: "tetris", name: "Bloques Caídos", emoji: "🟪", brand: "Block Drop", tagline: "Completa líneas y sube de nivel", hero: "Puzzle de bloques que caen con pieza siguiente, caída rápida y niveles.", howto: "Gira y coloca las piezas para completar líneas. Cada 10 líneas subes de nivel.", keys: "Flechas · ↑ girar · espacio caída rápida", canvas: [300, 600], pad: "tetris" },
   { id: "zombis", name: "Jardín vs Zombis", emoji: "🧟", brand: "Garden Defense", tagline: "Planta, defiende y aguanta las olas", hero: "Defensa de jardín: junta soles, siembra girasoles, lanzaguisantes, nueces y hielo, y frena oleadas de zombis con cono y cubo.", howto: "Toca los ☀️ para juntar soles. Elige una planta arriba y tócala en el césped. Si un zombi llega a tu casa, pierdes (cada fila tiene una podadora de rescate).", keys: "Toca / clic · teclas 1-5 para elegir planta", canvas: [720, 420] },
   { id: "ajedrez", name: "Ajedrez", emoji: "♟️", brand: "Jaque Mate", tagline: "Gánale a la máquina", hero: "Ajedrez completo contra la computadora: jugadas legales, jaque, enroque, captura al paso, coronación y una máquina que juega más fuerte en cada nivel.", howto: "Juegas con blancas. Toca una pieza para ver sus jugadas y toca la casilla a donde va. Da jaque mate para subir de nivel.", keys: "Toca o haz clic en las piezas" },
+  { id: "arena", name: "Arena Royale", emoji: "👑", brand: "Arena Royale", tagline: "Duelo de cartas en tiempo real", hero: "Estrategia en vivo estilo Clash Royale: 10 cartas (tropas, voladores y hechizos), elixir, río con puentes, 2 carriles, torres con coronas, elixir doble y una máquina que defiende y ataca.", howto: "Elige una carta abajo y tócala en tu lado del campo. Gasta elixir 💧 con cabeza, defiende tus torres y derriba la torre del rey enemiga para ganar 3 coronas.", keys: "Toca carta + campo · teclas 1-4", canvas: [420, 720], levelLabel: "Arena" },
+  { id: "carrera3d", name: "Carrera 3D", emoji: "🏎️", brand: "Neon Racer 3D", tagline: "Velocidad pura en 3D", hero: "Carrera 3D en una autopista neón: tráfico real, monedas, adelantamientos al límite y cámara de persecución que se abre con la velocidad.", howto: "Esquiva los autos y junta monedas. Pasa rozando para ganar puntos extra. Cada 900 m sube el nivel y la velocidad.", keys: "← → / A D · toca izquierda o derecha · ↑ turbo · ↓ freno", three: true },
+  { id: "stack3d", name: "Torre 3D", emoji: "🧊", brand: "Stack Tower 3D", tagline: "Apila sin fallar", hero: "Torre apilable 3D: cada bloque se desliza y lo que sobra se corta y cae con física. Encadena colocaciones perfectas para que el bloque crezca.", howto: "Toca (o espacio) para soltar el bloque encima del anterior. Lo que sobresale se corta. ¡Perfecto tres veces seguidas y el bloque crece!", keys: "Toca · clic · espacio", three: true, levelLabel: "Altura" },
+  { id: "explorador3d", name: "Isla 3D", emoji: "🏝️", brand: "Gem Island 3D", tagline: "Explora y junta gemas", hero: "Aventura 3D en tercera persona: recorre una isla con árboles, junta todas las gemas antes de que acabe el tiempo y escapa de los bichos que te persiguen.", howto: "Muévete por la isla y junta todas las gemas 💎. Los bichos rojos te persiguen si te acercas: tienes 3 corazones. Arrastra para girar la cámara.", keys: "WASD / flechas · espacio saltar · arrastra la cámara · joystick táctil", three: true },
+  { id: "hockey", name: "Hockey de Mesa", emoji: "🏒", brand: "Air Hockey Pro", tagline: "Golpea rápido, gana el partido", hero: "Hockey de aire con física real: el disco rebota, acelera con tus golpes y la máquina se vuelve más rápida en cada partido ganado.", howto: "Mueve tu mazo en tu mitad y golpea el disco hacia el arco rival. Gana quien llegue primero a 7 goles.", keys: "Ratón / dedo · flechas", canvas: [420, 700] },
+  { id: "torres", name: "Defensa de Torres", emoji: "🏰", brand: "Kingdom Defense", tagline: "Construye, mejora y resiste", hero: "Tower defense completo: 4 torres (arquero, cañón, hielo y láser) con 3 niveles de mejora, oleadas con enemigos rápidos, tanques y jefes, oro y velocidad x2.", howto: "Elige una torre arriba y tócala junto al camino. Toca una torre para mejorarla o venderla. No dejes que los enemigos lleguen al castillo.", keys: "Toca / clic · teclas 1-4", canvas: [720, 480], levelLabel: "Oleada" },
+  { id: "gemas", name: "Gemas", emoji: "💎", brand: "Gem Crush", tagline: "Une 3 y haz combos", hero: "Puzzle de 3 en raya con cascadas, combos, gemas rayadas (4 en fila) y bombas (5 en fila) que explotan en cadena.", howto: "Desliza o toca dos gemas vecinas para cambiarlas. Junta 3 o más iguales. Llega a la meta antes de quedarte sin movimientos.", keys: "Desliza · toca dos gemas" , canvas: [448, 560] },
+  { id: "laberinto", name: "Laberinto", emoji: "👻", brand: "Maze Chomp", tagline: "Come todo y huye de los fantasmas", hero: "Laberinto clásico de come-cocos con 4 fantasmas que persiguen cada uno a su manera, túnel lateral y súper pastillas para comértelos.", howto: "Come todos los puntos. Las pastillas grandes asustan a los fantasmas y puedes comértelos. Tienes 3 vidas.", keys: "Flechas / WASD · desliza el dedo", canvas: [380, 450], pad: "dirs" },
+  { id: "asteroides", name: "Asteroides", emoji: "☄️", brand: "Astro Blaster", tagline: "Destruye las rocas espaciales", hero: "Arcade espacial con inercia real: gira, acelera y dispara. Las rocas grandes se parten en pedazos cada vez más rápidos.", howto: "Gira y acelera tu nave, dispara a los asteroides y no dejes que te toquen. Limpia la oleada para pasar a la siguiente.", keys: "← → girar · ↑ acelerar · espacio disparar", canvas: [480, 640], pad: "ship", levelLabel: "Oleada" },
+  { id: "basket", name: "Básquet", emoji: "🏀", brand: "Hoop Shot", tagline: "Encesta contra el reloj", hero: "Tiros de básquet con física: rebotes en el aro y el tablero, canastas limpias que valen 3, racha de fuego x2 y aro que se mueve en niveles altos.", howto: "Arrastra el balón hacia atrás y suelta para lanzar. Cada canasta suma tiempo. ¡Sin tocar el aro vale 3!", keys: "Arrastra y suelta · ratón o dedo", canvas: [420, 640] },
+  { id: "buscaminas", name: "Buscaminas", emoji: "💣", brand: "Mine Sweeper", tagline: "Despeja sin pisar una mina", hero: "Buscaminas con primer toque seguro, banderas, apertura rápida alrededor de números y tableros que crecen en cada nivel.", howto: "Toca para excavar. Mantén pulsado o usa clic derecho para poner bandera. Los números dicen cuántas minas hay alrededor.", keys: "Toca · mantén pulsado = bandera · clic derecho", canvas: [420, 470] },
 ];
 
 export const GAME_KINDS: TemplateKind[] = GAMES.map((g) => ({
@@ -516,10 +532,13 @@ function tap(i) {
 }
 B = [...START].map((ch) => ch === "." ? null : (ch === ch.toUpperCase() ? "w" : "b") + ch.toUpperCase()); turn = "w"; moves = []; moved = new Set(); render();
 `,
+  arena: ARENA_JS, carrera3d: CARRERA3D_JS, stack3d: STACK3D_JS, explorador3d: EXPLORADOR3D_JS, hockey: HOCKEY_JS, torres: TORRES_JS,
+  gemas: GEMAS_JS, laberinto: LABERINTO_JS, asteroides: ASTEROIDES_JS, basket: BASKET_JS, buscaminas: BUSCAMINAS_JS,
 };
 
 function padHtml(g: GameInfo) {
   if (g.pad === "dirs") return `<div class="pad"><span></span><button data-dir="up" aria-label="Arriba">▲</button><span></span><button data-dir="left" aria-label="Izquierda">◀</button><button data-dir="down" aria-label="Abajo">▼</button><button data-dir="right" aria-label="Derecha">▶</button></div>`;
+  if (g.pad === "ship") return `<div class="pad pad-row pad-ship"><button data-hold="left" aria-label="Girar a la izquierda">⟲</button><button data-hold="up" aria-label="Acelerar">▲</button><button data-hold="fire" aria-label="Disparar">●</button><button data-hold="right" aria-label="Girar a la derecha">⟳</button></div>`;
   if (g.pad === "tetris") return `<div class="pad pad-row"><button data-act="left" aria-label="Izquierda">◀</button><button data-act="rotate" aria-label="Girar">⟳</button><button data-act="right" aria-label="Derecha">▶</button><button data-act="down" aria-label="Bajar">▼</button><button data-act="drop" aria-label="Caída rápida">⤓</button></div>`;
   return "";
 }
@@ -527,11 +546,12 @@ function padHtml(g: GameInfo) {
 export function buildGame(t: DepofTemplate): TemplateFiles {
   const { kind: k, style: s } = t;
   const g = GAMES.find((x) => x.id === k.game) ?? GAMES[0]!;
-  const stage = g.canvas ? `<canvas data-canvas aria-label="${esc(g.name)}"></canvas>`
+  const stage = g.three ? `<canvas data-canvas3d aria-label="${esc(g.name)}"></canvas>`
+    : g.canvas ? `<canvas data-canvas aria-label="${esc(g.name)}"></canvas>`
     : g.id === "g2048" ? `<div class="board2048" data-board></div>`
     : g.id === "ajedrez" ? `<div class="chess-wrap"><div class="chess" data-board></div><p class="chess-status" data-status></p></div>`
     : `<div class="memo-wrap"><div class="timebar"><i data-time></i></div><div class="memo" data-board></div></div>`;
-  const levelLabel = g.id === "g2048" ? "Máx." : g.id === "shooter" || g.id === "zombis" ? "Oleada" : "Nivel";
+  const levelLabel = g.levelLabel ?? (g.id === "g2048" ? "Máx." : g.id === "shooter" || g.id === "zombis" ? "Oleada" : "Nivel");
   const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -583,6 +603,7 @@ html,body{height:100%}body{font-family:var(--font);background:radial-gradient(90
 .stat.bump b{animation:bump .28s ease}
 .actions{display:flex;gap:6px}.hbtn{width:40px;height:40px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);background:var(--surface);color:var(--text);font-size:1.05rem;cursor:pointer;transition:transform .15s}.hbtn:hover{transform:scale(1.08)}.hbtn:active{transform:scale(.92)}
 .stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;border-radius:calc(var(--radius) * 1.2);background:color-mix(in srgb,var(--surface) 70%,transparent);border:1px solid color-mix(in srgb,var(--text) 8%,transparent);overflow:hidden;touch-action:none}
+canvas[data-canvas3d]{position:absolute;inset:0;border-radius:0!important;box-shadow:none!important}.pad.pad-ship{grid-template-columns:repeat(4,64px)}
 canvas{display:block;border-radius:var(--radius);box-shadow:0 30px 60px -30px color-mix(in srgb,var(--primary) 70%,transparent);touch-action:none}
 .stage.shake{animation:shake .4s}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 62%,transparent);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .3s}
@@ -631,6 +652,7 @@ canvas{display:block;border-radius:var(--radius);box-shadow:0 30px 60px -30px co
 @media (max-width:520px){.brand span:last-child{display:none}.stat{min-width:58px;padding:5px 8px}.hbtn{width:36px;height:36px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
-  const js = `// ${k.brand} · juego de Depof (${g.name})\nconst GAME_ID = "${g.id}";\n${CORE}\n${GAME_JS[g.id]}`;
+  const engine = g.three ? `\n// Motor 3D: Three.js (se carga solo desde la CDN)\nconst THREE_URL = "${THREE_URL}";\n${T3_CORE}` : "";
+  const js = `// ${k.brand} · juego de Depof (${g.name})\nconst GAME_ID = "${g.id}";\n${CORE}${engine}\n${GAME_JS[g.id]}`;
   return { "index.html": html, "style.css": css, "script.js": js };
 }

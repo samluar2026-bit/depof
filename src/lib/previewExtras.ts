@@ -28,6 +28,14 @@ export const GAME_VERSIONS: Record<string, string> = {
   "@dimforge/rapier3d": "0.21.0",
   "@dimforge/rapier2d-compat": "0.21.0",
   "@dimforge/rapier3d-compat": "0.21.0",
+  // Más motores (2-ene): física 3D, PlayCanvas, Excalibur, Box2D (Planck), interpolaciones y paneles de depuración.
+  "cannon-es": "0.20.0",
+  playcanvas: "2.25.0",
+  excalibur: "1.0.1",
+  planck: "1.5.1",
+  "@tweenjs/tween.js": "25.0.0",
+  "lil-gui": "0.21.0",
+  "stats.js": "0.17.0",
 };
 
 // @dimforge/rapier2d y rapier3d (sin -compat) necesitan un empaquetador con WebAssembly y fallan en el navegador:
@@ -318,6 +326,15 @@ export function gameGlobalTags(source: string) {
     tags.push(jsd(`gsap@${GAME_VERSIONS["gsap"]}/dist/gsap.min.js`));
     for (const plugin of GSAP_PLUGINS) if (new RegExp(`\\b${plugin}\\b`).test(source)) tags.push(jsd(`gsap@${GAME_VERSIONS["gsap"]}/dist/${plugin}.min.js`));
   }
+  // PlayCanvas (3D), Planck.js (Box2D), Tween.js, lil-gui, Stats.js y Cannon (global CANNON, última versión con script clásico).
+  if (has(/\bpc\.(?:Application|Entity|Color|Vec3|Quat|StandardMaterial|FILLMODE_\w+|RESOLUTION_\w+|Mouse|Keyboard|TouchDevice|createScript)\b/) && !imported("playcanvas") && !loaded(/playcanvas/)) {
+    tags.push(jsd(`playcanvas@${GAME_VERSIONS["playcanvas"]}/build/playcanvas.min.js`));
+  }
+  if (has(/\bplanck\.(?:World|Vec2|Box|Circle|Edge|Polygon|Chain|Testbed)\b/) && !imported("planck") && !loaded(/planck/)) tags.push(jsd(`planck@${GAME_VERSIONS["planck"]}/dist/planck.min.js`));
+  if (has(/\bTWEEN\.(?:Tween|Easing|Group|update|Interpolation)\b/) && !imported("@tweenjs/tween.js") && !loaded(/tween/)) tags.push(jsd(`@tweenjs/tween.js@${GAME_VERSIONS["@tweenjs/tween.js"]}/dist/tween.umd.js`));
+  if (has(/\bnew\s+lil\.GUI\b/) && !imported("lil-gui") && !loaded(/lil-gui/)) tags.push(jsd(`lil-gui@${GAME_VERSIONS["lil-gui"]}/dist/lil-gui.umd.min.js`));
+  if (has(/\bnew\s+Stats\s*\(\s*\)/) && !has(/\b(?:class|function)\s+Stats\b/) && !imported("stats.js") && !loaded(/stats(?:\.min)?\.js/)) tags.push(jsd(`stats.js@${GAME_VERSIONS["stats.js"]}/build/stats.min.js`));
+  if (has(/\bCANNON\.(?:World|Body|Vec3|Box|Sphere|Plane|Material|ContactMaterial|NaiveBroadphase|SAPBroadphase)\b/) && !imported("cannon-es") && !loaded(/cannon/)) tags.push(jsd("cannon@0.6.2/build/cannon.min.js"));
   return tags;
 }
 
