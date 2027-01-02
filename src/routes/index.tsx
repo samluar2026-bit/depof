@@ -3,6 +3,7 @@ import { DepofHatWheel, DepofLoadFailed, type DepofLoadError } from "@/component
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/depof-client";
 import { accountAccessToken, resolveUserName, useUserName } from "@/lib/user";
+import { AutoApproveToggle } from "@/components/AutoApproveToggle";
 import { emailSignIn, emailSignUp } from "@/lib/depofEntry";
 import { identityRename } from "@/lib/depofIdentityDb";
 import { AiAvatar, aiKind } from "@/components/AiAvatar";
@@ -993,6 +994,7 @@ function Index() {
           {spaces.length > 0 && visibleSpaces.length === 0 && <p className="text-muted-foreground">No se encontraron espacios con ese nombre.</p>}
         </div>
         </>)}
+        <AutoApproveToggle userName={name ?? null} />
       </main>
       {plansOpen && <PlansScreen plan={plan} onClose={() => setPlansOpen(false)} onOpenTop={() => { setPlansOpen(false); setTopOpen(true); }} />}
       {topOpen && <TopWorldScreen userName={name} onClose={() => { setTopOpen(false); void plan.refresh(); }} />}

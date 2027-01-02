@@ -441,12 +441,14 @@ function SpacePage() {
     }
     const actions = stagedOperations.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
     const summary = `${stagedByAi ? "Propuesta preparada por Depof AI. " : ""}Propuso ${actions["create"] ?? 0} creaciones, ${actions["update"] ?? 0} ediciones y ${actions["delete"] ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
-    const { error } = await submitSpaceChangeResult(id, name, summary, stagedOperations as never);
+    const { error, autoApproved, autoError } = await submitSpaceChangeResult(id, name, summary, stagedOperations as never);
     if (error) { alert("No se pudieron publicar los cambios: " + error.message); return; }
     if (!isOwner) void recordDuoEdits(id, name, stagedOperations.filter((o) => o.action === "update").map((o) => o.path)).catch(() => {});
     setStagedOperations([]);
     setStagedByAi(false);
     setChangesRefresh((value) => value + 1);
+    if (autoApproved) { showTopNotice("⚡ Autorizado automáticamente. Ya está en tu espacio."); await load(); return; }
+    if (autoError) showTopNotice("No se pudo autorizar solo: " + autoError + ". Quedó en «Cambios».");
     setChangesOpen(true);
   };
   const switchBranch = (branchId: string | null) => {

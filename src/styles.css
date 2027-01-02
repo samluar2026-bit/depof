@@ -996,3 +996,13 @@ body:has(.depof-space-ui) [data-radix-popper-content-wrapper] > * { animation: d
 @media (prefers-reduced-motion: reduce) {
   .depof-video-reel, .depof-video-rec, .depof-video-speed, .depof-video-play, .depof-video-hero, .depof-video-gear-spin, .depof-video-item, .depof-video-reveal, .depof-video-full { animation: none !important; }
 }
+
+/* Quitar confirmaciones: icono que «revive» (gira, se detiene y late). */
+.depof-revive-ring { transform-box: view-box; transform-origin: 12px 12px; animation: depof-revive-spin 2.8s cubic-bezier(.6,.05,.3,1) infinite; }
+.depof-revive-beat { stroke-dasharray: 18; stroke-dashoffset: 18; animation: depof-revive-beat 2.8s ease-in-out infinite; }
+.depof-revive-on .depof-revive-ring { animation-duration: 1.6s; }
+.depof-revive-on .depof-revive-beat { animation-duration: 1.6s; }
+.group:hover .depof-revive-ring { animation-duration: 1.1s; }
+@keyframes depof-revive-spin { 0% { transform: rotate(0) scale(1); } 45% { transform: rotate(-360deg) scale(.9); } 55% { transform: rotate(-360deg) scale(1.12); } 70%, 100% { transform: rotate(-360deg) scale(1); } }
+@keyframes depof-revive-beat { 0%, 40% { stroke-dashoffset: 18; opacity: .3; } 60% { stroke-dashoffset: 0; opacity: 1; } 85%, 100% { stroke-dashoffset: 0; opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .depof-revive-ring, .depof-revive-beat { animation: none !important; stroke-dashoffset: 0; } }

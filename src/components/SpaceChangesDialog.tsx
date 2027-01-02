@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, RefreshCw, Trash2, Clock3, GitPullRequest, Sparkles } from "lucide-react";
 import { listSpaceChanges, reviewSpaceChange, type ChangeRequest } from "@/lib/spaceChanges";
+import { isAutoApproveOn } from "@/lib/autoApprove";
 import { Button } from "@/components/ui/button";
 import { logActivity, readMeta, writeMeta } from "@/lib/depofMeta";
 import { supabase } from "@/integrations/supabase/client";
@@ -127,7 +128,9 @@ export function SpaceChangesDialog({ open, onClose, spaceId, userName, isOwner, 
     const message = action === "approve"
       ? `¿Autorizar los cambios de ${item.author_name}? Se aplicarán a los archivos del espacio.`
       : "¿Eliminar permanentemente este registro de cambios? No se puede deshacer.";
-    if (!window.confirm(message)) return;
+    // Con «Quitar confirmaciones» activado, el dueño autoriza sin la ventanita de confirmar.
+    const skipConfirm = action === "approve" && isOwner && isAutoApproveOn(userName);
+    if (!skipConfirm && !window.confirm(message)) return;
     setBusy(item.id);
     try {
       await reviewSpaceChange(item.id, userName, action);

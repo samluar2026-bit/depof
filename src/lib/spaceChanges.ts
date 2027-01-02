@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { DEPOF_DB_KEY } from "@/lib/depofDb";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { authClient } from "@/integrations/supabase/authClient";
+import { isAutoApproveOn, sameName } from "@/lib/autoApprove";
+import { logActivity } from "@/lib/depofMeta";
 
 const INDEPENDENT_URL = "https://gcvxwimitqytrracyjlt.supabase.co";
 const CHANGES_FN = `${INDEPENDENT_URL}/functions/v1/depof-changes`;
@@ -36,7 +38,28 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 export async function submitSpaceChange(spaceId: string, author: string, summary: string, operations: ChangeOperation[]) {
-  return call<{ id: string }>({ action: "submit", spaceId, author, summary: summary.slice(0, 240), operations });
+  const sent = await call<{ id: string }>({ action: "submit", spaceId, author, summary: summary.slice(0, 240), operations });
+  // «Quitar confirmaciones»: si es TU espacio y lo tienes activado, se autoriza al instante.
+  if (sent?.id && isAutoApproveOn(author)) {
+    const { data: space } = await supabase.from("spaces").select("owner_name").eq("id", spaceId).maybeSingle();
+    if (sameName((space as { owner_name?: string } | null)?.owner_name, author)) {
+      try {
+        await reviewSpaceChange(sent.id, author, "approve");
+        // El registro se escribe uno tras otro (lee y guarda la lista) para no pisarse.
+        void (async () => {
+          for (const op of operations) {
+            const label = op.action === "create" ? (op.is_folder ? "creó una carpeta" : "creó un archivo") : op.action === "update" ? "editó un archivo" : op.is_folder ? "eliminó una carpeta" : "eliminó un archivo";
+            await logActivity(spaceId, author, label, op.path, `Autorizado automáticamente (sin confirmaciones). Propuesta: ${summary.slice(0, 240)}`, { changeId: sent.id }).catch(() => undefined);
+          }
+        })();
+        return { ...sent, autoApproved: true };
+      } catch (e) {
+        // Si falla, el cambio queda pendiente en «Cambios» para autorizarlo a mano (no se pierde).
+        return { ...sent, autoApproved: false, autoError: e instanceof Error ? e.message : String(e) };
+      }
+    }
+  }
+  return { ...sent, autoApproved: false };
 }
 
 export async function listSpaceChanges(spaceId: string) {
@@ -148,7 +171,7 @@ export async function reviewSpaceChange(requestId: string, reviewer: string, act
 }
 
 /** Igual que submitSpaceChange pero devuelve { error } como hacía la RPC anterior. */
-export async function submitSpaceChangeResult(spaceId: string, author: string, summary: string, operations: ChangeOperation[]): Promise<{ error: { message: string } | null }> {
-  try { await submitSpaceChange(spaceId, author, summary, operations); return { error: null }; }
+export async function submitSpaceChangeResult(spaceId: string, author: string, summary: string, operations: ChangeOperation[]): Promise<{ error: { message: string } | null; autoApproved?: boolean | undefined; autoError?: string | undefined }> {
+  try { const r = await submitSpaceChange(spaceId, author, summary, operations); return { error: null, autoApproved: r.autoApproved, autoError: "autoError" in r ? r.autoError : undefined }; }
   catch (e) { return { error: { message: e instanceof Error ? e.message : String(e) } }; }
 }
