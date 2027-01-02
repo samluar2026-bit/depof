@@ -38,6 +38,14 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
   const [needsTap, setNeedsTap] = useState(false);
   const [muted, setMuted] = useState(false);
   const peers = [...new Set([ownerName, ...members.filter(m => m.status === "approved").map(m => m.user_name)])].filter(n => n && n !== myName);
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
   useEffect(() => {
     let alive = true;
@@ -197,8 +205,8 @@ export function CollaboratorChat({ spaceId, myName, ownerName, spaceName, member
   const statusText = callState === "active" ? "Llamada en curso" : incoming ? "Llamada entrante" : call?.status === "accepted" ? "Conectando audio…" : "Llamando…";
   const callBar = <><span className="text-sm">{statusText}</span><div className="flex gap-2">{needsTap && <Button size="sm" onClick={playRemote}><Volume2 /> Activar sonido</Button>}<Button size="icon" variant="outline" onClick={toggleMute} aria-label={muted ? "Activar el audio recibido" : "Silenciar el audio recibido"} title={muted ? "Activar el audio recibido" : "Silenciar el audio recibido"}>{muted ? <VolumeX /> : <Volume2 />}</Button><Button size="icon" variant="destructive" onClick={() => void hangup()} aria-label="Colgar"><PhoneOff /></Button></div></>;
   const conversation = selected ? messages.filter(m => (m.sender_name === myName && m.recipient_name === selected) || (m.sender_name === selected && m.recipient_name === myName)) : [];
-  return <><audio ref={audio} autoPlay className="hidden" />{call && !incoming && !open && <div className="fixed inset-x-2 bottom-3 z-[100] mx-auto max-w-xl rounded-xl border bg-background p-3 shadow-lg"><div className="flex items-center justify-between gap-2">{callBar}</div>{error && <p className="mt-2 text-xs text-destructive">{error}</p>}</div>}{call && incoming && !open && <div className="fixed inset-x-2 top-3 z-[100] mx-auto flex max-w-xl items-center justify-between gap-2 rounded-xl border bg-background p-3 shadow-lg"><span className="text-sm">{call!.caller_name} te está llamando en el espacio {spaceName}</span><div className="flex shrink-0 gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}{open && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-2 sm:p-4">
-    <section className="flex h-[min(760px,94dvh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border bg-background shadow-xl">
+  return <><audio ref={audio} autoPlay className="hidden" />{call && !incoming && !open && <div className="fixed inset-x-2 bottom-3 z-[100] mx-auto max-w-xl rounded-xl border bg-background p-3 shadow-lg"><div className="flex items-center justify-between gap-2">{callBar}</div>{error && <p className="mt-2 text-xs text-destructive">{error}</p>}</div>}{call && incoming && !open && <div className="fixed inset-x-2 top-3 z-[100] mx-auto flex max-w-xl items-center justify-between gap-2 rounded-xl border bg-background p-3 shadow-lg"><span className="text-sm">{call!.caller_name} te está llamando en el espacio {spaceName}</span><div className="flex shrink-0 gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}{open && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-2 sm:p-4" onClick={onClose}>
+    <section onClick={event => event.stopPropagation()} className="flex h-[min(760px,94dvh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border bg-background shadow-xl">
       <header className="flex items-center justify-between border-b p-3"><div><h2 className="font-semibold">Chat colaboradores</h2><p className="text-xs text-muted-foreground">Mensajes y llamadas de audio</p></div><Button size="icon" variant="ghost" onClick={onClose} aria-label="Cerrar"><X /></Button></header>
       {incoming && <div className="flex items-center justify-between gap-2 border-b bg-primary/10 p-3"><span className="text-sm">{call!.caller_name} te está llamando</span><div className="flex gap-2"><Button size="sm" onClick={() => void answerCall()}><Phone /> Contestar</Button><Button size="sm" variant="destructive" onClick={() => void hangup()}><PhoneOff /> Rechazar</Button></div></div>}
       <div className="flex min-h-0 flex-1">
