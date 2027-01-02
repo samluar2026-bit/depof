@@ -544,6 +544,13 @@ function Index() {
           <h1 className="max-w-md text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl">
             La Mejor Forma De Trabajar En Webs Empresariales y Aprender Software
           </h1>
+          <section aria-label="Edad recomendada" className="mt-6 flex w-full max-w-sm items-center gap-3 rounded-xl border border-emerald-300/70 bg-emerald-50 px-4 py-3 text-left shadow-sm dark:border-emerald-700/60 dark:bg-emerald-950/40">
+            <span className="grid size-12 shrink-0 place-items-center rounded-lg border border-emerald-300 bg-emerald-100 text-lg font-extrabold text-emerald-800 dark:border-emerald-700 dark:bg-emerald-900 dark:text-emerald-200">13+</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-emerald-900 dark:text-emerald-200">13+ años</span>
+              <span className="mt-0.5 block text-xs leading-relaxed text-emerald-800 dark:text-emerald-300">Edad recomendada para entrar y usar Depof.</span>
+            </span>
+          </section>
           <button type="button" onClick={() => { setIntroClosing(true); window.setTimeout(() => setIntroVisible(false), 300); }} className="mt-7 min-w-36 rounded-lg bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
             Entrar
           </button>
