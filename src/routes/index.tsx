@@ -39,7 +39,7 @@ import { Heart, Link2, Check } from "lucide-react";
 import { createSpaceLink, takePendingAction } from "@/lib/depofActions";
 import { AccountAccessPanel } from "@/components/AccountAccessPanel";
 import { PublishTemplateDialog } from "@/components/PublishTemplateDialog";
-import { BookOpen } from "lucide-react";
+import { TemplatesIcon } from "@/components/TemplatesDialog";
 
 
 export const Route = createFileRoute("/")({
@@ -693,7 +693,7 @@ function Index() {
             <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 break-words text-right text-muted-foreground">{userIcon !== "none" && <SpaceIcon name={userIcon} className="size-6" />}<AiAvatar name={displayName ?? name} />Hola, {displayName ?? name}</span>
             {systemId && <span className="break-all text-right font-mono text-xs text-muted-foreground">{name.trim().toLocaleLowerCase()}@depof_{systemId}.bit</span>}
           </div>
-          <button onClick={() => setPublishTemplateOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Publicar una plantilla" title="Publicar una plantilla"><BookOpen className="size-[15px]" /><span>Publicar una plantilla</span></button>
+          <button onClick={() => setPublishTemplateOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Publicar una plantilla" title="Publicar una plantilla"><TemplatesIcon className="size-[15px] text-primary" /><span>Publicar una plantilla</span></button>
           <button onClick={() => setUsersOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Usuarios" title="Usuarios"><Users className="size-[15px]" /><span>Usuarios</span></button>
           <button onClick={openEditName} className="flex items-center gap-1.5 rounded-md border px-3 py-1" aria-label="Editar Nombre" title="Editar Nombre"><UserRound className="size-[15px]" /><span>Editar Nombre</span></button>
           <button onClick={() => setPlansOpen(true)} className="flex items-center gap-1.5 rounded-md border border-primary/40 px-3 py-1 text-primary" aria-label="Planes">
