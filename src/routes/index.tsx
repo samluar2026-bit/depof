@@ -51,7 +51,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Space = { id: string; name: string; owner_name: string; created_at: string; domain?: string | null; web_version?: number | string | null; is_private?: boolean; icon?: string; decoration?: string };
+type Space = { id: string; name: string; owner_name: string; created_at: string; domain?: string | null; web_version?: number | string | null; is_private?: boolean; icon?: string; decoration?: string; logo?: string };
 
 // Punto de color de la etiqueta principal, como el lenguaje en GitHub.
 const TAG_DOT: Record<string, string> = { IA: "#a371f7", Juegos: "#f1e05a", Tienda: "#3fb950", Chat: "#58a6ff", Multimedia: "#f778ba", PWA: "#2f81f7" };
@@ -239,6 +239,11 @@ function Index() {
   const [creatingSpace, setCreatingSpace] = useState(false);
   const [newSpaceIcon, setNewSpaceIcon] = useState("none");
   const [newSpaceDecoration, setNewSpaceDecoration] = useState("clean");
+  const [newSpaceLogo, setNewSpaceLogo] = useState("");
+  const [logoDraft, setLogoDraft] = useState("");
+  const [logoZoom, setLogoZoom] = useState(1);
+  const [logoEditorOpen, setLogoEditorOpen] = useState(false);
+  const logoFileRef = useRef<HTMLInputElement>(null);
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [hiddenMode, setHiddenMode] = useState(() => typeof window !== "undefined" && localStorage.getItem("depof:modo-oculto") === "1");
   const toggleHiddenMode = () => setHiddenMode((on) => { const next = !on; try { localStorage.setItem("depof:modo-oculto", next ? "1" : "0"); } catch { /* sin almacenamiento */ } return next; });
@@ -305,6 +310,12 @@ function Index() {
     if (loadedSpaces.length) {
       const { data: iconRows } = await supabase.from("files").select("space_id, content")
         .in("space_id", loadedSpaces.map((row) => row.id)).eq("path", ".depof/icon.json");
+      const { data: logoRows } = await supabase.from("files").select("space_id, content")
+        .in("space_id", loadedSpaces.map((row) => row.id)).eq("path", ".depof/logo.json");
+      const logos = new Map<string, string>();
+      for (const row of logoRows ?? []) {
+        try { const parsed = JSON.parse(row.content ?? ""); if (typeof parsed?.dataUrl === "string" && parsed.dataUrl.startsWith("data:image/")) logos.set(row.space_id, parsed.dataUrl); } catch { /* logo inválido */ }
+      }
       const metadata = new Map<string, { icon?: string; decoration?: string }>();
       for (const row of iconRows ?? []) {
         try {
@@ -322,6 +333,7 @@ function Index() {
         if (typeof saved?.icon === "string" && SPACE_ICONS.some((item) => item.id === saved.icon)) space.icon = saved.icon;
         else delete space.icon;
         space.decoration = typeof saved?.decoration === "string" ? saved.decoration : "clean";
+        space.logo = logos.get(space.id);
       }
     }
     setSpaces(loadedSpaces);
@@ -595,10 +607,10 @@ function Index() {
     setCreatingSpace(true);
     setCreateError(null);
     try {
-      const created = await createStarterSpace(spaceName, name, hiddenMode, newSpaceIcon, newSpaceDecoration);
+      const created = await createStarterSpace(spaceName, name, hiddenMode, newSpaceIcon, newSpaceDecoration, newSpaceLogo);
       setSpaces((current) => [created as Space, ...current.filter((item) => item.id !== created.id)]);
       if (newSpaceRef.current) newSpaceRef.current.value = "";
-      setNewSpaceIcon("none"); setNewSpaceDecoration("clean");
+      setNewSpaceIcon("none"); setNewSpaceDecoration("clean"); setNewSpaceLogo("");
       await load();
       void plan.refresh();
     } catch (error) {
@@ -619,7 +631,7 @@ function Index() {
             <div key={s.id} className="depof-space-card depof-card-in relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
             <Link to="/space/$id" params={{ id: s.id }} className="group block h-full rounded-lg border bg-card p-4 hover:border-primary">
               {s.decoration === "banner" && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/40" aria-hidden="true" />}
-              <div className="flex min-w-0 items-center gap-2">{s.icon && <span className={`grid size-10 shrink-0 place-items-center rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}><SpaceIcon name={s.icon} className="size-5" /></span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) || duo.collab[s.id] ? " pr-20" : ""}`}><span className="relative inline-block">{s.name}<svg className="pointer-events-none absolute left-[-5px] top-[-25px] h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
+              <div className="flex min-w-0 items-center gap-2">{(s.logo || s.icon) && <span className={`grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border bg-background/80 text-primary ${s.decoration === "glass" ? "shadow-inner backdrop-blur" : ""}`}>{s.logo ? <img src={s.logo} alt={`Logo de ${s.name}`} className="size-full object-cover" /> : <SpaceIcon name={s.icon} className="size-5" />}</span>}<div className={`min-w-0 break-words font-mono font-semibold${isMine(s) || duo.collab[s.id] ? " pr-20" : ""}`}><span className="relative inline-block">{s.name}<svg className="pointer-events-none absolute left-[-5px] top-[-25px] h-[27px] w-[37px]" viewBox="0 0 34 25" aria-hidden="true">
                   <path d="M5.2 16.2C7.1 8.8 12.7 3.5 21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-2.2 4.2H7.2z" fill="#D93636" stroke="#A91F2B" strokeWidth=".8" strokeLinejoin="round"/>
                   <path d="M21.5 2.5c1.2 5.2 3.9 9.1 8.5 11.8l-4.2.9c-3.5-2.4-6.1-6.3-7.1-11.9z" fill="#F05A4A" opacity=".72"/>
                   <path d="M5.2 16.2c5.8-2.1 15.4-2.4 24.8-1.9l-2.2 4.2H7.2z" fill="#F7F4EC" stroke="#D8D2C7" strokeWidth=".8"/>
@@ -853,6 +865,30 @@ function Index() {
               ))}
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3">
+            <input ref={logoFileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(event) => {
+              const file = event.target.files?.[0]; if (!file) return;
+              if (file.size > 10 * 1024 * 1024) { alert("El logo debe pesar 10 MB o menos."); event.target.value = ""; return; }
+              const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") { setLogoDraft(reader.result); setLogoZoom(1); setLogoEditorOpen(true); } }; reader.readAsDataURL(file);
+            }} />
+            {newSpaceLogo ? <img src={newSpaceLogo} alt="Vista previa del logo" className="size-12 rounded-lg border object-cover" /> : <span className="grid size-12 place-items-center rounded-lg border bg-muted text-xs text-muted-foreground">Logo</span>}
+            <div className="min-w-0 flex-1"><p className="text-sm font-medium">Logo personalizado</p><p className="text-xs text-muted-foreground">Depof lo adapta a un formato cuadrado.</p></div>
+            <button type="button" onClick={() => logoFileRef.current?.click()} className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted">Subir logo</button>
+            {newSpaceLogo && <button type="button" onClick={() => setNewSpaceLogo("")} className="rounded-md border px-3 py-2 text-sm">Quitar</button>}
+          </div>
+          {logoEditorOpen && logoDraft && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="space-logo-editor-title">
+            <div className="w-full max-w-md rounded-xl border bg-card p-5 shadow-2xl">
+              <h3 id="space-logo-editor-title" className="text-lg font-semibold">Ajustar logo</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Vista previa cuadrada. Ajusta el tamaño y confirma con OK.</p>
+              <div className="mx-auto mt-4 grid size-48 place-items-center overflow-hidden rounded-2xl border bg-muted"><img src={logoDraft} alt="Vista previa del logo" style={{ width: (logoZoom * 100) + "%", height: (logoZoom * 100) + "%" }} className="max-w-none object-cover" /></div>
+              <label className="mt-4 block text-sm font-medium" htmlFor="space-logo-zoom">Tamaño: {Math.round(logoZoom * 100)}%</label>
+              <input id="space-logo-zoom" type="range" min="0.5" max="2" step="0.05" value={logoZoom} onChange={(event) => setLogoZoom(Number(event.target.value))} className="mt-2 w-full" />
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => { setLogoEditorOpen(false); setLogoDraft(""); if (logoFileRef.current) logoFileRef.current.value = ""; }} className="rounded-md border px-4 py-2 text-sm">Cancelar</button>
+                <button type="button" onClick={() => { const image = new Image(); image.onload = () => { const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 512; const context = canvas.getContext("2d"); if (!context) return; const side = Math.min(image.naturalWidth, image.naturalHeight); const crop = side / logoZoom; const sx = (image.naturalWidth - crop) / 2; const sy = (image.naturalHeight - crop) / 2; context.drawImage(image, sx, sy, crop, crop, 0, 0, 512, 512); setNewSpaceLogo(canvas.toDataURL("image/png")); setLogoEditorOpen(false); setLogoDraft(""); if (logoFileRef.current) logoFileRef.current.value = ""; }; image.src = logoDraft; }} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">OK</button>
+              </div>
+            </div>
+          </div>}
           <div>
             <p className="mb-2 text-sm font-medium">Decoración de la tarjeta</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
