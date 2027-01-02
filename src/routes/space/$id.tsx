@@ -1347,7 +1347,7 @@ function SpacePage() {
 
   return (
     <div className={`depof-space-ui flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground${leavingSpace ? " depof-space-leaving" : ""}`}>
-      {topNotice && <div key={topNotice.id} role="status" aria-live="polite" className={`fixed left-1/2 top-3 z-[60] max-w-[92vw] -translate-x-1/2 rounded-lg border px-4 py-2 text-sm font-medium shadow-lg ${topNotice.success ? "border-emerald-400 bg-emerald-500 text-white" : "depof-private-notice bg-background"}`}>{topNotice.text}</div>}
+      {topNotice && <div key={topNotice.id} role="status" aria-live="polite" className={`fixed left-1/2 top-3 z-[60] max-w-[92vw] -translate-x-1/2 rounded-lg border px-4 py-2 text-sm font-medium shadow-lg ${topNotice.success ? "border-primary bg-primary text-primary-foreground" : "depof-private-notice bg-background"}`}>{topNotice.text}</div>}
       <TestRunnerDialog open={testsOpen} onClose={() => setTestsOpen(false)} onPassed={() => { if (window.confirm("Las pruebas pasaron correctamente. ¿Quieres abrir Publicar ahora?")) { setTestsOpen(false); setPublishOpen(true); } }} files={previewFiles.filter((f) => !f.is_folder).map((f) => ({ path: f.path, content: f.content ?? "" }))} preview={preview} buildYml={files.find((f) => /(^|\/)build\.ya?ml$/i.test(f.path))?.path ?? null} />
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 sm:px-4">
         <Link to="/" className="text-xl text-primary"><DepofLogo /></Link>
