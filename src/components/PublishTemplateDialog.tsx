@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, LoaderCircle, Rocket, X } from "lucide-react";
 import { supabase } from "@/lib/depof-client";
-import type { Space } from "@/types";
 
 type PublishSpace = { id: string; name: string; owner_name: string; domain?: string | null };
 type PublishedTemplate = { id: string; name: string; description: string; owner_name: string; preview_url: string; created_at: string };
