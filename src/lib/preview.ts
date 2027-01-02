@@ -1,7 +1,7 @@
 import { dbRuntimeScript } from "./depofDb";
 import { mysqlRuntimeScript } from "./depofMysql";
 import { stripeRuntimeScript } from "./depofStripe";
-import { insertAfterTag } from "./htmlTags";
+import { insertAfterTag, insertBeforeLastTag } from "./htmlTags";
 import { isModuleFile, kitHead, kitModules, kitStart, usesKit } from "./appKit";
 import { GAME_VERSIONS, RAPIER_SHIM_JS, bareImportMap, dataPage, extraLibraryTags, isDataFile, markdownPage, rubyPage, stylePreprocessorScript, usesTailwind4 } from "./previewExtras";
 
@@ -467,6 +467,9 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "  const js = result.outputFiles.find(file => file.path.endsWith('.js'));",
     "  if (!js) throw new Error('El compilador no generó JavaScript.');",
     "  const url = URL.createObjectURL(new Blob([js.text], { type: 'text/javascript' }));",
+    "  // Código estilo CDN (const { useState } = React;): React y ReactDOM también como globales, la misma copia del import map.",
+    "  if (!globalThis.React) { const r = await import('react'); globalThis.React = r.default && r.default.useState ? r.default : r; }",
+    "  if (!globalThis.ReactDOM) { const [d, c] = await Promise.all([import('react-dom'), import('react-dom/client')]); globalThis.ReactDOM = Object.assign({}, d.default || d, c.default || c); }",
     "  await import(url);",
     "} catch (error) {",
     "  const pre = document.createElement('pre'); pre.style.cssText = 'color:#b91c1c;padding:12px;white-space:pre-wrap';",
@@ -493,16 +496,12 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     : indexHtml.replace(/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']+\.(?:tsx?|jsx?)(?:[?#][^"']*)?["'])[^>]*>\s*<\/script>/gi, "");
   if (plain) {
     htmlShell = htmlShell.replace(/<link\b(?=[^>]*rel=["']stylesheet["'])(?=[^>]*href=["'](?!https?:|\/\/)[^"']+\.css["'])[^>]*>/gi, "");
-    return /<\/body>/i.test(htmlShell) ? htmlShell.replace(/<\/body>/i, runtimeScripts + '</body>') : htmlShell + runtimeScripts;
+    return insertBeforeLastTag(htmlShell, /<\/body\s*>/i, runtimeScripts) ?? htmlShell + runtimeScripts;
   }
   if (!/id=["']root["']/.test(htmlShell)) {
-    htmlShell = /<\/body>/i.test(htmlShell)
-      ? htmlShell.replace(/<\/body>/i, '<div id="root"></div></body>')
-      : htmlShell + '<div id="root"></div>';
+    htmlShell = insertBeforeLastTag(htmlShell, /<\/body\s*>/i, '<div id="root"></div>') ?? htmlShell + '<div id="root"></div>';
   }
-  return /<\/body>/i.test(htmlShell)
-    ? htmlShell.replace(/<\/body>/i, runtimeScripts + '</body>')
-    : htmlShell + runtimeScripts;
+  return insertBeforeLastTag(htmlShell, /<\/body\s*>/i, runtimeScripts) ?? htmlShell + runtimeScripts;
 }
 
 function pythonPage(code: string) {
@@ -737,6 +736,13 @@ function standardsMode(source: string, out: string) {
   return "<!doctype html>" + out.replace(/<!doctype[^>]*>/gi, "");
 }
 
+function staticHtmlSite(html: string) {
+  if (/id\s*=\s*["'](?:root|app)["']/i.test(html)) return false;
+  if (/<script\b[^>]*\bsrc\s*=\s*["'][^"']+\.(?:jsx|tsx)(?:[?#][^"']*)?["']/i.test(html)) return false;
+  const body = html.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? html;
+  return /<(?:header|main|section|nav|article|footer|h1|h2)\b/i.test(body);
+}
+
 function withPreviewLoader(html: string) {
   return insertAfterTag(html, /<body\b[^>]*>/i, PREVIEW_LOADER) ?? PREVIEW_LOADER + html;
 }
@@ -797,6 +803,11 @@ export function buildPreview(files: PreviewFile[], current: PreviewFile | undefi
   const hasPreact = files.some((file) => isReact(file.path) && /from\s*['"]preact(?:\/hooks)?['"]/.test(file.content));
   // Solid.js (JSX con solid-js): su propio compilador, no el de React.
   if (hasReact && !hasPreact && usesSolid(files)) return withPreviewLoader(solidPreview(files, cssTag(css), shim, interfaceLibraryTags(get("index.html") ?? "", files) + extraLibraryTags(get("index.html") ?? "")));
+  // index.html completa que no usa React (sin #root, sin <script src="*.jsx|tsx">) y archivos .jsx/.tsx que no montan nada
+  // (sin export default, sin createRoot/render): la web es el HTML, el .jsx es una copia suelta. Antes salía en blanco.
+  const strayReact = hasReact && !hasPreact && html !== undefined && staticHtmlSite(html) &&
+    !files.some((f) => isReact(f.path) && /export\s+default|createRoot\s*\(|hydrateRoot\s*\(|\brender\s*\(/.test(f.content));
+  if (strayReact) return standardsMode(html + js, withPreviewLoader(`${bareImportMap(html)}${shim}${interfaceLibraryTags(html, files)}${extraLibraryTags(html + js)}${cssTag(css)}${html}<script>${escScript(js)}</script>`));
   if (hasReact && !hasPreact) return withPreviewLoader(shadcnReactPreview(files, css, shim));
   if (!kit && !hasPreact && htmlModuleEntry(get("index.html"), files)) return withPreviewLoader(shadcnReactPreview(files, css, shim, true));
   const vueFile = files.find((file) => file.path.endsWith(".vue"));
