@@ -47,7 +47,7 @@ async function seedStarterFiles(spaceId: string, spaceName: string) {
 
 // Crea un espacio con sus archivos iniciales. Lo usan el inicio y Def.
 // Con hidden=true el espacio se crea privado y marcado como oculto.
-export async function createStarterSpace(spaceName: string, ownerName: string, hidden = false, icon = "folder", decoration = "clean") {
+export async function createStarterSpace(spaceName: string, ownerName: string, hidden = false, icon = "folder", decoration = "clean", logo = "") {
   const data = await insertSpaceRow({ name: spaceName, owner_name: ownerName, ...(hidden ? { is_private: true } : {}) });
   await seedStarterFiles(data.id, data.name);
   if (hidden) {
@@ -56,6 +56,10 @@ export async function createStarterSpace(spaceName: string, ownerName: string, h
   }
   await insertStarterFile({
     space_id: data.id, path: ".depof/icon.json", content: JSON.stringify({ icon, decoration }),
+    is_folder: false, version_initialized: true,
+  });
+  if (logo) await insertStarterFile({
+    space_id: data.id, path: ".depof/logo.json", content: JSON.stringify({ dataUrl: logo }),
     is_folder: false, version_initialized: true,
   });
   return data;
