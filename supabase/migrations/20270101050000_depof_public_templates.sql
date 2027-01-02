@@ -15,9 +15,15 @@ drop policy if exists depof_templates_owner_insert on public.depof_templates;
 drop policy if exists depof_templates_owner_delete on public.depof_templates;
 create policy depof_templates_public_read on public.depof_templates for select to anon, authenticated using (true);
 create policy depof_templates_owner_insert on public.depof_templates for insert to authenticated
-with check (public.depof_owns_space(space_id) and public.depof_name_key(owner_name) = public.depof_my_name_key());
+with check (
+  public.depof_owns_legacy_space(space_id)
+  and lower(regexp_replace(btrim(owner_name), '\\s+', ' ', 'g')) = public.depof_current_identity_name_key()
+);
 create policy depof_templates_owner_delete on public.depof_templates for delete to authenticated
-using (public.depof_owns_space(space_id) and public.depof_name_key(owner_name) = public.depof_my_name_key());
+using (
+  public.depof_owns_legacy_space(space_id)
+  and lower(regexp_replace(btrim(owner_name), '\\s+', ' ', 'g')) = public.depof_current_identity_name_key()
+);
 grant select on public.depof_templates to anon, authenticated;
 grant insert, delete on public.depof_templates to authenticated;
 notify pgrst, 'reload schema';
