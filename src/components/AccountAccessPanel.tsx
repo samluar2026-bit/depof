@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, X, LoaderCircle, ShieldCheck, UserRound } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/depof-client";
 
 type OwnSpace = { id: string; name: string };
 type PendingRequest = { request_id: string; requester_name: string; created_at: string };

@@ -8,7 +8,7 @@ describe("Advanced Designer selector parsing", () => {
       rules: { [selector]: { pc: { color: "red" } } },
       keyframes: {},
     }));
-    expect(parsed.rules[selector]?.pc?.color).toBe("red");
+    expect(parsed.rules[selector]?.pc?.["color"]).toBe("red");
   });
 
   it("conserva selectores por ID, clase y descendientes", () => {
@@ -17,7 +17,7 @@ describe("Advanced Designer selector parsing", () => {
       rules: Object.fromEntries(selectors.map((selector) => [selector, { pc: { color: "blue" } }])),
       keyframes: {},
     }));
-    for (const selector of selectors) expect(parsed.rules[selector]?.pc?.color).toBe("blue");
+    for (const selector of selectors) expect(parsed.rules[selector]?.pc?.["color"]).toBe("blue");
   });
 
   it("rechaza selectores con llaves o punto y coma", () => {

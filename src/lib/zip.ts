@@ -8,7 +8,7 @@ for (let n = 0; n < 256; n++) {
 }
 function crc32(data: Uint8Array) {
   let crc = 0xffffffff;
-  for (const byte of data) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  for (const byte of data) crc = (crcTable[(crc ^ byte) & 0xff] ?? 0) ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
 function u16(view: DataView, offset: number, value: number) { view.setUint16(offset, value, true); }

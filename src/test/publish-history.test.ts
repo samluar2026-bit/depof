@@ -70,8 +70,11 @@ describe("historial de publicaciones", () => {
     expect(web()).toEqual(["css=", "css/a.css=a{}", "index.html=<h1>v1</h1>"].sort());
     const list = await listPublishHistory(S);
     expect(list.length).toBe(3);
-    expect(list[0].kind).toBe("backup");
-    const undo = await buildPublishRestoreOperations(S, list[0]);
+    const first = list[0];
+    expect(first).toBeDefined();
+    if (!first) throw new Error("No se encontró la copia de seguridad.");
+    expect(first.kind).toBe("backup");
+    const undo = await buildPublishRestoreOperations(S, first);
     for (const op of undo) {
       if (op.action === "delete") db.files = db.files.filter((file) => file.space_id !== S || !(file.path === op.path || file.path.startsWith(op.path + "/")));
       else if (op.action === "update") { const file = db.files.find((item) => item.space_id === S && item.path === op.path)!; file.content = op.content ?? ""; }

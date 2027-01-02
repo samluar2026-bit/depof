@@ -50,7 +50,7 @@ export function auditPage(path: string, html: string, paths: Set<string>): PageR
   doc.querySelectorAll("a[href],img[src],script[src],link[href]").forEach((el) => {
     const raw = (el.getAttribute("href") ?? el.getAttribute("src") ?? "").trim();
     if (!raw || /^(https?:|\/\/|mailto:|tel:|data:|javascript:|#)/i.test(raw) || raw.startsWith("/api/")) return;
-    const clean = decodeURIComponent(raw.split(/[?#]/)[0]);
+    const clean = decodeURIComponent(raw.split(/[?#]/)[0] ?? "");
     if (!clean) return;
     const target = resolve(path, clean);
     if (!paths.has(target) && !paths.has(`${target}/index.html`) && !paths.has(`${target}.html`) && target !== "") broken.add(raw);

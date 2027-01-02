@@ -16,11 +16,11 @@ export const Route = createFileRoute("/api/public/env")({
         catch { return json({ error: "Petición no válida." }, 400); }
 
         const input = body as Record<string, unknown>;
-        const action = typeof input.action === "string" ? input.action : "guardar";
-        const spaceId = typeof input.space_id === "string" ? input.space_id : "";
-        const userName = typeof input.user_name === "string" ? input.user_name.trim() : "";
-        const name = typeof input.name === "string" ? input.name.trim() : "";
-        const value = typeof input.value === "string" ? input.value : "";
+        const action = typeof input["action"] === "string" ? input["action"] : "guardar";
+        const spaceId = typeof input["space_id"] === "string" ? input["space_id"] : "";
+        const userName = typeof input["user_name"] === "string" ? input["user_name"].trim() : "";
+        const name = typeof input["name"] === "string" ? input["name"].trim() : "";
+        const value = typeof input["value"] === "string" ? input["value"] : "";
 
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(spaceId)) return json({ error: "Espacio no válido." }, 400);
         if (!userName || userName.length > 100) return json({ error: "Nombre de Depof no válido." }, 400);

@@ -49,7 +49,7 @@ export function getSupabaseServerConfig() {
       throw new Error('SUPABASE_SERVICE_ROLE_KEY no puede ser una clave publishable; configura una clave secreta del servidor.');
     }
     const parts = SUPABASE_SERVICE_ROLE_KEY.split('.');
-    if (parts.length !== 3) {
+    if (parts.length !== 3 || !parts[1]) {
       throw new Error('SUPABASE_SERVICE_ROLE_KEY no tiene un formato de clave secreta compatible.');
     }
     try {

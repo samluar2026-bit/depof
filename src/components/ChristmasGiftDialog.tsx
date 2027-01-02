@@ -25,14 +25,14 @@ export function ChristmasGiftDialog({ onClose }: Props) {
     const ctx = new AudioContextClass();
     audioRef.current = ctx;
     await ctx.resume();
-    const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 783.99, 587.33, 523.25, 587.33, 659.25, 523.25];
+    const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 783.99, 587.33, 523.25, 587.33, 659.25, 523.25] as const;
     let step = 0;
     const play = () => {
       const now = ctx.currentTime;
       const oscillator = ctx.createOscillator();
       const gain = ctx.createGain();
       oscillator.type = "sine";
-      oscillator.frequency.value = notes[step % notes.length];
+      oscillator.frequency.value = notes[step % notes.length] ?? notes[0];
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(0.055, now + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);

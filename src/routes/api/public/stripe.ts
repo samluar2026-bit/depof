@@ -54,8 +54,8 @@ async function handleGet(request: Request) {
     if (!key) return json({ error: "Esta web no tiene Stripe conectado." }, 404);
     try {
       const cs = await s.stripeCall<{ id: string; payment_status: string; status: string; amount_total: number | null; currency: string; customer_details?: { email?: string | null; name?: string | null }; metadata?: Record<string, string> }>(key, `/checkout/sessions/${sessionId}`);
-      if (cs.metadata?.depof_space !== spaceId) return json({ error: "Este pago no es de esta web." }, 404);
-      return json({ id: cs.id, paid: cs.payment_status === "paid", status: cs.status, amount: cs.amount_total ?? 0, currency: cs.currency, formatted: formatMoney(cs.amount_total ?? 0, cs.currency), email: cs.customer_details?.email ?? null, name: cs.customer_details?.name ?? null, items: cs.metadata?.depof_items ?? "" });
+      if (cs.metadata?.["depof_space"] !== spaceId) return json({ error: "Este pago no es de esta web." }, 404);
+      return json({ id: cs.id, paid: cs.payment_status === "paid", status: cs.status, amount: cs.amount_total ?? 0, currency: cs.currency, formatted: formatMoney(cs.amount_total ?? 0, cs.currency), email: cs.customer_details?.email ?? null, name: cs.customer_details?.name ?? null, items: cs.metadata?.["depof_items"] ?? "" });
     } catch (e) { return json({ error: (e as Error).message }, 502); }
   }
   const [key, config] = await Promise.all([s.readStripeKey(spaceId), s.readStripeConfig(spaceId)]);

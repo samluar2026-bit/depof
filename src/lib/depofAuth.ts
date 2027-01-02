@@ -46,7 +46,7 @@ export const setAuthEnabled = (spaceId: string, enabled: boolean) => rpc<boolean
 
 export async function signUp(spaceId: string, email: string, password: string, name: string) {
   if (await getAuthProvider(spaceId) === "supabase") {
-    const { data, error } = await supa(spaceId).auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: window.location.href.split("#")[0] } });
+    const { data, error } = await supa(spaceId).auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: window.location.href.split("#")[0] ?? window.location.href } });
     if (error) throw error;
     if (!data.session) throw new Error("Te enviamos un correo de confirmación de Supabase. Confirma tu dirección de email y después inicia sesión.");
     return asUser(data.user);

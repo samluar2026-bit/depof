@@ -8,7 +8,7 @@ export function parseDefSections(source: string): DefSection[] {
     const to = starts[index + 1]?.index ?? source.length;
     const block = source.slice(from, to);
     const end = block.search(/(?:^|\r?\n)%% END %%\s*$/);
-    return { name: match[1].trim(), content: (end < 0 ? block : block.slice(0, end)).replace(/^\r?\n|\r?\n$/g, "") };
+    return { name: (match[1] ?? "").trim(), content: (end < 0 ? block : block.slice(0, end)).replace(/^\r?\n|\r?\n$/g, "") };
   });
 }
 

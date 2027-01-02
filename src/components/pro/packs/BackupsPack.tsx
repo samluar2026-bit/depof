@@ -109,7 +109,8 @@ export function BackupsPack({ ctx }: { ctx: ProContext }) {
       </div>
       <p className="text-xs text-muted-foreground">Máximo {MAX_PER_SPACE} copias por espacio y {size(MAX_BYTES)} por copia; las más antiguas se borran solas.</p>
       {backups.length === 0 ? <p className="text-muted-foreground">Aún no hay copias de este espacio.</p> : backups.map((b) => {
-        const d = full[b.id] ? diff(full[b.id], ctx.files) : null;
+        const backup = full[b.id];
+        const d = backup ? diff(backup, ctx.files) : null;
         return (
           <div key={b.id} className="rounded-lg border p-3">
             <div className="flex flex-wrap items-center gap-2">

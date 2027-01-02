@@ -218,7 +218,7 @@ async function handle(body: Body) {
       const secondary = secondaryDb();
       const { data: role, error: roleError } = await secondary.from("space_member_roles").select("permissions").eq("space_id", spaceId).eq("member_key", me.normalize("NFC").trim().replace(/\\s+/g, " ").toLocaleLowerCase()).maybeSingle();
       if (roleError) throw new HttpError("No se pudieron verificar los permisos del colaborador.", 503);
-      if ((role?.permissions as Record<string, unknown> | null)?.block_edit === true) throw new HttpError("Este colaborador tiene bloqueada la edición del espacio.", 403);
+      if ((role?.permissions as Record<string, unknown> | null)?.["block_edit"] === true) throw new HttpError("Este colaborador tiene bloqueada la edición del espacio.", 403);
     }
     const content = await decrypt(license.id, license.enc);
     const official = (await import("@/lib/officialDb.server")).getOfficialDb();

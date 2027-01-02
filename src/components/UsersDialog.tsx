@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Heart, Search, Users, X } from "lucide-react";
-import { supabase as db } from "@/integrations/supabase/client";
+import { supabase as db } from "@/lib/depof-client";
 import { AiAvatar, aiKind } from "@/components/AiAvatar";
 import { SpaceIcon } from "@/components/SpaceIcon";
 import { DepofNewYearHat } from "@/components/DepofLogo";

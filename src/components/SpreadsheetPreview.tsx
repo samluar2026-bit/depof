@@ -39,7 +39,7 @@ function parseCsv(source: string): SheetCell[][] {
 
 function decodeBase64DataUrl(value: string) {
   const match = value.match(/^data:[^;,]+;base64,([\s\S]+)$/i);
-  if (!match) throw new Error("El archivo Excel no está guardado en formato binario compatible.");
+  if (!match?.[1]) throw new Error("El archivo Excel no está guardado en formato binario compatible.");
   const binary = atob(match[1]);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -75,7 +75,8 @@ export function SpreadsheetPreview({ path, content }: Props) {
         };
         const workbook = XLSX.read(decodeBase64DataUrl(content), { type: "array" });
         const names = workbook.SheetNames ?? [];
-        const nextRows = names.length ? XLSX.utils.sheet_to_json(workbook.Sheets[names[0]], { header: 1, defval: "", raw: false }) : [];
+        const firstName = names[0];
+        const nextRows = firstName !== undefined ? XLSX.utils.sheet_to_json(workbook.Sheets[firstName], { header: 1, defval: "", raw: false }) : [];
         if (!cancelled) { setSheetNames(names); setRows(nextRows.slice(0, 500) as SheetCell[][]); }
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "No se pudo abrir el archivo Excel.");
@@ -105,7 +106,9 @@ export function SpreadsheetPreview({ path, content }: Props) {
                   utils: { sheet_to_json: (sheet: unknown, options: { header: 1; defval: string; raw: false }) => unknown[][] };
                 };
                 const workbook = XLSX.read(decodeBase64DataUrl(content), { type: "array" });
-                setRows((XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[next]], { header: 1, defval: "", raw: false }).slice(0, 500)) as SheetCell[][]);
+                const sheetName = workbook.SheetNames[next];
+                if (sheetName === undefined) throw new Error("La hoja seleccionada no existe.");
+                setRows((XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: "", raw: false }).slice(0, 500)) as SheetCell[][]);
               } catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo cambiar de hoja."); }
               finally { setLoading(false); }
             })();

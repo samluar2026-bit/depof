@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/depof-client";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { APIKeysDialog } from "@/components/APIKeysDialog";
 import { DatabaseRlsPanel } from "@/components/DatabaseRlsPanel";
@@ -108,6 +108,7 @@ export function DatabaseDialog({ spaceId, canEdit, onClose, fitsInStorage, onCha
               fitsInStorage={fitsInStorage}
               onCreate={async (name, columns) => {
                 const table = await api.createTable(spaceId, name, columns);
+                if (!table) throw new Error("No se recibió la tabla creada.");
                 await refresh(); onChanged();
                 setView({ kind: "table", table });
               }}

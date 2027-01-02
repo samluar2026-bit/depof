@@ -306,7 +306,7 @@ export function gameGlobalTags(source: string) {
   const imported = (name: string) => new RegExp(`(?:from|import)\\s*\\(?\\s*["']${name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}(?:/[^"']*)?["']`).test(source);
   const loaded = (re: RegExp) => new RegExp(`<script[^>]+src=["'][^"']*${re.source}`, "i").test(source);
   if (has(/\bPhaser\.(?:Game|Scene|AUTO|WEBGL|CANVAS|Physics|Math|Scale|Input|GameObjects|Types|Display|Geom|Tweens|Utils)\b/) && !imported("phaser") && !loaded(/phaser/)) {
-    tags.push(jsd(`phaser@${GAME_VERSIONS.phaser}/dist/phaser.min.js`));
+    tags.push(jsd(`phaser@${GAME_VERSIONS["phaser"]}/dist/phaser.min.js`));
   }
   // three.js dejó de publicar build/three.min.js (global THREE) en la r160: es la última versión con variable global.
   if (has(/\bTHREE\.[A-Z]/) && !imported("three") && !loaded(/three(?:@[\w.]+)?\/build/)) tags.push(jsd("three@0.160.0/build/three.min.js"));
@@ -315,8 +315,8 @@ export function gameGlobalTags(source: string) {
     tags.push(jsd(`matter-js@${GAME_VERSIONS["matter-js"]}/build/matter.min.js`));
   }
   if (has(/\bgsap\.(?:to|from|fromTo|set|timeline|registerPlugin|utils|context|matchMedia|quickTo|ticker|defaults)\b/) && !imported("gsap") && !loaded(/gsap/)) {
-    tags.push(jsd(`gsap@${GAME_VERSIONS.gsap}/dist/gsap.min.js`));
-    for (const plugin of GSAP_PLUGINS) if (new RegExp(`\\b${plugin}\\b`).test(source)) tags.push(jsd(`gsap@${GAME_VERSIONS.gsap}/dist/${plugin}.min.js`));
+    tags.push(jsd(`gsap@${GAME_VERSIONS["gsap"]}/dist/gsap.min.js`));
+    for (const plugin of GSAP_PLUGINS) if (new RegExp(`\\b${plugin}\\b`).test(source)) tags.push(jsd(`gsap@${GAME_VERSIONS["gsap"]}/dist/${plugin}.min.js`));
   }
   return tags;
 }

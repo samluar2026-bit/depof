@@ -147,7 +147,7 @@ export async function runDef(input: {
         };
       } else {
         quotaWaitStep.status = "running";
-        quotaWaitStep.endedAt = undefined;
+        delete quotaWaitStep.endedAt;
         quotaWaitStep.detail = `Esperando cuota del modelo (${waitSeconds}s)`;
       }
       emit(quotaWaitStep);

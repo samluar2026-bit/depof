@@ -184,7 +184,7 @@ function prependImport(source: string, spec: string) {
   if (source.includes(spec)) return source;
   // Respeta las directivas "use client" / "use server" del principio del archivo.
   const directive = source.match(/^(\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*\s*["']use (?:client|server)["'];?\s*\n)/);
-  if (directive) return directive[1] + line + "\n" + source.slice(directive[1].length);
+  if (directive?.[1]) return directive[1] + line + "\n" + source.slice(directive[1].length);
   return line + "\n" + source;
 }
 
@@ -213,7 +213,7 @@ export function withAuthGate<T extends GateFile>(files: T[], spaceId: string): G
 
   let manifest: Record<string, any> = {};
   try { manifest = JSON.parse(out.find((file) => file.path === "package.json")?.content || "{}"); } catch { /* sin package.json */ }
-  const deps = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) };
+  const deps = { ...(manifest["dependencies"] ?? {}), ...(manifest["devDependencies"] ?? {}) };
 
   // TanStack Start / Router
   if (deps["@tanstack/react-start"] || deps["@tanstack/start"] || deps["@tanstack/react-router"]) {

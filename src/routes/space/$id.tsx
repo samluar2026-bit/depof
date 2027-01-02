@@ -5,7 +5,7 @@ import { useLiveCollab } from "@/components/live/useLiveCollab";
 import { LiveAvatars, LiveFileBanner } from "@/components/live/LiveBar";
 import { TestsDialog } from "@/components/godmode/TestsDialog";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/depof-client";
 import { authClient } from "@/integrations/supabase/authClient";
 import { useUserName } from "@/lib/user";
 import { roleKey, useSpaceRoles, type RolePermissions } from "@/lib/spaceRoles";
@@ -390,6 +390,7 @@ function SpacePage() {
         const index = next.findIndex((item) => item.path === operation.path);
         if (index < 0) { next.push(operation); continue; }
         const previous = next[index];
+        if (!previous) { next.push(operation); continue; }
         if (previous.action === "create" && operation.action === "delete") { next.splice(index, 1); continue; }
         if (previous.action === "create" && operation.action === "update") { next[index] = { ...previous, content: operation.content }; continue; }
         if (previous.action === "delete" && operation.action === "create") {
@@ -420,7 +421,7 @@ function SpacePage() {
       return;
     }
     const actions = stagedOperations.reduce((counts, item) => ({ ...counts, [item.action]: (counts[item.action] ?? 0) + 1 }), {} as Record<string, number>);
-    const summary = `${stagedByAi ? "Propuesta preparada por Depof AI. " : ""}Propuso ${actions.create ?? 0} creaciones, ${actions.update ?? 0} ediciones y ${actions.delete ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
+    const summary = `${stagedByAi ? "Propuesta preparada por Depof AI. " : ""}Propuso ${actions["create"] ?? 0} creaciones, ${actions["update"] ?? 0} ediciones y ${actions["delete"] ?? 0} eliminaciones. Rutas: ${stagedOperations.slice(0, 3).map((item) => item.path).join(", ")}${stagedOperations.length > 3 ? " y más" : ""}.`;
     const { error } = await submitSpaceChangeResult(id, name, summary, stagedOperations as never);
     if (error) { alert("No se pudieron publicar los cambios: " + error.message); return; }
     if (!isOwner) void recordDuoEdits(id, name, stagedOperations.filter((o) => o.action === "update").map((o) => o.path)).catch(() => {});
@@ -850,7 +851,9 @@ function SpacePage() {
           const next = parent ? `${parent}/${part}` : part;
           parent = ensureFolder(next);
         }
-        const candidate = parent ? `${parent}/${parts[parts.length - 1]}` : parts[parts.length - 1];
+        const fileName = parts[parts.length - 1];
+        if (!fileName) { skipped++; continue; }
+        const candidate = parent ? `${parent}/${fileName}` : fileName;
         const finalPath = uniquePath(candidate);
         if (finalPath !== candidate) duplicated++;
         known.set(finalPath, false);
@@ -1491,7 +1494,7 @@ function SpacePage() {
         </Suspense>
       )}
       {modelsOpen && canEdit && <DepofModelsDialog spaceId={id} userName={name ?? ""} canEdit={canEdit} onClose={() => setModelsOpen(false)} />}
-      {proOpen && <ProToolsDialog initialTool={proInitialTool} onClose={() => setProOpen(false)} ctx={{
+      {proOpen && <ProToolsDialog {...(proInitialTool !== undefined ? { initialTool: proInitialTool } : {})} onClose={() => setProOpen(false)} ctx={{
         spaceId: id, spaceName: space.name, ownerName: space.owner_name, userName: name, canEdit, isOwner, domain: space.domain,
         files: liveFiles, members, offline, pendingOffline, reload: load,
         openInspector: () => setInspectorOpen(true),
@@ -1598,7 +1601,7 @@ function SpacePage() {
       {passwordOpen && isOwner && <SitePasswordDialog spaceId={id} domain={space.domain} onClose={() => setPasswordOpen(false)} onChanged={setPasswordOn} />}
       {apiTesterOpen && canEdit && <ApiTesterDialog domain={space.domain} onClose={() => setApiTesterOpen(false)} />}
       {trainOpen && canEdit && <TrainModelDialog spaceId={id} userName={name} files={files} fitsInStorage={fitsInStorage} onStageChanges={stageSpaceOperations} onSaved={load} onClose={() => setTrainOpen(false)} />}
-      {tinyfishOpen && <TinyFishDialog spaceId={id} initialMessage={tinyfishOpen.message} onClose={() => setTinyfishOpen(null)} />}
+      {tinyfishOpen && <TinyFishDialog spaceId={id} {...(tinyfishOpen.message !== undefined ? { initialMessage: tinyfishOpen.message } : {})} onClose={() => setTinyfishOpen(null)} />}
       {browserOpen && <BrowserDialog spaceId={id} onClose={() => setBrowserOpen(false)} onAutomate={(url) => setTinyfishOpen({ message: `Prueba ${url}` })} />}
       {terminalOpen && <TerminalDialog spaceId={id} spaceName={space.name} userName={name} canEdit={canEdit} onClose={() => setTerminalOpen(false)} onFilesChanged={() => void load()} />}
       {canPublish && space && <PublishBrowserDialog open={publishBrowserOpen} spaceId={id} spaceName={space.name} userName={name ?? ""} onClose={() => setPublishBrowserOpen(false)} onOpenBrowser={(d) => { setPublishBrowserOpen(false); setDepofBrowserOpen(d); }} />}
@@ -1606,8 +1609,8 @@ function SpacePage() {
       {seoOpen && canEdit && <SeoDialog spaceId={id} userName={name} panelsEnabled={panelCompatibility} onClose={() => setSeoOpen(false)} />}
       {indexOpen && canEdit && <IndexDialog spaceId={id} userName={name} onClose={() => setIndexOpen(false)} />}
       {watermarkOpen && <WatermarkDialog spaceId={id} userName={name} ownerName={space.owner_name} canEdit={canEdit} wm={wm} onSaved={setWm} onClose={() => setWatermarkOpen(false)} />}
-      {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
-      {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} initialDomain={aiPublishDomain ?? undefined} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onStageChanges={stageSpaceOperations} onGithubPages={() => { setPublishOpen(false); setGithubPagesOpen(true); }} onCustomDomain={() => { setPublishOpen(false); setCustomDomainOpen(true); }} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
+      {appOpen && canEdit && <AppInstallDialog spaceName={space.name} domain={space.domain} logoUrl={space.logo_url ?? null} onPublish={() => { setAppOpen(false); setPublishOpen(true); }} onClose={() => setAppOpen(false)} />}
+      {publishOpen && <PublishDialog spaceId={id} currentDomain={space?.domain ?? ""} {...(aiPublishDomain !== null ? { initialDomain: aiPublishDomain } : {})} autoPublish={aiPublishDomain !== null} canRestore={canEdit} storageLeftBytes={Math.max(0, storageLimitBytes - usedBytes)} onRestored={() => void load()} onStageChanges={stageSpaceOperations} onGithubPages={() => { setPublishOpen(false); setGithubPagesOpen(true); }} onCustomDomain={() => { setPublishOpen(false); setCustomDomainOpen(true); }} onPublished={(d) => setSpace((x) => (x ? { ...x, domain: d } : x))} onClose={() => { setPublishOpen(false); setAiPublishDomain(null); }} />}
       {godTool === "github-import" && canEdit && <ImportGithubDialog onClose={() => setGodTool(null)} onImport={importGithubFiles} />}
       {godTool === "github" && <ExportGithubDialog spaceId={id} userName={name ?? ""} canCompile={canPublish} spaceName={space.name} files={files} onClose={() => setGodTool(null)} />}
       {godTool === "tests" && canEdit && <TestsDialog spaceId={id} files={files} onClose={() => setGodTool(null)} />}

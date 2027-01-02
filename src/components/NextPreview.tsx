@@ -77,8 +77,8 @@ function getProjectBackground(files: PreviewFile[]) {
   ].join("\n");
   const variables: Record<string, string> = {};
   for (const match of css.matchAll(/(?:^|})\s*(?::root|html|body)\s*\{([^}]*)\}/gi)) {
-    for (const declaration of match[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+)\s*;?/g)) {
-      variables[declaration[1]] = declaration[2].trim();
+    for (const declaration of (match[1] ?? "").matchAll(/(--[\w-]+)\s*:\s*([^;]+)\s*;?/g)) {
+      if (declaration[1] !== undefined && declaration[2] !== undefined) variables[declaration[1]] = declaration[2].trim();
     }
   }
 
@@ -98,7 +98,7 @@ function getProjectBackground(files: PreviewFile[]) {
   const bodyBackground = bodyStyle.match(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i)?.[1]?.trim();
   const findBackground = (selector: string) => {
     const blocks = Array.from(css.matchAll(new RegExp("(?:^|})\\s*" + selector + "\\s*\\{([^}]*)\\}", "gi")));
-    const declarations = blocks.flatMap((block) => Array.from(block[1].matchAll(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/gi), (match) => match[1].trim()));
+    const declarations = blocks.flatMap((block) => Array.from((block[1] ?? "").matchAll(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/gi), (match) => (match[1] ?? "").trim()));
     return declarations.at(-1);
   };
 

@@ -19,7 +19,7 @@ import { ApartadosBar } from "@/components/ApartadosBar";
 import { findSectionApartados, pageApartados, type Apartado } from "@/lib/apartados";
 
 export const Route = createFileRoute("/advanced-designer")({
-  validateSearch: (search: Record<string, unknown>) => ({ space: typeof search.space === "string" ? search.space : "" }),
+  validateSearch: (search: Record<string, unknown>) => ({ space: typeof search["space"] === "string" ? search["space"] : "" }),
   head: () => ({ meta: [
     { title: "Advanced Designer — Depof" },
     { name: "description", content: "Diseña tu web de Depof visualmente: posiciones, tamaños, Flexbox, Grid, animaciones y estilos para móvil, tablet y PC." },
@@ -324,7 +324,7 @@ function AdvancedDesigner() {
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
+    const ro = new ResizeObserver(([entry]) => { if (entry) setSize({ w: entry.contentRect.width, h: entry.contentRect.height }); });
     ro.observe(el);
     return () => ro.disconnect();
   }, [loading]);
@@ -360,8 +360,8 @@ function AdvancedDesigner() {
     commit({ ...prev, rules }, record);
   }, [bp, hoverState, canEdit, commit]);
 
-  const undo = () => { if (!past.length) return; const prev = past[past.length - 1]; setPast(past.slice(0, -1)); setFuture((f) => [dataRef.current, ...f]); dataRef.current = prev; setData(prev); setDirty(true); };
-  const redo = () => { if (!future.length) return; const [next, ...rest] = future; setFuture(rest); setPast((p) => [...p, dataRef.current]); dataRef.current = next; setData(next); setDirty(true); };
+  const undo = () => { const prev = past.at(-1); if (!prev) return; setPast(past.slice(0, -1)); setFuture((f) => [dataRef.current, ...f]); dataRef.current = prev; setData(prev); setDirty(true); };
+  const redo = () => { const [next, ...rest] = future; if (!next) return; setFuture(rest); setPast((p) => [...p, dataRef.current]); dataRef.current = next; setData(next); setDirty(true); };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -485,7 +485,7 @@ function AdvancedDesigner() {
   if (loading || !ready) return <CenterMessage title="Cargando Advanced Designer…" />;
   if (loadError || !space) return <CenterMessage title={loadError || "No se pudo abrir el espacio"} />;
 
-  const display = computed.display || props.display || "block";
+  const display = computed["display"] || props["display"] || "block";
   const deployedSrc = deployedUrl || (space.domain ? `/p/${space.domain}` : "");
   const keyframeNames = Object.keys(data.keyframes);
 

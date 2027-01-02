@@ -27,7 +27,7 @@ export async function stripeCall<T = Record<string, unknown>>(key: string, path:
   const res = await fetch(url, {
     method: init.method ?? "GET",
     headers: { Authorization: `Bearer ${key}`, ...(init.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}), "Stripe-Version": "2024-06-20" },
-    body: init.body ? stripeForm(init.body).toString() : undefined,
+    ...(init.body ? { body: stripeForm(init.body).toString() } : {}),
     signal: AbortSignal.timeout(15000),
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } };

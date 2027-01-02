@@ -101,7 +101,7 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
     try { manifest = JSON.parse(manifestFile.content); }
     catch { throw new Error("El package.json del espacio no contiene JSON válido."); }
   }
-  const dependencies = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) };
+  const dependencies = { ...(manifest["dependencies"] ?? {}), ...(manifest["devDependencies"] ?? {}) };
   const hasTanStackStart = typeof dependencies["@tanstack/react-start"] === "string" ||
     typeof dependencies["@tanstack/start"] === "string";
   const hasTanStackRouter = typeof dependencies["@tanstack/react-router"] === "string" ||
@@ -135,7 +135,7 @@ function prepareNextJsProjectBase(inputFiles: PublishFile[], authSpaceId: string
   }
 
   const hasNextDependency = typeof dependencies.next === "string" ||
-    typeof dependencies.next === "undefined" && typeof manifest.devDependencies?.next === "string";
+    typeof dependencies.next === "undefined" && typeof manifest["devDependencies"]?.next === "string";
   const hasNextEntry = files.some((file) => /^(app|src\/app|pages|src\/pages)\/(page|index)\.(tsx|ts|jsx|js)$/.test(file.path));
   if (hasNextDependency && hasNextEntry) {
     // Con depof.auth activado no se rechaza: se añade el inicio de sesión de depof.auth al proyecto Next.js.
@@ -339,7 +339,7 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
         // Conserva el texto original para mostrar respuestas HTTP que no sean JSON.
       }
       if (!response.ok) {
-        const detail = typeof result.error === "string" ? result.error : responseText.slice(0, 1200);
+        const detail = typeof result["error"] === "string" ? result["error"] : responseText.slice(0, 1200);
         let supabaseProject = "desconocido";
         try {
           const hostname = new URL(supabaseUrl).hostname;
@@ -352,9 +352,9 @@ export const publishSpaceToGithub = createServerFn({ method: "POST" })
         return { error: `Supabase depof-github respondió HTTP ${response.status} (${response.statusText}) en el proyecto ${supabaseProject}. ${detail || "La respuesta llegó vacía."}` };
       }
       return {
-        repository: result.repository as string,
-        url: result.url as string,
-        filesUploaded: result.files_uploaded as number,
+        repository: result["repository"] as string,
+        url: result["url"] as string,
+        filesUploaded: result["files_uploaded"] as number,
       };
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
@@ -475,8 +475,8 @@ export const publishSpaceToNetlify = createServerFn({ method: "POST" })
       try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
       if (!response.ok) {
         return {
-          error: typeof result.error === "string" ? result.error : responseText.slice(0, 1200) || `Supabase respondió HTTP ${response.status}.`,
-          diagnostics: result.diagnostics ?? {
+          error: typeof result["error"] === "string" ? result["error"] : responseText.slice(0, 1200) || `Supabase respondió HTTP ${response.status}.`,
+          diagnostics: result["diagnostics"] ?? {
             ...baseDiagnostic,
             stage: "invocar la Edge Function netlify-deploy",
             endpoint,
@@ -486,7 +486,7 @@ export const publishSpaceToNetlify = createServerFn({ method: "POST" })
           },
         };
       }
-      return { siteId: result.siteId as string, deployId: result.deployId as string, url: result.url as string };
+      return { siteId: result["siteId"] as string, deployId: result["deployId"] as string, url: result["url"] as string };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return {
@@ -534,8 +534,8 @@ export const getNetlifyDeploymentStatus = createServerFn({ method: "POST" })
       try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
       if (!response.ok) {
         return {
-          error: typeof result.error === "string" ? result.error : responseText.slice(0, 1200) || `No se pudo consultar Netlify (HTTP ${response.status}).`,
-          diagnostics: result.diagnostics ?? {
+          error: typeof result["error"] === "string" ? result["error"] : responseText.slice(0, 1200) || `No se pudo consultar Netlify (HTTP ${response.status}).`,
+          diagnostics: result["diagnostics"] ?? {
             ...baseDiagnostic,
             stage: "consultar el estado mediante la Edge Function netlify-deploy",
             endpoint,
@@ -546,9 +546,9 @@ export const getNetlifyDeploymentStatus = createServerFn({ method: "POST" })
         };
       }
       return {
-        state: result.state as string,
-        url: result.url as string | undefined,
-        errorMessage: result.errorMessage as string | undefined,
+        state: result["state"] as string,
+        url: result["url"] as string | undefined,
+        errorMessage: result["errorMessage"] as string | undefined,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

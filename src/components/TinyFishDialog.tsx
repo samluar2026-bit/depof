@@ -50,9 +50,10 @@ function FormattedReply({ text }: { text: string }) {
     const heading = line.match(/^#{1,3}\s+(.+)$/);
     const bullet = line.match(/^(?:[-*•])\s+(.+)$/);
     const numbered = line.match(/^\d+[.)]\s+(.+)$/);
-    if (bullet || numbered) { list.push((bullet ?? numbered)![1]); continue; }
+    const listItem = (bullet ?? numbered)?.[1];
+    if (listItem !== undefined) { list.push(listItem); continue; }
     flushList();
-    if (heading) blocks.push(<h3 key={blocks.length} className="mb-1 mt-3 font-semibold">{renderInline(heading[1])}</h3>);
+    if (heading?.[1]) blocks.push(<h3 key={blocks.length} className="mb-1 mt-3 font-semibold">{renderInline(heading[1])}</h3>);
     else blocks.push(<p key={blocks.length} className="my-1.5">{renderInline(line.replace(/^\*\*(.+)\*\*$/, "$1"))}</p>);
   }
   flushList();
@@ -109,8 +110,9 @@ export function TinyFishDialog({ spaceId, initialMessage, onClose }: { spaceId: 
       if (!alive) return;
       if (error) { setHistoryError("No se pudo cargar el historial: " + error.message); setHistoryLoaded(true); return; }
       const chats = (data ?? []) as SavedChat[]; setHistory(chats); setHistoryLoaded(true);
-      if (chats.length) {
-        const latest = chats[0]; chatIdRef.current = latest.id; setChatId(latest.id);
+      const latest = chats[0];
+      if (latest) {
+        chatIdRef.current = latest.id; setChatId(latest.id);
         let messages = latest.messages ?? [];
         let status = latest.status;
         if (status === "running" && Date.now() - new Date(latest.updated_at).getTime() > 360000) {

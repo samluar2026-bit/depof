@@ -3,8 +3,8 @@
 // nadie necesita API key ni ve tokens o cuotas. Además, cada espacio puede añadir sus propios
 // proxies en .depof/proxies.json; esos se llaman directamente desde el navegador.
 export const MODELS_FN = "https://gcvxwimitqytrracyjlt.supabase.co/functions/v1/depof-models";
-const LOVABLE_CLOUD_URL = String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/+$/, "");
-const LOVABLE_GATEWAY_KEY = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "");
+const LOVABLE_CLOUD_URL = String(import.meta.env["VITE_SUPABASE_URL"] ?? "").replace(/\/+$/, "");
+const LOVABLE_GATEWAY_KEY = String(import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ?? "");
 export const LOVABLE_GATEWAY_FN = `${LOVABLE_CLOUD_URL}/functions/v1/depof-lovable-gateway`;
 export const PROXIES_META = "proxies";
 export const PROXIES_PATH = ".depof/proxies.json";
@@ -48,19 +48,19 @@ export function parseProxies(text: string): DepofProxy[] {
   const names = new Set<string>();
   return list.map((raw, i) => {
     const p = raw as Record<string, unknown>;
-    const name = String(p?.name ?? "").trim();
-    const url = String(p?.url ?? "").trim();
+    const name = String(p?.["name"] ?? "").trim();
+    const url = String(p?.["url"] ?? "").trim();
     if (!/^[a-zA-Z0-9._:/-]{1,60}$/.test(name)) throw new Error(`Proxy ${i + 1}: "name" solo letras, números, - _ . : /`);
     if (names.has(name)) throw new Error(`Proxy ${i + 1}: el nombre "${name}" está repetido.`);
     names.add(name);
     if (!/^https:\/\/[^\s]+$/i.test(url)) throw new Error(`Proxy ${i + 1}: "url" debe empezar por https://`);
-    const type = (["texto", "multimodal", "imagen", "video", "audio"].includes(String(p.type)) ? p.type : "texto") as ModelCategory;
+    const type = (["texto", "multimodal", "imagen", "video", "audio"].includes(String(p["type"])) ? p["type"] : "texto") as ModelCategory;
     const headers: Record<string, string> = {};
-    if (p.headers && typeof p.headers === "object" && !Array.isArray(p.headers)) for (const [k, v] of Object.entries(p.headers)) if (typeof v === "string") headers[k] = v;
+    if (p["headers"] && typeof p["headers"] === "object" && !Array.isArray(p["headers"])) for (const [k, v] of Object.entries(p["headers"])) if (typeof v === "string") headers[k] = v;
     const out: DepofProxy = { name, url, type };
-    if (typeof p.model === "string" && p.model) out.model = p.model;
+    if (typeof p["model"] === "string" && p["model"]) out["model"] = p["model"];
     if (Object.keys(headers).length) out.headers = headers;
-    if (typeof p.description === "string" && p.description) out.description = p.description.slice(0, 200);
+    if (typeof p["description"] === "string" && p["description"]) out["description"] = p["description"].slice(0, 200);
     return out;
   });
 }

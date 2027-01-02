@@ -146,7 +146,7 @@ export function StripeDialog({ open, onClose, spaceId, owner, domain }: { open: 
                           <Button type="button" size="sm" variant="outline" disabled={busy || linkBusy === r.id || !enabled} onClick={() => void doCreatePaymentLink(r.id)}>
                             {linkBusy === r.id ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />} Payment Link
                           </Button>
-                          {paymentLinks[r.id] && <><a className="max-w-full break-all text-xs underline" href={paymentLinks[r.id]} target="_blank" rel="noopener noreferrer">Abrir enlace de pago</a><Button type="button" size="icon" variant="ghost" aria-label="Copiar Payment Link" onClick={() => void navigator.clipboard.writeText(paymentLinks[r.id])}><Copy className="size-4" /></Button></>}
+                          {paymentLinks[r.id] && <><a className="max-w-full break-all text-xs underline" href={paymentLinks[r.id]} target="_blank" rel="noopener noreferrer">Abrir enlace de pago</a><Button type="button" size="icon" variant="ghost" aria-label="Copiar Payment Link" onClick={() => { const link = paymentLinks[r.id]; if (link) void navigator.clipboard.writeText(link); }}><Copy className="size-4" /></Button></>}
                         </div>}
                       </div>
                     ))}

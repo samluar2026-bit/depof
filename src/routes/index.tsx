@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { DepofHatWheel, DepofLoadFailed, type DepofLoadError } from "@/components/DepofHat";
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/depof-client";
 import { accountAccessToken, resolveUserName, useUserName } from "@/lib/user";
 import { emailSignIn, emailSignUp } from "@/lib/depofEntry";
 import { identityRename } from "@/lib/depofIdentityDb";
@@ -133,7 +133,7 @@ function RotatingSpaceTip() {
   const [tipIndex, setTipIndex] = useState(() => Math.floor(Math.random() * SPACE_TIPS.length));
   const [visibleCount, setVisibleCount] = useState(0);
   const [deleting, setDeleting] = useState(false);
-  const message = SPACE_TIPS[tipIndex];
+  const message = SPACE_TIPS[tipIndex] ?? "";
 
   useEffect(() => {
     let delay = 65;
@@ -319,7 +319,8 @@ function Index() {
       }
       for (const space of loadedSpaces) {
         const saved = metadata.get(space.id);
-        space.icon = typeof saved?.icon === "string" && SPACE_ICONS.some((item) => item.id === saved.icon) ? saved.icon : undefined;
+        if (typeof saved?.icon === "string" && SPACE_ICONS.some((item) => item.id === saved.icon)) space.icon = saved.icon;
+        else delete space.icon;
         space.decoration = typeof saved?.decoration === "string" ? saved.decoration : "clean";
       }
     }
@@ -859,7 +860,7 @@ function Index() {
                 ["clean", "Clásica"], ["pastel", "Pastel"], ["geometric", "Geométrica"],
                 ["glass", "Cristal"], ["sticker", "Pegatinas"], ["sparkle", "Destellos"],
                 ["banner", "Franja superior"], ["christmas", "Navidad"], ["newyear2027", "Año Nuevo 2027"],
-              ].map(([id, label]) => <button key={id} type="button" aria-pressed={newSpaceDecoration === id} onClick={() => setNewSpaceDecoration(id)} className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${newSpaceDecoration === id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50"}`}><DecorationMark name={id} className="size-5 shrink-0" />{label}</button>)}
+              ].map(([id = "", label = ""]) => <button key={id} type="button" aria-pressed={newSpaceDecoration === id} onClick={() => setNewSpaceDecoration(id)} className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${newSpaceDecoration === id ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card text-muted-foreground hover:border-primary/50"}`}><DecorationMark name={id} className="size-5 shrink-0" />{label}</button>)}
             </div>
           </div>
         </div>

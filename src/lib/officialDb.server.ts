@@ -3,7 +3,7 @@
 // usa la base INDEPENDIENTE: DEPOF_SUPABASE_URL + DEPOF_SERVICE_ROLE_KEY (la misma que usa el navegador).
 // SOLO servidor: no importar desde código que llegue al navegador.
 import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import type { DepofDatabase as Database } from "./depof-database-types";
 
 const DEPOF_DB_REF = "gcvxwimitqytrracyjlt";
 

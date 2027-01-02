@@ -92,6 +92,7 @@ export function FormsPack({ ctx }: { ctx: ProContext }) {
     setError(""); setStatus("");
     try {
       const t = await createTable(ctx.spaceId, tableName, cleanFields.map((f) => ({ name: f.name, type: FIELD_TYPES.find((x) => x.value === f.type)!.db })));
+      if (!t) throw new Error("No se recibió la tabla creada.");
       const next = { ...types, [tableName]: cleanFields };
       setTypes(next); await saveFormFields(ctx.spaceId, tableName, cleanFields);
       void logActivity(ctx.spaceId, ctx.userName, "creó el formulario", undefined, tableName);

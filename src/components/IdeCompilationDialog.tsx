@@ -5,6 +5,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 type FileItem = { path: string; content: string; is_folder?: boolean };
 type Result = { errors: string[]; checked: number; skipped: string[] };
+type VueDescriptor = { scriptSetup?: unknown; template?: { content: string } | null };
+type VueCompiler = {
+  parse: (source: string, options: { filename: string }) => { errors?: unknown[]; descriptor: VueDescriptor };
+  compileScript: (descriptor: VueDescriptor, options: { id: string }) => unknown;
+  compileTemplate: (options: { source: string; filename: string; id: string }) => { errors?: unknown[] };
+};
+type SvelteCompiler = { compile: (source: string, options: { filename: string; generate: "client" }) => unknown };
 
 declare global {
   interface Window { Babel?: { transform: (code: string, options: Record<string, unknown>) => unknown }; }
@@ -26,7 +33,7 @@ function loadBabel() {
     if (!existing) {
       script.src = "https://unpkg.com/@babel/standalone@7.29.18/babel.min.js";
       script.async = true;
-      script.dataset.depofBabel = "true";
+      script.dataset["depofBabel"] = "true";
       document.head.appendChild(script);
     } else if (window.Babel) finish();
   });
@@ -57,7 +64,10 @@ function checkBraces(code: string, path: string, errors: string[]) {
     }
   }
   if (quote) errors.push(`${path}: cadena sin cerrar.`);
-  else if (stack.length) errors.push(`${path}: línea ${stack[stack.length - 1].line}: falta cerrar '${stack[stack.length - 1].char}'.`);
+  else {
+    const last = stack.at(-1);
+    if (last) errors.push(`${path}: línea ${last.line}: falta cerrar '${last.char}'.`);
+  }
 }
 
 export async function compileFiles(files: FileItem[]): Promise<Result> {
@@ -88,7 +98,8 @@ export async function compileFiles(files: FileItem[]): Promise<Result> {
   const svelteFiles = source.filter((file) => /\.svelte$/i.test(file.path));
   if (vueFiles.length) {
     try {
-      const compiler = await import("https://esm.sh/@vue/compiler-sfc@3.5.48?bundle");
+      const compilerUrl = "https://esm.sh/@vue/compiler-sfc@3.5.48?bundle";
+      const compiler = await import(/* @vite-ignore */ compilerUrl) as VueCompiler;
       for (const file of vueFiles) {
         try {
           const parsed = compiler.parse(file.content, { filename: file.path });
@@ -109,7 +120,8 @@ export async function compileFiles(files: FileItem[]): Promise<Result> {
   }
   if (svelteFiles.length) {
     try {
-      const compiler = await import("https://esm.sh/svelte@5.63.0/compiler?bundle");
+      const compilerUrl = "https://esm.sh/svelte@5.63.0/compiler?bundle";
+      const compiler = await import(/* @vite-ignore */ compilerUrl) as SvelteCompiler;
       for (const file of svelteFiles) {
         try {
           compiler.compile(file.content, { filename: file.path, generate: "client" });

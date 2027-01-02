@@ -9,8 +9,8 @@ export const HIDDEN_SPACE_FILE = ".depof/oculto.json";
 const KEEP_ON_RESET = new Set([".depof", ".depof/plan.json", HIDDEN_SPACE_FILE]);
 
 async function insertStarterFile(file: Record<string, unknown>) {
-  const isFolder = file.is_folder === true;
-  let storedContent = typeof file.content === "string" ? file.content : "";
+  const isFolder = file["is_folder"] === true;
+  let storedContent = typeof file["content"] === "string" ? file["content"] : "";
   if (!isFolder) {
     const { data, error } = await (supabase as any).rpc("depof_encrypt_file_content", { p_value: storedContent });
     if (error || typeof data !== "string") throw Object.assign(new Error(error?.message || "No se pudo cifrar el archivo inicial."), { code: error?.code || "ENCRYPTION_FAILED" });

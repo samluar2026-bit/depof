@@ -60,9 +60,9 @@ export const listStripePayments = createServerFn({ method: "POST" })
     if (!key) return { error: null, payments: [] as StripePayment[] };
     try {
       const list = await s.stripeCall<{ data: { id: string; created: number; amount_total: number | null; currency: string; payment_status: string; status: string; customer_details?: { email?: string | null }; metadata?: Record<string, string> }[] }>(key, "/checkout/sessions", { query: { limit: "100" } });
-      const payments = list.data.filter((x) => x.metadata?.depof_space === data.spaceId).slice(0, 25).map((x) => ({
+      const payments = list.data.filter((x) => x.metadata?.["depof_space"] === data.spaceId).slice(0, 25).map((x) => ({
         id: x.id, created: x.created, amount: x.amount_total ?? 0, currency: x.currency, email: x.customer_details?.email ?? null,
-        paid: x.payment_status === "paid", status: x.status, items: x.metadata?.depof_items ?? "",
+        paid: x.payment_status === "paid", status: x.status, items: x.metadata?.["depof_items"] ?? "",
       }));
       return { error: null, payments };
     } catch (e) { return { error: (e as Error).message, payments: [] as StripePayment[] }; }

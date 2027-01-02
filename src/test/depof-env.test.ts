@@ -22,10 +22,10 @@ describe("depof env", () => {
     expect(envNameError("VERCEL_TOKEN")).not.toBeNull();
   });
   it("añade el script al build sin perder el anterior", () => {
-    expect(withEnvBuild({ scripts: { build: "next build" } }).scripts.build).toBe("node depof-env.mjs && next build");
-    expect(withEnvBuild({}).scripts.build).toBe("node depof-env.mjs && next build");
+    expect(withEnvBuild({ scripts: { build: "next build" } })["scripts"].build).toBe("node depof-env.mjs && next build");
+    expect(withEnvBuild({})["scripts"].build).toBe("node depof-env.mjs && next build");
     const once = withEnvBuild({ scripts: { build: "next build" } });
-    expect(withEnvBuild(once).scripts.build).toBe(once.scripts.build);
+    expect(withEnvBuild(once)["scripts"].build).toBe(once["scripts"].build);
   });
   it("el script no contiene valores y es JS válido", () => {
     const js = envScript("11111111-1111-1111-1111-111111111111");

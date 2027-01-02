@@ -14,8 +14,8 @@ const chatDb = createClient("https://gcvxwimitqytrracyjlt.supabase.co", DEPOF_DB
 const env = ((import.meta as any).env ?? {}) as Record<string, string | undefined>;
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
-  ...(env.VITE_TURN_URL
-    ? [{ urls: env.VITE_TURN_URL.split(",").map(u => u.trim()).filter(Boolean), username: env.VITE_TURN_USERNAME, credential: env.VITE_TURN_CREDENTIAL }]
+  ...(env["VITE_TURN_URL"]
+    ? [{ urls: env["VITE_TURN_URL"].split(",").map(u => u.trim()).filter(Boolean), ...(env["VITE_TURN_USERNAME"] !== undefined ? { username: env["VITE_TURN_USERNAME"] } : {}), ...(env["VITE_TURN_CREDENTIAL"] !== undefined ? { credential: env["VITE_TURN_CREDENTIAL"] } : {}) }]
     : []),
 ];
 

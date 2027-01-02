@@ -14,7 +14,7 @@ describe("Depof Stripe", () => {
     expect(c.products.map((p) => p.id)).toEqual(["cafe-grande", "torta"]);
     expect(c.products.find((p) => p.id === "gratis")).toBeUndefined();
     expect(c.products.find((p) => p.id === "torta")).toMatchObject({ price: 1300, image: "https://x.com/t.png" });
-    expect(c.products[0].image).toBeUndefined();
+    expect(c.products[0]?.image).toBeUndefined();
     expect(normalizeStripeConfig({ currency: "xxx" }).currency).toBe("usd");
   });
   it("codifica el formulario como Stripe espera", () => {

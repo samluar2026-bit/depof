@@ -113,8 +113,8 @@ function NodeRunnerPage() {
           const tokenMatch = hash.match(/depof_auth_token=([^&]+)/);
           const errorMatch = hash.match(/depof_auth_error=([^&]+)/);
           if (tokenMatch || errorMatch) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-          if (tokenMatch) { try { localStorage.setItem(tokenKey, decodeURIComponent(tokenMatch[1])); } catch { /* */ } }
-          if (errorMatch) setAuthError(decodeURIComponent(errorMatch[1]));
+          if (tokenMatch?.[1]) { try { localStorage.setItem(tokenKey, decodeURIComponent(tokenMatch[1])); } catch { /* */ } }
+          if (errorMatch?.[1]) setAuthError(decodeURIComponent(errorMatch[1]));
           const found: DepofAuthUser | null = await currentUser(id);
           if (cancelled) return;
           if (!found) { setNeedLogin(true); return; }

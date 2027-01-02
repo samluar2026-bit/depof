@@ -42,7 +42,7 @@ export const SPACE_ICONS: { id: string; label: string; Icon: LucideIcon; color: 
 ];
 
 export function SpaceIcon({ name, className }: { name?: string; className?: string }) {
-  const item = SPACE_ICONS.find((entry) => entry.id === name) ?? SPACE_ICONS[0];
+  const item = SPACE_ICONS.find((entry) => entry.id === name) ?? { Icon: Folder, color: "#B7791F", background: "#FEF3C7" };
   const Icon = item.Icon;
   return (
     <span

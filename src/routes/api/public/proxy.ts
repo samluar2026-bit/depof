@@ -27,6 +27,7 @@ function isPublicIpv4(address: string): boolean {
   const parts = address.split(".").map(Number);
   if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
   const [a, b, c] = parts;
+  if (a === undefined || b === undefined || c === undefined) return false;
   if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
   if (a === 100 && b >= 64 && b <= 127) return false;
   if (a === 169 && b === 254) return false;
@@ -39,8 +40,8 @@ function isPublicIpv4(address: string): boolean {
 }
 
 function isPublicIpv6(address: string): boolean {
-  const normalized = address.toLowerCase().split("%")[0];
-  const firstGroup = Number.parseInt(normalized.split(":")[0], 16);
+  const normalized = address.toLowerCase().split("%")[0] ?? "";
+  const firstGroup = Number.parseInt(normalized.split(":")[0] ?? "", 16);
 
   // Only accept globally routable unicast space (2000::/3).
   if (!Number.isInteger(firstGroup) || firstGroup < 0x2000 || firstGroup > 0x3fff) return false;
@@ -179,7 +180,7 @@ async function proxy(request: Request): Promise<Response> {
       upstream = await fetch(target, {
         method: currentMethod,
         headers,
-        body: currentMethod === "GET" || currentMethod === "HEAD" ? undefined : currentBody,
+        ...(currentMethod !== "GET" && currentMethod !== "HEAD" && currentBody !== undefined ? { body: new Uint8Array(currentBody).buffer } : {}),
         redirect: "manual",
         signal: controller.signal,
       });
@@ -208,7 +209,7 @@ async function proxy(request: Request): Promise<Response> {
     }
     responseHeaders.set("Content-Length", String(responseBody.byteLength));
 
-    return new Response(noBodyStatus ? null : responseBody, { status: upstream.status, headers: responseHeaders });
+    return new Response(noBodyStatus ? null : new Uint8Array(responseBody).buffer, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Error al conectar con el destino.";
     const status = message.includes("supera") ? 413 : message.includes("válida") || message.includes("permit") || message.includes("puertos") || message.includes("privadas") || message.includes("IPv6") || message.includes("no pública") ? 400 : 502;

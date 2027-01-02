@@ -28,7 +28,7 @@ export function isImagePreviewFile(file: { path: string; content?: string; is_fo
 }
 
 export function getImagePreviewSource(file: { path: string; content?: string; is_folder?: boolean } | null | undefined) {
-  if (!isImagePreviewFile(file)) return "";
+  if (!file || !isImagePreviewFile(file)) return "";
   const content = (file.content ?? "").replace(/^\uFEFF/, "").trim();
   if (content.startsWith("data:image/")) return content;
   if (/\.svg$/i.test(file.path) && /<svg[\s>]/i.test(content)) {
@@ -37,10 +37,11 @@ export function getImagePreviewSource(file: { path: string; content?: string; is
   return "";
 }
 
-export function inlinePublicAssets(content: string, files: PreviewFile[]) {
+export function inlinePublicAssets(content: string, files: { path: string; content: string | null }[]) {
   let result = content;
   for (const file of files) {
     if (!file.path.startsWith("public/assets/")) continue;
+    if (file.content === null) continue;
     const assetContent = file.content.startsWith("data:image/")
       ? file.content
       : /\.svg$/i.test(file.path) && /<svg[\s>]/i.test(file.content)
@@ -294,19 +295,19 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
   const indexHtml = projectFiles["index.html"] ?? "";
   const htmlEntry = Array.from(indexHtml.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+\.(?:tsx?|jsx?|mjs|mts)(?:[?#][^"']*)?)["'][^>]*>/gi))
     .filter((match) => !plain || /\btype\s*=\s*["']module["']/i.test(match[0]) || /\.m?ts(?:[?#]|$)/.test(match[1] ?? ""))
-    .map((match) => match[1].split(/[?#]/)[0].replace(/^\.\//, "").replace(/^\/+/, ""))
+    .map((match) => ((match[1] ?? "").split(/[?#]/)[0] ?? "").replace(/^\.\//, "").replace(/^\/+/, ""))
     .find((path) => Object.prototype.hasOwnProperty.call(projectFiles, path));
   const reactPaths = Object.keys(projectFiles).filter((path) => /\.(tsx|jsx)$/.test(path));
   const conventionalEntry = reactPaths.find((path) => /(^|\/)(main|index)\.(tsx|jsx)$/.test(path))
     ?? reactPaths.find((path) => /(^|\/)App\.(tsx|jsx)$/.test(path));
-  const componentEntry = reactPaths.find((path) => /export\s+default\s+(?:function|class|\w+)/.test(projectFiles[path]) || /export\s+(?:const|function)\s+(?:App|Home)\b/.test(projectFiles[path]));
+  const componentEntry = reactPaths.find((path) => /export\s+default\s+(?:function|class|\w+)/.test(projectFiles[path] ?? "") || /export\s+(?:const|function)\s+(?:App|Home)\b/.test(projectFiles[path] ?? ""));
   let entry = htmlEntry ?? conventionalEntry ?? componentEntry ?? reactPaths[0];
   if (!entry) {
     return shim + '<div id="root"></div><pre style="padding:12px;color:#b91c1c">No se encontró ningún archivo React .jsx o .tsx para iniciar la vista previa.</pre>';
   }
   // Si el archivo de entrada solo exporta un componente (App.tsx sin createRoot), lo montamos nosotros.
   if (!plain && !/createRoot\s*\(|\brender\s*\(|hydrateRoot\s*\(/.test(projectFiles[entry] ?? "")) {
-    const appEntry = reactPaths.find((path) => /(^|\/)App\.(tsx|jsx)$/.test(path) && /export\s+default/.test(projectFiles[path])) ??
+    const appEntry = reactPaths.find((path) => /(^|\/)App\.(tsx|jsx)$/.test(path) && /export\s+default/.test(projectFiles[path] ?? "")) ??
       (/export\s+default/.test(projectFiles[entry] ?? "") ? entry : componentEntry);
     if (appEntry) {
       const virtualEntry = "__depof_entry__.tsx";
@@ -318,11 +319,11 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
 
   const usesAntPro = Object.values(projectFiles).some((code) => /from\s*['"]@ant-design\/pro-/.test(code));
   // antd 4/5 usan findDOMNode, que no existe en React 19: con ProComponents se usa React 18 si el espacio no fija versión.
-  const legacyAnt = usesAntPro && !!dependencies.antd && /^[\^~>= ]*[45]\./.test(dependencies.antd);
-  const reactVersion = (dependencies.react ?? (legacyAnt ? "18.3.1" : "19.2.0")).replace(/^[\^~>= ]+/, "");
+  const legacyAnt = usesAntPro && !!dependencies["antd"] && /^[\^~>= ]*[45]\./.test(dependencies["antd"] ?? "");
+  const reactVersion = (dependencies["react"] ?? (legacyAnt ? "18.3.1" : "19.2.0")).replace(/^[\^~>= ]+/, "");
   const reactDomVersion = (dependencies["react-dom"] ?? reactVersion).replace(/^[\^~>= ]+/, "");
   const usesThree = Object.values(projectFiles).some((code) => /(?:from|import)\s*\(?\s*["'](?:three(?:\/[^"']*)?|@react-three\/[^"']+)["']/.test(code));
-  const threeVersion = (dependencies.three ?? GAME_VERSIONS.three).replace(/^[\^~>= ]+/, "");
+  const threeVersion = (dependencies["three"] ?? GAME_VERSIONS["three"] ?? "").replace(/^[\^~>= ]+/, "");
   const script = [
     "const root = document.getElementById('root');",
     "const files = " + JSON.stringify(projectFiles) + ";",
@@ -331,7 +332,7 @@ function shadcnReactPreview(files: PreviewFile[], css: string, shim: string, pla
     "const envTexts = " + JSON.stringify(envFileOrder(files).map((file) => file.content ?? "")) + ";",
     VITE_CONFIG_LOADER,
     nodeRuntime,
-    "const versions = " + JSON.stringify({ ...UI_LIBRARY_DEFAULTS, ...GAME_VERSIONS, ...(reactVersion.startsWith("18") ? { "@react-three/fiber": "8", "@react-three/drei": "9" } : {}), ...(usesAntPro && !dependencies.antd ? ANT_PRO_DEFAULTS : {}), ...dependencies, react: reactVersion, "react-dom": reactDomVersion }) + ";",
+    "const versions = " + JSON.stringify({ ...UI_LIBRARY_DEFAULTS, ...GAME_VERSIONS, ...(reactVersion.startsWith("18") ? { "@react-three/fiber": "8", "@react-three/drei": "9" } : {}), ...(usesAntPro && !dependencies["antd"] ? ANT_PRO_DEFAULTS : {}), ...dependencies, react: reactVersion, "react-dom": reactDomVersion }) + ";",
     // Three.js compartido: una sola copia para el código del espacio, @react-three/fiber, drei y los addons.
     "const sharedThree = " + JSON.stringify(usesThree) + ";",
     "const rapierShim = (name) => " + RAPIER_SHIM_JS + ";",
@@ -508,7 +509,7 @@ function toPreactScript(code: string) {
     .replace(/import\s*\{([\s\S]*?)\}\s*from\s*(['"])preact\2\s*;?/g, (_m, names: string) => {
       const bindings = names.split(",").map((name) => name.trim()).filter(Boolean).map((name) => {
         const parts = name.split(/\s+as\s+/);
-        const original = parts[0];
+        const original = parts[0] ?? "";
         const alias = parts[1];
         if (["h", "Fragment", "render"].includes(original)) return alias && alias !== original ? original + ": " + alias : "";
         return parts.length === 2 ? original + ": " + alias : original;
