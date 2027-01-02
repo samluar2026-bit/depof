@@ -14,10 +14,32 @@ export type Database = {
   }
   public: {
     Tables: {
-      depof_global_promo_countdown: {
-        Row: { id: number; started_at: string; expires_at: string }
-        Insert: { id?: number; started_at?: string; expires_at?: string }
-        Update: { id?: number; started_at?: string; expires_at?: string }
+      depof_user_likes: {
+        Row: {
+          created_at: string
+          id: string
+          liker_key: string
+          liker_name: string
+          target_key: string
+          target_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          liker_key: string
+          liker_name: string
+          target_key: string
+          target_name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          liker_key?: string
+          liker_name?: string
+          target_key?: string
+          target_name?: string
+        }
         Relationships: []
       }
       files: {
@@ -128,26 +150,26 @@ export type Database = {
           created_at: string
           domain: string | null
           id: string
+          is_private: boolean
           name: string
           owner_name: string
-          is_private: boolean
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           domain?: string | null
           id?: string
+          is_private?: boolean
           name: string
           owner_name: string
-          is_private?: boolean
         }
         Update: {
           created_at?: string
           domain?: string | null
           id?: string
+          is_private?: boolean
           name?: string
           owner_name?: string
-          is_private?: boolean
         }
         Relationships: []
       }
@@ -159,26 +181,6 @@ export type Database = {
       save_file_version: {
         Args: { p_content: string; p_file_id: string; p_space_id: string }
         Returns: undefined
-      }
-      depof_request_account_access: {
-        Args: { p_owner_name: string }
-        Returns: string
-      }
-      depof_list_account_access_requests: {
-        Args: Record<PropertyKey, never>
-        Returns: { request_id: string; requester_name: string; created_at: string }[]
-      }
-      depof_decide_account_access: {
-        Args: { p_request_id: string; p_accept: boolean; p_space_ids?: string[] }
-        Returns: undefined
-      }
-      depof_revoke_account_access: {
-        Args: { p_request_id: string }
-        Returns: undefined
-      }
-      depof_list_accepted_account_access: {
-        Args: Record<PropertyKey, never>
-        Returns: { request_id: string; requester_name: string; space_ids: string[] }[]
       }
     }
     Enums: {
